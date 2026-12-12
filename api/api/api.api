@@ -914,7 +914,9 @@ public final class dev/s7a/strata/component/ScrollState {
 	public synthetic fun <init> (Ldev/s7a/strata/component/DragScrollOptions;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getDragScroll ()Ldev/s7a/strata/component/DragScrollOptions;
 	public final fun getMetrics ()Ldev/s7a/strata/component/ScrollMetrics;
+	public final fun metricsFor (Ldev/s7a/strata/component/ScrollStateObserver;)Ldev/s7a/strata/component/ScrollMetrics;
 	public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
+	public final fun observeViewport (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
 	public final fun scrollBy (D)D
 	public final fun scrollBy (DLdev/s7a/strata/component/ScrollStateObserver;)D
 	public final fun scrollTo (D)D

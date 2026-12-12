@@ -13,6 +13,33 @@ import kotlin.test.assertFailsWith
  */
 internal class ScrollNavigationTest {
     @Test
+    fun geometryIsLocalAndTheScrollbarTracksTheLongestLiveRange() {
+        val state = ScrollState()
+        val shortMoves = mutableListOf<Double>()
+        val longMoves = mutableListOf<Double>()
+        val short = state.observeViewport { shortMoves.add(it.offset) }
+        val long = state.observeViewport { longMoves.add(it.offset) }
+        state.updateGeometry(20, 40, short)
+        state.updateGeometry(40, 140, long)
+        assertEquals(100.0, state.metrics.maximumOffset)
+        assertEquals(80.0, state.scrollTo(80.0))
+        assertEquals(20.0, state.metricsFor(short).offset)
+        assertEquals(20.0, state.scrollBy(2.0, short))
+        assertEquals(80.0, state.metricsFor(long).offset)
+        assertEquals(listOf(20.0), shortMoves)
+        assertEquals(listOf(80.0), longMoves)
+        state.updateGeometry(30, 40, short)
+        assertEquals(10.0, state.metricsFor(short).offset)
+        assertEquals(80.0, state.metrics.offset)
+        long.close()
+        assertEquals(10.0, state.metrics.offset)
+        assertEquals(10.0, state.metrics.maximumOffset)
+        assertEquals(listOf(20.0), shortMoves)
+        assertFailsWith<IllegalStateException> { state.updateGeometry(20, 70, long) }
+        short.close()
+    }
+
+    @Test
     fun finiteRelativeRequestsSaturateBeforeMeasurementAndClampOnceAttached() {
         val state = ScrollState()
         val observed = mutableListOf<Double>()

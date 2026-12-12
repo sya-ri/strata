@@ -9,6 +9,8 @@ import dev.s7a.strata.component.ScrollArea
 import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.Scrollbar
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.VirtualList
+import dev.s7a.strata.component.VirtualListState
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
@@ -35,6 +37,60 @@ import org.junit.jupiter.api.Test
  * Verifies independent profile-backed ScrollArea and Scrollbar components.
  */
 internal class MinecraftScrollTest {
+    @Test
+    fun aListAndAnAreaKeepIndependentGeometryInEitherSiblingOrder() {
+        for (listFirst in listOf(false, true)) {
+            val state = VirtualListState<Int>()
+            val extent = mutableStateOf(80)
+            val items = mutableListOf<Int>()
+            val screen =
+                ScreenDefinition("Shared position") {
+                    Row {
+                        for (list in listOf(listFirst, listFirst.not())) {
+                            if (list) {
+                                VirtualList(
+                                    itemCount = 1,
+                                    itemAt = { it },
+                                    keyAt = { it },
+                                    state = state,
+                                    viewportSize = IntSize(30, 30),
+                                    rowHeight = 10,
+                                ) { item ->
+                                    items.add(item)
+                                    Spacer(Modifier.size(30, 10).background(ArgbColor(0xff223344.toInt())))
+                                }
+                            } else {
+                                ScrollArea(state.scrollState, Modifier.size(100, 100)) {
+                                    Spacer(Modifier.size(100, extent.value))
+                                }
+                            }
+                        }
+                    }
+                }
+            createMinecraftUiHost(screen, ScrollAssets().profile()).use { host ->
+                host.attach()
+                val viewport = IntSize(130, 100)
+                host.frame(viewport)
+                assertEquals(0.0, state.scrollState.metrics.maximumOffset)
+                extent.value = 200
+                host.frame(viewport)
+                assertEquals(104.0, state.scrollState.metrics.maximumOffset)
+                val before = items.size
+                state.scrollState.scrollTo(90.0)
+                val frame = host.frame(viewport)
+                assertEquals(
+                    0,
+                    frame.drawCommands
+                        .filterIsInstance<DrawCommand.FillRectangle>()
+                        .single()
+                        .bounds.top,
+                )
+                assertEquals(before, items.size)
+                assertEquals(90.0, state.scrollState.metrics.offset)
+            }
+        }
+    }
+
     @Test
     fun shortTracksSupportContentChangesAndDiscardOldDrags() {
         val assets = ScrollAssets()

@@ -118,13 +118,13 @@ private class MinecraftScrollElement private constructor(
             check(scope.childCount == 1) { "Minecraft Scroll requires exactly one measured child." }
             val child = scope.measuredChildSize(0)
             val left = Math.subtractExact(scope.size.width, child.width) / 2
-            val top = minOf(2, Int.MAX_VALUE - child.height) - checkNotNull(state).metrics.offset.toInt()
+            val top = minOf(2, Int.MAX_VALUE - child.height) - checkNotNull(state).metricsFor(checkNotNull(stateObserver)).offset.toInt()
             scope.placeChild(0, IntOffset(left, top))
         }
 
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
-            val phaseY = Math.addExact(scope.size.height, checkNotNull(state).metrics.offset.toInt())
+            val phaseY = Math.addExact(scope.size.height, checkNotNull(state).metricsFor(checkNotNull(stateObserver)).offset.toInt())
             paintScaledTiles(
                 scope,
                 checkNotNull(listBackground),
@@ -153,7 +153,7 @@ private class MinecraftScrollElement private constructor(
                 }
 
                 is PointerEvent.Drag -> {
-                    if (event.button === PointerButton.Primary && dragScrollOptions is DragScrollOptions.Enabled && checkNotNull(state).metrics.canScroll) {
+                    if (event.button === PointerButton.Primary && dragScrollOptions is DragScrollOptions.Enabled && checkNotNull(state).metricsFor(checkNotNull(stateObserver)).canScroll) {
                         scrollByDrag(-event.deltaY)
                         InputResult.Consumed
                     } else {
@@ -176,19 +176,19 @@ private class MinecraftScrollElement private constructor(
             get() = checkNotNull(state)
 
         override val canDragScroll: Boolean
-            get() = checkNotNull(state).metrics.canScroll
+            get() = checkNotNull(state).metricsFor(checkNotNull(stateObserver)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
             val current = checkNotNull(state)
-            val previous = current.metrics.offset
+            val previous = current.metricsFor(checkNotNull(stateObserver)).offset
             current.scrollBy(delta, checkNotNull(stateObserver))
             invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
-            return current.metrics.offset - previous
+            return current.metricsFor(checkNotNull(stateObserver)).offset - previous
         }
 
         override fun attach() {
             stateObserver =
-                checkNotNull(state).observe {
+                checkNotNull(state).observeViewport {
                     invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                 }
         }
@@ -229,7 +229,7 @@ private class MinecraftScrollElement private constructor(
                 stateObserver?.close()
                 state = current.state
                 stateObserver =
-                    current.state.observe {
+                    current.state.observeViewport {
                         invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                     }
             }

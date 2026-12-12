@@ -160,7 +160,7 @@ internal class VirtualListElement(
                 if (itemCount == 0) clearAnchor()
                 return emptyList()
             }
-            val offset = state.scrollState.metrics.offset
+            val offset = state.scrollState.metricsFor(checkNotNull(observer)).offset
             val first = (offset / rowHeight.toDouble()).toInt().coerceIn(0, itemCount - 1)
             rememberAnchor(first, offset)
             val lastVisible = ((offset + viewportSize.height - 1.0) / rowHeight.toDouble()).toInt().coerceIn(first, itemCount - 1)
@@ -223,7 +223,9 @@ internal class VirtualListElement(
 
         override fun layout(scope: LayoutScope) {
             val offset =
-                state.scrollState.metrics.offset
+                state.scrollState
+                    .metricsFor(checkNotNull(observer))
+                    .offset
                     .toInt()
             for (childIndex in 0 until scope.childCount) {
                 val itemIndex = visibleStart + childIndex
@@ -260,15 +262,15 @@ internal class VirtualListElement(
             get() = state
 
         override val canDragScroll: Boolean
-            get() = state.scrollState.metrics.canScroll
+            get() = state.scrollState.metricsFor(checkNotNull(observer)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
-            val previous = state.scrollState.metrics.offset
+            val previous = state.scrollState.metricsFor(checkNotNull(observer)).offset
             state.scrollState.scrollBy(delta, checkNotNull(observer))
             rememberCurrentAnchor()
             requestBoundaryItems(delta)
             invalidate(DirtyMask.of(DirtyPhase.Measure))
-            return state.scrollState.metrics.offset - previous
+            return state.scrollState.metricsFor(checkNotNull(observer)).offset - previous
         }
 
         override fun onPointerGesture(
@@ -406,7 +408,7 @@ internal class VirtualListElement(
         private fun requestBoundaryItems(delta: Double) {
             val visibleRows = (viewportSize.height - 1) / rowHeight + 1
             val suggested = maxOf(visibleRows, LOAD_REQUEST_MINIMUM)
-            val firstVisible = (state.scrollState.metrics.offset / rowHeight.toDouble()).toInt()
+            val firstVisible = (state.scrollState.metricsFor(checkNotNull(observer)).offset / rowHeight.toDouble()).toInt()
             if (delta < 0.0 && canLoadLeading && firstVisible <= LOAD_THRESHOLD_ROWS) {
                 rememberCurrentAnchor()
                 actions.dispatch(uiSession, ComponentActions.LeadingItemsRequested, ListLoadRequest(suggested))
@@ -419,7 +421,7 @@ internal class VirtualListElement(
         }
 
         private fun observeScrollState(): ScrollStateObserver =
-            state.scrollState.observe {
+            state.scrollState.observeViewport {
                 rememberCurrentAnchor()
                 invalidate(DirtyMask.of(DirtyPhase.Measure))
             }
@@ -429,7 +431,7 @@ internal class VirtualListElement(
                 clearAnchor()
                 return
             }
-            val offset = state.scrollState.metrics.offset
+            val offset = state.scrollState.metricsFor(checkNotNull(observer)).offset
             val first = (offset / rowHeight.toDouble()).toInt().coerceIn(0, itemCount - 1)
             rememberAnchor(first, offset)
         }

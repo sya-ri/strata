@@ -30,7 +30,13 @@ internal class MinecraftTextAreaViewportState {
         private set
 
     private var maximumLineWidth = 0
-    private var verticalCell = 0
+
+    /**
+     * Current clamped line displacement for painting and hit testing.
+     */
+    @get:JvmSynthetic
+    internal var verticalCell: Int = 0
+        private set
 
     /**
      * Drops derived layout width and pending following when the owning editor detaches.
@@ -105,7 +111,7 @@ internal class MinecraftTextAreaViewportState {
         caret: IntOffset,
     ) {
         val scroll = settings.state.scrollState
-        val offset = scroll.metrics.offset
+        val offset = scroll.metricsFor(origin).offset
         val next =
             when {
                 caret.y.toDouble() < offset -> caret.y.toDouble()

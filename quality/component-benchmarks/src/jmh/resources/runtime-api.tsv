@@ -471,7 +471,9 @@ api	Api	dev.s7a.strata.component.ScrollState#constructor:1:(D)V
 api	Api	dev.s7a.strata.component.ScrollState#constructor:1:(Ldev/s7a/strata/component/DragScrollOptions;D)V
 api	Api	dev.s7a.strata.component.ScrollState#method:17:getDragScroll:()Ldev/s7a/strata/component/DragScrollOptions;
 api	Api	dev.s7a.strata.component.ScrollState#method:17:getMetrics:()Ldev/s7a/strata/component/ScrollMetrics;
+api	Api	dev.s7a.strata.component.ScrollState#method:17:metricsFor:(Ldev/s7a/strata/component/ScrollStateObserver;)Ldev/s7a/strata/component/ScrollMetrics;
 api	Api	dev.s7a.strata.component.ScrollState#method:17:observe:(Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
+api	Api	dev.s7a.strata.component.ScrollState#method:17:observeViewport:(Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
 api	Api	dev.s7a.strata.component.ScrollState#method:17:scrollBy:(D)D
 api	Api	dev.s7a.strata.component.ScrollState#method:17:scrollBy:(DLdev/s7a/strata/component/ScrollStateObserver;)D
 api	Api	dev.s7a.strata.component.ScrollState#method:17:scrollTo:(D)D

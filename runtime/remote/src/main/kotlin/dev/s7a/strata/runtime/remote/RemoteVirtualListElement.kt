@@ -50,7 +50,7 @@ internal class RemoteVirtualListElement(
         private var observation: ScrollStateObserver? = null
 
         override fun attach() {
-            observation = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
+            observation = current.state.observeViewport { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
         }
 
         override fun detach() {
@@ -78,7 +78,9 @@ internal class RemoteVirtualListElement(
         override fun layout(scope: LayoutScope) {
             val properties = current.properties
             val offset =
-                current.state.metrics.offset
+                current.state
+                    .metricsFor(checkNotNull(observation))
+                    .offset
                     .toInt()
             repeat(scope.childCount) { index ->
                 scope.placeChild(index, IntOffset(0, (properties.start + index) * properties.rowHeight - offset))
@@ -120,21 +122,21 @@ internal class RemoteVirtualListElement(
             get() = current.state
 
         override val canDragScroll: Boolean
-            get() = current.state.metrics.canScroll
+            get() = current.state.metricsFor(checkNotNull(observation)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
-            val previous = current.state.metrics.offset
+            val previous = current.state.metricsFor(checkNotNull(observation)).offset
             current.state.scrollBy(delta)
             val context = current.context
             context.states.flushEdits(context.actions)
             context.actions.send(current.properties.demand, BuiltinProjection.VirtualList.type, ProjectionValue.Real(delta.coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())))
-            return current.state.metrics.offset - previous
+            return current.state.metricsFor(checkNotNull(observation)).offset - previous
         }
 
         fun update(next: RemoteVirtualListElement): DirtyMask {
             if (current.state !== next.state) {
                 observation?.close()
-                observation = next.state.observe { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
+                observation = next.state.observeViewport { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
             }
             retained = next
             return DirtyMask.of(DirtyPhase.Measure)

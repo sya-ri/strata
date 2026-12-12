@@ -783,7 +783,9 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final class dev/s7a/strata/component/ScrollState {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun getDragScroll ()Ldev/s7a/strata/component/DragScrollOptions;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun getMetrics ()Ldev/s7a/strata/component/ScrollMetrics;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun metricsFor (Ldev/s7a/strata/component/ScrollStateObserver;)Ldev/s7a/strata/component/ScrollMetrics;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun observeViewport (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun scrollBy (D)D
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun scrollBy (DLdev/s7a/strata/component/ScrollStateObserver;)D
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun scrollTo (D)D
@@ -3051,7 +3053,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.dragScroll.<get-dragScroll>|<get-dragScroll>(){}[0]#final fun <get-dragScroll>(): dev.s7a.strata.component/DragScrollOptions
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.dragScroll|{}dragScroll[0]#final val dragScroll
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.metrics.<get-metrics>|<get-metrics>(){}[0]#final fun <get-metrics>(): dev.s7a.strata.component/ScrollMetrics
+:api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.metricsFor|metricsFor(dev.s7a.strata.component.ScrollStateObserver){}[0]#final fun metricsFor(dev.s7a.strata.component/ScrollStateObserver): dev.s7a.strata.component/ScrollMetrics
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.metrics|{}metrics[0]#final val metrics
+:api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.observeViewport|observeViewport(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]#final fun observeViewport(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.observe|observe(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double){}[0]#final fun scrollBy(kotlin/Double): kotlin/Double
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double;dev.s7a.strata.component.ScrollStateObserver){}[0]#final fun scrollBy(kotlin/Double, dev.s7a.strata.component/ScrollStateObserver): kotlin/Double

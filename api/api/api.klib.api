@@ -2041,7 +2041,9 @@ final class dev.s7a.strata.component/ScrollState { // dev.s7a.strata.component/S
     final val metrics // dev.s7a.strata.component/ScrollState.metrics|{}metrics[0]
         final fun <get-metrics>(): dev.s7a.strata.component/ScrollMetrics // dev.s7a.strata.component/ScrollState.metrics.<get-metrics>|<get-metrics>(){}[0]
 
+    final fun metricsFor(dev.s7a.strata.component/ScrollStateObserver): dev.s7a.strata.component/ScrollMetrics // dev.s7a.strata.component/ScrollState.metricsFor|metricsFor(dev.s7a.strata.component.ScrollStateObserver){}[0]
     final fun observe(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver // dev.s7a.strata.component/ScrollState.observe|observe(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]
+    final fun observeViewport(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver // dev.s7a.strata.component/ScrollState.observeViewport|observeViewport(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]
     final fun scrollBy(kotlin/Double): kotlin/Double // dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double){}[0]
     final fun scrollBy(kotlin/Double, dev.s7a.strata.component/ScrollStateObserver): kotlin/Double // dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double;dev.s7a.strata.component.ScrollStateObserver){}[0]
     final fun scrollTo(kotlin/Double): kotlin/Double // dev.s7a.strata.component/ScrollState.scrollTo|scrollTo(kotlin.Double){}[0]

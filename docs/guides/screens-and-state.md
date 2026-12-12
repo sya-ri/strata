@@ -131,6 +131,11 @@ Tracks shorter than two pixels cannot move the thumb.
 An unbounded track requests 40 logical pixels, and an unbounded `ScrollArea` axis follows the content.
 Give a nested area an explicit height to scroll it independently.
 
+Use a separate `ScrollState` for each independent pane.
+Views that share a state follow the same logical offset, clamped to each pane's own range.
+A linked scrollbar reflects the longest live range, with the first measured pane winning ties.
+A short pane stays at its end while a longer pane scrolls farther.
+
 Configure primary-pointer dragging through the immutable sealed `DragScrollOptions` policy when constructing `ScrollState`.
 The existing `ScrollState()` and `ScrollState(initialOffset)` calls retain their defaults: dragging and inertia enabled, a four-local-pixel drag threshold, and an exponential decay rate of 9 per second.
 Larger decay rates stop sooner; the threshold and decay rate must be finite and positive.

@@ -79,7 +79,7 @@ internal class MinecraftTextAreaEditor(
             }
         try {
             scrollObserver =
-                configuration.state.scrollState.observe { metrics ->
+                configuration.state.scrollState.observeViewport { metrics ->
                     viewport.followCaret = false
                     if (viewport.scrolled(metrics.offset)) {
                         invalidate(DirtyMask.of(DirtyPhase.Paint))
@@ -167,7 +167,7 @@ internal class MinecraftTextAreaEditor(
         }
         val caret = result.caretPosition(Math.addExact(cursor.offset, preedit?.caretPosition ?: 0), displayAffinity)
         viewport.clampHorizontal(settings, caret.x)
-        viewport.synchronize(scroll.metrics.offset)
+        viewport.synchronize(scroll.metricsFor(origin).offset)
     }
 
     /**
@@ -176,7 +176,7 @@ internal class MinecraftTextAreaEditor(
      */
     @JvmSynthetic
     internal fun paint(scope: PaintScope) {
-        MinecraftTextAreaPainter.paint(scope, checkNotNull(layout), configuration, cursor.offset, preedit, focused, viewport.horizontalOffset, displayAffinity, underlines)
+        MinecraftTextAreaPainter.paint(scope, checkNotNull(layout), configuration, cursor.offset, preedit, focused, viewport.horizontalOffset, displayAffinity, underlines, viewport.verticalCell)
     }
 
     /**
@@ -228,8 +228,7 @@ internal class MinecraftTextAreaEditor(
                 val x = (localPosition.x.toLong() - 4L).coerceIn(0L, configuration.innerSize.width.toLong()) + viewport.horizontalOffset
                 val y =
                     (localPosition.y.toLong() - 4L).coerceIn(0L, configuration.innerSize.height.toLong() - 1L) +
-                        configuration.state.scrollState.metrics.offset
-                            .toLong()
+                        viewport.verticalCell.toLong()
                 val currentLayout = currentLayout()
                 val index = currentLayout.lineIndexAt(y.toDouble())
                 val localX = x.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()

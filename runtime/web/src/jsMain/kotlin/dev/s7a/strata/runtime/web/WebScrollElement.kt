@@ -84,7 +84,7 @@ internal class WebScrollElement(
 
         override fun layout(scope: LayoutScope) {
             val size = scope.measuredChildSize(0)
-            scope.placeChild(0, IntOffset((scope.size.width - size.width) / 2, minOf(2, Int.MAX_VALUE - size.height) - checkNotNull(state).metrics.offset.toInt()))
+            scope.placeChild(0, IntOffset((scope.size.width - size.width) / 2, minOf(2, Int.MAX_VALUE - size.height) - checkNotNull(state).metricsFor(checkNotNull(observer)).offset.toInt()))
         }
 
         override fun onPointerEvent(
@@ -121,16 +121,16 @@ internal class WebScrollElement(
             get() = checkNotNull(state)
 
         override val canDragScroll: Boolean
-            get() = checkNotNull(state).metrics.canScroll
+            get() = checkNotNull(state).metricsFor(checkNotNull(observer)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
-            val previous = checkNotNull(state).metrics.offset
+            val previous = checkNotNull(state).metricsFor(checkNotNull(observer)).offset
             move(delta)
-            return checkNotNull(state).metrics.offset - previous
+            return checkNotNull(state).metricsFor(checkNotNull(observer)).offset - previous
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observe { invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint)) }
+            observer = checkNotNull(state).observeViewport { invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint)) }
         }
 
         override fun detach() {

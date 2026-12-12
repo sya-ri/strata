@@ -24,6 +24,7 @@ internal object MinecraftTextAreaPainter {
      * @param preedit optional normalized uncommitted composition.
      * @param focused whether the editor owns input focus.
      * @param horizontalOffset non-negative internal horizontal displacement for unwrapped caret following.
+     * @param verticalOffset viewport-local displacement after clamping the shared scroll position.
      * @param affinity visual edge of the displayed insertion position at a soft-wrap boundary.
      * @param underlines precomputed current focused-block spans; painting never scans the block's complete glyph sequence.
      */
@@ -38,10 +39,8 @@ internal object MinecraftTextAreaPainter {
         horizontalOffset: Int = 0,
         affinity: MinecraftTextCaretAffinity = MinecraftTextCaretAffinity.Downstream,
         underlines: MinecraftTextAreaUnderlines? = null,
+        verticalOffset: Int,
     ) {
-        val verticalOffset =
-            settings.state.scrollState.metrics.offset
-                .toInt()
         paintLines(scope, layout, settings.innerSize, horizontalOffset, verticalOffset)
         if (focused && settings.enabled) {
             val decoration = Decoration(scope, layout, settings.innerSize, horizontalOffset, verticalOffset, settings.appearance)

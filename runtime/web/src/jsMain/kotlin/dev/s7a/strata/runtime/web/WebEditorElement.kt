@@ -91,7 +91,7 @@ internal class WebEditorElement(
                     current.font,
                     current.wrap,
                     current.lineSpacing,
-                    state.scroll?.metrics?.offset ?: 0.0,
+                    state.scroll?.metricsFor(checkNotNull(scrollObserver))?.offset ?: 0.0,
                 ),
                 IntRect(0, 0, scope.size.width, scope.size.height),
             )
@@ -144,7 +144,7 @@ internal class WebEditorElement(
 
         private fun observe() {
             subscription = state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
-            scrollObserver = state.scroll?.observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            scrollObserver = state.scroll?.observeViewport { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
         }
 
         /**
@@ -157,10 +157,10 @@ internal class WebEditorElement(
         ) {
             val scroll = state.scroll ?: return
             val observer = checkNotNull(scrollObserver)
-            val previous = scroll.metrics
+            val previous = scroll.metricsFor(observer)
             scroll.updateGeometry(viewport, content, observer)
             scroll.scrollTo(offset, observer)
-            if (scroll.metrics != previous) invalidate(DirtyMask.of(DirtyPhase.Paint))
+            if (scroll.metricsFor(observer) != previous) invalidate(DirtyMask.of(DirtyPhase.Paint))
         }
     }
 
