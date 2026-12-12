@@ -46,7 +46,7 @@ internal class WebEditorElement(
     key: ElementKey<*>?,
 ) : Element(key?.let(ElementIdentity::Keyed) ?: ElementIdentity.Positional, if (state is WebEditorState.Area) AREA else FIELD, modifier = modifier) {
     /**
-     * Owns identity, focus and the exclusive observer until terminal release.
+     * Owns identity, focus and its text observer until terminal release.
      */
     internal class Node(
         initial: WebEditorElement,
@@ -56,7 +56,8 @@ internal class WebEditorElement(
         FocusTargetNode,
         SemanticsNode,
         LifecycleNode {
-        val identity: Int = initial.runtime.allocateIdentity()
+        var identity: Int = initial.runtime.allocateIdentity()
+            private set
         private var element: WebEditorElement? = initial
         private var subscription: AutoCloseable? = null
         private var scrollObserver: ScrollStateObserver? = null
@@ -124,7 +125,7 @@ internal class WebEditorElement(
         }
 
         /**
-         * Reconciles appearance and state without replacing the native editing node.
+         * Retains native composition only while the same document is attached.
          */
         fun update(current: WebEditorElement): DirtyMask {
             val previous = checkNotNull(element)
@@ -133,11 +134,14 @@ internal class WebEditorElement(
                     is WebEditorState.Field -> (current.state as? WebEditorState.Field)?.state === before.state
                     is WebEditorState.Area -> (current.state as? WebEditorState.Area)?.state === before.state
                 }
-            element = current
-            if (sameState.not()) {
-                subscription?.close()
-                scrollObserver?.close()
-                observe()
+            if (sameState) {
+                element = current
+            } else {
+                // A late compositionend from the old DOM node must never write to the replacement document.
+                detach()
+                element = current
+                identity = current.runtime.allocateIdentity()
+                attach()
             }
             return DirtyMask.of(DirtyPhase.Measure, DirtyPhase.Paint, DirtyPhase.Semantics)
         }

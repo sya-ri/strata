@@ -60,7 +60,7 @@ internal class MinecraftTextAreaEditor(
         private set
 
     /**
-     * Claims the sole text observer and one vertical-scroll observer before the first measure.
+     * Registers independent text and vertical-scroll observers before the first measure.
      */
     @JvmSynthetic
     internal fun attach() {

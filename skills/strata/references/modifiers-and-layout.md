@@ -738,6 +738,7 @@ Caller-owned bounded string value and observation.
 
 ```kotlin
 class TextFieldState(initialValue: String = "", public val maxLength: Int = 32)
+fun trySetValue(value: String): Boolean
 val maxLength: Int
 var value: String
 ```
@@ -753,6 +754,7 @@ method dev.s7a.strata.component.TextFieldState.getMaxLength(): int
 method dev.s7a.strata.component.TextFieldState.getValue(): java.lang.String
 method dev.s7a.strata.component.TextFieldState.observe(kotlin.jvm.functions.Function1): java.lang.AutoCloseable
 method dev.s7a.strata.component.TextFieldState.setValue(java.lang.String): void
+method dev.s7a.strata.component.TextFieldState.trySetValue(java.lang.String): boolean
 ```
 
 </details>
@@ -765,6 +767,7 @@ Caller-owned canonical LF text with a UTF-16 length limit and a stable owned ver
 
 ```kotlin
 class TextAreaState(initialValue: String = "", public val maxLength: Int = 32767)
+fun trySetValue(value: String): Boolean
 val maxLength: Int
 val scrollState: ScrollState
 var value: String
@@ -782,6 +785,7 @@ method dev.s7a.strata.component.TextAreaState.getScrollState(): dev.s7a.strata.c
 method dev.s7a.strata.component.TextAreaState.getValue(): java.lang.String
 method dev.s7a.strata.component.TextAreaState.observe(kotlin.jvm.functions.Function1): java.lang.AutoCloseable
 method dev.s7a.strata.component.TextAreaState.setValue(java.lang.String): void
+method dev.s7a.strata.component.TextAreaState.trySetValue(java.lang.String): boolean
 ```
 
 </details>
@@ -1025,7 +1029,9 @@ constructor dev.s7a.strata.component.ScrollState(double)
 constructor dev.s7a.strata.component.ScrollState(double, int, kotlin.jvm.internal.DefaultConstructorMarker)
 method dev.s7a.strata.component.ScrollState.getDragScroll(): dev.s7a.strata.component.DragScrollOptions
 method dev.s7a.strata.component.ScrollState.getMetrics(): dev.s7a.strata.component.ScrollMetrics
+method dev.s7a.strata.component.ScrollState.metricsFor(dev.s7a.strata.component.ScrollStateObserver): dev.s7a.strata.component.ScrollMetrics
 method dev.s7a.strata.component.ScrollState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ScrollStateObserver
+method dev.s7a.strata.component.ScrollState.observeViewport(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ScrollStateObserver
 method dev.s7a.strata.component.ScrollState.scrollBy(double): double
 method dev.s7a.strata.component.ScrollState.scrollBy(double, dev.s7a.strata.component.ScrollStateObserver): double
 method dev.s7a.strata.component.ScrollState.scrollTo(double): double

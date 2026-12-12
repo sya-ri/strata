@@ -33,9 +33,53 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 
 /**
- * Exercises native editing, composition retention and exclusive state release in a real browser.
+ * Exercises native editing, composition retention and independent state release in a real browser.
  */
 internal class WebEditorTest {
+    @Test
+    fun positionalEditorsRebindInEitherOrderAndShareOnlyTheValue() {
+        val first = TextFieldState("first")
+        val second = TextFieldState("second")
+        val states = mutableStateOf(listOf(first, second))
+        val root = document.createElement("div") as HTMLElement
+        checkNotNull(document.body).appendChild(root)
+        val viewport = IntSize(160, 60)
+        val host =
+            mountWeb(
+                UiDefinition { Column { for (state in states.value) TextField(state, IntSize(160, 30)) } },
+                root,
+                viewport,
+            )
+
+        fun input(index: Int) = root.querySelectorAll("input").item(index) as HTMLInputElement
+        try {
+            val previous = input(0)
+            previous.focus()
+            previous.dispatchEvent(Event("compositionstart", js("({bubbles: true})")))
+            previous.value = "uncommitted"
+            states.value = listOf(second, first)
+            host.render(viewport)
+            assertEquals("second", input(0).value)
+            assertFalse(previous.isConnected)
+            previous.dispatchEvent(Event("compositionend", js("({bubbles: true})")))
+            assertEquals("first", input(1).value)
+            states.value = listOf(first)
+            host.render(viewport)
+            assertEquals("first", input(0).value)
+            states.value = listOf(first, first)
+            host.render(viewport)
+            input(0).value = "shared"
+            input(0).dispatchEvent(Event("input", js("({bubbles: true})")))
+            host.render(viewport)
+            assertEquals("shared", input(1).value)
+            assertEquals("second", second.value)
+        } finally {
+            host.close()
+            root.remove()
+        }
+        first.value = "detached"
+    }
+
     @Test
     fun nativeFocusAndConsumedEditingDoNotActivateAncestorActions() {
         val root = document.createElement("div") as HTMLElement

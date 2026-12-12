@@ -40,7 +40,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Immutable multiline-editor inputs whose independent retained nodes own their own editing intervals.
  *
  * Descriptions retain no node, callback, composition, or mutable binding to a tree.
- * The caller state's single-editor rule still forbids simultaneous attachments with the same state.
+ * Views sharing a document retain independent editing state and subscriptions.
  * Explicit portable clipping preserves the original glyph geometry and final-density sampling.
  */
 private class MinecraftTextAreaElement(

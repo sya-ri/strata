@@ -852,6 +852,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun getValue ()Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun setValue (Ljava/lang/String;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun trySetValue (Ljava/lang/String;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public fun <init> (Ljava/lang/String;I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -881,6 +882,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun getValue ()Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun setValue (Ljava/lang/String;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun trySetValue (Ljava/lang/String;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public fun <init> (Ljava/lang/String;I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3161,6 +3163,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.scrollState.<get-scrollState>|<get-scrollState>(){}[0]#final fun <get-scrollState>(): dev.s7a.strata.component/ScrollState
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.scrollState|{}scrollState[0]#final val scrollState
+:api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.trySetValue|trySetValue(kotlin.String){}[0]#final fun trySetValue(kotlin/String): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.value.<set-value>|<set-value>(kotlin.String){}[0]#final fun <set-value>(kotlin/String)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.value|{}value[0]#final var value
@@ -3199,6 +3202,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.maxLength.<get-maxLength>|<get-maxLength>(){}[0]#final fun <get-maxLength>(): kotlin/Int
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.maxLength|{}maxLength[0]#final val maxLength
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable
+:api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.trySetValue|trySetValue(kotlin.String){}[0]#final fun trySetValue(kotlin/String): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.value.<set-value>|<set-value>(kotlin.String){}[0]#final fun <set-value>(kotlin/String)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.value|{}value[0]#final var value

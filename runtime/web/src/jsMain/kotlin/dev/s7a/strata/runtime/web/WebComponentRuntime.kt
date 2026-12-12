@@ -502,7 +502,7 @@ internal class WebComponentRuntime(
     }
 
     /**
-     * Allocates a host-local presentation identity only when a retained node is created.
+     * Allocates a host-local presentation identity when a retained node or a replacement editor document needs a native element.
      */
     internal fun allocateIdentity(): Int {
         check(nextIdentity < Int.MAX_VALUE) { "Web node identity space was exhausted." }

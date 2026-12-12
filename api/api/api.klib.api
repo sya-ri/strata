@@ -2086,6 +2086,7 @@ final class dev.s7a.strata.component/TextAreaState { // dev.s7a.strata.component
         final fun <set-value>(kotlin/String) // dev.s7a.strata.component/TextAreaState.value.<set-value>|<set-value>(kotlin.String){}[0]
 
     final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable // dev.s7a.strata.component/TextAreaState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun trySetValue(kotlin/String): kotlin/Boolean // dev.s7a.strata.component/TextAreaState.trySetValue|trySetValue(kotlin.String){}[0]
 }
 
 final class dev.s7a.strata.component/TextFieldState { // dev.s7a.strata.component/TextFieldState|null[0]
@@ -2099,6 +2100,7 @@ final class dev.s7a.strata.component/TextFieldState { // dev.s7a.strata.componen
         final fun <set-value>(kotlin/String) // dev.s7a.strata.component/TextFieldState.value.<set-value>|<set-value>(kotlin.String){}[0]
 
     final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable // dev.s7a.strata.component/TextFieldState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun trySetValue(kotlin/String): kotlin/Boolean // dev.s7a.strata.component/TextFieldState.trySetValue|trySetValue(kotlin.String){}[0]
 }
 
 final class dev.s7a.strata.component/TextStyle { // dev.s7a.strata.component/TextStyle|null[0]

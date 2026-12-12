@@ -1,16 +1,13 @@
 package dev.s7a.strata.component
 
-import dev.s7a.strata.internal.platform.currentOwner
 import dev.s7a.strata.internal.platform.scalarAt
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import dev.s7a.strata.state.MutableState
-import dev.s7a.strata.state.mutableStateOf
 
 /**
- * Owner-confined mutable value for one single-line text field.
+ * Owner-confined mutable value for single-line text fields.
  *
  * The state accepts well-formed Unicode text excluding C0 controls, DEL, NEL (U+0085), line and paragraph separators (U+2028/U+2029), and the section-sign formatting marker.
- * It owns its value and permits at most one live retained observer.
+ * Views share the committed value. Each retains its own caret, focus and pending composition.
  * Reads, writes, observation, and subscription release are confined to the execution owner that constructs the state.
  *
  * @param initialValue initial well-formed single-line text.
@@ -21,71 +18,61 @@ public class TextFieldState(
     initialValue: String = "",
     public val maxLength: Int = 32,
 ) {
-    private val owner = currentOwner()
-    private var observer: ((String) -> Unit)? = null
-    private val currentValue: MutableState<String>
+    private val observable: ObservableComponentState<String>
 
     init {
         require(0 < maxLength) { "TextField maximum length must be positive." }
-        currentValue = mutableStateOf(validate(initialValue))
+        val initial = requireNotNull(acceptedValue(initialValue)) { "Invalid TextField text or UTF-16 length." }
+        observable = ObservableComponentState(initial) {}
     }
 
     /**
      * Current well-formed single-line Unicode value.
      *
-     * A distinct successful write synchronously notifies the attached retained observer.
+     * A distinct successful write synchronously notifies each attached editor.
      *
      * @throws IllegalArgumentException when a value contains unsupported text or exceeds [TextFieldState.maxLength].
      * @throws IllegalStateException when accessed from another execution owner.
      */
     public var value: String
-        get() {
-            checkOwner()
-            return currentValue.value
-        }
+        get() = observable.get()
         set(value) {
-            checkOwner()
-            val validated = validate(value)
-            if (currentValue.update(validated).not()) return
-            observer?.invoke(validated)
+            require(trySetValue(value)) { "Invalid TextField text or UTF-16 length." }
         }
 
     /**
-     * Installs the sole retained observer used by a runtime text-field node.
+     * Validates external text without truncating it.
+     * Returns false for unsupported text or excessive UTF-16 length, leaving the document unchanged.
+     * Accepted text returns true even when the value is unchanged.
+     * Owner violations and observer failures still propagate.
+     */
+    public fun trySetValue(value: String): Boolean {
+        observable.checkOwner()
+        val accepted = acceptedValue(value) ?: return false
+        observable.set(accepted)
+        return true
+    }
+
+    /**
+     * Installs one independent retained observer used by a runtime text-field node.
      *
      * This privileged bridge is not an application event API.
      * The returned release operation is idempotent and confined to the execution owner.
      *
      * @param callback callback invoked synchronously after each distinct successful write.
      * @return an idempotent subscription release operation.
-     * @throws IllegalStateException when called from another execution owner or while another observer is live.
+     * @throws IllegalStateException when called from another execution owner.
      */
     @InternalStrataRuntimeApi
-    public fun observe(callback: (String) -> Unit): AutoCloseable {
-        checkOwner()
-        check(observer == null) { "TextField state already has a live observer." }
-        observer = callback
-        var released = false
-        return AutoCloseable {
-            checkOwner()
-            if (released.not()) {
-                released = true
-                if (observer === callback) {
-                    observer = null
-                }
-            }
-        }
-    }
+    public fun observe(callback: (String) -> Unit): AutoCloseable = observable.observe(callback)
 
-    private fun validate(value: String): String {
-        require(value.length <= maxLength) { "TextField value exceeds its maximum length." }
+    private fun acceptedValue(value: String): String? {
+        if (maxLength < value.length) return null
         var offset = 0
         while (offset < value.length) {
             val codePoint = value.scalarAt(offset)
-            require((codePoint in 0xD800..0xDFFF).not()) { "TextField value contains an isolated surrogate." }
-            require(isAcceptedCodePoint(codePoint)) {
-                "TextField value contains a control character, line separator, or formatting marker."
-            }
+            if (codePoint in 0xD800..0xDFFF) return null
+            if (isAcceptedCodePoint(codePoint).not()) return null
             offset += (if (codePoint < 0x10000) 1 else 2)
         }
         return value
@@ -96,8 +83,4 @@ public class TextFieldState(
             0x7F, 0x85, 0xA7, 0x2028, 0x2029 -> false
             else -> 0x20 <= codePoint
         }
-
-    private fun checkOwner() {
-        check(currentOwner() == owner) { "TextField state requires its execution owner." }
-    }
 }

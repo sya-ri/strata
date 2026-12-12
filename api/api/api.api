@@ -1007,6 +1007,7 @@ public final class dev/s7a/strata/component/TextAreaState {
 	public final fun getValue ()Ljava/lang/String;
 	public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 	public final fun setValue (Ljava/lang/String;)V
+	public final fun trySetValue (Ljava/lang/String;)Z
 }
 
 public abstract interface class dev/s7a/strata/component/TextAreaViewport {
@@ -1044,6 +1045,7 @@ public final class dev/s7a/strata/component/TextFieldState {
 	public final fun getValue ()Ljava/lang/String;
 	public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 	public final fun setValue (Ljava/lang/String;)V
+	public final fun trySetValue (Ljava/lang/String;)Z
 }
 
 public abstract interface class dev/s7a/strata/component/TextInputAppearance {

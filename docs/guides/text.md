@@ -120,6 +120,9 @@ It shares the display line-breaking primitive but keeps editing in logical scala
 `TextAreaState` is caller-owned and confined to its constructing thread, with a positive UTF-16 `maxLength` defaulting to 32,767.
 Its committed value normalizes CRLF, CR, VT, FF, NEL, line separator, and paragraph separator to LF before applying that limit.
 Other C0 controls, DEL, isolated surrogates, and the section-sign formatting marker are rejected atomically.
+For external text, call `trySetValue` on either editor state.
+It returns false without changing text or notifying observers for unsupported input or excessive length.
+A valid value returns true even when it matches the committed text. Direct `value` assignment enforces the same rules and throws on invalid input.
 
 Choose `TextAreaViewport.Lines(width, lines)` for a positive outer width and visible row count, or `TextAreaViewport.Size(IntSize(...))` for an explicit outer size.
 The Minecraft frame has four-pixel insets on each side, so the Lines height is `8 + 9 * lines + lineSpacing * (lines - 1)`.
@@ -128,11 +131,13 @@ Line boxes use the same nine-pixel logical height even when a custom glyph's ink
 
 The state owns one stable `ScrollState` for its lifetime.
 Link an optional external `Scrollbar(state.scrollState)` to that position; the editor owns the geometry while attached, while application scroll writes and other observers remain independent.
-One TextAreaState permits one attached editor, and a second simultaneous attachment fails without stealing the first subscription.
+Multiple editors may share a `TextAreaState` or `TextFieldState`.
+Edits update every live view, with a separate caret, focus and uncommitted composition for each.
+Each multiline view clamps the shared vertical offset to its own visible range.
 Immutable element descriptions do not retain a live editor or host callback and can be reused after detach; independent states permit independent simultaneous editors.
 
 The following complete example is compiled against the API alone.
-The two states belong to the caller and must be distinct and created on the host thread.
+This example creates two distinct documents on the host thread.
 
 ```kotlin
 import dev.s7a.strata.component.Column

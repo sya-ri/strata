@@ -27,7 +27,7 @@ internal sealed class WebEditorState {
     open val scroll: ScrollState? = null
 
     /**
-     * Acquires the state's exclusive retained observer.
+     * Registers this editor's independent observer.
      */
     abstract fun observe(changed: () -> Unit): AutoCloseable
 

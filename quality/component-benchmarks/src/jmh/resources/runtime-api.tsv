@@ -539,6 +539,7 @@ api	Api	dev.s7a.strata.component.TextAreaState#method:17:getScrollState:()Ldev/s
 api	Api	dev.s7a.strata.component.TextAreaState#method:17:getValue:()Ljava/lang/String;
 api	Api	dev.s7a.strata.component.TextAreaState#method:17:observe:(Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 api	Api	dev.s7a.strata.component.TextAreaState#method:17:setValue:(Ljava/lang/String;)V
+api	Api	dev.s7a.strata.component.TextAreaState#method:17:trySetValue:(Ljava/lang/String;)Z
 api	Api	dev.s7a.strata.component.TextAreaState#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.component.TextAreaViewport#type:1537::
 api	Api	dev.s7a.strata.component.TextAreaViewport$Lines#constructor:1:(II)V
@@ -565,6 +566,7 @@ api	Api	dev.s7a.strata.component.TextFieldState#method:17:getMaxLength:()I
 api	Api	dev.s7a.strata.component.TextFieldState#method:17:getValue:()Ljava/lang/String;
 api	Api	dev.s7a.strata.component.TextFieldState#method:17:observe:(Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 api	Api	dev.s7a.strata.component.TextFieldState#method:17:setValue:(Ljava/lang/String;)V
+api	Api	dev.s7a.strata.component.TextFieldState#method:17:trySetValue:(Ljava/lang/String;)Z
 api	Api	dev.s7a.strata.component.TextFieldState#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.component.TextInputAppearance#type:1537::
 api	Api	dev.s7a.strata.component.TextInputAppearance$Custom#method:17:component1:()Ldev/s7a/strata/component/ImageSource;

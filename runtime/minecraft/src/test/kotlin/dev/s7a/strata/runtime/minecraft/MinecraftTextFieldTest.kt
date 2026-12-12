@@ -2,6 +2,7 @@
 
 package dev.s7a.strata.runtime.minecraft
 
+import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.component.TextField
 import dev.s7a.strata.component.TextFieldState
@@ -26,6 +27,7 @@ import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.semantics.SemanticsRole
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,6 +41,36 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class MinecraftTextFieldTest {
+    @Test
+    fun positionalEditorsCanShareSwapAndRemoveStatesWhileMounted() {
+        val a = TextFieldState("A")
+        val b = TextFieldState("B")
+        val states = mutableStateOf(listOf(a, b))
+        val screen =
+            ScreenDefinition("Shared editors") {
+                Column {
+                    for (state in states.value) TextField(state, fieldSize)
+                }
+            }
+        val viewport = IntSize(200, 40)
+        createMinecraftUiHost(screen, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+
+            fun values() = host.frame(viewport).semantics.map { it.semantics.label }
+            assertEquals(listOf("A", "B").map { UiText.Literal(it) }, values())
+            states.value = listOf(b, a)
+            assertEquals(listOf("B", "A").map { UiText.Literal(it) }, values())
+            states.value = listOf(a)
+            assertEquals(listOf(UiText.Literal("A")), values())
+            states.value = listOf(a, a)
+            values()
+            a.value = "C"
+            assertEquals(listOf("C", "C").map { UiText.Literal(it) }, values())
+        }
+        a.value = "Detached"
+        b.value = "Detached"
+    }
+
     @Test
     fun longValueKeepsTheSameVisiblePixelsAndEndEditingAsItsSuffix() {
         val value = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(631).take(16_384)

@@ -12,7 +12,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Verifies canonical multiline text, UTF-16 bounds, sole-observer ownership, and stable vertical scroll state without a runtime.
+ * Verifies canonical multiline text, UTF-16 bounds, independent observations, and stable vertical scroll state without a runtime.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class TextAreaStateTest {
@@ -55,11 +55,14 @@ internal class TextAreaStateTest {
         val changes = mutableListOf<String>()
         val callback: (String) -> Unit = { value -> changes.add(value) }
         val first = state.observe(callback)
-        assertThrows(IllegalStateException::class.java) { state.observe { } }
+        val peers = mutableListOf<String>()
+        val peer = state.observe { peers.add(it) }
         state.value = "A\r\nB"
         assertTrue(changes.isEmpty())
         state.value = "日\r🙂"
         assertEquals(listOf("日\n🙂"), changes)
+        assertEquals(changes, peers)
+        peer.close()
         first.close()
         val second = state.observe(callback)
         try {
@@ -103,17 +106,18 @@ internal class TextAreaStateTest {
                         listOf<() -> Unit>(
                             { state.value },
                             { state.value = "B" },
+                            { state.trySetValue("B") },
                             { state.scrollState },
                             { scroll.scrollTo(4.0) },
                             { state.observe { } },
                             { editor.close() },
                         )
-                    assertEquals(6, actions.size)
+                    assertEquals(7, actions.size)
                     actions.forEach { action -> assertThrowsExactly(IllegalStateException::class.java) { action() } }
                 }.get(5, TimeUnit.SECONDS)
             assertEquals("A", state.value)
             assertEquals(0.0, scroll.metrics.offset)
-            assertThrows(IllegalStateException::class.java) { state.observe { } }
+            state.observe { }.close()
         } finally {
             executor.shutdownNow()
             editor.close()
