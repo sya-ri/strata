@@ -204,7 +204,7 @@ public fun UiScope.Checkbox(
  *
  * @receiver active owner-thread screen scope.
  * @param source platform-neutral pixel or resource source.
- * @param size optional exact logical destination size.
+ * @param size optional preferred logical destination size.
  * @param modifier active behavior applied to the image.
  * @param key optional stable sibling identity.
  * @throws IllegalArgumentException when the resolved image or requested destination is invalid.
@@ -227,7 +227,7 @@ public fun UiScope.Image(
  * @receiver active owner-thread screen scope.
  * @param source platform-neutral pixel or resource source.
  * @param sourceRegion nonempty half-open source rectangle contained by the resolved image.
- * @param size exact positive logical destination size, defaulting to the source-region size.
+ * @param size preferred positive logical destination size, defaulting to the source-region size.
  * @param modifier active behavior applied to the image.
  * @param key optional stable sibling identity.
  * @throws IllegalArgumentException when the source region or destination is invalid.

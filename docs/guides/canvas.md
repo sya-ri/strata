@@ -16,7 +16,9 @@ DrawImage owns immutable straight-ARGB pixels independent of the caller's array;
 
 `canvasSource(StateSource<DrawImage>)` observes immutable frames that may arrive from any thread.
 Observers enqueue revisions; timed and untimed host frames commit them before painting.
-The destination remains its explicit logical size when a replacement image has different pixel dimensions.
+The parent can shrink or enlarge the requested size, and an empty allocation skips painting without releasing the binding.
+A new source image changes only the pixels.
+An empty stream frame advances the revision while retaining the last usable image, or transparent pixels before the first usable image.
 The [source contract](../reference/state-sources.md) defines revision ordering and subscription ownership.
 
 Each attached Canvas owns its binding; the source remains externally owned.

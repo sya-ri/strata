@@ -142,7 +142,7 @@ internal class CanvasSourceTest {
     }
 
     @Test
-    fun invalidPublishedImagesFailOnTheOwnerThreadAndStillCloseTheSource() {
+    fun emptyFramesAdvanceTheRevisionWithoutReplacingTheLastUsablePixels() {
         lateinit var observer: (StateSnapshot<DrawImage>) -> Unit
         var closes = 0
         val binding =
@@ -152,14 +152,22 @@ internal class CanvasSourceTest {
             }.open(CanvasId(1))
         observer(StateSnapshot(StateRevision(2), createDrawImage(IntSize.Zero, intArrayOf())))
         binding.captureFrame()
-        assertThrows(IllegalArgumentException::class.java) { binding.commitFrame() }
+        assertFalse(binding.commitFrame())
+        observer(snapshot(2))
+        binding.captureFrame()
+        assertFalse(binding.commitFrame())
+        assertEquals(snapshot(1).value, paintedImage(binding))
+        observer(snapshot(3))
+        binding.captureFrame()
+        assertTrue(binding.commitFrame())
+        assertEquals(snapshot(3).value, paintedImage(binding))
         binding.close()
         assertEquals(1, closes)
         assertTrue(retainedSnapshots(binding).isEmpty())
     }
 
     @Test
-    fun invalidInitialImageClosesTheAcquiredSubscriptionAndPreservesPrimaryFailure() {
+    fun emptyInitialFrameIsTransparentAndStillOwnsItsCleanup() {
         val cleanupFailure = IllegalStateException("subscription cleanup")
         var closes = 0
         val empty = createDrawImage(IntSize.Zero, intArrayOf())
@@ -170,8 +178,10 @@ internal class CanvasSourceTest {
                     throw cleanupFailure
                 }
             }
-        val failure = assertThrows(IllegalArgumentException::class.java) { source.open(CanvasId(1)) }
-        assertEquals(listOf(cleanupFailure), failure.suppressed.toList())
+        val binding = source.open(CanvasId(1))
+        assertEquals(0, paintedImage(binding).copyArgb().single())
+        assertEquals(cleanupFailure, assertThrows(IllegalStateException::class.java) { binding.close() })
+        binding.close()
         assertEquals(1, closes)
         assertThrows(IllegalArgumentException::class.java) { canvasSource(empty) }
     }

@@ -87,6 +87,9 @@ internal class MinecraftImageTest {
             assertEquals(0xFF00FF00.toInt(), rendered.argbAt(3, 0))
             assertEquals(0xFF0000FF.toInt(), rendered.argbAt(0, 3))
             assertEquals(0xFFFFFFFF.toInt(), rendered.argbAt(3, 3))
+            val resized = host.frame(IntSize(8, 2)).drawCommands.single() as DrawCommand.SampledImage
+            assertEquals(command.source, resized.source)
+            assertEquals(FloatRect(0f, 0f, 8f, 2f), resized.destination)
         }
     }
 

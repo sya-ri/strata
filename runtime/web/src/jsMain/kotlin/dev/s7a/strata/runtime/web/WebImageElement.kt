@@ -45,12 +45,10 @@ internal class WebImageElement(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            require(constraints.isSatisfiedBy(element.size)) { "Web image constraints must contain its requested size." }
-            return element.size
-        }
+        ): IntSize = constraints.constrain(element.size)
 
         override fun paint(scope: PaintScope) {
+            if (scope.size.width == 0 || scope.size.height == 0) return
             val region = element.region
             val target = FloatRect(0f, 0f, scope.size.width.toFloat(), scope.size.height.toFloat())
             scope.sampledImage(element.image, FloatRect(region.left.toFloat(), region.top.toFloat(), region.right.toFloat(), region.bottom.toFloat()), target, alphaCutoff = 0f)

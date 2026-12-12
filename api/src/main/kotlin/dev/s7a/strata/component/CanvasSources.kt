@@ -29,7 +29,7 @@ public fun canvasSource(image: DrawImage): CanvasSource {
  * Any-thread callbacks only replace the newest pending snapshot and never invalidate or mutate the retained tree.
  * A timed or untimed owner-thread frame commits its cutoff before layout and painting; newer notifications wait until the next frame.
  * The binding retains only a committed image and newest pending image between frames, plus one transaction-local cutoff snapshot while a frame is being committed.
- * Every published image must have positive extent and own immutable straight ARGB storage.
+ * An empty image advances the revision and keeps the previous pixels, or a transparent pixel before the first usable image.
  *
  * @param frames externally owned source, which remains open after every canvas closes.
  * @return an immutable source description without an active observation.

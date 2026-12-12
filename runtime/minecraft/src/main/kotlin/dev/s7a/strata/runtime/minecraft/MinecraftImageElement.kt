@@ -23,7 +23,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  *
  * @param image immutable source pixels retained without a copy.
  * @param sourceRegion nonempty source rectangle retained by value.
- * @param destinationSize exact logical component extent.
+ * @param destinationSize preferred logical component extent.
  * @param modifier active behavior applied to the component.
  * @param key optional stable sibling identity.
  */
@@ -39,11 +39,11 @@ private class MinecraftImageElement private constructor(
         modifier = modifier,
     ) {
     /**
-     * Retained image node that measures exactly and emits one complete-source blit.
+     * Retained image node that stretches the requested region to the allocation.
      *
      * @param image initial immutable source pixels.
      * @param sourceRegion initial source rectangle.
-     * @param destinationSize initial exact logical extent.
+     * @param destinationSize initial preferred logical extent.
      */
     private class Node(
         private var image: DrawImage,
@@ -55,15 +55,10 @@ private class MinecraftImageElement private constructor(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            require(constraints.isSatisfiedBy(destinationSize)) {
-                "Minecraft Image constraints must contain its requested size."
-            }
-            return destinationSize
-        }
+        ): IntSize = constraints.constrain(destinationSize)
 
         override fun paint(scope: PaintScope) {
-            if (destinationSize.width == 0 || destinationSize.height == 0) return
+            if (scope.size.width == 0 || scope.size.height == 0) return
             scope.sampledImage(
                 image = image,
                 source =
@@ -77,8 +72,8 @@ private class MinecraftImageElement private constructor(
                     FloatRect(
                         0f,
                         0f,
-                        destinationSize.width.toFloat(),
-                        destinationSize.height.toFloat(),
+                        scope.size.width.toFloat(),
+                        scope.size.height.toFloat(),
                     ),
                 alphaCutoff = 0f,
             )
@@ -140,7 +135,7 @@ private class MinecraftImageElement private constructor(
          *
          * @param image immutable source pixels.
          * @param sourceRegion nonempty contained source rectangle.
-         * @param destinationSize exact logical component size.
+         * @param destinationSize preferred logical component size.
          * @param modifier active component behavior.
          * @param key optional stable sibling identity.
          * @return one retained image description.
@@ -161,7 +156,7 @@ private class MinecraftImageElement private constructor(
  *
  * @param image immutable source pixels.
  * @param sourceRegion nonempty contained source rectangle.
- * @param destinationSize exact logical component size.
+ * @param destinationSize preferred logical component size.
  * @param modifier active component behavior.
  * @param key optional stable sibling identity.
  * @return one retained image description.

@@ -9,6 +9,7 @@ import dev.s7a.strata.projection.DeclarationProjection
 import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PaintScope
+import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateSnapshot
 import dev.s7a.strata.state.StateSource
@@ -68,15 +69,14 @@ internal class CpuCanvasSource(
          * The retained close action shares the source subscription's close state without retaining its initial pixels.
          *
          * @param source externally owned image source; callbacks may race this call and only enqueue.
-         * @throws Throwable when subscription or initial-image validation fails; the caller closes this binding.
+         * @throws Throwable when subscription fails; the caller closes this binding.
          */
         fun subscribe(source: StateSource<DrawImage>) {
             val subscription = source.subscribe(::enqueue)
             closeAction = subscription.retainCloseAction()
             val initial = subscription.initialSnapshot
-            requireImage(initial.value)
             synchronized(monitor) {
-                committed = initial
+                committed = initial.withUsablePixels(null)
                 if (pending?.let { next -> next.revision <= initial.revision } == true) pending = null
             }
         }
@@ -99,11 +99,10 @@ internal class CpuCanvasSource(
                 frameCaptured = false
                 val next = captured ?: return@synchronized false
                 captured = null
-                requireImage(next.value)
                 val previous = committed?.value
-                committed = next
+                committed = next.withUsablePixels(previous)
                 // A distinct image replaces the cached command even when pixels compare equal, releasing obsolete image storage.
-                previous !== next.value
+                previous !== committed?.value
             }
         }
 
@@ -151,8 +150,10 @@ internal class CpuCanvasSource(
             check(currentOwner() == owner) { "Canvas bindings are confined to their execution owner." }
         }
 
-        private fun requireImage(image: DrawImage) {
-            require(0 < image.size.width && 0 < image.size.height) { "Canvas source dimensions must be positive." }
+        private fun StateSnapshot<DrawImage>.withUsablePixels(previous: DrawImage?): StateSnapshot<DrawImage> {
+            if (0 < value.size.width && 0 < value.size.height) return this
+            // Advance the cutoff even when pixels are unavailable so a late older frame cannot replace them.
+            return StateSnapshot(revision, previous ?: createDrawImage(IntSize(1, 1), intArrayOf(0)))
         }
     }
 }
