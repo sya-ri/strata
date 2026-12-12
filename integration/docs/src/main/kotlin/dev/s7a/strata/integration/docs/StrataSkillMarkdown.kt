@@ -22,7 +22,7 @@ Strata exposes ${signatures.size} focused standard components from `dev.s7a.stra
 Every Kotlin declaration below is paired with the compiled `strata-api` overload inventory; generation fails when source and binary identities diverge or an undocumented component enters the API.
 Use the [component showcase on GitHub]($COMPONENT_GUIDE_URL) for complete compiled examples and Minecraft-verified images.
 The catalog describes the shared API; host support differs, especially for the experimental browser runtime. Check [setup](setup.md) before selecting profile-dependent components.
-The Minecraft profile accepts `CycleButton` and `Slider` widths from 1 to 200 logical pixels; do not size either directly to an arbitrarily wide form.
+The Minecraft profile treats positive control widths as preferred sizes. Labels clip inside narrow allocations and retain their full semantic text.
 Explicit `size` and `viewportSize` arguments must satisfy the delivered constraints. Fill/weight modifiers change constraints rather than those arguments.
 
 ${signatures.entries.joinToString("\n\n") { (component, overloads) -> component(component, overloads) }}

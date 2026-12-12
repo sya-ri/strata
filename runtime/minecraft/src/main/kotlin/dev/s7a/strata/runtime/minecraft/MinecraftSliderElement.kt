@@ -84,6 +84,7 @@ private class MinecraftSliderElement private constructor(
         private var label: UiText? = initial.label
         private var state: SliderState? = initial.state
         private var width = initial.width
+        private var trackWidth = initial.width
         private var enabled = initial.enabled
         private var actions = initial.actions
         private var observer: ComponentStateSubscription? = null
@@ -97,19 +98,23 @@ private class MinecraftSliderElement private constructor(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "Minecraft Slider cannot have children." }
-            val size = IntSize(width, HEIGHT)
-            require(constraints.isSatisfiedBy(size)) { "Minecraft Slider constraints must contain its requested width by 20." }
+            val size = constraints.constrain(IntSize(width, HEIGHT))
+            if (trackWidth != size.width) dragging = false
+            trackWidth = size.width
             return size
         }
 
         override fun paint(scope: PaintScope) {
-            val emphasized = enabled && (hovered || dragging)
-            paintMinecraftButtonSprite(scope, if (focused && dragging.not()) checkNotNull(highlightedTrack) else checkNotNull(normalTrack), width)
-            val handle = if (emphasized) checkNotNull(highlightedHandle) else checkNotNull(normalHandle)
-            val left = (checkNotNull(state).fraction * (width - HANDLE_WIDTH).toDouble()).toInt()
-            scope.blitImage(handle, IntRect(0, 0, HANDLE_WIDTH, HEIGHT), IntRect(left, 0, left + HANDLE_WIDTH, HEIGHT))
-            val text = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
-            text.paint(scope, (width - text.size.width) / 2, TEXT_TOP)
+            scope.paintControl {
+                val emphasized = enabled && (hovered || dragging)
+                paintMinecraftButtonSprite(scope, if (focused && dragging.not()) checkNotNull(highlightedTrack) else checkNotNull(normalTrack), trackWidth)
+                val handle = if (emphasized) checkNotNull(highlightedHandle) else checkNotNull(normalHandle)
+                val handleWidth = handleWidth()
+                val left = (checkNotNull(state).fraction * (trackWidth - handleWidth)).toInt()
+                scope.blitImage(handle, IntRect(0, 0, HANDLE_WIDTH, HEIGHT), IntRect(left, 0, left + handleWidth, HEIGHT))
+                val text = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
+                text.paintControlLabel(scope, (scope.size.width - text.size.width) / 2, TEXT_TOP)
+            }
         }
 
         override fun onPointerEvent(
@@ -227,6 +232,7 @@ private class MinecraftSliderElement private constructor(
             val geometryChanged = width != current.width
             val semanticsChanged = label != current.label || enabled != current.enabled || state !== current.state
             if (state !== current.state) {
+                dragging = false
                 observer?.close()
                 state = current.state
                 observer = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
@@ -253,9 +259,12 @@ private class MinecraftSliderElement private constructor(
         }
 
         private fun setFromPointer(x: Int) {
-            val fraction = (x.toDouble() - HANDLE_WIDTH / 2.0) / (width - HANDLE_WIDTH).toDouble()
-            updateFraction(fraction)
+            val handleWidth = handleWidth()
+            val travel = trackWidth - handleWidth
+            if (0 < travel) updateFraction((x.toDouble() - handleWidth / 2) / travel)
         }
+
+        private fun handleWidth(): Int = if (HANDLE_WIDTH < trackWidth) HANDLE_WIDTH else 1
 
         private fun updateFraction(fraction: Double) {
             val currentState = checkNotNull(state)
@@ -275,10 +284,8 @@ private class MinecraftSliderElement private constructor(
                 elementClass = MinecraftSliderElement::class,
                 nodeClass = Node::class,
                 validateLocal = { element ->
-                    require(element.width in (HANDLE_WIDTH + 1)..200) { "Minecraft Slider width must be greater than 8 and no larger than 200." }
                     require(element.normalHandle.size == IntSize(HANDLE_WIDTH, HEIGHT)) { "Minecraft Slider handles must be 8 by 20 pixels." }
                     require(element.highlightedHandle.size == IntSize(HANDLE_WIDTH, HEIGHT)) { "Minecraft Slider handles must be 8 by 20 pixels." }
-                    require(element.normalText.size.width <= element.width - 4) { "Minecraft Slider label must fit its width." }
                 },
                 createNode = { element -> Node(element) },
                 updateNode = { _, current, node -> node.updateFrom(current) },

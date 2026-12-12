@@ -1,12 +1,10 @@
 package dev.s7a.strata.runtime.minecraft
 
-import dev.s7a.strata.component.NineSliceCenterMode
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementIdentity
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
-import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.layout.MeasureScope
 import dev.s7a.strata.modifier.Modifier
@@ -25,7 +23,7 @@ import dev.s7a.strata.text.UiText
 import dev.s7a.strata.node.Node as RetainedNode
 
 /**
- * Internal immutable description for one profile-backed fixed-height pointer button.
+ * Internal immutable description for one profile-backed pointer button.
  *
  * @param normalSprite normal unhovered sprite policy.
  * @param highlightedSprite enabled hovered sprite policy.
@@ -33,7 +31,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * @param normalText normal glyph layers retained for enabled states.
  * @param inactiveText inactive glyph layers retained for disabled state.
  * @param label validated literal retained for semantics.
- * @param width fixed logical button width.
+ * @param width preferred logical button width.
  * @param enabled whether the button uses enabled semantics and hover visuals.
  * @param modifier active behavior applied to the component.
  * @param key optional stable identity among direct siblings.
@@ -63,7 +61,7 @@ private class MinecraftPointerButtonElement private constructor(
         modifier = modifier,
     ) {
     /**
-     * Retained fixed-height node that paints the nine-slice button, observes hover, and emits semantics.
+     * Retained node that paints the nine-slice button, observes hover, and emits semantics.
      */
     private class Node(
         initialNormalSprite: MinecraftButtonSpriteSnapshot,
@@ -95,25 +93,21 @@ private class MinecraftPointerButtonElement private constructor(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            val buttonSize = IntSize(width, 20)
-            require(constraints.isSatisfiedBy(buttonSize)) {
-                "Minecraft pointer-button constraints must contain its requested width by 20."
-            }
-            return buttonSize
-        }
+        ): IntSize = constraints.constrain(IntSize(width, 20))
 
         override fun paint(scope: PaintScope) {
-            val currentSprite =
-                if (enabled) {
-                    if (hovered) checkNotNull(highlightedSprite) else checkNotNull(normalSprite)
-                } else {
-                    checkNotNull(disabledSprite)
-                }
-            paintSprite(scope, currentSprite)
-            val currentText = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
-            val textLeft = Math.subtractExact(width / 2, currentText.size.width / 2)
-            currentText.paint(scope, textLeft, textOriginY)
+            scope.paintControl {
+                val currentSprite =
+                    if (enabled) {
+                        if (hovered) checkNotNull(highlightedSprite) else checkNotNull(normalSprite)
+                    } else {
+                        checkNotNull(disabledSprite)
+                    }
+                paintMinecraftButtonSprite(scope, currentSprite, scope.size.width)
+                val currentText = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
+                val textLeft = scope.size.width / 2 - currentText.size.width / 2
+                currentText.paintControlLabel(scope, textLeft, textOriginY)
+            }
         }
 
         override fun onPointerHover(hovered: Boolean) {
@@ -195,34 +189,6 @@ private class MinecraftPointerButtonElement private constructor(
             }
             return dirty
         }
-
-        private fun paintSprite(
-            scope: PaintScope,
-            sprite: MinecraftButtonSpriteSnapshot,
-        ) {
-            val border = sprite.border
-            val sourceHeight = 20
-            scope.blitImage(
-                sprite.image,
-                IntRect(0, 0, border, sourceHeight),
-                IntRect(0, 0, border, sourceHeight),
-            )
-            val centerSource =
-                when (sprite.centerMode) {
-                    NineSliceCenterMode.Tiled -> IntRect(border, 0, width - border, sourceHeight)
-                    NineSliceCenterMode.Stretched -> IntRect(border, 0, 200 - border, sourceHeight)
-                }
-            scope.blitImage(
-                sprite.image,
-                centerSource,
-                IntRect(border, 0, width - border, sourceHeight),
-            )
-            scope.blitImage(
-                sprite.image,
-                IntRect(200 - border, 0, 200, sourceHeight),
-                IntRect(width - border, 0, width, sourceHeight),
-            )
-        }
     }
 
     /**
@@ -234,9 +200,6 @@ private class MinecraftPointerButtonElement private constructor(
                 elementClass = MinecraftPointerButtonElement::class,
                 nodeClass = Node::class,
                 validateLocal = { element ->
-                    require(element.normalText.size.width <= element.width - 4) {
-                        "Minecraft pointer-button labels must fit within two-pixel horizontal margins."
-                    }
                     require(element.inactiveText.size == element.normalText.size) {
                         "Minecraft pointer button label layers must have equal natural sizes."
                     }
@@ -265,7 +228,7 @@ private class MinecraftPointerButtonElement private constructor(
          * @param normalText enabled label layers.
          * @param inactiveText disabled label layers.
          * @param label validated literal retained for semantics.
-         * @param width fixed logical width.
+         * @param width preferred logical width.
          * @param enabled whether the button uses enabled semantics and hover visuals.
          * @param modifier active behavior.
          * @param key optional stable sibling identity.
@@ -308,7 +271,7 @@ private class MinecraftPointerButtonElement private constructor(
  * @param normalText enabled label layers.
  * @param inactiveText disabled label layers.
  * @param label validated literal retained for semantics.
- * @param width fixed logical width.
+ * @param width preferred logical width.
  * @param enabled whether the button uses enabled semantics and hover visuals.
  * @param modifier active behavior.
  * @param key optional stable sibling identity.

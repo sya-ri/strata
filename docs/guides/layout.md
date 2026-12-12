@@ -28,6 +28,12 @@ Direct-child `weight` and `align` are available only in the parent scope that co
 
 ## Constraints and natural size
 
+Buttons, tabs, checkboxes, cycle buttons and sliders request a positive width and a height of 20 logical pixels.
+They follow the allocated width, clip short surfaces, and use the allocated bounds for input.
+On tracks wider than the source sprite, the center stretches between the original borders.
+Labels keep their full semantic text when only the leading glyphs fit.
+A slider with at most eight pixels of width uses a one-pixel handle. At one pixel there is no pointer travel, but keyboard navigation is still available.
+
 Rows and columns sum child extents and gaps along their main axis, taking the largest child extent across it.
 Stacks take the largest width and height; grids share the largest measured width per column and height per row.
 Empty containers report a constrained zero size.

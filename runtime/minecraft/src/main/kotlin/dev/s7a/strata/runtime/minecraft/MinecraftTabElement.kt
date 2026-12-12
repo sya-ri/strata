@@ -1,6 +1,5 @@
 package dev.s7a.strata.runtime.minecraft
 
-import dev.s7a.strata.component.NineSliceCenterMode
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementIdentity
 import dev.s7a.strata.element.ElementKey
@@ -85,20 +84,17 @@ private class MinecraftTabElement private constructor(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
+            val size = constraints.constrain(IntSize(width, BUTTON_HEIGHT))
             if (custom) {
                 scope.measureChild(
                     0,
                     Constraints(
                         minWidth = 0,
-                        maxWidth = width,
+                        maxWidth = size.width,
                         minHeight = 0,
-                        maxHeight = BUTTON_HEIGHT,
+                        maxHeight = minOf(size.height, BUTTON_HEIGHT),
                     ),
                 )
-            }
-            val size = IntSize(width, BUTTON_HEIGHT)
-            require(constraints.isSatisfiedBy(size)) {
-                "Minecraft Tab constraints must contain its requested width by 20."
             }
             return size
         }
@@ -109,38 +105,40 @@ private class MinecraftTabElement private constructor(
                 scope.placeChild(
                     0,
                     IntOffset(
-                        Math.subtractExact(width, childSize.width) / 2,
-                        Math.subtractExact(BUTTON_HEIGHT, childSize.height),
+                        (scope.size.width - childSize.width) / 2,
+                        minOf(scope.size.height, BUTTON_HEIGHT) - childSize.height,
                     ),
                 )
             }
         }
 
         override fun paint(scope: PaintScope) {
-            val sprite =
-                if (enabled) {
-                    if (hovered) checkNotNull(highlightedSprite) else checkNotNull(normalSprite)
-                } else {
-                    checkNotNull(disabledSprite)
+            scope.paintControl(UNDERLINE_WIDTH + 1) {
+                val sprite =
+                    if (enabled) {
+                        if (hovered) checkNotNull(highlightedSprite) else checkNotNull(normalSprite)
+                    } else {
+                        checkNotNull(disabledSprite)
+                    }
+                paintMinecraftButtonSprite(scope, sprite, scope.size.width)
+                val text = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
+                text.paintControlLabel(scope, (scope.size.width - text.size.width) / 2, TEXT_ORIGIN_Y)
+                if (underlined) {
+                    val underlineLeft = scope.size.width / 2 - UNDERLINE_CENTER_OFFSET
+                    scope.fillRectangle(
+                        IntRect(
+                            underlineLeft + 1,
+                            UNDERLINE_SHADOW_Y,
+                            Math.addExact(underlineLeft, UNDERLINE_WIDTH + 1),
+                            UNDERLINE_SHADOW_Y + 1,
+                        ),
+                        UNDERLINE_SHADOW_COLOR,
+                    )
+                    scope.fillRectangle(
+                        IntRect(underlineLeft, UNDERLINE_Y, Math.addExact(underlineLeft, UNDERLINE_WIDTH), UNDERLINE_Y + 1),
+                        UNDERLINE_COLOR,
+                    )
                 }
-            paintSprite(scope, sprite)
-            val text = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
-            text.paint(scope, Math.subtractExact(width, text.size.width) / 2, TEXT_ORIGIN_Y)
-            if (underlined) {
-                val underlineLeft = width / 2 - UNDERLINE_CENTER_OFFSET
-                scope.fillRectangle(
-                    IntRect(
-                        underlineLeft + 1,
-                        UNDERLINE_SHADOW_Y,
-                        Math.addExact(underlineLeft, UNDERLINE_WIDTH + 1),
-                        UNDERLINE_SHADOW_Y + 1,
-                    ),
-                    UNDERLINE_SHADOW_COLOR,
-                )
-                scope.fillRectangle(
-                    IntRect(underlineLeft, UNDERLINE_Y, Math.addExact(underlineLeft, UNDERLINE_WIDTH), UNDERLINE_Y + 1),
-                    UNDERLINE_COLOR,
-                )
             }
         }
 
@@ -230,35 +228,7 @@ private class MinecraftTabElement private constructor(
                 checkNotNull(inactiveText).equivalentTo(current.inactiveText).not() ||
                 underlined != current.underlined
 
-        private fun paintSprite(
-            scope: PaintScope,
-            sprite: MinecraftButtonSpriteSnapshot,
-        ) {
-            val border = sprite.border
-            scope.blitImage(
-                sprite.image,
-                IntRect(0, 0, border, BUTTON_HEIGHT),
-                IntRect(0, 0, border, BUTTON_HEIGHT),
-            )
-            val centerSource =
-                when (sprite.centerMode) {
-                    NineSliceCenterMode.Tiled -> IntRect(border, 0, width - border, BUTTON_HEIGHT)
-                    NineSliceCenterMode.Stretched -> IntRect(border, 0, SOURCE_BUTTON_WIDTH - border, BUTTON_HEIGHT)
-                }
-            scope.blitImage(
-                sprite.image,
-                centerSource,
-                IntRect(border, 0, width - border, BUTTON_HEIGHT),
-            )
-            scope.blitImage(
-                sprite.image,
-                IntRect(SOURCE_BUTTON_WIDTH - border, 0, SOURCE_BUTTON_WIDTH, BUTTON_HEIGHT),
-                IntRect(width - border, 0, width, BUTTON_HEIGHT),
-            )
-        }
-
         private companion object {
-            private const val SOURCE_BUTTON_WIDTH = 200
             private const val BUTTON_HEIGHT = 20
             private const val TEXT_ORIGIN_Y = 6
             private const val UNDERLINE_WIDTH = 13
@@ -278,9 +248,6 @@ private class MinecraftTabElement private constructor(
                 validateLocal = { element ->
                     require(element.underlined.not() || element.custom.not()) {
                         "A Tab cannot use standard and custom indicators together."
-                    }
-                    require(element.normalText.size.width <= element.width - 4) {
-                        "Minecraft Tab labels must fit within two-pixel horizontal margins."
                     }
                     require(element.inactiveText.size == element.normalText.size) {
                         "Minecraft Tab label layers must have equal natural sizes."
@@ -333,7 +300,7 @@ private class MinecraftTabElement private constructor(
  * @param normalText enabled label layers.
  * @param inactiveText disabled label layers.
  * @param label validated literal retained for semantics.
- * @param width fixed logical tab width.
+ * @param width preferred logical tab width.
  * @param enabled whether the tab accepts enabled appearance and semantics.
  * @param selected externally controlled selected state.
  * @param underlined whether the standard selected underline is painted.

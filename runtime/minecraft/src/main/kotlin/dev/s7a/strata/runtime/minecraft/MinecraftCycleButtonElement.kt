@@ -93,22 +93,22 @@ private class MinecraftCycleButtonElement private constructor(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "Minecraft CycleButton cannot have children." }
-            val size = IntSize(width, HEIGHT)
-            require(constraints.isSatisfiedBy(size)) { "Minecraft CycleButton constraints must contain its requested width by 20." }
-            return size
+            return constraints.constrain(IntSize(width, HEIGHT))
         }
 
         override fun paint(scope: PaintScope) {
-            val sprite =
-                when {
-                    enabled.not() -> checkNotNull(disabledSprite)
-                    hovered || focused -> checkNotNull(highlightedSprite)
-                    else -> checkNotNull(normalSprite)
-                }
-            paintMinecraftButtonSprite(scope, sprite, width)
-            val label = currentLabel()
-            val text = if (enabled) label.first else label.second
-            text.paint(scope, (width - text.size.width) / 2, TEXT_TOP)
+            scope.paintControl {
+                val sprite =
+                    when {
+                        enabled.not() -> checkNotNull(disabledSprite)
+                        hovered || focused -> checkNotNull(highlightedSprite)
+                        else -> checkNotNull(normalSprite)
+                    }
+                paintMinecraftButtonSprite(scope, sprite, scope.size.width)
+                val label = currentLabel()
+                val text = if (enabled) label.first else label.second
+                text.paintControlLabel(scope, (scope.size.width - text.size.width) / 2, TEXT_TOP)
+            }
         }
 
         override fun onPointerEvent(
@@ -263,7 +263,6 @@ private class MinecraftCycleButtonElement private constructor(
                 nodeClass = Node::class,
                 validateLocal = { element ->
                     require(element.labels.size == element.state.values.size) { "CycleButton labels must match its values." }
-                    require(element.labels.all { it.first.size.width <= element.width - 4 }) { "CycleButton labels must fit its width." }
                     require(element.children.isEmpty()) { "Minecraft CycleButton cannot have children." }
                 },
                 createNode = { element -> Node(element) },

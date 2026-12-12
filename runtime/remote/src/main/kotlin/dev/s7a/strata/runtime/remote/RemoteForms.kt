@@ -67,7 +67,7 @@ internal object RemoteForms {
             val minimum = real()
             val maximum = real()
             require(minimum < maximum)
-            val steps = int(0 until Int.MAX_VALUE)
+            val steps = int(0..Int.MAX_VALUE)
             require(real(binding.value) in minimum..maximum)
             val width = int(1..Int.MAX_VALUE)
             val enabled = flag()

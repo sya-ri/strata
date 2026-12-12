@@ -96,24 +96,24 @@ private class MinecraftCheckboxElement private constructor(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "Minecraft Checkbox cannot have children." }
-            val size = IntSize(width, BOX_SIZE)
-            require(constraints.isSatisfiedBy(size)) { "Minecraft Checkbox constraints must contain its requested width by 20." }
-            return size
+            return constraints.constrain(IntSize(width, BOX_SIZE))
         }
 
         override fun paint(scope: PaintScope) {
-            val checked = checkNotNull(state).checked
-            val emphasized = enabled && (hovered || focused)
-            val image =
-                when {
-                    checked && emphasized -> checkNotNull(selectedHighlighted)
-                    checked -> checkNotNull(selected)
-                    emphasized -> checkNotNull(highlighted)
-                    else -> checkNotNull(normal)
-                }
-            scope.blitImage(image, IntRect(0, 0, BOX_SIZE, BOX_SIZE), IntRect(0, 0, BOX_SIZE, BOX_SIZE))
-            val text = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
-            text.paint(scope, BOX_SIZE + SPACING, (BOX_SIZE - text.size.height) / 2)
+            scope.paintControl(BOX_SIZE) {
+                val checked = checkNotNull(state).checked
+                val emphasized = enabled && (hovered || focused)
+                val image =
+                    when {
+                        checked && emphasized -> checkNotNull(selectedHighlighted)
+                        checked -> checkNotNull(selected)
+                        emphasized -> checkNotNull(highlighted)
+                        else -> checkNotNull(normal)
+                    }
+                scope.blitImage(image, IntRect(0, 0, BOX_SIZE, BOX_SIZE), IntRect(0, 0, BOX_SIZE, BOX_SIZE))
+                val text = if (enabled) checkNotNull(normalText) else checkNotNull(inactiveText)
+                text.paintControlLabel(scope, BOX_SIZE + SPACING, (BOX_SIZE - text.size.height) / 2, start = BOX_SIZE + SPACING, endInset = 0)
+            }
         }
 
         override fun onPointerEvent(
@@ -238,7 +238,6 @@ private class MinecraftCheckboxElement private constructor(
                     require(element.highlighted.size == IntSize(BOX_SIZE, BOX_SIZE)) { "Minecraft Checkbox sprites must be 20 by 20 pixels." }
                     require(element.selected.size == IntSize(BOX_SIZE, BOX_SIZE)) { "Minecraft Checkbox sprites must be 20 by 20 pixels." }
                     require(element.selectedHighlighted.size == IntSize(BOX_SIZE, BOX_SIZE)) { "Minecraft Checkbox sprites must be 20 by 20 pixels." }
-                    require(BOX_SIZE + SPACING + element.normalText.size.width <= element.width) { "Minecraft Checkbox label must fit its width." }
                     require(element.children.isEmpty()) { "Minecraft Checkbox cannot have children." }
                 },
                 createNode = { element -> Node(element) },

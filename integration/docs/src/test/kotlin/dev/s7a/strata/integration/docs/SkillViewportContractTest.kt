@@ -50,9 +50,9 @@ internal class SkillViewportContractTest {
     }
 
     @Test
-    fun documentedMinecraftControlWidthsMatchTheProfileBoundary() {
+    fun controlWidthsMayBeNarrowerOrWiderThanTheNativeSprites() {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
-        for (width in listOf(200, 201)) {
+        for (width in listOf(1, 8, 200, 201)) {
             val cycle = CycleButtonState(listOf("One", "Two"), "One")
             val slider = SliderState(0.5)
             val definitions =
@@ -62,13 +62,14 @@ internal class SkillViewportContractTest {
                 )
             for (definition in definitions) {
                 createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
-                    if (width == 200) {
-                        host.attach()
-                        host.frame(IntSize(420, 300))
-                    } else {
-                        val failure = assertThrows(IllegalArgumentException::class.java) { host.attach() }
-                        assertTrue(failure.message.orEmpty().contains("no larger than 200"))
-                    }
+                    host.attach()
+                    val frame = host.frame(IntSize(420, 300))
+                    assertEquals(
+                        width,
+                        frame.semantics
+                            .single()
+                            .bounds.width,
+                    )
                 }
             }
         }

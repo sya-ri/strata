@@ -357,6 +357,16 @@ internal class MinecraftRemoteScreenTest {
     }
 
     @Test
+    fun remoteSliderAcceptsTheLargestStepCountAndAnOverflowingSpan() {
+        val state = SliderState(0.0, -Double.MAX_VALUE..Double.MAX_VALUE, steps = Int.MAX_VALUE)
+        Pairing { Column { Slider("Longer than the track", state, width = 6) } }.use { pair ->
+            pair.click(5, 10)
+            pair.synchronize()
+            assertEquals(Double.MAX_VALUE, state.value)
+        }
+    }
+
+    @Test
     fun sliderDragUsesLocalCaptureAndValidatedServerValues() {
         val state = SliderState(0.0)
         val changes = mutableListOf<Double>()

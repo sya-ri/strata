@@ -69,7 +69,7 @@ public fun UiScope.LoadingIndicator(
  * @receiver active owner-thread screen scope.
  * @param label unresolved visible and semantic label.
  * @param state caller-owned selected state.
- * @param width maximum fixed logical width including the 20-pixel box and four-pixel gap.
+ * @param width preferred positive width including the 20-pixel box and four-pixel gap.
  * @param enabled whether input and enabled semantics are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -98,7 +98,7 @@ public fun UiScope.Checkbox(
  * @param T immutable option type.
  * @receiver active owner-thread screen scope.
  * @param state caller-owned finite option state.
- * @param width fixed logical button width from 1 to 200 pixels in the Minecraft profile.
+ * @param width preferred positive button width.
  * @param enabled whether input and enabled appearance are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -120,7 +120,7 @@ public fun <T : Any> UiScope.CycleButton(
  * Emits a [CycleButton] with explicit wheel navigation policy while preserving pointer and keyboard activation.
  *
  * @param state caller-owned finite option state.
- * @param width fixed logical button width.
+ * @param width preferred positive button width.
  * @param enabled whether input and enabled appearance are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -150,7 +150,7 @@ public fun <T : Any> UiScope.CycleButton(
  * @receiver active owner-thread screen scope.
  * @param label unresolved visible and semantic label.
  * @param state caller-owned numeric state.
- * @param width fixed logical track width from 1 to 200 pixels in the Minecraft profile.
+ * @param width preferred positive track width.
  * @param enabled whether input and enabled appearance are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.

@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
- * Verifies the fixed-size common Minecraft pointer-button behavior.
+ * Verifies preferred size, allocation, input and clipping of profile buttons.
  */
 internal class MinecraftPointerButtonTest {
     @Test
@@ -155,25 +155,53 @@ internal class MinecraftPointerButtonTest {
     }
 
     @Test
-    fun exactLabelWidthBoundaryIsAcceptedAndNextWidthFails() {
+    fun exactLabelWidthKeepsNativeCommandsAndOverflowPreservesTheLabel() {
         val accepted = host { evaluateComponentTree { Button("H".repeat(16) + "A") } }
         accepted.attach()
         val acceptedCommands = accepted.frame(IntSize(150, 20)).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
         assertEquals(37, acceptedCommands.size)
         accepted.close()
 
-        val rejected = host { evaluateComponentTree { Button("H".repeat(16) + "B") } }
-        assertThrows(IllegalArgumentException::class.java) { rejected.attach() }
-        rejected.close()
+        val label = "H".repeat(16) + "B"
+        host { evaluateComponentTree { Button(label) } }.use { clipped ->
+            clipped.attach()
+            val frame = clipped.frame(IntSize(150, 20))
+            assertEquals(
+                UiText.Literal(label),
+                frame.semantics
+                    .single()
+                    .semantics.label,
+            )
+            assertEquals(
+                IntRect(2, 0, 148, 20),
+                frame.drawCommands
+                    .filterIsInstance<DrawCommand.PushClip>()
+                    .single()
+                    .bounds,
+            )
+        }
     }
 
     @Test
-    fun everyViewportMismatchIsRejectedByTheFixedButtonMeasurement() {
-        listOf(IntSize(149, 20), IntSize(150, 19), IntSize(151, 20), IntSize(150, 21)).forEach { viewport ->
-            val host = host { evaluateComponentTree { Button("A") } }
+    fun viewportChangesResizeTheHitBoxAndKeepButtonStateUsable() {
+        var presses = 0
+        host { evaluateComponentTree { Button("A", modifier = Modifier.onPress { presses++ }) } }.use { host ->
             host.attach()
-            assertThrows(IllegalArgumentException::class.java) { host.frame(viewport) }
-            host.close()
+            val sizes = listOf(IntSize(149, 20), IntSize(150, 19), IntSize(151, 20), IntSize(150, 21), IntSize(240, 12), IntSize(1, 1))
+            for (viewport in sizes) {
+                val frame = host.frame(viewport)
+                assertEquals(
+                    viewport,
+                    frame.semantics
+                        .single()
+                        .bounds.size,
+                )
+                assertEquals(viewport, rasterizeHeadless(frame.drawCommands, viewport).size)
+                val last = IntOffset(viewport.width - 1, viewport.height - 1)
+                assertEquals(InputResult.Consumed, host.dispatchPointer(PointerEvent.Press(last, PointerButton.Primary)))
+                assertEquals(InputResult.Ignored, host.dispatchPointer(PointerEvent.Press(IntOffset(viewport.width, 0), PointerButton.Primary)))
+            }
+            assertEquals(sizes.size, presses)
         }
     }
 
