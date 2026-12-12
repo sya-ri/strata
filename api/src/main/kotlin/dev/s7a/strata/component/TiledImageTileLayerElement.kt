@@ -159,7 +159,6 @@ internal class TiledImageTileLayerElement(
         }
 
         override fun commitFrameState() {
-            entries.values.forEach(TileEntry::validateCaptured)
             var changed = false
             synchronized(frameGate) {
                 entries.values.forEach { entry ->
@@ -200,7 +199,7 @@ internal class TiledImageTileLayerElement(
                             ready.image.size.height
                                 .toFloat(),
                         ),
-                    localDestination = destination(cell, plan.center, plan.scale),
+                    localDestination = destination(cell, plan.center, plan.scale) ?: return@forEach,
                     alphaCutoff = 0.0f,
                 )
             }
@@ -265,7 +264,7 @@ internal class TiledImageTileLayerElement(
                 val candidate = candidatePlan(selectedLevel, visible, metrics)
                 if (candidate != null) return candidate
             }
-            error("The coarsest visible tiled image working set exceeds its cache policy.")
+            return candidatePlan(levels.lastIndex, visible, metrics, margin = 0) ?: TilePlan.Empty
         }
 
         private fun preferredLevel(scale: Double): Int {
@@ -281,10 +280,11 @@ internal class TiledImageTileLayerElement(
             selectedLevel: Int,
             visible: VisibleContent,
             metrics: PanZoomMetrics,
+            margin: Int = cachePolicy.overscanTiles,
         ): TilePlan? {
             val requiredRanges =
                 (selectedLevel until levels.size).map { level ->
-                    val overscan = if (level == selectedLevel) cachePolicy.overscanTiles else 0
+                    val overscan = if (level == selectedLevel) margin else 0
                     LevelRange(level, tileRange(level, visible, overscan))
                 }
             if (fitsPolicy(requiredRanges).not()) return null
@@ -304,7 +304,7 @@ internal class TiledImageTileLayerElement(
         }
 
         private fun fitsPolicy(ranges: List<LevelRange>): Boolean {
-            var remainingEntries = cachePolicy.maxEntries.toLong()
+            var remainingEntries = minOf(cachePolicy.maxEntries, MAX_TILE_ENTRIES).toLong()
             var remainingBytes = cachePolicy.maxBytes
             for ((levelIndex, range) in ranges) {
                 val columns = range.lastColumnExclusive - range.firstColumn
@@ -448,15 +448,15 @@ internal class TiledImageTileLayerElement(
             cell: TileCell,
             center: DoubleOffset,
             scale: Double,
-        ): FloatRect {
+        ): FloatRect? {
             val centerX = destinationSize.width / 2.0
             val centerY = destinationSize.height / 2.0
-            return FloatRect(
-                (relativeCoordinate(cell.left, center.x) * scale + centerX).toFiniteFloat(),
-                (relativeCoordinate(cell.top, center.y) * scale + centerY).toFiniteFloat(),
-                (relativeCoordinate(cell.right, center.x) * scale + centerX).toFiniteFloat(),
-                (relativeCoordinate(cell.bottom, center.y) * scale + centerY).toFiniteFloat(),
-            )
+            val left = (relativeCoordinate(cell.left, center.x) * scale + centerX).toFloat()
+            val top = (relativeCoordinate(cell.top, center.y) * scale + centerY).toFloat()
+            val right = (relativeCoordinate(cell.right, center.x) * scale + centerX).toFloat()
+            val bottom = (relativeCoordinate(cell.bottom, center.y) * scale + centerY).toFloat()
+            if ((right - left).isFinite().not() || (bottom - top).isFinite().not()) return null
+            return if (left < right && top < bottom) FloatRect(left, top, right, bottom) else null
         }
 
         private fun relativeCoordinate(
@@ -514,12 +514,6 @@ internal class TiledImageTileLayerElement(
             amount: Long,
         ): Long = if (Long.MAX_VALUE - amount < value) Long.MAX_VALUE else value + amount
 
-        private fun Double.toFiniteFloat(): Float {
-            val converted = toFloat()
-            require(converted.isFinite()) { "Tiled image destination geometry must be representable as floats." }
-            return converted
-        }
-
         private class TileEntry(
             private val frameGate: Any,
             private val expectedSize: IntSize,
@@ -532,14 +526,11 @@ internal class TiledImageTileLayerElement(
             private var closed: Boolean = false
 
             fun install(subscription: StateSubscription<TiledImageTile>) {
-                val initial = subscription.initialSnapshot
+                val initial = checkedTile(subscription.initialSnapshot)
                 val action = subscription.retainCloseAction()
                 synchronized(frameGate) {
                     check(closed.not()) { "A closed tiled image observation cannot install a subscription." }
                     closeAction = action
-                }
-                requireTile(initial.value)
-                synchronized(frameGate) {
                     committed = initial
                     if (pending?.revision?.let { revision -> revision <= initial.revision } == true) pending = null
                 }
@@ -566,22 +557,13 @@ internal class TiledImageTileLayerElement(
                 frameCaptured = true
             }
 
-            fun validateCaptured() {
-                val next =
-                    synchronized(frameGate) {
-                        check(frameCaptured) { "A tiled image frame must be captured before commit." }
-                        captured
-                    }
-                if (next != null) requireTile(next.value)
-            }
-
             fun applyCapturedLocked(): Boolean {
                 check(frameCaptured) { "A tiled image frame must be captured before commit." }
                 frameCaptured = false
                 val next = captured
                 captured = null
                 if (closed || next == null) return false
-                committed = next
+                committed = checkedTile(next)
                 return true
             }
 
@@ -603,10 +585,12 @@ internal class TiledImageTileLayerElement(
                 action?.invoke()
             }
 
-            private fun requireTile(tile: TiledImageTile) {
-                if (tile is TiledImageTile.Ready) {
-                    require(tile.image.size == expectedSize) { "Ready tiled image dimensions must match their level." }
+            private fun checkedTile(snapshot: StateSnapshot<TiledImageTile>): StateSnapshot<TiledImageTile> {
+                val tile = snapshot.value
+                if (tile is TiledImageTile.Ready && tile.image.size != expectedSize) {
+                    return StateSnapshot(snapshot.revision, TiledImageTile.Empty)
                 }
+                return snapshot
             }
         }
 
@@ -669,6 +653,7 @@ internal class TiledImageTileLayerElement(
      * Stable private layer type.
      */
     private companion object {
+        const val MAX_TILE_ENTRIES = 65_536
         val TYPE: ElementType<TiledImageTileLayerElement, Node> =
             ElementType(
                 elementClass = TiledImageTileLayerElement::class,

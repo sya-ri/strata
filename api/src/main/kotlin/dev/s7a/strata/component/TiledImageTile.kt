@@ -16,6 +16,7 @@ public sealed interface TiledImageTile {
 
     /**
      * Presents one immutable whole-tile image.
+     * A mismatched size presents as [Empty] at the same revision, allowing recovery on the next publication.
      *
      * @property image detached immutable pixels whose size must exactly match the requested level.
      */

@@ -20,7 +20,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -59,7 +58,7 @@ internal class PortableExtentTest {
     }
 
     @Test
-    fun oversizedTileCountsAndByteCostsFailBeforeSubscribing() {
+    fun oversizedTileCountsAndByteCostsStayEmptyWithoutSubscribing() {
         assertRejectedTiles(LongRect(0L, 0L, 1L shl 32, 1L shl 32), TiledImageLevel(IntSize(1, 1), 1L))
         assertRejectedTiles(LongRect(0L, 0L, 1L, 1L), TiledImageLevel(IntSize(Int.MAX_VALUE, Int.MAX_VALUE), 1L))
     }
@@ -76,7 +75,7 @@ internal class PortableExtentTest {
 
                 override fun tile(id: TiledImageTileId): StateSource<TiledImageTile> {
                     requested = true
-                    error("An oversized working set must fail before subscribing.")
+                    error("An oversized working set must not open any subscriptions.")
                 }
             }
         UiTree().use { tree ->
@@ -90,10 +89,8 @@ internal class PortableExtentTest {
                     )
                 },
             )
-            assertFailsWith<IllegalStateException> {
-                tree.measure(Constraints.fixed(1, 1))
-                tree.layout()
-            }
+            assertEquals(IntSize(1, 1), tree.measure(Constraints.fixed(1, 1)))
+            tree.layout()
             assertFalse(requested)
         }
     }

@@ -549,7 +549,10 @@ Independently positioned overlays do not participate in this key and cannot inva
 The attachment reserves both one entry and the level's full straight-RGBA8 byte cost before subscribing.
 Its current set contains the selected level's visible tiles plus its configured overscan margin and only visible tiles from every coarser fallback level.
 The configured entry and byte maxima include empty, initializing, committed, pending, and frame-captured tile states.
-If the preferred set does not fit, planning tries coarser selected levels without mutating the current subscriptions; failure of the coarsest set occurs before partial installation.
+The absolute per-attachment ceiling of 65,536 observations also bounds small tiles with caller-supplied large budgets.
+If the preferred set does not fit, planning tries coarser selected levels, then the coarsest level with no margin, before replacing any subscriptions.
+An unaffordable visible set releases the entire window.
+A tile with unexpected dimensions commits as empty at its published revision.
 Panning replaces tiles beyond the current margin instead of retaining visited map regions.
 
 Planning, subscription establishment, reconciliation, and release run on the retained tree's owner thread.

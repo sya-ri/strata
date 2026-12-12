@@ -42,7 +42,10 @@ The retained component captures every active tile at the shared frame cutoff bef
 
 The component observes visible tiles plus configured overscan and visible coarser fallbacks.
 It reserves entry count and RGBA8 byte cost before replacing subscriptions, choosing a coarser level if the preferred set exceeds the budget.
-If even the coarsest set cannot fit, the change fails before partial installation.
+Planning also limits each attachment to 65,536 observations.
+If even the coarsest visible set without overscan cannot fit, the view releases its tiles and stays transparent until the next affordable plan.
+A ready tile with the wrong dimensions acts as an empty tile until a newer revision arrives.
+A tile whose projected rectangle exceeds floating-point range or collapses to zero contributes no pixels.
 
 Pan, zoom, and resize change placement and level selection without changing ready image identities.
 Tile revisions update their bindings; overlay movement changes only placement and paint.
