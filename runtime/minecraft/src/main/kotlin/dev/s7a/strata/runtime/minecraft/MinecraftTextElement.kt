@@ -24,13 +24,13 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Internal immutable description for one profile-backed single-line Minecraft text run.
  *
  * @param run validated literal and immutable glyph layers retained by this description.
- * @param constrainToViewport allows a tooltip label to be clipped to its allocated viewport.
+ * @param clipOverhang keeps tooltip ink inside the overlay even when the text fits.
  * @param modifier active behavior applied to the component.
  * @param key optional stable identity among direct siblings.
  */
 private class MinecraftTextElement private constructor(
     private val run: MinecraftTextRun,
-    private val constrainToViewport: Boolean,
+    private val clipOverhang: Boolean,
     modifier: Modifier,
     key: ElementKey<*>?,
 ) : Element(
@@ -43,7 +43,7 @@ private class MinecraftTextElement private constructor(
      */
     private class Node(
         var run: MinecraftTextRun,
-        var constrainToViewport: Boolean,
+        var clipOverhang: Boolean,
     ) : RetainedNode(),
         MeasureNode,
         PaintNode,
@@ -51,17 +51,14 @@ private class MinecraftTextElement private constructor(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            if (constrainToViewport) return constraints.constrain(run.size)
-            require(constraints.isSatisfiedBy(run.size)) {
-                "Minecraft text constraints must contain the natural text size."
-            }
-            return run.size
-        }
+        ): IntSize = constraints.constrain(run.size)
 
         override fun paint(scope: PaintScope) {
-            if (constrainToViewport) {
-                scope.withClip(IntRect(0, 0, scope.size.width, scope.size.height)) { run.paint(scope, originX = 0, originY = 0) }
+            val size = scope.size
+            if (size.width == 0 || size.height == 0) return
+            if (clipOverhang || size.width < run.size.width || size.height < run.size.height) {
+                val bounds = IntRect(0, 0, size.width, size.height)
+                scope.withClip(bounds) { run.paintVisible(scope, 0, 0, bounds) }
             } else {
                 run.paint(scope, originX = 0, originY = 0)
             }
@@ -81,13 +78,13 @@ private class MinecraftTextElement private constructor(
                 elementClass = MinecraftTextElement::class,
                 nodeClass = Node::class,
                 validateLocal = { _ -> },
-                createNode = { element -> Node(element.run, element.constrainToViewport) },
+                createNode = { element -> Node(element.run, element.clipOverhang) },
                 updateNode = { previous, current, node ->
-                    if (previous.run.equivalentTo(current.run) && previous.constrainToViewport == current.constrainToViewport) {
+                    if (previous.run.equivalentTo(current.run) && previous.clipOverhang == current.clipOverhang) {
                         DirtyMask.None
                     } else {
                         node.run = current.run
-                        node.constrainToViewport = current.constrainToViewport
+                        node.clipOverhang = current.clipOverhang
                         DirtyMask.of(DirtyPhase.Measure)
                     }
                 },
@@ -99,7 +96,7 @@ private class MinecraftTextElement private constructor(
          * @param run validated literal and selected immutable glyph layers.
          * @param modifier active component behavior.
          * @param key optional stable sibling identity.
-         * @param constrainToViewport whether the allocated viewport may be smaller than the natural text.
+         * @param clipOverhang whether to clip glyph overhang even at the natural size.
          * @return a profile-backed single-line text element.
          */
         @JvmSynthetic
@@ -107,8 +104,8 @@ private class MinecraftTextElement private constructor(
             run: MinecraftTextRun,
             modifier: Modifier,
             key: ElementKey<*>?,
-            constrainToViewport: Boolean,
-        ): Element = MinecraftTextElement(run, constrainToViewport, modifier, key)
+            clipOverhang: Boolean,
+        ): Element = MinecraftTextElement(run, clipOverhang, modifier, key)
     }
 }
 
@@ -118,7 +115,7 @@ private class MinecraftTextElement private constructor(
  * @param run validated literal and selected immutable glyph layers.
  * @param modifier active component behavior.
  * @param key optional stable sibling identity.
- * @param constrainToViewport whether the allocated viewport may be smaller than the natural text.
+ * @param clipOverhang whether to clip glyph overhang even at the natural size.
  * @return a profile-backed single-line text element.
  */
 @JvmSynthetic
@@ -126,5 +123,5 @@ internal fun createMinecraftTextElement(
     run: MinecraftTextRun,
     modifier: Modifier,
     key: ElementKey<*>?,
-    constrainToViewport: Boolean = false,
-): Element = MinecraftTextElement.create(run, modifier, key, constrainToViewport)
+    clipOverhang: Boolean = false,
+): Element = MinecraftTextElement.create(run, modifier, key, clipOverhang)

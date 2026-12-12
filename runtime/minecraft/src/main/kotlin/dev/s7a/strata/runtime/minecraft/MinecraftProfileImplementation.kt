@@ -857,7 +857,7 @@ internal object MinecraftProfileImplementation {
         ): Modifier =
             tooltip(
                 modifier,
-                createMinecraftTextElement(requireTextRenderer().create(text, TextStyle.Normal), Modifier, null, constrainToViewport = true),
+                createMinecraftTextElement(requireTextRenderer().create(text, TextStyle.Normal), Modifier, null, clipOverhang = true),
                 decorated,
                 delayMillis,
             )

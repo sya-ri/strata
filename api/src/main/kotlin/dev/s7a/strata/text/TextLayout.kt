@@ -8,7 +8,9 @@ package dev.s7a.strata.text
  */
 public sealed interface TextLayout {
     /**
-     * Preserves the existing single-line text contract, including rejection of explicit line separators.
+     * Requests the natural size of one line and clips overflow within the allocated space.
+     * Additional space leaves the text at the start, and semantics retain the full label.
+     * Explicit line separators require [Multiline].
      */
     public data object SingleLine : TextLayout
 

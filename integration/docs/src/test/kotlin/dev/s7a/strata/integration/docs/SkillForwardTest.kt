@@ -16,7 +16,6 @@ import inboxScreen
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -33,7 +32,7 @@ internal class SkillForwardTest {
     lateinit var temporary: Path
 
     @Test
-    fun uneditedFirstAttemptCompilesButExposesTheSingleLineFixedSizePitfall() {
+    fun uneditedFirstAttemptShowsTheClockInsideItsFixedSingleLineSlot() {
         val definition =
             inboxScreen(
                 SkillTestSource(720L),
@@ -45,8 +44,10 @@ internal class SkillForwardTest {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
         createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
-            val failure = assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(160, 160)) }
-            assertTrue(failure.message.orEmpty().contains("text constraints"))
+            val frame = host.frame(IntSize(160, 160))
+            val clock = frame.semantics.single { it.semantics.label == UiText.Literal("12:00") }
+            assertEquals(IntSize(160, 12), clock.bounds.size)
+            assertTrue(frame.semantics.any { it.semantics.label == UiText.Literal("Message") })
         }
     }
 

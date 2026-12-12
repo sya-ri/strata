@@ -93,7 +93,11 @@ Omit appearance or select `TextInputAppearance.Default` to keep the profile fram
 
 ## Multiline display
 
-Default Text and `TextLayout.SingleLine` reject hard line breaks.
+Default Text and `TextLayout.SingleLine` request the natural size of one line.
+A larger allocation leaves the text at its start.
+A smaller allocation clips the visible glyphs without shortening the semantic label.
+This also applies when text grows after an update or a parent gives it a smaller slot.
+Single-line text rejects hard line breaks.
 Use `TextLayout.Multiline` to accept them and measure against the parent's available width; CRLF counts as one break.
 The original UiText remains the semantic label even when presentation omits content.
 

@@ -20,7 +20,7 @@ Check the project's selected Strata version and its public signatures before wri
 - Modifier operations return an immutable chain. Pass, assign, or return the result; calling an operation without using its result changes nothing.
 - Use parent-data modifiers such as `weight` and `align` only for the direct child of the scope that consumes them. Do not move them into a helper with an unrelated receiver.
 - Put actions on modifiers. Prefer standard controls and their state/appearance APIs; retain a custom composition when a theme or input contract needs it. Supply semantics, focus, and keyboard activation as well as pointer behavior.
-- Default `Text` has natural single-line geometry. Use `TextLayout.Multiline()` when reserving a text rectangle, including a fixed-size `Observe` root.
+- Default `Text` fills an exact slot and clips single-line overflow. Use `TextLayout.Multiline()` for wrapping, hard breaks or ellipsis.
 - Choose virtualization from the maximum real item count and row geometry. Use stable keys and `VirtualList` for large lists; a scroll container alone does not avoid constructing invisible items.
 - For a locally laid-out `VirtualList`, omit `viewportSize` and use bounded parent constraints with `weight` or `fillMax*` to allocate its viewport. Explicit `viewportSize` values on `VirtualList` and `SelectionList` must still fit; fixed-size controls such as `ProgressBar` also retain their `size` argument. Modifiers do not rewrite explicit size arguments. Declaration-only remote hosts require an explicit list viewport. Render the minimum and maximum supported sizes.
 - Check the selected profile's geometry limits as well as API signatures before deriving a control's dimensions from a resizable screen.

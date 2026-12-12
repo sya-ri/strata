@@ -378,16 +378,27 @@ internal class MinecraftUiElementTest {
     }
 
     @Test
-    fun surrogateAndInsufficientConstraintsFailWithoutFallback() {
+    fun unsupportedGlyphsRemainDistinctFromClippedText() {
         val surrogateHost = host { evaluateComponentTree { Text("\uD83D\uDE00") } }
         assertThrows(IllegalArgumentException::class.java) { surrogateHost.attach() }
         surrogateHost.close()
 
         val constrainedHost = host { evaluateComponentTree { Text("A") } }
         constrainedHost.attach()
-        assertThrows(IllegalArgumentException::class.java) {
-            constrainedHost.frame(IntSize(1, 1))
-        }
+        val frame = constrainedHost.frame(IntSize(1, 1))
+        assertEquals(
+            IntRect(0, 0, 1, 1),
+            frame.drawCommands
+                .filterIsInstance<DrawCommand.PushClip>()
+                .single()
+                .bounds,
+        )
+        assertEquals(
+            UiText.Literal("A"),
+            frame.semantics
+                .single()
+                .semantics.label,
+        )
         constrainedHost.close()
     }
 

@@ -724,6 +724,7 @@ method dev.s7a.strata.component.SliderState.getRange(): kotlin.ranges.ClosedFloa
 method dev.s7a.strata.component.SliderState.getSteps(): int
 method dev.s7a.strata.component.SliderState.getValue(): double
 method dev.s7a.strata.component.SliderState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ComponentStateSubscription
+method dev.s7a.strata.component.SliderState.setFraction(double): void
 method dev.s7a.strata.component.SliderState.setValue(double): void
 ```
 

@@ -26,7 +26,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.mutableStateOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -35,7 +34,7 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftTooltipTest {
     @Test
-    fun longStringTooltipsClipInsideTinyViewportsWhileOrdinaryTextKeepsItsNaturalSizeContract() {
+    fun ordinaryAndTooltipTextClipInsideTinyViewports() {
         val profile = MinecraftProfileFixture.create()
         for (decorated in listOf(true, false)) {
             createMinecraftUiHost(
@@ -55,7 +54,14 @@ internal class MinecraftTooltipTest {
         }
         createMinecraftUiHost(ScreenDefinition("ordinary-text") { Text("Long tooltip label") }, profile).use { host ->
             host.attach()
-            assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(8, 6)) }
+            val frame = host.frame(IntSize(8, 6))
+            assertEquals(
+                IntRect(0, 0, 8, 6),
+                frame.drawCommands
+                    .filterIsInstance<DrawCommand.PushClip>()
+                    .single()
+                    .bounds,
+            )
         }
     }
 
