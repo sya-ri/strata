@@ -28,7 +28,7 @@ public class ScrollState(
     public constructor(initialOffset: Double = 0.0) : this(DragScrollOptions.Default, initialOffset)
 
     private val owner = currentOwner()
-    private val observers: MutableMap<Any, (ScrollMetrics) -> Unit> = LinkedHashMap()
+    private val observers = ComponentObservers<ScrollMetrics>()
     private var currentMetrics = ScrollMetrics(offset = validateOffset(initialOffset))
     private var geometryKnown = false
 
@@ -61,13 +61,15 @@ public class ScrollState(
     }
 
     /**
-     * Installs one runtime observer and returns its owner-confined idempotent release handle.
+     * Installs one independent observer and returns its owner-confined idempotent release handle.
+     * Removal takes effect immediately, and additions wait for the next independent publication.
+     * Feedback writes coalesce to the latest metrics and exclude their writers until delivery finishes.
+     * Other live observers are attempted before the first callback failure is rethrown.
      */
     @InternalStrataRuntimeApi
     public fun observe(callback: (ScrollMetrics) -> Unit): ScrollStateObserver {
         checkOwner()
-        val token = Any()
-        observers[token] = callback
+        val token = observers.add(callback)
         return ScrollStateObserver(
             token = token,
             release = {
@@ -127,7 +129,7 @@ public class ScrollState(
         val maximum = if (geometryKnown) currentMetrics.maximumOffset else Double.MAX_VALUE
         val nextOffset = offset.coerceIn(0.0, maximum)
         publish(currentMetrics.copy(offset = nextOffset), origin)
-        return nextOffset
+        return currentMetrics.offset
     }
 
     private fun publish(
@@ -136,9 +138,7 @@ public class ScrollState(
     ) {
         if (next == currentMetrics) return
         currentMetrics = next
-        observers.forEach { (token, callback) ->
-            if (token !== origin) callback(next)
-        }
+        observers.publish(next, origin)
     }
 
     private fun checkOwner() {

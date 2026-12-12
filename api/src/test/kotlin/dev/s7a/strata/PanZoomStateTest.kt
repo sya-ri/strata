@@ -160,21 +160,19 @@ internal class PanZoomStateTest {
     @Test
     fun observerCannotPublishAStaleNestedTransformToLaterObservers() {
         val state = PanZoomState(maximumZoom = 4.0)
-        val writeFailure = AtomicReference<Throwable?>()
         val observed = ArrayList<Pair<Double, Double>>()
         val first =
             state.observe { metrics ->
                 if (metrics.zoom == 2.0) {
-                    writeFailure.set(runCatching { state.zoomTo(3.0) }.exceptionOrNull())
+                    state.zoomTo(3.0)
                 }
             }
         val second = state.observe { metrics -> observed += metrics.zoom to state.metrics.zoom }
 
         state.zoomTo(2.0)
 
-        assertTrue(writeFailure.get() is IllegalStateException)
-        assertEquals(listOf(2.0 to 2.0), observed)
-        assertEquals(2.0, state.metrics.zoom, EPSILON)
+        assertEquals(listOf(3.0 to 3.0), observed)
+        assertEquals(3.0, state.metrics.zoom, EPSILON)
         first.close()
         second.close()
     }

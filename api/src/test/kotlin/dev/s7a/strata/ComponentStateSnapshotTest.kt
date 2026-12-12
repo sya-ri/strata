@@ -2,6 +2,7 @@
 
 package dev.s7a.strata
 
+import dev.s7a.strata.component.ComponentObservers
 import dev.s7a.strata.component.ComponentStateSubscription
 import dev.s7a.strata.component.ObservableComponentState
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
@@ -26,10 +27,8 @@ internal class ComponentStateSnapshotTest {
         assertNull(snapshot(state))
         state.set(1)
         val original = snapshot(state)
-        assertEquals(listOf(callback), original)
+        assertEquals(listOf(callback), observers(state).values.toList())
         state.set(2)
-        assertSame(original, snapshot(state))
-        assertFailsWith<IllegalStateException> { state.observe(callback) }
         assertSame(original, snapshot(state))
         val second = state.observe { _ -> }
         assertNull(snapshot(state))
@@ -39,7 +38,7 @@ internal class ComponentStateSnapshotTest {
         second.close()
         assertNull(snapshot(state))
         state.set(4)
-        assertEquals(listOf(callback), snapshot(state))
+        assertEquals(original, snapshot(state))
         first.close()
         assertNull(snapshot(state))
         assertTrue(observers(state).isEmpty())
@@ -49,7 +48,7 @@ internal class ComponentStateSnapshotTest {
             assertNull(releaseField.get(handle))
         }
         state.set(5)
-        assertTrue(checkNotNull(snapshot(state)).isEmpty())
+        assertNull(snapshot(state))
         val third = state.observe(callback)
         assertNull(snapshot(state))
         third.close()
@@ -85,15 +84,21 @@ internal class ComponentStateSnapshotTest {
         assertTrue(observers(state).isEmpty())
     }
 
-    private fun snapshot(state: ObservableComponentState<*>): List<*>? {
-        val field = ObservableComponentState::class.java.getDeclaredField("notificationSnapshot")
-        field.isAccessible = true
-        return field.get(state) as List<*>?
-    }
-
-    private fun observers(state: ObservableComponentState<*>): Set<*> {
+    private fun registry(state: ObservableComponentState<*>): Any {
         val field = ObservableComponentState::class.java.getDeclaredField("observers")
         field.isAccessible = true
-        return field.get(state) as Set<*>
+        return field.get(state)
+    }
+
+    private fun snapshot(state: ObservableComponentState<*>): List<*>? {
+        val field = ComponentObservers::class.java.getDeclaredField("snapshot")
+        field.isAccessible = true
+        return field.get(registry(state)) as List<*>?
+    }
+
+    private fun observers(state: ObservableComponentState<*>): Map<*, *> {
+        val field = ComponentObservers::class.java.getDeclaredField("callbacks")
+        field.isAccessible = true
+        return field.get(registry(state)) as Map<*, *>
     }
 }

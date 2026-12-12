@@ -15,7 +15,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * Center coordinates use the content coordinate space, and zoom is a multiplier over the viewport's [PanZoomFit] scale.
  * One live retained observer may own viewport geometry, while additional observers may read transform changes without publishing geometry.
  * Reads, writes, observation, geometry publication, and observer release are confined to the construction execution owner.
- * Observer callbacks may read state and release observers, but synchronous state writes are rejected so every observer sees a publication that still matches [PanZoomState.metrics].
+ * Observer feedback coalesces to the latest metrics, excluding writers for the rest of the current notification.
  * If an observer fails, the committed metrics remain current, every other still-live observer is attempted, and the first failure escapes with later failures suppressed.
  * The state owns no retained nodes or rendering resources.
  *
@@ -25,7 +25,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * @property maximumZoom positive finite maximum zoom multiplier.
  * @throws IllegalArgumentException when zoom limits or initial values are invalid.
  */
-@Suppress("TooManyFunctions", "TooGenericExceptionCaught") // Navigation, coordinate conversion, observation, and viewport geometry form one transform owner; observer callbacks may throw any throwable.
+@Suppress("TooManyFunctions") // Navigation, coordinate conversion, observation, and viewport geometry form one transform owner.
 public class PanZoomState(
     initialCenter: DoubleOffset? = null,
     initialZoom: Double = 1.0,
@@ -33,11 +33,10 @@ public class PanZoomState(
     public val maximumZoom: Double = 64.0,
 ) {
     private val owner = currentOwner()
-    private val observers: MutableMap<Any, (PanZoomMetrics) -> Unit> = LinkedHashMap()
+    private val observers = ComponentObservers<PanZoomMetrics>()
     private var geometryOwner: Any? = null
     private var centerRequested: Boolean = initialCenter != null
     private var currentMetrics: PanZoomMetrics
-    private var notifyingObservers: Boolean = false
 
     init {
         require(minimumZoom.isFinite() && 0.0 < minimumZoom) { "Minimum zoom must be finite and positive." }
@@ -72,7 +71,7 @@ public class PanZoomState(
      * @param delta finite content-coordinate displacement.
      * @return the resulting clamped center.
      * @throws IllegalArgumentException when arithmetic produces a non-finite coordinate.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun panBy(delta: DoubleOffset): DoubleOffset {
@@ -85,12 +84,11 @@ public class PanZoomState(
      *
      * @param position requested finite content coordinate.
      * @return the resulting clamped center.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun centerOn(position: DoubleOffset): DoubleOffset {
         checkOwner()
-        checkWritable()
         centerRequested = true
         val next = withCenter(currentMetrics, position)
         publish(next, origin = null)
@@ -108,7 +106,7 @@ public class PanZoomState(
      * @param anchor optional finite viewport-local coordinate to keep over the same content coordinate.
      * @return the resulting clamped zoom multiplier.
      * @throws IllegalArgumentException when `factor` is not finite and positive or the resolved transform cannot remain finite and positive.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun zoomBy(
@@ -137,7 +135,7 @@ public class PanZoomState(
      * @param anchor optional finite viewport-local coordinate to keep over the same content coordinate.
      * @return the resulting clamped zoom multiplier.
      * @throws IllegalArgumentException when `zoom` is not finite and positive or the resolved transform or anchor arithmetic cannot remain finite and positive.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun zoomTo(
@@ -145,7 +143,6 @@ public class PanZoomState(
         anchor: DoubleOffset? = null,
     ): Double {
         checkOwner()
-        checkWritable()
         require(zoom.isFinite() && 0.0 < zoom) { "Zoom must be finite and positive." }
         val nextZoom = zoom.coerceIn(minimumZoom, maximumZoom)
         val next = withZoom(currentMetrics, nextZoom, anchor)
@@ -160,12 +157,11 @@ public class PanZoomState(
      *
      * @return the resulting metrics snapshot.
      * @throws IllegalArgumentException when the minimum zoom cannot resolve to a finite positive scale for known geometry.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun reset(): PanZoomMetrics {
         checkOwner()
-        checkWritable()
         val next =
             if (currentMetrics.geometryKnown) {
                 buildMetrics(
@@ -222,21 +218,19 @@ public class PanZoomState(
      * Closing the current geometry owner permits another viewport to attach while retaining the last metrics snapshot.
      * This runtime extension contract is opt-in and may evolve between minor releases.
      *
-     * @param callback owner-confined invalidation callback receiving each published metrics snapshot except geometry feedback from its own [updateGeometry] call; it may read state and release observers but must not write state synchronously.
+     * @param callback owner-confined invalidation callback receiving each published metrics snapshot except geometry feedback from its own [updateGeometry] call.
      * @return privileged observer identity owned by the caller until closed.
      * @throws IllegalStateException when called from another execution owner.
      */
     @InternalStrataRuntimeApi
     public fun observe(callback: (PanZoomMetrics) -> Unit): PanZoomStateObserver {
         checkOwner()
-        val token = Any()
-        observers[token] = callback
+        val token = observers.add(callback)
         return PanZoomStateObserver(
             token = token,
             release = {
                 checkOwner()
-                val removedCallback = checkNotNull(observers.remove(token)) { "Pan-and-zoom observer was already released." }
-                check(removedCallback === callback) { "Pan-and-zoom observer callback identity changed." }
+                observers.remove(token)
                 if (geometryOwner === token) geometryOwner = null
             },
         )
@@ -254,7 +248,7 @@ public class PanZoomState(
      * @param fit base scale policy.
      * @param origin live observer that owns this geometry.
      * @throws IllegalArgumentException when geometry is empty, its bound edges or axis midpoints are not exactly representable, or it cannot produce a finite positive transform.
-     * @throws IllegalStateException when the observer is released, another viewport owns geometry, the caller uses another execution owner, or an observer callback synchronously writes state.
+     * @throws IllegalStateException when the observer is released, another viewport owns geometry, or the caller uses another execution owner.
      * @throws Throwable when a different state observer fails after the new geometry is committed.
      */
     @InternalStrataRuntimeApi
@@ -265,8 +259,7 @@ public class PanZoomState(
         origin: PanZoomStateObserver,
     ) {
         checkOwner()
-        checkWritable()
-        check(observers.containsKey(origin.token)) { "Pan-and-zoom geometry requires a live observer." }
+        check(origin.token in observers) { "Pan-and-zoom geometry requires a live observer." }
         val existingOwner = geometryOwner
         check(existingOwner == null || existingOwner === origin.token) { "Pan-and-zoom state already belongs to another viewport." }
         require(0L < contentBounds.width && 0L < contentBounds.height) { "Pan-and-zoom content bounds must be positive." }
@@ -335,40 +328,7 @@ public class PanZoomState(
     ) {
         if (next == currentMetrics) return
         currentMetrics = next
-        notifyingObservers = true
-        var failure: Throwable? = null
-        try {
-            observers.toList().forEach { (token, callback) ->
-                failure = combineObserverFailure(failure, notifyObserver(token, callback, next, origin))
-            }
-        } finally {
-            notifyingObservers = false
-        }
-        failure?.let { throw it }
-    }
-
-    private fun notifyObserver(
-        token: Any,
-        callback: (PanZoomMetrics) -> Unit,
-        next: PanZoomMetrics,
-        origin: Any?,
-    ): Throwable? {
-        if (token === origin || observers[token] !== callback) return null
-        return runCatching { callback(next) }.exceptionOrNull()
-    }
-
-    private fun combineObserverFailure(
-        previous: Throwable?,
-        next: Throwable?,
-    ): Throwable? {
-        if (next == null) return previous
-        if (previous == null) return next
-        if (previous !== next) previous.addSuppressed(next)
-        return previous
-    }
-
-    private fun checkWritable() {
-        check(notifyingObservers.not()) { "Pan-and-zoom state cannot be written synchronously from an observer callback." }
+        observers.publish(next, origin)
     }
 
     private fun checkOwner() {

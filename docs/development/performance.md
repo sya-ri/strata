@@ -50,11 +50,13 @@ Reviewers should compare runs made on the same controlled host and investigate s
 
 ### Standard component notification membership
 
-The shared observable implementation for Checkbox, Slider and CycleButton lazily retains one derived ordered callback snapshot under its construction execution owner.
-The authoritative registration set remains unchanged; every successful admission or removal immediately clears the snapshot, including last release.
-The bound is one list of current callbacks, while a synchronous publication retains its selected list locally until it unwinds.
-Selection happens after the value update and its declarative invalidations, so callback-time mutations affect later or nested writes without changing the current publication's membership or value.
-Callback failures still stop delivery after committing the value.
+Component state, scrolling and pan-and-zoom use the same ordered subscription registry under their construction execution owner.
+One lazy snapshot holds only current subscription tokens and is cleared on every admission or removal, including last release.
+A publication selects membership after declarative invalidations and looks up each live callback immediately before delivery.
+Removing a subscription takes effect immediately, while registration, including re-registration of the same function, takes effect on the next independent publication.
+Synchronous feedback coalesces to the latest committed value and restarts delivery to readers, excluding every writer for the remainder of that publication.
+This bounds restarts by the original subscription count.
+Independent observers are attempted before rethrowing the first callback failure with later failures suppressed.
 No value, callback result or historical plan is cached.
 Common publication controls preserve order, mutation, reentry, normalization and failure behavior; JVM storage controls verify warm identity and immediate release without garbage-collection timing.
 Stable changed writes can avoid repeated membership copies; equal/unobserved writes, first admission, churn and completed-frame operations require separate measurements before claiming an improvement.

@@ -12,8 +12,7 @@ internal class ObservableComponentState<T : Any>(
     private val validate: (T) -> Unit,
 ) {
     private val owner = currentOwner()
-    private val observers: MutableSet<(T) -> Unit> = LinkedHashSet()
-    private var notificationSnapshot: List<(T) -> Unit>? = null
+    private val observers = ComponentObservers<T>()
     private val currentValue = mutableStateOf(initialValue)
 
     init {
@@ -35,8 +34,7 @@ internal class ObservableComponentState<T : Any>(
         checkOwner()
         validate(value)
         if (currentValue.update(value).not()) return false
-        val active = notificationSnapshot ?: observers.toList().also { notificationSnapshot = it }
-        active.forEach { observer -> observer(value) }
+        observers.publish(value)
         return true
     }
 
@@ -46,11 +44,10 @@ internal class ObservableComponentState<T : Any>(
     @OptIn(InternalStrataRuntimeApi::class)
     fun observe(callback: (T) -> Unit): ComponentStateSubscription {
         checkOwner()
-        check(observers.add(callback)) { "A component state observer was already registered." }
-        notificationSnapshot = null
+        val token = observers.add(callback)
         return ComponentStateSubscription {
             checkOwner()
-            if (observers.remove(callback)) notificationSnapshot = null
+            observers.remove(token)
         }
     }
 
