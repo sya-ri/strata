@@ -23,7 +23,10 @@ internal class EditorValueTest {
         val updates = mutableListOf<String>()
         field.observe { updates.add(it) }.use {
             area.observe { updates.add(it) }.use {
-                for (invalid in listOf("\u0000", "\u007F", "\u00A7", "\uD800", "\uDC00", "ABCD", "AB\uD83D\uDE42")) {
+                // Isolated surrogate string constants can become question marks in the JS intermediate representation.
+                val high = charArrayOf(0xD800.toChar()).concatToString()
+                val low = charArrayOf(0xDC00.toChar()).concatToString()
+                for (invalid in listOf("\u0000", "\u007F", "\u00A7", high, low, "ABCD", "AB\uD83D\uDE42")) {
                     assertFalse(field.trySetValue(invalid))
                     assertFalse(area.trySetValue(invalid))
                 }
