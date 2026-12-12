@@ -814,6 +814,7 @@ public fun UiScope.Tab(
 
 /**
  * Emits one profile-backed scroll viewport containing exactly one root.
+ * Each bounded axis fills its allocation and each unbounded axis follows the measured content including the vertical inset.
  * Primary content presses become taps on release or scrolling after the vertical drag threshold.
  * Dragging continues outside the viewport, and explicitly timed frames advance decelerating momentum after release.
  * Configure dragging and inertia through [ScrollState.dragScroll]; wheel input and independent scrollbars are unaffected.
@@ -845,7 +846,8 @@ public fun UiScope.ScrollArea(
  *
  * The scrollbar may be omitted or placed anywhere in the surrounding layout without changing its linked [ScrollArea].
  * Primary track presses reposition the thumb; captured thumb drags continue outside the scrollbar bounds until release.
- * Its height must be bounded by its parent or modifier.
+ * On an unbounded vertical axis it requests 40 logical pixels.
+ * Shorter tracks keep thumb travel while at least two pixels are available, and a geometry change ends a drag.
  *
  * @receiver active owner-thread screen scope.
  * @param state caller-owned state shared with one scroll area.

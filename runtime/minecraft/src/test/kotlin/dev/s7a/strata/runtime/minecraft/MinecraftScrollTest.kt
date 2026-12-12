@@ -36,6 +36,83 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftScrollTest {
     @Test
+    fun shortTracksSupportContentChangesAndDiscardOldDrags() {
+        val assets = ScrollAssets()
+        val state = mutableStateOf(ScrollState())
+        val extent = mutableStateOf(0)
+        val viewport = IntSize(106, 20)
+        val host =
+            createMinecraftUiHost(
+                ScreenDefinition("compact scrolling") {
+                    Row {
+                        ScrollArea(state.value, Modifier.size(100, 20)) {
+                            Spacer(Modifier.size(80, extent.value))
+                        }
+                        Scrollbar(state.value, Modifier.size(6, 20))
+                    }
+                },
+                assets.profile(),
+            )
+        host.use {
+            host.attach()
+            host.frame(viewport)
+            extent.value = 100
+            val frame = host.frame(viewport)
+            val thumb = frame.drawCommands.filterIsInstance<DrawCommand.BlitImage>().filter { it.image === assets.scrollbarThumb }
+            assertTrue(thumb.isNotEmpty())
+            assertEquals(16, thumb.sumOf { it.destination.height })
+            val start = IntOffset(102, 1)
+            val end = IntOffset(102, 19)
+            val press = PointerEvent.Press(start, PointerButton.Primary)
+            val drag = PointerEvent.Drag(end, PointerButton.Primary, 0.0, 18.0)
+            val release = PointerEvent.Release(end, PointerButton.Primary)
+            host.dispatchPointer(press)
+            extent.value = 0
+            host.frame(viewport)
+            host.dispatchPointer(drag)
+            extent.value = 100
+            host.frame(viewport)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(0.0, state.value.metrics.offset)
+            host.dispatchPointer(press)
+            state.value = ScrollState(8.0)
+            host.frame(viewport)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(8.0, state.value.metrics.offset)
+            host.dispatchPointer(press)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(84.0, state.value.metrics.offset)
+            host.frame(viewport)
+        }
+    }
+
+    @Test
+    fun nestedUnboundedAreaUsesContentAndOnlyTheOuterViewportScrolls() {
+        val outer = ScrollState()
+        val inner = ScrollState()
+        val host =
+            createMinecraftUiHost(
+                ScreenDefinition("nested scrolling") {
+                    ScrollArea(outer, Modifier.size(40, 20)) {
+                        ScrollArea(inner) { Spacer(Modifier.size(20, 54)) }
+                    }
+                },
+                MinecraftProfileFixture.create(),
+            )
+        host.use {
+            host.attach()
+            host.frame(IntSize(40, 20))
+            assertEquals(58, inner.metrics.viewportExtent)
+            assertFalse(inner.metrics.canScroll)
+            assertEquals(42.0, outer.scrollTo(100.0))
+            host.frame(IntSize(40, 20))
+        }
+    }
+
+    @Test
     fun replacingTheStatePublishesGeometryBeforeFurtherInput() {
         val state = mutableStateOf(ScrollState(initialOffset = 18.0))
         val host =

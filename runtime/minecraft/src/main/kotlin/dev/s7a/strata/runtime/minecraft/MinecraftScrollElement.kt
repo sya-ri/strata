@@ -100,31 +100,17 @@ private class MinecraftScrollElement private constructor(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.maxWidth != Int.MAX_VALUE) { "Minecraft Scroll width must be bounded." }
-            require(constraints.maxHeight != Int.MAX_VALUE) { "Minecraft Scroll height must be bounded." }
             check(scope.childCount == 1) { "Minecraft Scroll requires exactly one retained child." }
-            val viewport = IntSize(constraints.maxWidth, constraints.maxHeight)
-            val measuredContent =
-                scope.measureChild(
-                    0,
-                    Constraints(
-                        minWidth = 0,
-                        maxWidth = viewport.width,
-                        minHeight = 0,
-                        maxHeight = Int.MAX_VALUE,
+            val child = scope.measureChild(0, Constraints(maxWidth = constraints.maxWidth))
+            val contentHeight = child.height.coerceAtMost(Int.MAX_VALUE - 4) + 4
+            val viewport =
+                constraints.constrain(
+                    IntSize(
+                        if (constraints.maxWidth == Int.MAX_VALUE) child.width else constraints.maxWidth,
+                        if (constraints.maxHeight == Int.MAX_VALUE) contentHeight else constraints.maxHeight,
                     ),
                 )
-            val contentHeight = Math.addExact(measuredContent.height, 4)
-            val nextMaximum = max(0, Math.subtractExact(contentHeight, viewport.height))
-            if (0 < nextMaximum) {
-                require(40 <= viewport.height) { "Scrollable Minecraft Scroll viewports require at least 40 logical pixels of height." }
-            }
-            val currentState = checkNotNull(state)
-            currentState.updateGeometry(
-                viewportExtent = viewport.height,
-                contentExtent = contentHeight,
-                origin = checkNotNull(stateObserver),
-            )
+            checkNotNull(state).updateGeometry(viewport.height, contentHeight, checkNotNull(stateObserver))
             return viewport
         }
 
@@ -132,7 +118,7 @@ private class MinecraftScrollElement private constructor(
             check(scope.childCount == 1) { "Minecraft Scroll requires exactly one measured child." }
             val child = scope.measuredChildSize(0)
             val left = Math.subtractExact(scope.size.width, child.width) / 2
-            val top = Math.subtractExact(2, checkNotNull(state).metrics.offset.toInt())
+            val top = minOf(2, Int.MAX_VALUE - child.height) - checkNotNull(state).metrics.offset.toInt()
             scope.placeChild(0, IntOffset(left, top))
         }
 
@@ -149,6 +135,7 @@ private class MinecraftScrollElement private constructor(
         }
 
         override fun paintOverlay(scope: PaintScope) {
+            if (scope.size.width == 0 || scope.size.height == 0) return
             paintHorizontalRepeat(scope, checkNotNull(headerSeparator), -separatorSize.height)
             paintHorizontalRepeat(scope, checkNotNull(footerSeparator), scope.size.height)
         }
@@ -159,11 +146,9 @@ private class MinecraftScrollElement private constructor(
         ): InputResult =
             when (event) {
                 is PointerEvent.Scroll -> {
-                    val delta = event.deltaY * scrollRate.toDouble()
-                    if (delta.isFinite()) {
-                        checkNotNull(state).scrollBy(delta, checkNotNull(stateObserver))
-                        invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
-                    }
+                    val delta = (event.deltaY * scrollRate).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+                    checkNotNull(state).scrollBy(delta, checkNotNull(stateObserver))
+                    invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                     InputResult.Consumed
                 }
 

@@ -69,16 +69,22 @@ internal class WebScrollElement(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.maxWidth < Int.MAX_VALUE && constraints.maxHeight < Int.MAX_VALUE) { "Web ScrollArea requires bounded dimensions." }
-            val size = IntSize(constraints.maxWidth, constraints.maxHeight)
-            val child = scope.measureChild(0, Constraints(maxWidth = size.width))
-            checkNotNull(state).updateGeometry(size.height, child.height + 4, checkNotNull(observer))
-            return size
+            val child = scope.measureChild(0, Constraints(maxWidth = constraints.maxWidth))
+            val contentHeight = child.height.coerceAtMost(Int.MAX_VALUE - 4) + 4
+            val viewport =
+                constraints.constrain(
+                    IntSize(
+                        if (constraints.maxWidth == Int.MAX_VALUE) child.width else constraints.maxWidth,
+                        if (constraints.maxHeight == Int.MAX_VALUE) contentHeight else constraints.maxHeight,
+                    ),
+                )
+            checkNotNull(state).updateGeometry(viewport.height, contentHeight, checkNotNull(observer))
+            return viewport
         }
 
         override fun layout(scope: LayoutScope) {
             val size = scope.measuredChildSize(0)
-            scope.placeChild(0, IntOffset((scope.size.width - size.width) / 2, 2 - checkNotNull(state).metrics.offset.toInt()))
+            scope.placeChild(0, IntOffset((scope.size.width - size.width) / 2, minOf(2, Int.MAX_VALUE - size.height) - checkNotNull(state).metrics.offset.toInt()))
         }
 
         override fun onPointerEvent(
@@ -87,7 +93,7 @@ internal class WebScrollElement(
         ): InputResult =
             when (event) {
                 is PointerEvent.Scroll -> {
-                    move(event.deltaY * rate)
+                    move((event.deltaY * rate).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE))
                     InputResult.Consumed
                 }
 

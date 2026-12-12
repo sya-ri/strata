@@ -2,6 +2,7 @@
 
 package dev.s7a.strata.runtime.web
 
+import dev.s7a.strata.component.ScrollMetrics
 import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.ScrollStateObserver
 import dev.s7a.strata.element.Element
@@ -52,7 +53,7 @@ internal class WebScrollbarElement(
         private var height = 0
         private var anchor = 0
         private var start = 0.0
-        private var captured = false
+        private var captured: ScrollMetrics? = null
 
         override fun onPointerGesture(
             gesture: PointerGesture,
@@ -60,22 +61,25 @@ internal class WebScrollbarElement(
         ): InputResult {
             if (gesture !is PointerGesture.Pan || height <= thumbHeight) return InputResult.Ignored
             val metrics = checkNotNull(state).metrics
-            checkNotNull(state).scrollBy(gesture.deltaY * metrics.maximumOffset / (height - thumbHeight), checkNotNull(observer))
+            checkNotNull(state).scrollBy((gesture.deltaY * metrics.maximumOffset / (height - thumbHeight)).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE), checkNotNull(observer))
             invalidate(DirtyMask.of(DirtyPhase.Paint))
             return InputResult.Consumed
         }
 
         private val thumbHeight: Int get() {
             val metrics = checkNotNull(state).metrics
-            return if (metrics.contentExtent == 0) height else maxOf(12, (height.toLong() * metrics.viewportExtent / metrics.contentExtent).toInt()).coerceAtMost(height)
+            if (metrics.canScroll.not() || height < 2) return height
+            val natural = (height.toLong() * metrics.viewportExtent / metrics.contentExtent).toInt()
+            return maxOf(12, natural).coerceAtMost(height - 1)
         }
 
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.maxHeight < Int.MAX_VALUE) { "Web Scrollbar requires bounded height." }
-            val size = constraints.constrain(IntSize(6, constraints.maxHeight))
+            val preferred = if (constraints.maxHeight == Int.MAX_VALUE) 40 else constraints.maxHeight
+            val size = constraints.constrain(IntSize(6, preferred))
+            if (height != size.height) captured = null
             height = size.height
             return size
         }
@@ -94,7 +98,7 @@ internal class WebScrollbarElement(
         ): InputResult =
             when (event) {
                 is PointerEvent.Press -> {
-                    if (event.button == PointerButton.Primary) {
+                    if (event.button == PointerButton.Primary && thumbHeight < height) {
                         anchor = localPosition.y
                         start = checkNotNull(state).metrics.offset
                         InputResult.Consumed
@@ -104,22 +108,22 @@ internal class WebScrollbarElement(
                 }
 
                 is PointerEvent.Drag -> {
-                    if (captured && thumbHeight < height) {
+                    if (captured != null && thumbHeight < height) {
                         val metrics = checkNotNull(state).metrics
-                        checkNotNull(state).scrollTo((start + (localPosition.y - anchor) * metrics.maximumOffset / (height - thumbHeight)).coerceAtLeast(0.0), checkNotNull(observer))
+                        checkNotNull(state).scrollTo((start + (localPosition.y.toDouble() - anchor) * metrics.maximumOffset / (height - thumbHeight)).coerceAtLeast(0.0), checkNotNull(observer))
                         invalidate(DirtyMask.of(DirtyPhase.Paint))
                     }
                     InputResult.Consumed
                 }
 
                 is PointerEvent.Scroll -> {
-                    checkNotNull(state).scrollBy(event.deltaY * 9, checkNotNull(observer))
+                    checkNotNull(state).scrollBy((event.deltaY * 9).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE), checkNotNull(observer))
                     invalidate(DirtyMask.of(DirtyPhase.Paint))
                     InputResult.Consumed
                 }
 
                 is PointerEvent.Release -> {
-                    captured = false
+                    captured = null
                     InputResult.Ignored
                 }
 
@@ -129,21 +133,28 @@ internal class WebScrollbarElement(
             }
 
         override fun onPointerCaptureAcquired(button: PointerButton) {
-            captured = true
+            captured = checkNotNull(state).metrics
         }
 
         override fun onPointerCaptureCancelled(button: PointerButton) {
-            captured = false
+            captured = null
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            observer =
+                checkNotNull(state).observe { metrics ->
+                    val active = captured
+                    if (active != null && (metrics.viewportExtent != active.viewportExtent || metrics.contentExtent != active.contentExtent)) {
+                        captured = null
+                    }
+                    invalidate(DirtyMask.of(DirtyPhase.Paint))
+                }
         }
 
         override fun detach() {
             observer?.close()
             observer = null
-            captured = false
+            captured = null
         }
 
         override fun dispose() {
@@ -155,9 +166,9 @@ internal class WebScrollbarElement(
          */
         fun update(current: WebScrollbarElement): DirtyMask {
             if (state === current.state) return DirtyMask.None
-            observer?.close()
+            detach()
             state = current.state
-            observer = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            attach()
             return DirtyMask.of(DirtyPhase.Paint)
         }
     }

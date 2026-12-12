@@ -62,7 +62,7 @@ private class MinecraftScrollbarElement private constructor(
         private var state: ScrollState? = initialState
         private var observer: ScrollStateObserver? = null
         private var size = IntSize.Zero
-        private var dragging = false
+        private var capturedGeometry: ScrollMetrics? = null
         private var grabOffset = 0.0
         private var disposed = false
 
@@ -71,18 +71,16 @@ private class MinecraftScrollbarElement private constructor(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "Minecraft Scrollbar cannot have children." }
-            require(constraints.maxHeight != Int.MAX_VALUE) { "Minecraft Scrollbar height must be bounded." }
-            val measured = constraints.constrain(IntSize(spriteSize.width, constraints.maxHeight))
-            if (checkNotNull(state).metrics.canScroll) {
-                require(40 <= measured.height) { "A scrollable Minecraft Scrollbar requires at least 40 logical pixels of height." }
-            }
+            val height = if (constraints.maxHeight == Int.MAX_VALUE) 40 else constraints.maxHeight
+            val measured = constraints.constrain(IntSize(spriteSize.width, height))
+            if (size != measured) capturedGeometry = null
             size = measured
             return measured
         }
 
         override fun paint(scope: PaintScope) {
             val metrics = checkNotNull(state).metrics
-            if (metrics.canScroll.not() || scope.size.width == 0 || scope.size.height == 0) return
+            if (metrics.canScroll.not() || scope.size.width == 0 || scope.size.height < 2) return
             paintVerticalNineSlice(scope, checkNotNull(background), 0, scope.size.height)
             val thumbHeight = thumbHeight(scope.size.height, metrics)
             paintVerticalNineSlice(scope, checkNotNull(thumb), thumbTop(scope.size.height, thumbHeight, metrics), thumbHeight)
@@ -94,7 +92,7 @@ private class MinecraftScrollbarElement private constructor(
         ): InputResult =
             when (event) {
                 is PointerEvent.Press -> {
-                    if (event.button === PointerButton.Primary && checkNotNull(state).metrics.canScroll) {
+                    if (event.button === PointerButton.Primary && 2 <= size.height && checkNotNull(state).metrics.canScroll) {
                         val metrics = checkNotNull(state).metrics
                         val height = thumbHeight(size.height, metrics)
                         val top = thumbTop(size.height, height, metrics)
@@ -112,7 +110,7 @@ private class MinecraftScrollbarElement private constructor(
                 }
 
                 is PointerEvent.Drag -> {
-                    if (dragging && event.button === PointerButton.Primary) {
+                    if (capturedGeometry != null && event.button === PointerButton.Primary) {
                         scrollToPointer(localPosition)
                         InputResult.Consumed
                     } else {
@@ -121,8 +119,8 @@ private class MinecraftScrollbarElement private constructor(
                 }
 
                 is PointerEvent.Release -> {
-                    if (dragging && event.button === PointerButton.Primary) {
-                        dragging = false
+                    if (capturedGeometry != null && event.button === PointerButton.Primary) {
+                        capturedGeometry = null
                         InputResult.Consumed
                     } else {
                         InputResult.Ignored
@@ -137,25 +135,32 @@ private class MinecraftScrollbarElement private constructor(
             }
 
         override fun onPointerCaptureAcquired(button: PointerButton) {
-            dragging = true
+            capturedGeometry = checkNotNull(state).metrics
         }
 
         override fun onPointerCaptureCancelled(button: PointerButton) {
-            dragging = false
+            capturedGeometry = null
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            observer =
+                checkNotNull(state).observe { metrics ->
+                    val captured = capturedGeometry
+                    if (captured != null && (metrics.viewportExtent != captured.viewportExtent || metrics.contentExtent != captured.contentExtent)) {
+                        capturedGeometry = null
+                    }
+                    invalidate(DirtyMask.of(DirtyPhase.Paint))
+                }
         }
 
         override fun detach() {
-            dragging = false
+            capturedGeometry = null
         }
 
         override fun dispose() {
             if (disposed) return
             disposed = true
-            dragging = false
+            capturedGeometry = null
             observer?.close()
             observer = null
             state = null
@@ -165,14 +170,16 @@ private class MinecraftScrollbarElement private constructor(
 
         fun updateFrom(current: MinecraftScrollbarElement): DirtyMask {
             val imagesChanged = background != current.background || thumb != current.thumb
-            if (state !== current.state) {
+            val stateChanged = state !== current.state
+            if (stateChanged) {
+                capturedGeometry = null
                 observer?.close()
                 state = current.state
-                observer = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+                attach()
             }
             background = current.background
             thumb = current.thumb
-            return if (imagesChanged) DirtyMask.of(DirtyPhase.Paint) else DirtyMask.None
+            return if (imagesChanged || stateChanged) DirtyMask.of(DirtyPhase.Paint) else DirtyMask.None
         }
 
         private fun scrollToPointer(localPosition: IntOffset) {
@@ -190,9 +197,10 @@ private class MinecraftScrollbarElement private constructor(
             height: Int,
             metrics: ScrollMetrics,
         ): Int {
-            val squared = Math.multiplyExact(height.toLong(), height.toLong())
-            val natural = Math.toIntExact(squared / metrics.contentExtent.toLong())
-            return natural.coerceIn(32, Math.subtractExact(height, 8))
+            val natural = (height.toLong() * metrics.viewportExtent / metrics.contentExtent).toInt()
+            val travel = minOf(8, maxOf(1, height / 5))
+            val maximum = height - travel
+            return natural.coerceIn(minOf(spriteSize.height, maximum), maximum)
         }
 
         private fun thumbTop(
@@ -212,13 +220,14 @@ private class MinecraftScrollbarElement private constructor(
             height: Int,
         ) {
             if (height == 0) return
+            val width = minOf(scope.size.width, spriteSize.width)
             if (height == spriteSize.height) {
-                scope.blitImage(image, IntRect(0, 0, spriteSize.width, spriteSize.height), IntRect(0, top, spriteSize.width, top + height))
+                scope.blitImage(image, IntRect(0, 0, spriteSize.width, spriteSize.height), IntRect(0, top, width, top + height))
                 return
             }
             val border = min(1, height / 2)
             if (0 < border) {
-                scope.blitImage(image, IntRect(0, 0, spriteSize.width, border), IntRect(0, top, spriteSize.width, top + border))
+                scope.blitImage(image, IntRect(0, 0, spriteSize.width, border), IntRect(0, top, width, top + border))
             }
             var destinationTop = top + border
             val centerBottom = top + height - border
@@ -227,7 +236,7 @@ private class MinecraftScrollbarElement private constructor(
                 scope.blitImage(
                     image,
                     IntRect(0, border, spriteSize.width, border + chunk),
-                    IntRect(0, destinationTop, spriteSize.width, destinationTop + chunk),
+                    IntRect(0, destinationTop, width, destinationTop + chunk),
                 )
                 destinationTop += chunk
             }
@@ -236,7 +245,7 @@ private class MinecraftScrollbarElement private constructor(
                 scope.blitImage(
                     image,
                     IntRect(0, spriteSize.height - border, spriteSize.width, spriteSize.height),
-                    IntRect(0, bottom - border, spriteSize.width, bottom),
+                    IntRect(0, bottom - border, width, bottom),
                 )
             }
         }

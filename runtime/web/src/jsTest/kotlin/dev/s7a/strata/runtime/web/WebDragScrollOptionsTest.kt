@@ -28,6 +28,29 @@ import kotlin.test.assertTrue
  */
 internal class WebDragScrollOptionsTest {
     @Test
+    fun insetAndWheelMovementSaturateAtTheRepresentableContentRange() {
+        val scroll = ScrollState()
+        val runtime = WebComponentRuntime()
+        val session =
+            createRuntimeUiSession {
+                ComponentRuntimeBridge.evaluate(runtime) {
+                    ScrollArea(scroll) { Spacer(Modifier.size(20, Int.MAX_VALUE)) }
+                }
+            }
+        try {
+            session.attach()
+            val constraints = Constraints.fixed(40, 20)
+            session.frame(constraints, FrameTime(0))
+            assertEquals(Int.MAX_VALUE, scroll.metrics.contentExtent)
+            session.dispatchPointer(PointerEvent.Scroll(IntOffset(10, 5), 0.0, Double.MAX_VALUE))
+            assertEquals((Int.MAX_VALUE - 20).toDouble(), scroll.metrics.offset)
+            session.frame(constraints, FrameTime(1))
+        } finally {
+            session.close()
+        }
+    }
+
+    @Test
     fun primaryPointerPoliciesControlImmediateActivationDraggingAndReleasedMotion() {
         val policies = listOf(DragScrollOptions.Disabled, DragScrollOptions.Enabled(inertia = DragScrollOptions.Inertia.Disabled), DragScrollOptions.Default)
         for (options in policies) {

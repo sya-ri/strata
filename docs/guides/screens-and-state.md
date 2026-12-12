@@ -126,6 +126,10 @@ Horizontal movement beyond the same threshold cancels an ordinary tap, while hor
 Dragging continues outside the clip, and explicitly timed frames continue a released flick with exponential deceleration until it reaches a boundary or stops.
 A new press, wheel input, keyboard navigation, input reset, scroll-state replacement, removal, or session detachment stops momentum; touching a moving viewport stops it without activating the touched item.
 An independent `Scrollbar` supports track clicks and captures thumb drags, including movement outside its bounds.
+Changing the content extent, viewport height, track height or linked state ends the drag.
+Tracks shorter than two pixels cannot move the thumb.
+An unbounded track requests 40 logical pixels, and an unbounded `ScrollArea` axis follows the content.
+Give a nested area an explicit height to scroll it independently.
 
 Configure primary-pointer dragging through the immutable sealed `DragScrollOptions` policy when constructing `ScrollState`.
 The existing `ScrollState()` and `ScrollState(initialOffset)` calls retain their defaults: dragging and inertia enabled, a four-local-pixel drag threshold, and an exponential decay rate of 9 per second.
