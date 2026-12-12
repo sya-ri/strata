@@ -109,6 +109,23 @@ internal class WebImageTest {
         assertEquals(0, canvas.height)
     }
 
+    @Suppress("DEPRECATION")
+    @Test
+    fun oversizedHeadOnlyFiltersTheAllocatedSquare() {
+        val skin = createDrawImage(IntSize(64, 64), IntArray(4096) { -1 })
+        val root = document.createElement("div") as HTMLElement
+        val host =
+            mountWeb(
+                UiDefinition { PlayerHead(PlayerSkinSource.Pixels(skin), size = 46341, showHat = false) },
+                root,
+                IntSize(23, 17),
+            )
+        val face = root.querySelector("canvas") as HTMLCanvasElement
+        assertEquals(face.width, face.height)
+        assertEquals("17px", face.style.width)
+        host.close()
+    }
+
     @Test
     fun playerHeadPreservesFaceAndHatInSeparatePaintLayers() {
         val skin =

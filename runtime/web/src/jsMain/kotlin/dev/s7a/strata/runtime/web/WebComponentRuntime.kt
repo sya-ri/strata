@@ -26,6 +26,7 @@ import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Insets
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.size
@@ -405,7 +406,7 @@ internal class WebComponentRuntime(
     ): Element {
         val image = resolveImage(source)
         val region = sourceRegion ?: IntRect(0, 0, image.size.width, image.size.height)
-        return WebImageElement(image, region, size ?: IntSize(region.width, region.height), false, modifier, key)
+        return WebImageElement(image, region, size ?: IntSize(region.width, region.height), WebImageElement.Layers.Image, modifier, key)
     }
 
     override fun playerHead(
@@ -422,27 +423,25 @@ internal class WebComponentRuntime(
             modifier: Modifier,
             key: ElementKey<*>?,
         ): Element {
-            require(image.size == IntSize(64, 64)) { "PlayerHead requires a normalized 64 by 64 skin." }
-            if (size % 8 != 0) {
-                val face = sampleWebHeadRegion(image, IntRect(8, 8, 16, 16), size)
-                val hat = if (showHat) sampleWebHeadRegion(image, IntRect(40, 8, 48, 16), size) else null
-                return evaluateComponentTree {
-                    Stack(modifier, key = key) {
-                        element(WebImageElement(face, IntRect(0, 0, size, size), IntSize(size, size), false, Modifier, null))
-                        if (hat != null) element(WebImageElement(hat, IntRect(0, 0, size, size), IntSize(size, size), false, Modifier, null))
-                    }
-                }
-            }
-            return WebImageElement(image, IntRect(8, 8, 16, 16), IntSize(size, size), showHat, modifier, key)
+            val layers = if (showHat) WebImageElement.Layers.FaceWithHat else WebImageElement.Layers.Face
+            return WebImageElement(image, IntRect(8, 8, 16, 16), IntSize(size, size), layers, modifier, key)
         }
         if (source is PlayerSkinSource.Pixels) return head(source.skin, modifier, key)
-        val resolved = checkNotNull(resources.skins) { "PlayerHead lookup requires a Web skin source resolver." }(source)
+        val resolved = resources.skins?.invoke(source)
         return evaluateComponentTree {
-            Observe(resolved, modifier.size(size, size), key) { skin ->
-                when (skin) {
-                    WebPlayerSkin.Loading -> if (loading != null) element(loading) else Spacer(Modifier.size(size, size))
-                    WebPlayerSkin.Failed -> if (failure != null) element(failure) else Spacer(Modifier.size(size, size))
-                    is WebPlayerSkin.Ready -> element(head(skin.image, Modifier, null))
+            if (resolved == null) {
+                Stack(modifier.size(size, size), key, Alignment.Center) {
+                    if (failure != null) element(failure)
+                }
+            } else {
+                Observe(resolved, modifier.size(size, size), key) { skin ->
+                    val current =
+                        when (skin) {
+                            WebPlayerSkin.Loading -> loading
+                            WebPlayerSkin.Failed -> failure
+                            is WebPlayerSkin.Ready -> if (skin.image.size == IntSize(64, 64)) head(skin.image, Modifier, null) else failure
+                        }
+                    if (current == null) Spacer(Modifier.size(size, size)) else element(current)
                 }
             }
         }

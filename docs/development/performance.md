@@ -609,8 +609,9 @@ The 26.2 and 26.3 Vulkan Canvas resize gates keep the native surface fixed while
 ### Player-head filtered-image cache
 
 Each retained `PlayerHead` node keeps at most the current bilinearly resampled face and hat pair, keyed by source `DrawImage` identity and requested logical size.
-Sizes divisible by eight bypass this cache and paint the original 8 by 8 skin regions with nearest sampling, while other accepted sizes clamp every bilinear sample to its face or hat region.
-A filtered layer is limited to 1,024 by 1,024 pixels, bounding the two derived straight-ARGB snapshots below 8 MiB; larger integer-scale heads still reuse the original skin without derived storage.
+Allocated sizes divisible by eight or larger than 1,024 pixels bypass this cache and paint the original 8 by 8 skin regions with nearest sampling, while other accepted sizes clamp every bilinear sample to its face or hat region.
+A filtered layer is limited to 1,024 by 1,024 pixels, bounding the two derived straight-ARGB snapshots below 8 MiB.
+Switching to direct sampling or an empty viewport releases both layers.
 Skin or size replacement, asynchronous snapshot replacement, detachment, and disposal release the cached pair.
 Deterministic runtime tests cover the nearest path, region-clamped bilinear pixels, premultiplied alpha behavior, stable derived-image reuse, invalid-size rejection, and synchronous and asynchronous ownership.
 

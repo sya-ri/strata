@@ -1311,9 +1311,8 @@ internal object MinecraftProfileImplementation {
                 is PlayerSkinSource.Name,
                 is PlayerSkinSource.Uuid,
                 -> {
-                    val currentPlatform = checkNotNull(platform) { "Player skin lookups require a versioned Minecraft platform host." }
                     createMinecraftAsyncPlayerHeadElement(
-                        currentPlatform,
+                        platform,
                         source,
                         size,
                         showHat,

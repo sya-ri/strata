@@ -10,7 +10,7 @@ import dev.s7a.strata.render.createDrawImage
 /**
  * Retains the derived images needed to paint one player head without uneven source-texel sizes.
  *
- * Exact integer scales keep the original skin and nearest sampling.
+ * Integer scales and sizes above the filtering budget use the original skin and nearest sampling.
  * Other sizes retain one bilinearly resampled face and hat for the current skin identity and logical size.
  * The owning retained node must call [clear] when its attachment ends.
  */
@@ -25,7 +25,7 @@ internal class MinecraftPlayerHeadPainter {
      *
      * @param scope active node-local paint scope.
      * @param skin immutable normalized 64 by 64 skin.
-     * @param size positive logical square extent.
+     * @param size allocated square extent, including zero when hidden.
      * @param showHat whether the hat layer is painted after the face.
      */
     internal fun paint(
@@ -34,8 +34,15 @@ internal class MinecraftPlayerHeadPainter {
         size: Int,
         showHat: Boolean,
     ) {
-        val destination = FloatRect(0f, 0f, size.toFloat(), size.toFloat())
-        if (size % SOURCE_EXTENT == 0) {
+        if (size == 0) {
+            clear()
+            return
+        }
+        val left = (scope.size.width - size) / 2
+        val top = (scope.size.height - size) / 2
+        val destination = FloatRect(left.toFloat(), top.toFloat(), (left + size).toFloat(), (top + size).toFloat())
+        if (size % SOURCE_EXTENT == 0 || MAX_FILTERED_EXTENT < size) {
+            clear()
             scope.sampledImage(skin, sampledFaceSource, destination, alphaCutoff = 0f)
             if (showHat) {
                 scope.sampledImage(skin, sampledHatSource, destination, alphaCutoff = 0f)
@@ -177,17 +184,14 @@ internal class MinecraftPlayerHeadPainter {
      */
     companion object {
         /**
-         * Validates one logical head extent against the bounded derived-image cache.
+         * Validates one logical head extent before parent constraints apply.
          *
          * @param size requested positive logical square extent.
-         * @throws IllegalArgumentException when [size] is not positive or a filtered size exceeds the 1,024 by 1,024 per-layer cache bound.
+         * @throws IllegalArgumentException when [size] is not positive.
          */
         @JvmSynthetic
         internal fun validateSize(size: Int) {
             require(0 < size) { "PlayerHead size must be positive." }
-            require(size % SOURCE_EXTENT == 0 || size <= MAX_FILTERED_EXTENT) {
-                "A PlayerHead size not divisible by eight must not exceed $MAX_FILTERED_EXTENT."
-            }
         }
 
         private const val SOURCE_EXTENT: Int = 8

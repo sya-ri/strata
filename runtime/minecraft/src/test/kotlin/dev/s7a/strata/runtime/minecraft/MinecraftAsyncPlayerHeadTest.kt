@@ -125,18 +125,26 @@ internal class MinecraftAsyncPlayerHeadTest {
     }
 
     @Test
-    fun anAsynchronouslyPublishedSkinMustStillBeNormalized() {
+    fun missingPlatformAndMalformedSkinUseFailureContentAndCanRecover() {
         val binding = FakeSkinBinding()
         val source = PlayerSkinSource.Name("InvalidPlayer")
         val platform = FakeSkinPlatform(source, binding)
-        val tree = UiTree()
-        tree.update(asyncElement(platform, source))
-        val invalid = createDrawImage(IntSize(63, 64), IntArray(63 * 64))
-        binding.enqueue(MinecraftPlayerSkinBinding.Snapshot.Ready(invalid))
-
-        val failure = assertThrows(IllegalArgumentException::class.java) { binding.commit() }
-        assertEquals("PlayerHead requires an exact 64 by 64 skin.", failure.message)
-        tree.close()
+        val size = IntSize(4, 10)
+        createMinecraftUiHost(definition(source), MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            assertEquals(IntRect(0, 2, 4, 8), (host.frame(size).drawCommands.single() as DrawCommand.FillRectangle).bounds)
+        }
+        createMinecraftUiHost(definition(source), MinecraftProfileFixture.create(), platform).use { host ->
+            host.attach()
+            val invalid = createDrawImage(IntSize(63, 64), IntArray(63 * 64))
+            binding.enqueue(MinecraftPlayerSkinBinding.Snapshot.Ready(invalid))
+            assertEquals(IntRect(0, 2, 4, 8), (host.frame(size).drawCommands.single() as DrawCommand.FillRectangle).bounds)
+            binding.enqueue(MinecraftPlayerSkinBinding.Snapshot.Ready(skin()))
+            val layers = host.frame(size).drawCommands.filterIsInstance<DrawCommand.SampledImage>()
+            assertEquals(2, layers.size)
+            assertTrue(layers.all { it.image.size == IntSize(4, 4) })
+        }
+        assertTrue(binding.closed)
     }
 
     @Test

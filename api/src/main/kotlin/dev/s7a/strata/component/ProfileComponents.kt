@@ -7,8 +7,10 @@ import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.size
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
@@ -246,8 +248,10 @@ public fun UiScope.Image(
 }
 
 /**
- * Emits one square layered player head at a pixel-perfect integer scale.
+ * Requests one square layered player head at a pixel-perfect integer scale.
  *
+ * The largest square inside the allocation is centered, with nearest sampling at integer scales.
+ * Missing lookups and images outside the normalized 64 by 64 extent use [failureContent] or an empty allocation.
  * Pixel sources render immediately.
  * Lookup sources are resolved asynchronously by the active runtime, publish only at a frame boundary, and ignore completions from superseded sources.
  * [loadingContent] and [failureContent] each emit zero or one root and are displayed only for their matching state.
@@ -260,7 +264,7 @@ public fun UiScope.Image(
  * @param key optional stable sibling identity.
  * @param loadingContent optional zero-or-one-root loading presentation.
  * @param failureContent optional zero-or-one-root failure presentation.
- * @throws IllegalArgumentException when pixels or state callback cardinality is invalid.
+ * @throws IllegalArgumentException when state callback cardinality is invalid.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.PlayerHead(
@@ -278,7 +282,7 @@ public fun UiScope.PlayerHead(
 /**
  * Emits one square layered player head at an arbitrary logical size.
  *
- * Sizes divisible by eight retain nearest-neighbor texel scaling.
+ * Allocated sizes divisible by eight or larger than 1,024 pixels retain nearest-neighbor sampling.
  * Other sizes use bilinear interpolation within each face or hat region so atlas pixels outside that region cannot bleed into the result.
  * Pixel sources render immediately, while lookup sources and fallback content follow the same lifecycle as the typed-scale overload.
  *
@@ -290,11 +294,11 @@ public fun UiScope.PlayerHead(
  * @param key optional stable sibling identity.
  * @param loadingContent optional zero-or-one-root loading presentation.
  * @param failureContent optional zero-or-one-root failure presentation.
- * @throws IllegalArgumentException when pixels, [size], state callback cardinality, or a non-divisible size above 1,024 is invalid.
+ * @throws IllegalArgumentException when [size] or state callback cardinality is invalid.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @Deprecated(
-    message = "Use the PlayerHeadScale overload for pixel-perfect integer scaling. Arbitrary sizes remain supported here and use bilinear interpolation when size is not divisible by eight. Scheduled for removal in 1.0.0.",
+    message = "Use the PlayerHeadScale overload for pixel-perfect integer scaling. Arbitrary sizes use bounded filtering. Scheduled for removal in 1.0.0.",
 )
 public fun UiScope.PlayerHead(
     source: PlayerSkinSource = PlayerSkinSource.CurrentPlayer,
@@ -324,6 +328,13 @@ private fun UiScope.emitPlayerHead(
     checkUsable()
     val loading = loadingContent?.let(::buildOptionalComponentTree)
     val failure = failureContent?.let(::buildOptionalComponentTree)
+    require(0 < size) { "PlayerHead size must be positive." }
+    if (source is PlayerSkinSource.Pixels && source.skin.size != IntSize(64, 64)) {
+        Stack(modifier.size(size, size), key, Alignment.Center) {
+            if (failure != null) element(failure)
+        }
+        return
+    }
     element(ComponentRuntimeBridge.current().playerHead(source, size, showHat, loading, failure, modifier, key))
 }
 

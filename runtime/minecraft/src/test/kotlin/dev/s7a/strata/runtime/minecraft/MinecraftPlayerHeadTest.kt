@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -116,21 +117,29 @@ internal class MinecraftPlayerHeadTest {
     }
 
     @Test
-    fun sourceSizeLogicalSizeAndConstraintsAreValidated() {
+    fun invalidPixelsUseTheFallbackAndTheAllocationBoundsTheFilteredSize() {
         val wrongSkin = createDrawImage(IntSize(63, 64), IntArray(63 * 64))
         scaledHost(wrongSkin, showHat = true, scale = PlayerHeadScale(3)).use { wrongSource ->
-            assertThrows(IllegalArgumentException::class.java) { wrongSource.attach() }
+            wrongSource.attach()
+            assertTrue(wrongSource.frame(IntSize(24, 24)).drawCommands.isEmpty())
         }
         legacyHost(testSkin(), showHat = true, size = 0).use { wrongSize ->
             assertThrows(IllegalArgumentException::class.java) { wrongSize.attach() }
         }
-        legacyHost(testSkin(), showHat = true, size = 1025).use { oversizedFiltered ->
-            assertThrows(IllegalArgumentException::class.java) { oversizedFiltered.attach() }
+        val skin = testSkin()
+        legacyHost(skin, showHat = true, size = 1025).use { oversizedFiltered ->
+            oversizedFiltered.attach()
+            val frame = oversizedFiltered.frame(IntSize(1025, 1025))
+            val layers = frame.drawCommands.filterIsInstance<DrawCommand.SampledImage>()
+            assertEquals(2, layers.size)
+            assertTrue(layers.all { it.image === skin })
         }
 
         scaledHost(testSkin(), showHat = true, scale = PlayerHeadScale(3)).use { host ->
             host.attach()
-            assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(23, 24)) }
+            val face = host.frame(IntSize(23, 27)).drawCommands.first() as DrawCommand.SampledImage
+            assertEquals(IntSize(23, 23), face.image.size)
+            assertEquals(FloatRect(0f, 2f, 23f, 25f), face.destination)
         }
     }
 
