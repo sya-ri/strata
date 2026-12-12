@@ -2068,6 +2068,7 @@ final class dev.s7a.strata.component/SliderState { // dev.s7a.strata.component/S
         final fun <set-value>(kotlin/Double) // dev.s7a.strata.component/SliderState.value.<set-value>|<set-value>(kotlin.Double){}[0]
 
     final fun observe(kotlin/Function1<kotlin/Double, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription // dev.s7a.strata.component/SliderState.observe|observe(kotlin.Function1<kotlin.Double,kotlin.Unit>){}[0]
+    final fun setFraction(kotlin/Double) // dev.s7a.strata.component/SliderState.setFraction|setFraction(kotlin.Double){}[0]
 }
 
 final class dev.s7a.strata.component/TextAreaState { // dev.s7a.strata.component/TextAreaState|null[0]

@@ -813,6 +813,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun getSteps ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun getValue ()D
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ComponentStateSubscription;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun setFraction (D)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun setValue (D)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public fun <init> (DLkotlin/ranges/ClosedFloatingPointRange;I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public synthetic fun <init> (DLkotlin/ranges/ClosedFloatingPointRange;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -3083,6 +3084,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.observe|observe(kotlin.Function1<kotlin.Double,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<kotlin/Double, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.range.<get-range>|<get-range>(){}[0]#final fun <get-range>(): kotlin.ranges/ClosedFloatingPointRange<kotlin/Double>
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.range|{}range[0]#final val range
+:api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.setFraction|setFraction(kotlin.Double){}[0]#final fun setFraction(kotlin/Double)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.steps.<get-steps>|<get-steps>(){}[0]#final fun <get-steps>(): kotlin/Int
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.steps|{}steps[0]#final val steps
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): kotlin/Double

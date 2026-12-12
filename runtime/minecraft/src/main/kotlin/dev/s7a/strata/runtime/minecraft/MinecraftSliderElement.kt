@@ -178,9 +178,8 @@ private class MinecraftSliderElement private constructor(
                     else -> return InputResult.Ignored
                 }
             val currentState = checkNotNull(state)
-            val intervals = if (currentState.steps == 0) 100 else currentState.steps + 1
-            val amount = (currentState.range.endInclusive - currentState.range.start) / intervals.toDouble()
-            updateValue(currentState.value + amount * direction.toDouble())
+            val intervals = if (currentState.steps == 0) 100.0 else currentState.steps.toDouble() + 1.0
+            updateFraction(currentState.fraction + direction / intervals)
             return InputResult.Consumed
         }
 
@@ -255,14 +254,13 @@ private class MinecraftSliderElement private constructor(
 
         private fun setFromPointer(x: Int) {
             val fraction = (x.toDouble() - HANDLE_WIDTH / 2.0) / (width - HANDLE_WIDTH).toDouble()
-            val currentState = checkNotNull(state)
-            updateValue(currentState.range.start + fraction.coerceIn(0.0, 1.0) * (currentState.range.endInclusive - currentState.range.start))
+            updateFraction(fraction)
         }
 
-        private fun updateValue(value: Double) {
+        private fun updateFraction(fraction: Double) {
             val currentState = checkNotNull(state)
             val before = currentState.value
-            currentState.value = value
+            currentState.setFraction(fraction)
             val next = currentState.value
             if (before != next) actions.dispatch(uiSession, ComponentActions.SliderChange, next)
         }

@@ -41,7 +41,17 @@ public class SliderState(
      * Current zero-to-one fraction within [SliderState.range].
      */
     public val fraction: Double
-        get() = (value - range.start) / (range.endInclusive - range.start)
+        get() = fractionOf(value)
+
+    /**
+     * Moves to a finite fraction of the track, clamping to the endpoints before snapping to a selectable stop.
+     * Input adapters can use this even when subtracting the finite endpoints would overflow.
+     */
+    @InternalStrataRuntimeApi
+    public fun setFraction(fraction: Double) {
+        require(fraction.isFinite()) { "Slider fraction must be finite." }
+        observable.set(valueAt(fraction.coerceIn(0.0, 1.0)))
+    }
 
     /**
      * Installs one privileged retained observer.
@@ -52,10 +62,30 @@ public class SliderState(
     private fun normalize(value: Double): Double {
         require(value.isFinite()) { "Slider value must be finite." }
         val clamped = value.coerceIn(range.start, range.endInclusive)
-        if (steps == 0) return clamped
-        val intervals = steps + 1
-        val fraction = (clamped - range.start) / (range.endInclusive - range.start)
-        return range.start + round(fraction * intervals.toDouble()) / intervals.toDouble() * (range.endInclusive - range.start)
+        return if (steps == 0) clamped else valueAt(fractionOf(clamped))
+    }
+
+    private fun fractionOf(value: Double): Double {
+        val span = range.endInclusive - range.start
+        if (span.isFinite()) return (value - range.start) / span
+        // Only halve overflowing spans so subnormal ranges retain their precision.
+        val start = range.start / 2.0
+        return (value / 2.0 - start) / (range.endInclusive / 2.0 - start)
+    }
+
+    private fun valueAt(fraction: Double): Double {
+        val intervals = steps.toDouble() + 1.0
+        val stop = if (steps == 0) fraction else round(fraction * intervals) / intervals
+        if (stop == 0.0) return range.start
+        if (stop == 1.0) return range.endInclusive
+        val span = range.endInclusive - range.start
+        val value =
+            if (span.isFinite()) {
+                range.start + stop * span
+            } else {
+                range.start * (1.0 - stop) + range.endInclusive * stop
+            }
+        return value.coerceIn(range.start, range.endInclusive)
     }
 
     private fun validateNormalized(value: Double) {

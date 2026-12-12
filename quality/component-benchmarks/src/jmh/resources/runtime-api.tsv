@@ -497,6 +497,7 @@ api	Api	dev.s7a.strata.component.SliderState#method:17:getRange:()Lkotlin/ranges
 api	Api	dev.s7a.strata.component.SliderState#method:17:getSteps:()I
 api	Api	dev.s7a.strata.component.SliderState#method:17:getValue:()D
 api	Api	dev.s7a.strata.component.SliderState#method:17:observe:(Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ComponentStateSubscription;
+api	Api	dev.s7a.strata.component.SliderState#method:17:setFraction:(D)V
 api	Api	dev.s7a.strata.component.SliderState#method:17:setValue:(D)V
 api	Api	dev.s7a.strata.component.SliderState#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.component.SlotBinding#method:1025:getIndex:()I
