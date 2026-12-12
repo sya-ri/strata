@@ -2,6 +2,8 @@
 
 package dev.s7a.strata.runtime
 
+import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.SelectionListState
 import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.component.VirtualList
 import dev.s7a.strata.component.VirtualListState
@@ -355,12 +357,113 @@ internal class VirtualListTest {
         val validMetrics = state.scrollState.metrics
 
         reportedCount = -1
-        assertThrows(IllegalArgumentException::class.java) { state.refresh() }
+        assertFalse(state.tryRefresh())
+        state.refresh()
 
         assertEquals(validMetrics, state.scrollState.metrics)
         assertTrue(state.jumpToIndex(2))
         assertFalse(state.jumpToIndex(3))
         tree.close()
+    }
+
+    @Test
+    fun sharedControllersSampleAllSourcesBeforeChangingSelectionAndAllowIdenticalRetries() {
+        val state = VirtualListState<Int>()
+        val selection = SelectionListState(state, initialSelection = 0)
+        var count = 10
+        var invalidIndex = false
+        var failure: Throwable? = null
+        val observed = mutableListOf<Int?>()
+        val root =
+            sharedViews(selection, observed, count = {
+                failure?.let { throw it }
+                count
+            }, index = { if (invalidIndex) count else it })
+        UiTree().use { tree ->
+            fun frame() {
+                tree.measure(Constraints.fixed(40, 40))
+                tree.layout()
+            }
+            tree.update(root)
+            frame()
+            observed.clear()
+            count = -1
+            assertFalse(selection.select(1))
+            assertEquals(0, selection.selectedKey)
+            frame()
+            assertTrue(observed.isEmpty())
+            count = 10
+            assertTrue(selection.select(1))
+            frame()
+            assertEquals(List(6) { 1 }, observed)
+            invalidIndex = true
+            assertFalse(selection.clearSelection())
+            assertEquals(1, selection.selectedKey)
+            invalidIndex = false
+            failure = IllegalStateException("source")
+            assertThrows(IllegalStateException::class.java) { selection.clearSelection() }
+            assertEquals(1, selection.selectedKey)
+            failure = null
+            assertTrue(selection.clearSelection())
+            observed.clear()
+            frame()
+            assertEquals(List<Int?>(6) { null }, observed)
+            assertTrue(state.jumpToIndex(3))
+            frame()
+            assertEquals(30.0, state.scrollState.metrics.offset)
+        }
+        failure = IllegalStateException("disposed")
+        assertTrue(selection.select(2))
+    }
+
+    private fun sharedViews(
+        selection: SelectionListState<Int>,
+        observed: MutableList<Int?>,
+        count: () -> Int,
+        index: (Int) -> Int,
+    ) = evaluateComponentTree {
+        Column {
+            repeat(2) { view ->
+                VirtualList(
+                    itemCount = { if (view == 0) 10 else count() },
+                    itemAt = { it },
+                    keyAt = { it },
+                    indexOfKey = { if (view == 1) index(it) else it },
+                    state = selection.listState,
+                    viewportSize = IntSize(40, 20),
+                    rowHeight = 10,
+                ) {
+                    observed.add(selection.selectedKey)
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun positionalListsCanSwapAndReleaseStatesBeforeTheNextNavigation() {
+        val first = VirtualListState<Int>()
+        val second = VirtualListState<Int>()
+
+        fun root(vararg states: VirtualListState<Int>) =
+            evaluateComponentTree {
+                Column {
+                    for (state in states) {
+                        VirtualList(10, { it }, { it }, state, IntSize(40, 20), 10) { Spacer() }
+                    }
+                }
+            }
+        UiTree().use { tree ->
+            for (next in listOf(root(first, second), root(second, first), root(first))) {
+                tree.update(next)
+                tree.measure(Constraints.fixed(40, 40))
+                tree.layout()
+            }
+            assertTrue(first.jumpToIndex(4))
+            assertEquals(40.0, first.scrollState.metrics.offset)
+            assertTrue(second.jumpToIndex(8))
+            assertEquals(0.0, second.scrollState.metrics.offset)
+        }
     }
 
     @Test

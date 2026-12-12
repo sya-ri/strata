@@ -1276,6 +1276,7 @@ public final class dev/s7a/strata/component/VirtualListState {
 	public final fun jumpToIndex (I)Z
 	public final fun jumpToKey (Ljava/lang/Object;)Z
 	public final fun refresh ()V
+	public final fun tryRefresh ()Z
 }
 
 public abstract class dev/s7a/strata/element/Element {

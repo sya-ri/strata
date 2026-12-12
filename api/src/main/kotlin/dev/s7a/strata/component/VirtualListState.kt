@@ -3,12 +3,12 @@ package dev.s7a.strata.component
 import dev.s7a.strata.internal.platform.currentOwner
 
 /**
- * Caller-owned navigation state shared by one VirtualList and optional independent Scrollbar, confined to its construction execution owner.
+ * Caller-owned navigation state shared by VirtualList views and optional independent scrollbars, confined to its construction execution owner.
  *
  * Index and key jumps issued before attachment remain pending and are applied when a list model attaches.
  * A refresh issued before attachment also remains pending and is applied before pending navigation.
  * A key jump returns false when the attached model can prove the key is absent; before attachment it is accepted as pending.
- * Only one retained VirtualList may attach at a time, while any number of Scrollbars may observe [VirtualListState.scrollState].
+ * Multiple views follow the same logical offset with local bounds. The first attached view that resolves a jump supplies the offset.
  *
  * @param K stable item key type.
  * @property scrollState position, geometry and immutable content-drag policy; independent scrollbars share its position.
@@ -19,7 +19,7 @@ public class VirtualListState<K : Any>(
     initialIndex: Int? = null,
 ) {
     private val owner = currentOwner()
-    private var controller: VirtualListController<K>? = null
+    private val controllers = linkedSetOf<VirtualListController<K>>()
     private var refreshPending = false
     private var pending: VirtualListJump<K>? =
         initialIndex?.let { index ->
@@ -56,30 +56,43 @@ public class VirtualListState<K : Any>(
      * Complete the mutation before calling this method under the state execution owner.
      * A dynamic VirtualList then samples its count exactly once, validates the new range, reconstructs visible rows even when the count is unchanged, and preserves the last visible stable-key anchor when possible.
      * A call without an attached list is coalesced and applied before pending navigation when the next list attaches.
-     * Count sampling and key-index validation failures propagate without replacing the attached list's last valid count and geometry, and the caller may correct the source and retry.
+     * Invalid counts and out-of-range anchor lookups keep the last valid window. Use [tryRefresh] to test acceptance.
      *
      * @throws IllegalStateException when called outside the state execution owner.
-     * @throws IllegalArgumentException when the attached dynamic source reports an invalid count or key index.
      */
     public fun refresh() {
-        checkOwner()
-        val current = controller
-        if (current == null) {
-            refreshPending = true
-            return
-        }
-        current.refresh()
+        tryRefresh()
     }
 
     /**
-     * Claims this state for one retained list and applies any pending jump.
+     * Samples every attached view before applying a new revision.
+     * Returns false without replacing any window if a count or anchor index is invalid.
+     * Requests with no current view are accepted for the next attachment. Consumer callback failures propagate.
+     */
+    public fun tryRefresh(): Boolean {
+        checkOwner()
+        if (controllers.isEmpty()) {
+            refreshPending = true
+            return true
+        }
+        val updates =
+            controllers.toList().map { view ->
+                view to (view.prepareRefresh() ?: return false)
+            }
+        for ((view, commit) in updates) {
+            if (view in controllers) commit()
+        }
+        return true
+    }
+
+    /**
+     * Registers one retained list and applies any pending jump.
      */
     internal fun attach(next: VirtualListController<K>) {
         checkOwner()
-        check(controller == null) { "VirtualListState is already attached to a list." }
-        controller = next
+        check(controllers.add(next)) { "The same VirtualList cannot attach twice." }
         if (refreshPending) {
-            next.refresh()
+            next.prepareRefresh()?.invoke()
             refreshPending = false
         }
         pending?.let { target ->
@@ -92,16 +105,15 @@ public class VirtualListState<K : Any>(
      */
     internal fun detach(current: VirtualListController<K>) {
         checkOwner()
-        if (controller === current) controller = null
+        controllers.remove(current)
     }
 
     private fun request(target: VirtualListJump<K>): Boolean {
-        val current = controller
-        if (current == null) {
+        if (controllers.isEmpty()) {
             pending = target
             return true
         }
-        val applied = current.jump(target)
+        val applied = controllers.toList().any { it in controllers && it.jump(target) }
         if (applied) pending = null
         return applied
     }

@@ -1816,6 +1816,7 @@ final class <#A: kotlin/Any> dev.s7a.strata.component/VirtualListState { // dev.
     final fun jumpToIndex(kotlin/Int): kotlin/Boolean // dev.s7a.strata.component/VirtualListState.jumpToIndex|jumpToIndex(kotlin.Int){}[0]
     final fun jumpToKey(#A): kotlin/Boolean // dev.s7a.strata.component/VirtualListState.jumpToKey|jumpToKey(1:0){}[0]
     final fun refresh() // dev.s7a.strata.component/VirtualListState.refresh|refresh(){}[0]
+    final fun tryRefresh(): kotlin/Boolean // dev.s7a.strata.component/VirtualListState.tryRefresh|tryRefresh(){}[0]
 }
 
 final class <#A: kotlin/Any> dev.s7a.strata.element/ElementKey { // dev.s7a.strata.element/ElementKey|null[0]

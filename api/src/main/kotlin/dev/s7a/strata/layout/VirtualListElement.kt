@@ -293,28 +293,31 @@ internal class VirtualListElement(
             return true
         }
 
-        override fun refresh() {
-            val nextItemCount = validateItemCount(itemCountProvider())
+        override fun prepareRefresh(): (() -> Unit)? {
+            val nextItemCount = itemCountProvider()
+            if (nextItemCount < 0) return null
             val nextContentExtent = (nextItemCount.toLong() * rowHeight).toIntExact()
-            val retainedAnchor = anchorKey
-            val nextAnchorIndex = retainedAnchor?.let { key -> resolveIndex(key, nextItemCount) }
+            val nextAnchorIndex = anchorKey?.let { key -> indexOfKey(key, nextItemCount) }
+            if (nextAnchorIndex != null && (nextAnchorIndex in 0 until nextItemCount).not()) return null
             val nextAnchorOffset =
                 nextAnchorIndex?.let { index ->
                     (index.toLong() * rowHeight).toIntExact().toDouble() + anchorIntraRowOffset
                 }
-            itemCount = nextItemCount
-            clearCachedChildren()
-            val currentObserver = checkNotNull(observer)
-            state.scrollState.updateGeometry(
-                viewportExtent = viewportSize.height,
-                contentExtent = nextContentExtent,
-                origin = currentObserver,
-            )
-            if (nextAnchorOffset != null) {
-                state.scrollState.scrollTo(nextAnchorOffset, currentObserver)
+            return {
+                itemCount = nextItemCount
+                clearCachedChildren()
+                val currentObserver = checkNotNull(observer)
+                state.scrollState.updateGeometry(
+                    viewportExtent = viewportSize.height,
+                    contentExtent = nextContentExtent,
+                    origin = currentObserver,
+                )
+                if (nextAnchorOffset != null) {
+                    state.scrollState.scrollTo(nextAnchorOffset, currentObserver)
+                }
+                rememberCurrentAnchor()
+                invalidate(DirtyMask.of(DirtyPhase.Measure))
             }
-            rememberCurrentAnchor()
-            invalidate(DirtyMask.of(DirtyPhase.Measure))
         }
 
         override fun attach() {
@@ -474,10 +477,7 @@ internal class VirtualListElement(
             resolver: (Any, Int) -> Int? = indexOfKey,
         ): Int? {
             val resolved = resolver(target, sampledCount) ?: return null
-            require(resolved in 0 until sampledCount) {
-                "VirtualList key resolver returned index $resolved outside sampled count $sampledCount."
-            }
-            return resolved
+            return resolved.takeIf { it in 0 until sampledCount }
         }
 
         private fun validateItemCount(value: Int): Int {

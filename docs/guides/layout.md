@@ -66,6 +66,10 @@ Integer rounding leaves the final weighted child the remainder.
 Very small relative weights can receive zero pixels; weights do not guarantee a minimum size.
 
 Omit `viewportSize` from `VirtualList` to use the bounded width and height allocated by its parent.
+Multiple lists sharing one `VirtualListState` follow a common logical scroll position.
+A jump uses the first attached view that can resolve it.
+Use `tryRefresh()` to check that each attached model provided a valid count and anchor index.
+An invalid revision keeps the previous selection and allows an identical select or clear request after the data is corrected.
 For a list below a header or search field, put it directly in a bounded Column with `Modifier.weight(1f)`; the Column measures fixed siblings and spacing before assigning the remaining height.
 The list resolves its viewport before constructing visible rows, retains its state through resize, and constructs no rows when either allocated extent is zero.
 Both axes must be bounded; an unbounded axis fails explicitly rather than constructing an unbounded list.
