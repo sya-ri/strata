@@ -9,7 +9,8 @@ import kotlin.jvm.JvmOverloads
  *
  * Reads, writes, runtime observation, and subscription release are confined to the construction execution owner.
  * Area attachment publishes viewport and content geometry, while application calls may request positions before or after attachment.
- * Requested positions are clamped whenever current geometry is known.
+ * Relative movement clamps to zero and saturates at the largest finite offset before measurement.
+ * Once geometry is known, all movement is clamped to the content range.
  * The state owns no retained nodes and does not own its observers.
  *
  * @property dragScroll immutable content-drag policy; retain this state outside reevaluated content.
@@ -123,7 +124,8 @@ public class ScrollState(
         offset: Double,
         origin: Any?,
     ): Double {
-        val nextOffset = if (geometryKnown) offset.coerceIn(0.0, currentMetrics.maximumOffset) else offset
+        val maximum = if (geometryKnown) currentMetrics.maximumOffset else Double.MAX_VALUE
+        val nextOffset = offset.coerceIn(0.0, maximum)
         publish(currentMetrics.copy(offset = nextOffset), origin)
         return nextOffset
     }
