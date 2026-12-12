@@ -89,7 +89,7 @@ internal object PanZoomModifier {
             when (gesture) {
                 is PointerGesture.Pan -> {
                     val scale = if (metrics.geometryKnown) metrics.scale else 1.0
-                    state.panBy(DoubleOffset(-gesture.deltaX / scale, -gesture.deltaY / scale))
+                    pan(gesture.deltaX, gesture.deltaY, scale)
                 }
 
                 is PointerGesture.Zoom -> {
@@ -145,8 +145,18 @@ internal object PanZoomModifier {
             if (capturedButton != event.button) return InputResult.Ignored
             val metrics = element.state.metrics
             val scale = if (metrics.geometryKnown) metrics.scale else 1.0
-            element.state.panBy(DoubleOffset(-event.deltaX / scale, -event.deltaY / scale))
+            pan(event.deltaX, event.deltaY, scale)
             return InputResult.Consumed
+        }
+
+        private fun pan(
+            deltaX: Double,
+            deltaY: Double,
+            scale: Double,
+        ) {
+            val x = (-deltaX / scale).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+            val y = (-deltaY / scale).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+            element.state.panBy(DoubleOffset(x, y))
         }
 
         private fun endPan(event: PointerEvent.Release): InputResult {

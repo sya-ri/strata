@@ -14,7 +14,10 @@ The [API reference](https://gh.s7a.dev/strata/) defines the source and geometry 
 The state stores a content-space center and a zoom multiplier over either a contain or cover fit scale, while the attached viewport publishes its current content bounds and logical size.
 One state may have one live geometry-owning viewport and any number of observing controls.
 All state access and observer release stay on the thread that created the state.
-Observers may read the published snapshot and release observations, while synchronous writes from an observer callback are rejected so later observers never receive stale metrics.
+Before the first viewport publishes geometry, `metrics.geometryKnown` is false and coordinate conversion returns the input position.
+Coordinate and scale arithmetic saturates at finite limits.
+Observers may release subscriptions or write new navigation values.
+Feedback coalesces to the latest snapshot and skips the feedback writers for the rest of that publication.
 One observer failure does not prevent the remaining live observers from invalidating; the first failure escapes after all are attempted and the new metrics stay committed.
 
 ## Source geometry

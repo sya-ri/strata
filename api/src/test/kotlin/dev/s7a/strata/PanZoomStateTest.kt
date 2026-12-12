@@ -66,7 +66,7 @@ internal class PanZoomStateTest {
         assertThrows(IllegalArgumentException::class.java) { state.zoomBy(0.0) }
         assertThrows(IllegalArgumentException::class.java) { state.zoomTo(Double.NaN) }
         val unattached = PanZoomState(initialCenter = DoubleOffset(Double.MAX_VALUE, 0.0))
-        assertThrows(IllegalArgumentException::class.java) { unattached.panBy(DoubleOffset(Double.MAX_VALUE, 0.0)) }
+        assertEquals(DoubleOffset(Double.MAX_VALUE, 0.0), unattached.panBy(DoubleOffset(Double.MAX_VALUE, 0.0)))
 
         observer.close()
     }
@@ -92,7 +92,7 @@ internal class PanZoomStateTest {
     }
 
     @Test
-    fun resetFailureRetainsMetricsAndTheExplicitCenterRequest() {
+    fun resetWithAnUnderflowingScaleStillCentersTheViewport() {
         val state =
             PanZoomState(
                 initialCenter = DoubleOffset(700.0, 250.0),
@@ -100,13 +100,11 @@ internal class PanZoomStateTest {
             )
         val observer = state.observe { _ -> }
         state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, observer)
-        val before = state.metrics
-
-        assertThrows(IllegalArgumentException::class.java) { state.reset() }
-
-        assertEquals(before, state.metrics)
+        val reset = state.reset()
+        assertEquals(Double.MIN_VALUE, reset.scale)
+        assertOffset(DoubleOffset(500.0, 250.0), reset.center)
         state.updateGeometry(LongRect(0L, 0L, 1200L, 500L), VIEWPORT, PanZoomFit.Cover, observer)
-        assertOffset(DoubleOffset(700.0, 250.0), state.metrics.center)
+        assertOffset(DoubleOffset(600.0, 250.0), state.metrics.center)
         observer.close()
     }
 
