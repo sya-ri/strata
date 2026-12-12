@@ -42,6 +42,23 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftMultilineTextTest {
     @Test
+    fun extremeSpacingKeepsTheFirstLineAndTheEntireSemanticLabel() {
+        val policy = TextLayout.Multiline(lineSpacing = Int.MAX_VALUE)
+        val screen = ScreenDefinition("Line height") { Text("A\nB", layout = policy) }
+        createMinecraftUiHost(screen, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            val frame = host.frame(IntSize(24, 18))
+            assertEquals(
+                UiText.Literal("A\nB"),
+                frame.semantics
+                    .single()
+                    .semantics.label,
+            )
+            assertEquals(2, frame.drawCommands.filterIsInstance<DrawCommand.BlitImage>().size)
+        }
+    }
+
+    @Test
     fun emptyNestedWrappersKeepTheirInnermostFontAndEmptySlicesKeepTheirSelection() {
         val inner = ResourceId("test", "inner")
         val outer = ResourceId("test", "outer")

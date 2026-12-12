@@ -126,7 +126,10 @@ A valid value returns true even when it matches the committed text. Direct `valu
 
 Choose `TextAreaViewport.Lines(width, lines)` for a positive outer width and visible row count, or `TextAreaViewport.Size(IntSize(...))` for an explicit outer size.
 The Minecraft frame has four-pixel insets on each side, so the Lines height is `8 + 9 * lines + lineSpacing * (lines - 1)`.
-The requested size must leave a positive inner viewport and fit its parent's constraints.
+The requested size is constrained by the parent.
+When the allocation leaves no room inside the frame, the editor keeps its value and draws only the frame.
+Extreme row counts saturate at the logical coordinate limit.
+Minecraft reduces unrepresentable gaps in editable documents so the last caret remains reachable.
 Line boxes use the same nine-pixel logical height even when a custom glyph's ink extends beyond them.
 
 The state owns one stable `ScrollState` for its lifetime.
@@ -203,7 +206,7 @@ The current semantics API does not expose typed accessibility edit or focus acti
 ## Single-line editing
 
 The ordinary `TextField` is 200 by 20 logical pixels.
-Its explicit-size overload supports extents of at least 9 by 9, preserving the native one-pixel nine-slice border and centered glyph row.
+The explicit-size overload accepts a positive preferred size. Allocations at least 9 by 9 leave room for a text viewport inside the frame.
 `TextFieldState` remains caller-owned and confined to the thread that creates it.
 Its `maxLength` is a positive number of UTF-16 code units, with a default of 32.
 For example, `日` uses one unit and `🙂` uses two; `TextFieldState("日🙂", maxLength = 3)` fits exactly.

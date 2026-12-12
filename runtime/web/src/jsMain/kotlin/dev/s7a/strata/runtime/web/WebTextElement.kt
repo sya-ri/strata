@@ -95,7 +95,7 @@ internal class WebTextElement(
                 lines.add(line)
             }
             val spacing = element.layout.lineSpacing
-            val stride = element.lineHeight + spacing
+            val stride = element.lineHeight.toLong() + spacing
             val count = minOf(lines.size, element.layout.maxLines, ((constraints.maxHeight.toLong() + spacing) / stride).toInt())
             val shown = lines.take(count).toMutableList()
             if (shown.isNotEmpty() && count < lines.size && element.layout.overflow == TextOverflow.Ellipsis) {
@@ -104,12 +104,12 @@ internal class WebTextElement(
                 shown[shown.lastIndex] = if (width("…") <= constraints.maxWidth) "$last…" else last
             }
             visible = shown.joinToString("\n")
-            return constraints.constrain(IntSize(shown.maxOfOrNull(::width) ?: 0, maxOf(0, count * stride - spacing)))
+            return constraints.constrain(IntSize(shown.maxOfOrNull(::width) ?: 0, (count * stride - spacing).coerceAtLeast(0L).toInt()))
         }
 
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
-            scope.drawPlatform(WebPresentation(identity, WebPresentation.Kind.Text, visible, true, element.style, font = element.font, lineHeight = element.lineHeight + element.layout.lineSpacing), IntRect(0, 0, scope.size.width, scope.size.height))
+            scope.drawPlatform(WebPresentation(identity, WebPresentation.Kind.Text, visible, true, element.style, font = element.font, lineHeight = (element.lineHeight.toLong() + element.layout.lineSpacing).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()), IntRect(0, 0, scope.size.width, scope.size.height))
         }
 
         override fun semantics(scope: SemanticsScope) {

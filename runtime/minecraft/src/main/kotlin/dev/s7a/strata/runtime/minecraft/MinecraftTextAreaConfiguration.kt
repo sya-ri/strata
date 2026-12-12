@@ -26,8 +26,6 @@ import dev.s7a.strata.text.TextWrap
  * @param wrap presentation-only wrapping policy.
  * @param lineSpacing non-negative extra logical pixels between lines.
  * @property appearance detached frame and editing colors, independent of layout.
- * @throws IllegalArgumentException when the requested extent cannot contain the frame and a positive inner viewport.
- * @throws ArithmeticException when line-count sizing exceeds portable integer geometry.
  */
 internal class MinecraftTextAreaConfiguration(
     @get:JvmSynthetic internal val normalSprite: DrawImage,
@@ -49,7 +47,7 @@ internal class MinecraftTextAreaConfiguration(
     internal val policy: TextLayout.Multiline = TextLayout.Multiline(wrap = wrap, lineSpacing = lineSpacing)
 
     /**
-     * Exact outer frame size including four logical pixels of padding on each side.
+     * Preferred outer frame size including four logical pixels of padding on each side.
      */
     @get:JvmSynthetic
     internal val size: IntSize =
@@ -59,20 +57,10 @@ internal class MinecraftTextAreaConfiguration(
             }
 
             is TextAreaViewport.Lines -> {
-                IntSize(viewport.width, Math.addExact(Math.addExact(Math.multiplyExact(viewport.lines, 9), Math.multiplyExact(viewport.lines - 1, lineSpacing)), 8))
+                val height = 17L + (viewport.lines - 1L) * (9L + lineSpacing)
+                IntSize(viewport.width, height.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
             }
         }
-
-    /**
-     * Positive clipped text viewport excluding the frame padding.
-     */
-    @get:JvmSynthetic
-    internal val innerSize: IntSize
-
-    init {
-        require(9 <= size.width && 9 <= size.height) { "Minecraft TextArea size must be at least 9 by 9." }
-        innerSize = IntSize(size.width - 8, size.height - 8)
-    }
 
     /**
      * Tests whether a retained update leaves the current text layout and state attachment unchanged.

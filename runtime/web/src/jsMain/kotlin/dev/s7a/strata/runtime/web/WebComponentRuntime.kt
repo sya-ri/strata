@@ -333,8 +333,14 @@ internal class WebComponentRuntime(
         spacing: Int,
     ): IntSize =
         when (viewport) {
-            is TextAreaViewport.Size -> viewport.size
-            is TextAreaViewport.Lines -> IntSize(viewport.width, viewport.lines * (9 + spacing) - spacing + 8)
+            is TextAreaViewport.Size -> {
+                viewport.size
+            }
+
+            is TextAreaViewport.Lines -> {
+                val height = 17L + (viewport.lines - 1L) * (9L + spacing)
+                IntSize(viewport.width, height.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            }
         }
 
     private fun resolveFont(font: ResourceId): String = checkNotNull(resources.fonts[font]) { "Web resource font is not registered: $font" }.css

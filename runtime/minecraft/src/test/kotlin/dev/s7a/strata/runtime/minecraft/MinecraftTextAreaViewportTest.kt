@@ -23,6 +23,43 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftTextAreaViewportTest {
     @Test
+    fun resizingOnlyTheParentReflowsTheSameEditorAndRestoresItsDocument() {
+        val state = TextAreaState("A\nB\nC")
+        MinecraftTextAreaFixture().use { fixture ->
+            UiTree().use { tree ->
+                tree.update(fixture.description(state, size = IntSize(1, 1)))
+                for (size in listOf(IntSize.Zero, IntSize(8, 20), IntSize(20, 8))) {
+                    assertTrue(fixture.frame(tree, size).none { it is DrawCommand.SampledImage })
+                }
+                val restored = fixture.frame(tree, IntSize(20, 17))
+                assertTrue(restored.any { it is DrawCommand.SampledImage })
+                assertEquals(9, state.scrollState.metrics.viewportExtent)
+                fixture.frame(tree, IntSize(30, 35))
+                assertEquals(27, state.scrollState.metrics.viewportExtent)
+                assertEquals("A\nB\nC", state.value)
+            }
+        }
+    }
+
+    @Test
+    fun extremeLineAndGapRequestsStillAllowNavigationToTheFinalLine() {
+        val state = TextAreaState("A\nB\nC")
+        val size = IntSize(32, 17)
+        MinecraftTextAreaFixture().use { fixture ->
+            UiTree().use { tree ->
+                tree.update(fixture.description(state, size, lineSpacing = Int.MAX_VALUE, viewport = TextAreaViewport.Lines(32, Int.MAX_VALUE)))
+                val first = fixture.frame(tree, size)
+                assertEquals(9, state.scrollState.metrics.viewportExtent)
+                assertEquals(2, first.filterIsInstance<DrawCommand.SampledImage>().size)
+                val end = state.scrollState.scrollTo(Double.MAX_VALUE)
+                assertTrue(0.0 < end)
+                assertEquals(2, fixture.frame(tree, size).filterIsInstance<DrawCommand.SampledImage>().size)
+                assertEquals("A\nB\nC", state.value)
+            }
+        }
+    }
+
+    @Test
     fun actualPaddedClipPreservesFractionalGlyphSamplingAtEveryPhysicalScale() {
         val source = createDrawImage(IntSize(2, 2), intArrayOf(-1, 0xFFFF0000.toInt(), 0xFF00FF00.toInt(), 0xFF0000FF.toInt()))
         val size = IntSize(19, 17)

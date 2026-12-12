@@ -4,6 +4,7 @@ package dev.s7a.strata.runtime.minecraft
 
 import dev.s7a.strata.component.ScrollStateObserver
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.TextWrap
 
@@ -15,6 +16,13 @@ import dev.s7a.strata.text.TextWrap
  * External scroll changes cancel caret following; frame measurement synchronizes the rendered cell after origin-suppressed changes.
  */
 internal class MinecraftTextAreaViewportState {
+    /**
+     * Space available inside the allocated frame after both four-pixel insets.
+     */
+    @get:JvmSynthetic
+    @set:JvmSynthetic
+    internal var innerSize: IntSize = IntSize.Zero
+
     /**
      * Whether the next measure follows an insertion position changed by editing or navigation.
      */
@@ -115,7 +123,7 @@ internal class MinecraftTextAreaViewportState {
         val next =
             when {
                 caret.y.toDouble() < offset -> caret.y.toDouble()
-                offset + settings.innerSize.height < caret.y.toDouble() + 9.0 -> caret.y.toDouble() + 9.0 - settings.innerSize.height
+                offset + innerSize.height < caret.y.toDouble() + 9.0 -> caret.y.toDouble() + 9.0 - innerSize.height
                 else -> offset
             }
         scroll.scrollTo(maxOf(0.0, next), origin)
@@ -131,7 +139,7 @@ internal class MinecraftTextAreaViewportState {
         horizontalOffset =
             when {
                 caret < horizontalOffset -> caret
-                horizontalOffset.toLong() + settings.innerSize.width <= caret.toLong() -> (caret.toLong() - settings.innerSize.width + 1L).toInt()
+                horizontalOffset.toLong() + innerSize.width <= caret.toLong() -> (caret.toLong() - innerSize.width + 1L).toInt()
                 else -> horizontalOffset
             }
     }
@@ -152,7 +160,7 @@ internal class MinecraftTextAreaViewportState {
             return
         }
         val width = maxOf(caret, maximumLineWidth)
-        val maximum = maxOf(0L, width.toLong() - settings.innerSize.width + 1L).toInt()
+        val maximum = maxOf(0L, width.toLong() - innerSize.width + 1L).toInt()
         horizontalOffset = horizontalOffset.coerceIn(0, maximum)
     }
 }

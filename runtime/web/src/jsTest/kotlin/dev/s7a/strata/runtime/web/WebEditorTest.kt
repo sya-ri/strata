@@ -19,6 +19,7 @@ import dev.s7a.strata.modifier.onTextInput
 import dev.s7a.strata.modifier.scaleToFit
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.state.mutableStateOf
+import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.ui.UiDefinition
 import dev.s7a.strata.ui.UiInputPolicy
 import kotlinx.browser.document
@@ -36,6 +37,29 @@ import kotlin.test.assertSame
  * Exercises native editing, composition retention and independent state release in a real browser.
  */
 internal class WebEditorTest {
+    @Test
+    fun extremeLineSpacingAndLineCountsConstrainBeforeBuildingDomValues() {
+        val root = document.createElement("div") as HTMLElement
+        val area = TextAreaState("A\nB")
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Column {
+                        Text("A\nB", layout = TextLayout.Multiline(lineSpacing = Int.MAX_VALUE))
+                        TextArea(area, TextAreaViewport.Lines(100, Int.MAX_VALUE), lineSpacing = Int.MAX_VALUE)
+                    }
+                },
+                root,
+                IntSize(120, 80),
+            )
+        val input = root.querySelector("textarea") as HTMLTextAreaElement
+        assertEquals("A\nB", input.value)
+        assertFalse(input.style.height.startsWith("-"))
+        assertFalse(input.style.lineHeight.startsWith("-"))
+        assertEquals("A", root.firstElementChild?.textContent)
+        host.close()
+    }
+
     @Test
     fun positionalEditorsRebindInEitherOrderAndShareOnlyTheValue() {
         val first = TextFieldState("first")

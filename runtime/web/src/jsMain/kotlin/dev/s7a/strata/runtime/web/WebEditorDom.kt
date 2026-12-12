@@ -48,7 +48,7 @@ internal class WebEditorDom : AutoCloseable {
         style.font = editor.font
         style.padding = "3px"
         style.border = "1px solid #777"
-        style.lineHeight = "${9 + editor.lineSpacing}px"
+        style.lineHeight = "${(9L + editor.lineSpacing).coerceAtMost(Int.MAX_VALUE.toLong())}px"
         style.resize = "none"
         style.whiteSpace = if (editor.wrap) "pre-wrap" else "pre"
         style.overflowWrap = if (editor.wrap) "anywhere" else "normal"

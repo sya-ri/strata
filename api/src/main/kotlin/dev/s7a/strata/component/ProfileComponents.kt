@@ -466,7 +466,7 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active layout and behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the active profile cannot render [text] or the requested layout is incompatible with its constraints.
+ * @throws IllegalArgumentException when the active profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support the requested layout.
  */
@@ -508,7 +508,7 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active layout and behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the active profile cannot render [text] or the requested layout is incompatible with its constraints.
+ * @throws IllegalArgumentException when the active profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support the requested layout.
  */
@@ -567,12 +567,12 @@ public fun UiScope.TextField(
  *
  * @receiver active owner-thread screen scope.
  * @param state owner-thread text value observed by the retained field.
- * @param size exact logical field extent.
+ * @param size preferred positive logical field extent.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed glyph style.
  * @param modifier active behavior applied to the field.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [size] cannot contain the field or later constraints exclude it.
+ * @throws IllegalArgumentException when [size] is empty.
  * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -619,13 +619,13 @@ public fun UiScope.TextField(
  *
  * @receiver active owner-thread screen scope.
  * @param state caller-owned text value observed by the retained field.
- * @param size exact logical field extent.
+ * @param size preferred positive logical field extent.
  * @param font structural identifier of the font definition.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
  * @param modifier active behavior applied to the field.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [size] cannot contain the field or later constraints exclude it.
+ * @throws IllegalArgumentException when [size] is empty.
  * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -654,14 +654,14 @@ public fun UiScope.TextField(
  *
  * @receiver active owner-thread screen scope.
  * @param state caller-owned text and scroll position observed by one retained editor.
- * @param viewport exact outer size or requested count of visible text rows.
+ * @param viewport preferred outer size or requested count of visible text rows.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
  * @param wrap presentation-only wrapping policy.
  * @param lineSpacing non-negative additional logical pixels between adjacent lines.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [lineSpacing] is negative or the requested viewport cannot contain the editor.
+ * @throws IllegalArgumentException when [lineSpacing] is negative.
  * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active; retained attachment also throws when [state] is already attached to another retained editor.
  * @throws UnsupportedOperationException when the active runtime does not support multiline editing.
  */
@@ -691,7 +691,7 @@ public fun UiScope.TextArea(
  *
  * @receiver active owner-thread screen scope.
  * @param state caller-owned text and scroll position observed by one retained editor.
- * @param viewport exact outer size or requested count of visible text rows.
+ * @param viewport preferred outer size or requested count of visible text rows.
  * @param font structural identifier of the font definition.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
@@ -699,7 +699,7 @@ public fun UiScope.TextArea(
  * @param lineSpacing non-negative additional logical pixels between adjacent lines.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [lineSpacing] is negative or the requested viewport cannot contain the editor.
+ * @throws IllegalArgumentException when [lineSpacing] is negative.
  * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active; retained attachment also throws when [state] is already attached to another retained editor.
  * @throws UnsupportedOperationException when the active runtime does not support multiline editing with explicit font selection.
  */
@@ -732,7 +732,7 @@ public fun UiScope.TextArea(
  * @param enabled whether enabled appearance and semantics are used.
  * @param modifier active behavior including caller-owned focus, activation, and pointer actions.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the label does not fit or [width] is incompatible with the profile.
+ * @throws IllegalArgumentException when [width] is not positive.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -758,7 +758,7 @@ public fun UiScope.Button(
  * @param enabled whether enabled appearance and semantics are used.
  * @param modifier active behavior including caller-owned focus, activation, and pointer actions.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the label does not fit or [width] is incompatible with the profile.
+ * @throws IllegalArgumentException when [width] is not positive.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Button(

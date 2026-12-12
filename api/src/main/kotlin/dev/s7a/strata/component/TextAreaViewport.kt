@@ -5,7 +5,7 @@ import dev.s7a.strata.geometry.IntSize
 /**
  * Immutable outer viewport requested by a multiline text editor.
  *
- * The active runtime resolves nine-pixel logical line boxes, additional line spacing, and frame insets while preserving the requested width.
+ * The active runtime resolves nine-pixel logical line boxes, additional line spacing, and frame insets before parent constraints apply.
  * Values own no runtime resources and may be shared across threads.
  */
 public sealed interface TextAreaViewport {
@@ -27,7 +27,7 @@ public sealed interface TextAreaViewport {
     }
 
     /**
-     * Uses an exact outer logical size independent of the requested row count or glyph ink height.
+     * Requests a preferred outer logical size independent of the requested row count or glyph ink height.
      *
      * @property size positive outer extent, including runtime frame insets.
      * @throws IllegalArgumentException when either dimension is non-positive.

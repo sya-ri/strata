@@ -157,7 +157,27 @@ internal class MinecraftTextFieldTest {
             assertEquals(0xFF383838.toInt(), image.argbAt(5, 4))
         }
 
-        val invalid = host(state, size = IntSize(8, 15))
+        host(state, size = IntSize(8, 15)).use { tiny ->
+            tiny.attach()
+            val collapsed = tiny.frame(IntSize(8, 15))
+            assertEquals(
+                UiText.Literal("A"),
+                collapsed.semantics
+                    .single()
+                    .semantics.label,
+            )
+            assertTrue(collapsed.drawCommands.filterIsInstance<DrawCommand.BlitImage>().all { it.image.size == fieldSize })
+            assertSame(InputResult.Ignored, tiny.dispatchPointer(PointerEvent.Press(IntOffset(2, 2), PointerButton.Primary)))
+            val restored = tiny.frame(fieldSize)
+            assertEquals(
+                fieldSize,
+                restored.semantics
+                    .single()
+                    .bounds.size,
+            )
+            assertEquals(0xFFE0E0E0.toInt(), rasterizeHeadless(restored.drawCommands, fieldSize).argbAt(4, 6))
+        }
+        val invalid = host(state, size = IntSize(0, 15))
         assertThrows(IllegalArgumentException::class.java) { invalid.attach() }
         invalid.close()
     }
