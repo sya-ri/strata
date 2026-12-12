@@ -48,14 +48,20 @@ private class MinecraftTextElement private constructor(
         MeasureNode,
         PaintNode,
         SemanticsNode {
+        private var emptyViewport = false
+
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize = constraints.constrain(run.size)
+        ): IntSize {
+            // A run with zero advance can still have visible ink in an unconstrained parent.
+            emptyViewport = constraints.maxWidth == 0 || constraints.maxHeight == 0
+            return constraints.constrain(run.size)
+        }
 
         override fun paint(scope: PaintScope) {
             val size = scope.size
-            if (size.width == 0 || size.height == 0) return
+            if (emptyViewport) return
             if (clipOverhang || size.width < run.size.width || size.height < run.size.height) {
                 val bounds = IntRect(0, 0, size.width, size.height)
                 scope.withClip(bounds) { run.paintVisible(scope, 0, 0, bounds) }
