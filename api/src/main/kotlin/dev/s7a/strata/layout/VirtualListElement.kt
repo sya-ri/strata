@@ -86,7 +86,7 @@ internal class VirtualListElement(
         DeclarationProjectionNode,
         VirtualListController<Any> {
         private var state = initial.state
-        private var itemCount = initial.initialItemCount
+        private var itemCount = admittedCount(initial.initialItemCount, initial.rowHeight)
         private var itemCountProvider = initial.itemCount
         private var itemAt = initial.itemAt
         private var keyAt = initial.keyAt
@@ -160,13 +160,7 @@ internal class VirtualListElement(
             if (cachedChildren.isNotEmpty() && cachedStart == visibleStart && cachedEndExclusive == endExclusive) {
                 return cachedChildren
             }
-            var completed = false
-            val rows =
-                try {
-                    (visibleStart until endExclusive).map(::rowAt).also { completed = true }
-                } finally {
-                    if (completed.not()) clearCachedChildren()
-                }
+            val rows = materialize(endExclusive) ?: return emptyList()
             cachedStart = visibleStart
             cachedEndExclusive = endExclusive
             cachedRows = rows
@@ -174,9 +168,31 @@ internal class VirtualListElement(
             return cachedChildren
         }
 
-        private fun rowAt(index: Int): CachedRow {
-            val item = itemAt(index)
-            val itemKey = keyAt(index)
+        private fun materialize(endExclusive: Int): List<CachedRow>? {
+            var completed = false
+            try {
+                if (MAX_WINDOW_ROWS < endExclusive - visibleStart) return null
+                val keys = hashSetOf<Any>()
+                return (visibleStart until endExclusive)
+                    .map { index ->
+                        val item = indexed { itemAt(index) } ?: return null
+                        val key = indexed { keyAt(index) } ?: return null
+                        if (StateObservation.compare { keys.add(key) }.not()) return null
+                        rowAt(index, item, key)
+                    }.also { completed = true }
+            } finally {
+                if (completed.not()) {
+                    clearCachedChildren()
+                    clearAnchor()
+                }
+            }
+        }
+
+        private fun rowAt(
+            index: Int,
+            item: Any,
+            itemKey: Any,
+        ): CachedRow {
             val previous = cachedRows.getOrNull(index - cachedStart)?.takeIf { it.reusable && it.item === item }
             if (previous != null && StateObservation.compare { previous.key == itemKey }) {
                 return previous
@@ -235,11 +251,10 @@ internal class VirtualListElement(
         ): InputResult =
             when {
                 event is PointerEvent.Scroll || (event is PointerEvent.Drag && event.button === PointerButton.Primary && dragScrollOptions is DragScrollOptions.Enabled) -> {
-                    val delta = if (event is PointerEvent.Scroll) event.deltaY * scrollRate.toDouble() else -(event as PointerEvent.Drag).deltaY
-                    if (delta.isFinite()) {
-                        state.scrollState.scrollBy(delta, checkNotNull(observer))
-                        rememberCurrentAnchor()
-                    }
+                    val movement = if (event is PointerEvent.Scroll) event.deltaY * scrollRate.toDouble() else -(event as PointerEvent.Drag).deltaY
+                    val delta = movement.coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())
+                    state.scrollState.scrollBy(delta, checkNotNull(observer))
+                    rememberCurrentAnchor()
                     requestBoundaryItems(delta)
                     invalidate(DirtyMask.of(DirtyPhase.Measure))
                     InputResult.Consumed
@@ -289,10 +304,16 @@ internal class VirtualListElement(
         }
 
         override fun prepareRefresh(): (() -> Unit)? {
-            val nextItemCount = itemCountProvider()
-            if (nextItemCount < 0) return null
+            val sample = itemCountProvider()
+            if (sample < 0) return null
+            val nextItemCount = admittedCount(sample, rowHeight)
             val nextContentExtent = (nextItemCount.toLong() * rowHeight).toIntExact()
-            val nextAnchorIndex = anchorKey?.let { key -> indexOfKey(key, nextItemCount) }
+            val nextAnchorIndex =
+                try {
+                    anchorKey?.let { key -> indexOfKey(key, nextItemCount) }
+                } catch (_: IndexOutOfBoundsException) {
+                    return null
+                }
             if (nextAnchorIndex != null && (nextAnchorIndex in 0 until nextItemCount).not()) return null
             val nextAnchorOffset =
                 nextAnchorIndex?.let { index ->
@@ -351,7 +372,7 @@ internal class VirtualListElement(
          */
         internal fun update(current: VirtualListElement): DirtyMask {
             val stateChanged = state !== current.state
-            val nextItemCount = validateItemCount(current.initialItemCount)
+            val nextItemCount = admittedCount(current.initialItemCount, current.rowHeight)
             val nextContentExtent = (nextItemCount.toLong() * current.rowHeight).toIntExact()
             val retainedAnchor = anchorKey
             val nextAnchorIndex =
@@ -410,7 +431,7 @@ internal class VirtualListElement(
                 rememberCurrentAnchor()
                 actions.dispatch(uiSession, ComponentActions.LeadingItemsRequested, ListLoadRequest(suggested))
             }
-            val lastVisible = minOf(itemCount - 1, firstVisible + visibleRows - 1)
+            val lastVisible = minOf(itemCount - 1L, firstVisible.toLong() + visibleRows - 1).toInt()
             if (0.0 < delta && canLoadTrailing && itemCount - 1 - lastVisible <= LOAD_THRESHOLD_ROWS) {
                 rememberCurrentAnchor()
                 actions.dispatch(uiSession, ComponentActions.TrailingItemsRequested, ListLoadRequest(suggested))
@@ -437,7 +458,7 @@ internal class VirtualListElement(
             index: Int,
             offset: Double,
         ) {
-            anchorKey = keyAt(index)
+            anchorKey = indexed { keyAt(index) }
             anchorIntraRowOffset = offset - (index.toLong() * rowHeight).toIntExact().toDouble()
         }
 
@@ -470,20 +491,28 @@ internal class VirtualListElement(
             sampledCount: Int,
             resolver: (Any, Int) -> Int? = indexOfKey,
         ): Int? {
-            val resolved = resolver(target, sampledCount) ?: return null
+            val resolved = indexed { resolver(target, sampledCount) } ?: return null
             return resolved.takeIf { it in 0 until sampledCount }
         }
 
-        private fun validateItemCount(value: Int): Int {
-            require(0 <= value) { "VirtualList item count must be non-negative." }
-            return value
-        }
+        private inline fun <T> indexed(read: () -> T): T? =
+            try {
+                read()
+            } catch (_: IndexOutOfBoundsException) {
+                null
+            }
     }
 
     /**
      * Owns the stable element type and local source validation.
      */
     companion object {
+        private fun admittedCount(
+            count: Int,
+            height: Int,
+        ): Int = minOf(count, Int.MAX_VALUE / height)
+
+        private const val MAX_WINDOW_ROWS = 4_096
         private const val OVERSCAN_ROWS = 1
         private const val LOAD_THRESHOLD_ROWS = 2
         private const val LOAD_REQUEST_MINIMUM = 8

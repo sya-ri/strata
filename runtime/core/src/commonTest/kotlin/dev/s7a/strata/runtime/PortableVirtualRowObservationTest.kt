@@ -116,7 +116,7 @@ internal class PortableVirtualRowObservationTest {
     }
 
     @Test
-    fun rowFailureAndDuplicateKeysReleaseSubscriptionsAndNavigationOwnership() {
+    fun rowFailureReleasesTheSessionAndDuplicateKeysReleaseOnlyTheInvalidWindow() {
         for (duplicate in listOf(false, true)) {
             val source = Source()
             val state = VirtualListState<Int>()
@@ -143,9 +143,18 @@ internal class PortableVirtualRowObservationTest {
                 session.frame(constraints)
                 fail = true
                 state.refresh()
-                val thrown = assertFailsWith<IllegalArgumentException> { session.frame(constraints) }
-                if (duplicate.not()) assertSame(failure, thrown)
-                assertEquals(source.subscriptions, source.releases)
+                if (duplicate) {
+                    session.frame(constraints)
+                    assertEquals(source.subscriptions, source.releases)
+                    fail = false
+                    state.refresh()
+                    session.frame(constraints)
+                    assertEquals(source.releases + 1, source.subscriptions)
+                } else {
+                    val thrown = assertFailsWith<IllegalArgumentException> { session.frame(constraints) }
+                    assertSame(failure, thrown)
+                    assertEquals(source.subscriptions, source.releases)
+                }
                 assertTrue(state.jumpToIndex(0))
             }
             assertEquals(source.subscriptions, source.releases)

@@ -101,7 +101,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param modifier active viewport behavior.
  * @param key optional stable sibling identity.
  * @param content deferred callback that emits exactly one row root.
- * @throws IllegalArgumentException when a sampled item count is negative or a non-null resolved key index is outside that sample.
+ * A negative initial sample presents an empty list. [VirtualListState.tryRefresh] reports invalid subsequent samples.
  * @throws IllegalStateException when refresh or data access violates the owner-thread contract.
  */
 public fun <T : Any, K : Any> UiScope.VirtualList(
@@ -153,8 +153,7 @@ private fun <T : Any, K : Any> UiScope.emitVirtualList(
     content: UiScope.(T) -> Unit,
 ) {
     checkUsable()
-    val initialItemCount = itemCount()
-    require(0 <= initialItemCount) { "VirtualList item count must be non-negative." }
+    val initialItemCount = itemCount().coerceAtLeast(0)
     val evaluator = ComponentRuntimeBridge.currentOrNull()?.retainEvaluator()
     val factory: (Any) -> Element = { raw ->
         @Suppress("UNCHECKED_CAST")
@@ -331,7 +330,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param modifier active viewport behavior.
  * @param key optional stable sibling identity.
  * @param content deferred callback that emits exactly one row root.
- * @throws IllegalArgumentException when a sampled item count is negative or a non-null resolved key index is outside that sample.
+ * A negative initial sample presents an empty list. [VirtualListState.tryRefresh] reports invalid subsequent samples.
  * @throws IllegalStateException when refresh or data access violates the owner-thread contract.
  */
 public fun <T : Any, K : Any> UiScope.VirtualList(

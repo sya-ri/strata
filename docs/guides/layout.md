@@ -60,6 +60,7 @@ FlowRow does not shrink fixed-size children, clip excess rows, or support weight
 ## Weight allocation
 
 In a bounded Row or Column, `weight` divides the space remaining after fixed children and gaps.
+With an unbounded main axis, children use intrinsic size instead of proportional allocation.
 Weights must be positive and finite.
 `fill = true` gives the child an exact slot; `fill = false` lets it use less without redistributing the unused space.
 Integer rounding leaves the final weighted child the remainder.
@@ -79,7 +80,10 @@ The parent can shrink or expand the allocation.
 Declaration-only remote hosts project a one-row window at the available width by default.
 Supply an explicit viewport for a larger remote window.
 The client can clip it further or leave additional space beyond the projected rows.
-With an unbounded main axis, children use intrinsic size instead of proportional allocation.
+Page sources longer than `Int.MAX_VALUE / rowHeight` rows because only that prefix fits the logical scroll range.
+A list shows no rows when the window would require more than 4,096 rows including overscan, or when a lookup encounters missing data or duplicate keys.
+Use a smaller viewport or call `refresh()` after correcting the data.
+Errors from row content still propagate to the UI owner.
 
 ## Arrangement and alignment
 

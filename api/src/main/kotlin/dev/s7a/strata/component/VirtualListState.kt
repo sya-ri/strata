@@ -10,6 +10,10 @@ import dev.s7a.strata.internal.platform.currentOwner
  * A key jump returns false when the attached model can prove the key is absent; before attachment it is accepted as pending.
  * Multiple views follow the same logical offset with local bounds. The first attached view that resolves a jump supplies the offset.
  *
+ * Each view admits the first `Int.MAX_VALUE / rowHeight` rows. Page longer sources before supplying them.
+ * A window with more than 4,096 rows including overscan, duplicate keys or missing indexed data presents no rows.
+ * Correct the source and call [refresh] or resize the viewport to materialize a new window.
+ *
  * @param K stable item key type.
  * @property scrollState position, geometry and immutable content-drag policy; independent scrollbars share its position.
  * @param initialIndex optional initial zero-based item target.
@@ -31,11 +35,11 @@ public class VirtualListState<K : Any>(
      * Moves the target item to the viewport start or retains the request until attachment.
      *
      * @param index non-negative absolute item index.
-     * @return false only when an attached model proves the index is outside its range.
+     * @return false for negative indices or when no attached model admits the index.
      */
     public fun jumpToIndex(index: Int): Boolean {
         checkOwner()
-        require(0 <= index) { "VirtualList jump index must be non-negative." }
+        if (index < 0) return false
         return request(VirtualListJump.Index(index))
     }
 

@@ -97,7 +97,7 @@ internal class RemoteVirtualListElement(
             val delta =
                 when (event) {
                     is PointerEvent.Scroll -> {
-                        event.deltaY * current.properties.rate.toDouble()
+                        (event.deltaY * current.properties.rate.toDouble()).coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())
                     }
 
                     is PointerEvent.Drag -> {
