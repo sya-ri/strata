@@ -34,18 +34,23 @@ internal class SkillViewportContractTest {
     lateinit var temporary: Path
 
     @Test
-    fun fillingAProgressBarDoesNotRewriteItsExplicitSize() {
+    fun fillingAProgressBarUsesTheAvailableWidthAndPreferredHeight() {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
         val definition =
-            UiDefinition("Mismatched progress") {
+            UiDefinition("Filling progress") {
                 Column {
                     ProgressBar(0.5, size = IntSize(140, 8), modifier = Modifier.fillMaxWidth())
                 }
             }
         createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
-            val failure = assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(420, 300)) }
-            assertTrue(failure.message.orEmpty().contains("requested size"))
+            val frame = host.frame(IntSize(420, 300))
+            assertEquals(
+                IntSize(420, 8),
+                frame.semantics
+                    .single()
+                    .bounds.size,
+            )
         }
     }
 

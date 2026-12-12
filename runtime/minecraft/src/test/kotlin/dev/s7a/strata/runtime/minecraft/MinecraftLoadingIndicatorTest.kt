@@ -50,4 +50,16 @@ internal class MinecraftLoadingIndicatorTest {
         assertSame(nextCell, repeated)
         host.close()
     }
+
+    @Test
+    fun resizedCellsUseTheFullMonotonicClockRange() {
+        createMinecraftUiHost(ScreenDefinition("loading") { LoadingIndicator() }, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            host.frame(IntSize(1, 1), FrameTime(Long.MIN_VALUE))
+            val frame = host.frame(IntSize(12, 3), FrameTime(Long.MAX_VALUE - 300_000_000L))
+            val cell = frame.drawCommands.single() as DrawCommand.BlitImage
+            assertEquals(4, cell.source.top)
+            assertEquals(IntSize(12, 3), cell.destination.size)
+        }
+    }
 }
