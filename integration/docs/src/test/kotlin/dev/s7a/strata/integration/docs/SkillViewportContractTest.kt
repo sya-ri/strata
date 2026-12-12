@@ -19,8 +19,6 @@ import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFact
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -81,7 +79,7 @@ internal class SkillViewportContractTest {
     }
 
     @Test
-    fun fillingAListDoesNotRewriteItsExplicitViewport() {
+    fun fillingAListResizesItsExplicitViewport() {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
         val state = SelectionListState<String>()
         val definition =
@@ -97,8 +95,10 @@ internal class SkillViewportContractTest {
             }
         createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
-            val failure = assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(420, 300)) }
-            assertTrue(failure.message.orEmpty().contains("requested viewport size"))
+            for (size in listOf(IntSize(420, 300), IntSize(6, 7), IntSize(130, 180))) {
+                host.frame(size)
+                assertEquals(size.height, state.listState.scrollState.metrics.viewportExtent)
+            }
         }
     }
 

@@ -428,6 +428,26 @@ internal class MinecraftRemoteScreenTest {
     }
 
     @Test
+    fun automaticRemoteListProjectsOneRowAndSurvivesAClippedClient() {
+        val state = VirtualListState<Int>()
+        val evaluated = mutableListOf<Int>()
+        Pairing {
+            VirtualList(100, { it }, { it }, state, rowHeight = 12) { index ->
+                evaluated.add(index)
+                Text("Row $index")
+            }
+        }.use { pair ->
+            assertEquals(listOf(0, 1), evaluated)
+            pair.host.frame(IntSize(6, 7))
+            pair.host.dispatchPointer(PointerEvent.Scroll(IntOffset(5, 5), 0.0, 24.0))
+            pair.synchronize()
+            assertEquals(240.0, state.scrollState.metrics.offset)
+            assertEquals(listOf(19, 20, 21), evaluated.drop(2))
+            pair.host.frame(SIZE)
+        }
+    }
+
+    @Test
     fun virtualListTransfersOnlyVisibleRowsAndUsesLocalScrolling() {
         val state = VirtualListState<Int>()
         val evaluated = mutableListOf<Int>()

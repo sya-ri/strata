@@ -25,7 +25,7 @@ import dev.s7a.strata.semantics.Semantics
  * @param items immutable source snapshot.
  * @param keyOf stable row key mapping.
  * @param state caller-owned selection and navigation state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed row height.
  * @param canLoadLeading whether upward boundary input requests prepended rows.
  * @param canLoadTrailing whether downward boundary input requests appended rows.

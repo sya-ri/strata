@@ -69,10 +69,13 @@ internal class RemoteVirtualListElement(
             constraints: Constraints,
         ): IntSize {
             val properties = current.properties
-            require(constraints.isSatisfiedBy(properties.size))
-            repeat(scope.childCount) { scope.measureChild(it, Constraints.fixed(properties.size.width, properties.rowHeight)) }
-            current.state.updateGeometry(properties.size.height, properties.count * properties.rowHeight, checkNotNull(observation))
-            return properties.size
+            val size = constraints.constrain(properties.size)
+            val minimum = if (size.width == Int.MAX_VALUE) constraints.minWidth else size.width
+            val row = Constraints(minimum, size.width, properties.rowHeight, properties.rowHeight)
+            var width = minimum
+            repeat(scope.childCount) { width = maxOf(width, scope.measureChild(it, row).width) }
+            current.state.updateGeometry(size.height, properties.count * properties.rowHeight, checkNotNull(observation))
+            return IntSize(width, size.height)
         }
 
         override fun layout(scope: LayoutScope) {

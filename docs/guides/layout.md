@@ -72,8 +72,13 @@ Use `tryRefresh()` to check that each attached model provided a valid count and 
 An invalid revision keeps the previous selection and allows an identical select or clear request after the data is corrected.
 For a list below a header or search field, put it directly in a bounded Column with `Modifier.weight(1f)`; the Column measures fixed siblings and spacing before assigning the remaining height.
 The list resolves its viewport before constructing visible rows, retains its state through resize, and constructs no rows when either allocated extent is zero.
-Both axes must be bounded; an unbounded axis fails explicitly rather than constructing an unbounded list.
-The explicit `viewportSize` overload retains its exact-size contract and must be used by declaration-only remote hosts, which do not perform local layout.
+With no width limit, the list takes the width of the widest measured row.
+With no height limit, it requests one row.
+An explicit `viewportSize` supplies preferred dimensions for `VirtualList` and `SelectionList`.
+The parent can shrink or expand the allocation.
+Declaration-only remote hosts project a one-row window at the available width by default.
+Supply an explicit viewport for a larger remote window.
+The client can clip it further or leave additional space beyond the projected rows.
 With an unbounded main axis, children use intrinsic size instead of proportional allocation.
 
 ## Arrangement and alignment

@@ -110,7 +110,7 @@ internal class VirtualListElement(
         private var attached = false
 
         override fun prepareDeclaration() {
-            require(requestedViewportSize != null) { "Automatic VirtualList sizing requires local layout; remote declarations must specify viewportSize." }
+            viewportSize = requestedViewportSize ?: IntSize(Int.MAX_VALUE, rowHeight)
             state.scrollState.updateGeometry(viewportSize.height, (itemCount.toLong() * rowHeight).toIntExact(), checkNotNull(observer))
         }
 
@@ -139,17 +139,8 @@ internal class VirtualListElement(
                 }
 
         override fun dynamicChildren(constraints: Constraints): List<Element> {
-            val requested = requestedViewportSize
-            viewportSize =
-                if (requested != null) {
-                    require(constraints.isSatisfiedBy(requested)) { "VirtualList constraints must contain its requested viewport size." }
-                    requested
-                } else {
-                    require(constraints.maxWidth != Int.MAX_VALUE && constraints.maxHeight != Int.MAX_VALUE) {
-                        "Automatic VirtualList sizing requires bounded width and height; use weight, fillMaxSize, size or viewportSize."
-                    }
-                    IntSize(constraints.maxWidth, constraints.maxHeight)
-                }
+            val automaticHeight = if (constraints.maxHeight == Int.MAX_VALUE) rowHeight else constraints.maxHeight
+            viewportSize = constraints.constrain(requestedViewportSize ?: IntSize(constraints.maxWidth, automaticHeight))
             state.scrollState.updateGeometry(viewportSize.height, (itemCount.toLong() * rowHeight).toIntExact(), checkNotNull(observer))
             return dynamicChildren()
         }
@@ -209,10 +200,14 @@ internal class VirtualListElement(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.isSatisfiedBy(viewportSize)) { "VirtualList constraints must contain its requested viewport size." }
+            val wrapWidth = requestedViewportSize == null && constraints.maxWidth == Int.MAX_VALUE
+            val minimum = if (wrapWidth) constraints.minWidth else viewportSize.width
+            val rowConstraints = Constraints(minimum, viewportSize.width, rowHeight, rowHeight)
+            var width = minimum
             for (index in 0 until scope.childCount) {
-                scope.measureChild(index, Constraints.fixed(viewportSize.width, rowHeight))
+                width = maxOf(width, scope.measureChild(index, rowConstraints).width)
             }
+            viewportSize = IntSize(width, viewportSize.height)
             state.scrollState.updateGeometry(
                 viewportExtent = viewportSize.height,
                 contentExtent = (itemCount.toLong() * rowHeight).toIntExact(),
@@ -382,7 +377,6 @@ internal class VirtualListElement(
             indexOfKey = current.indexOfKey
             itemContent = current.itemContent
             requestedViewportSize = current.viewportSize
-            viewportSize = current.viewportSize ?: viewportSize
             rowHeight = current.rowHeight
             scrollRate = current.scrollRate
             canLoadLeading = current.canLoadLeading

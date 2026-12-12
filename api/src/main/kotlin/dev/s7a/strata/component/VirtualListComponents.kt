@@ -33,7 +33,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * @param keyAt stable key accessor called only for materialized rows and key validation.
  * @param indexOfKey optional efficient key resolver; the default scans keys without materializing row content.
  * @param state caller-owned navigation and shared scroll state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
  * @param canLoadLeading whether upward boundary input emits a leading load request through [modifier].
@@ -93,7 +93,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param keyAt stable key accessor for the current sampled source revision.
  * @param indexOfKey optional efficient resolver for the current source revision; null scans [keyAt] within the sampled count.
  * @param state caller-owned navigation, invalidation, and shared scroll state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
  * @param canLoadLeading whether upward boundary input emits a leading load request through [modifier].
@@ -199,7 +199,7 @@ private fun <T : Any, K : Any> UiScope.emitVirtualList(
  * @param items immutable source snapshot; callers must replace rather than mutate it while attached.
  * @param keyOf stable row key mapping.
  * @param state caller-owned navigation and shared scroll state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
  * @param canLoadLeading whether upward boundary input emits a leading load request through [modifier].
@@ -243,8 +243,8 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * Emits a fixed-row virtual viewport backed by a known finite indexed source.
  *
  * Uses the parent's bounded maximum width and height, including space assigned by Column.weight.
- * Zero allocation materializes no rows; either unbounded axis fails during measurement.
- * Keep the same state through resize. Declaration-only remote hosts require the explicit viewportSize overload.
+ * Zero allocation materializes no rows. Unbounded width follows the measured rows and unbounded height prefers one row.
+ * Declaration-only hosts project a one-row window with available width. Specify a viewport to project a larger window.
  *
  * Only visible rows plus one overscan row on each edge are constructed and retained.
  * [state] supports index and key jumps and exposes its [ScrollState] for a separately placed optional Scrollbar.
@@ -305,8 +305,8 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * Emits a fixed-row virtual viewport backed by a caller-owned dynamic indexed source.
  *
  * Uses the parent's bounded maximum width and height, including space assigned by Column.weight.
- * Zero allocation materializes no rows; either unbounded axis fails during measurement.
- * Keep the same state through resize. Declaration-only remote hosts require the explicit viewportSize overload.
+ * Zero allocation materializes no rows. Unbounded width follows the measured rows and unbounded height prefers one row.
+ * Declaration-only hosts project a one-row window with available width. Specify a viewport to project a larger window.
  *
  * [itemCount] is sampled exactly once while this description is created and once after each explicit [VirtualListState.refresh].
  * [itemAt], [keyAt], and [indexOfKey] are read only against the most recently sampled non-negative count.
@@ -370,8 +370,8 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * Row construction and moving-window reuse follow the finite indexed overload's contract.
  *
  * Uses the parent's bounded maximum width and height, including space assigned by Column.weight.
- * Zero allocation materializes no rows; either unbounded axis fails during measurement.
- * Keep the same state through resize. Declaration-only remote hosts require the explicit viewportSize overload.
+ * Zero allocation materializes no rows. Unbounded width follows the measured rows and unbounded height prefers one row.
+ * Declaration-only hosts project a one-row window with available width. Specify a viewport to project a larger window.
  *
  * @param T immutable row model type.
  * @param K stable row key type.

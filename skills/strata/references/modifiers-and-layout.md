@@ -1052,6 +1052,7 @@ class VirtualListState<K : Any>(public val scrollState: ScrollState = ScrollStat
 fun jumpToIndex(index: Int): Boolean
 fun jumpToKey(key: K): Boolean
 fun refresh()
+fun tryRefresh(): Boolean
 val scrollState: ScrollState
 ```
 
@@ -1068,6 +1069,7 @@ method dev.s7a.strata.component.VirtualListState.getScrollState(): dev.s7a.strat
 method dev.s7a.strata.component.VirtualListState.jumpToIndex(int): boolean
 method dev.s7a.strata.component.VirtualListState.jumpToKey(java.lang.Object): boolean
 method dev.s7a.strata.component.VirtualListState.refresh(): void
+method dev.s7a.strata.component.VirtualListState.tryRefresh(): boolean
 ```
 
 </details>

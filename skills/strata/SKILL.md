@@ -22,7 +22,7 @@ Check the project's selected Strata version and its public signatures before wri
 - Put actions on modifiers. Prefer standard controls and their state/appearance APIs; retain a custom composition when a theme or input contract needs it. Supply semantics, focus, and keyboard activation as well as pointer behavior.
 - Default `Text` fills an exact slot and clips single-line overflow. Use `TextLayout.Multiline()` for wrapping, hard breaks or ellipsis.
 - Choose virtualization from the maximum real item count and row geometry. Use stable keys and `VirtualList` for large lists; a scroll container alone does not avoid constructing invisible items.
-- For a locally laid-out `VirtualList`, omit `viewportSize` and use bounded parent constraints with `weight` or `fillMax*` to allocate its viewport. Explicit `viewportSize` values on `VirtualList` and `SelectionList` must still fit. Images and progress indicators adapt to their allocated size. Declaration-only remote hosts require an explicit list viewport. Render the minimum and maximum supported sizes.
+- Omit `viewportSize` on a local `VirtualList` to fill the bounded axes. An unbounded height or a declaration-only host defaults to one row. Use a preferred viewport for a larger remote window. Test the smallest and largest allocations with the renderer.
 - Check the selected profile's geometry limits as well as API signatures before deriving a control's dimensions from a resizable screen.
 
 Read [components](references/components.md) and [modifiers and layout](references/modifiers-and-layout.md) for the exact signatures needed by the change, rather than loading the whole catalog by default.

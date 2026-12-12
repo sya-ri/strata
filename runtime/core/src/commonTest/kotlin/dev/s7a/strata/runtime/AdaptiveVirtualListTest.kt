@@ -25,7 +25,6 @@ import dev.s7a.strata.state.StateSubscription
 import dev.s7a.strata.text.UiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -187,26 +186,22 @@ internal class AdaptiveVirtualListTest {
     }
 
     @Test
-    fun unboundedAxesAndDeclarationOnlyProjectionFailExplicitly() {
-        for (constraints in listOf(Constraints(maxWidth = 80), Constraints(maxHeight = 20))) {
-            val tree = UiTree()
+    fun automaticListsWrapWidthAndUseOneRowWithoutAHeightLimit() {
+        val state = VirtualListState<Int>()
+        UiTree().use { tree ->
             tree.update(
                 evaluateComponentTree {
-                    VirtualList(items = listOf(1), keyOf = { it }, state = VirtualListState(), rowHeight = 10) { Spacer() }
+                    VirtualList(items = listOf(1, 2, 3), keyOf = { it }, state = state, rowHeight = 10) { Spacer(Modifier.size(23, 44)) }
                 },
             )
-            val failure = assertFailsWith<IllegalArgumentException> { tree.measure(constraints) }
-            assertTrue(failure.message.orEmpty().contains("bounded width and height"))
-            tree.close()
+            assertEquals(IntSize(80, 10), tree.measure(Constraints(maxWidth = 80)))
+            tree.layout()
+            assertEquals(10, state.scrollState.metrics.viewportExtent)
+            assertEquals(IntSize(23, 20), tree.measure(Constraints(maxHeight = 20)))
+            tree.layout()
+            assertEquals(IntSize(35, 30), tree.measure(Constraints(minWidth = 35, minHeight = 30)))
+            tree.layout()
+            assertEquals(30, state.scrollState.metrics.viewportExtent)
         }
-        val tree = UiTree()
-        tree.update(
-            evaluateComponentTree {
-                VirtualList(items = listOf(1), keyOf = { it }, state = VirtualListState(), rowHeight = 10) { Spacer() }
-            },
-        )
-        val failure = assertFailsWith<IllegalArgumentException> { tree.projectDeclarations {} }
-        assertTrue(failure.message.orEmpty().contains("remote declarations must specify viewportSize"))
-        tree.close()
     }
 }

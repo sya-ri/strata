@@ -7,7 +7,7 @@ Every Kotlin declaration below is paired with the compiled `strata-api` overload
 Use the [component showcase on GitHub](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md) for complete compiled examples and Minecraft-verified images.
 The catalog describes the shared API; host support differs, especially for the experimental browser runtime. Check [setup](setup.md) before selecting profile-dependent components.
 The Minecraft profile treats positive control widths as preferred sizes. Labels clip inside narrow allocations and retain their full semantic text.
-Explicit `size` and `viewportSize` arguments must satisfy the delivered constraints. Fill/weight modifiers change constraints rather than those arguments.
+Lists and images treat explicit dimensions as preferred sizes. Fill and weight can change their allocation.
 
 <a id="row"></a>
 
