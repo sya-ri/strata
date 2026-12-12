@@ -36,7 +36,11 @@ internal class MinecraftSynchronizedSlotTest {
         platform.binding.command = ItemCommand.First
         val binding = ReactiveTestSource<SlotBinding?>(null)
         val highlightable = ReactiveTestSource(false)
-        val definition = ScreenDefinition("reactive slot") { Slot(bind = binding, highlightable = highlightable) }
+        var customItems = 0
+        val definition =
+            ScreenDefinition("reactive slot") {
+                Slot(bind = binding, highlightable = highlightable) { customItems += 1 }
+            }
         createMinecraftUiHost(definition, MinecraftProfileFixture.create(), platform).use { host ->
             host.attach()
             host.frame(IntSize(18, 18))
@@ -51,8 +55,10 @@ internal class MinecraftSynchronizedSlotTest {
                     .single()
                     .command,
             )
+            assertEquals(1, customItems)
             binding.publish(null)
             assertTrue(host.frame(IntSize(18, 18)).drawCommands.none { it is DrawCommand.Platform })
+            assertEquals(2, customItems)
             assertEquals(1, platform.binding.closeCount)
         }
     }
@@ -98,14 +104,20 @@ internal class MinecraftSynchronizedSlotTest {
     }
 
     @Test
-    fun synchronizedSlotDelegatesHitInputAndRejectsPortableOnlyHosts() {
+    fun synchronizedSlotNeedsANativeAnchorAndPlatformToDelegateInput() {
         val platform = FakePlatform()
         val host = createHost(platform)
         host.attach()
         host.frame(IntSize(18, 18))
         val press = PointerEvent.Press(IntOffset(4, 5), PointerButton.Primary)
+        platform.binding.command = ItemCommand.First
+        assertTrue(host.frame(IntSize(17, 18)).drawCommands.none { it is DrawCommand.Platform })
+        assertSame(InputResult.Ignored, host.dispatchPointer(press))
+        assertNull(platform.binding.lastEvent)
+        assertTrue(host.frame(IntSize(18, 18)).drawCommands.any { it is DrawCommand.Platform })
         assertSame(InputResult.Consumed, host.dispatchPointer(press))
         assertSame(press, platform.binding.lastEvent)
+        assertEquals(1, platform.inventorySlotCount)
         host.close()
 
         val portable =
@@ -113,8 +125,9 @@ internal class MinecraftSynchronizedSlotTest {
                 ScreenDefinition("portable") { Slot(bind = Slots.playerInventory(0)) },
                 MinecraftProfileFixture.create(),
             )
-        val failure = assertThrows(IllegalStateException::class.java) { portable.attach() }
-        assertTrue(failure.message.orEmpty().contains("versioned Minecraft platform"))
+        portable.attach()
+        assertTrue(portable.frame(IntSize(18, 18)).drawCommands.isEmpty())
+        assertSame(InputResult.Ignored, portable.dispatchPointer(press))
         portable.close()
     }
 

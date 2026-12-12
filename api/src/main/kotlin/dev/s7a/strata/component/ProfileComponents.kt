@@ -342,7 +342,8 @@ private fun UiScope.emitPlayerHead(
  * Emits one 18 by 18 inventory slot with an optional item root or synchronized binding.
  *
  * A bound slot observes authoritative menu storage before each frame and delegates pointer transactions through the runtime protocol.
- * An unbound slot may contain zero or one caller-defined 16 by 16 item root.
+ * [content] is evaluated only while [bind] is null. Its item shrinks with the allocation.
+ * Native items need an 18 by 18 slot and a platform host. Without either, native drawing and inventory input are inactive.
  *
  * @receiver active owner-thread screen scope.
  * @param bind optional immutable synchronized inventory locator.
@@ -350,7 +351,7 @@ private fun UiScope.emitPlayerHead(
  * @param modifier active behavior applied before built-in inventory handling.
  * @param key optional stable sibling identity.
  * @param content optional zero-or-one-root unbound item presentation.
- * @throws IllegalArgumentException when binding and content conflict, callback cardinality is invalid, or a binding cannot be resolved.
+ * @throws IllegalArgumentException when the unbound content emits multiple roots or a binding cannot be resolved.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -362,8 +363,7 @@ public fun UiScope.Slot(
     content: (UiScope.() -> Unit)? = null,
 ) {
     checkUsable()
-    require(bind == null || content == null) { "A bound Slot cannot also declare an item root." }
-    val item = content?.let(::buildOptionalComponentTree)
+    val item = if (bind == null) content?.let(::buildOptionalComponentTree) else null
     element(ComponentRuntimeBridge.current().slot(bind, highlightable, item, modifier, key))
 }
 

@@ -66,7 +66,7 @@ internal class MinecraftContainerSlotTest {
     }
 
     @Test
-    fun containerRowsAndExactConstraintsAreValidated() {
+    fun containerRowsAreValidatedAndBothPanelRegionsCropWithoutStretching() {
         listOf(0, 7).forEach { rows ->
             val host = host { evaluateComponentTree { Stack(modifier = Modifier.containerBackground(rows)) {} } }
             assertThrows(IllegalArgumentException::class.java) { host.attach() }
@@ -74,7 +74,12 @@ internal class MinecraftContainerSlotTest {
         }
         val host = host { evaluateComponentTree { Stack(modifier = Modifier.containerBackground(3)) {} } }
         host.attach()
-        assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(175, 168)) }
+        val cropped = host.frame(IntSize(175, 76)).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+        assertEquals(IntRect(0, 0, 175, 71), cropped.first().source)
+        assertEquals(IntRect(0, 126, 175, 131), cropped.last().source)
+        assertEquals(IntRect(0, 71, 175, 76), cropped.last().destination)
+        val short = host.frame(IntSize(6, 10)).drawCommands.single() as DrawCommand.BlitImage
+        assertEquals(IntRect(0, 0, 6, 10), short.destination)
         host.close()
     }
 
@@ -144,6 +149,8 @@ internal class MinecraftContainerSlotTest {
         val rendered = rasterizeHeadless(hovered.drawCommands, IntSize(18, 18))
         assertEquals(0xFF303030.toInt(), rendered.argbAt(0, 0))
         assertEquals(itemColor.value, rendered.argbAt(1, 1))
+        val small = host.frame(IntSize(5, 10))
+        assertEquals(listOf(DrawCommand.FillRectangle(IntRect(1, 1, 4, 9), itemColor)), small.drawCommands)
         host.close()
     }
 

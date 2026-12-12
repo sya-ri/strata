@@ -68,16 +68,16 @@ public fun Modifier.imageBackground(
 public fun Modifier.menuBackground(): Modifier = ComponentRuntimeBridge.current().menuBackground(this)
 
 /**
- * Sizes the modified component to a Minecraft 26.2 generic chest panel and paints its background before content.
+ * Requests a generic chest panel and paints its background before content.
  *
  * The natural size is 176 by `114 + rows * 18` logical pixels.
  * Paint emits the same upper and lower source regions from `generic_54.png` in the same order as `ContainerScreen.extractBackground`; the final logical row remains outside those two native blits.
- * This behavior is available only while a Minecraft screen-content callback is active on its owner thread.
+ * The child receives the constrained panel size. The background is cropped at its right and bottom edges when space is limited.
  *
  * @receiver immutable modifier chain extended inside the active screen callback.
  * @param rows chest row count from one through six.
  * @return a new chain retaining the immutable container asset and row policy in one active measure-and-paint modifier.
- * @throws IllegalArgumentException when [rows] is outside one through six or later constraints do not contain the exact natural size.
+ * @throws IllegalArgumentException when [rows] is outside one through six.
  * @throws ArithmeticException when checked size arithmetic overflows.
  * @throws IllegalStateException when used from another thread or outside the callback.
  */

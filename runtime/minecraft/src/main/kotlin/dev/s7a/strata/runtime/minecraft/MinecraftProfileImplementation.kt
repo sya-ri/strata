@@ -974,12 +974,7 @@ internal object MinecraftProfileImplementation {
             key: ElementKey<*>?,
         ): Element {
             val currentProfile = requireProfile()
-            val currentPlatform =
-                if (binding == null) {
-                    null
-                } else {
-                    checkNotNull(platform) { "Bound inventory Slots require a versioned Minecraft platform host." }
-                }
+            val currentPlatform = if (binding == null) null else platform
             return createMinecraftSlotElement(
                 currentProfile.slotHighlightBack,
                 currentProfile.slotHighlightFront,

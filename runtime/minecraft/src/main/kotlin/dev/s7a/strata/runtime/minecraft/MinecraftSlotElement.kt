@@ -65,7 +65,7 @@ private class MinecraftSlotElement private constructor(
         modifier = modifier,
     ) {
     /**
-     * Retained slot node implementing fixed measure, optional item placement, hover invalidation, and split highlight paint.
+     * Retained slot node implementing constrained measure, optional item placement, hover invalidation, and split highlight paint.
      */
     @Suppress("TooManyFunctions")
     private class Node(
@@ -86,6 +86,7 @@ private class MinecraftSlotElement private constructor(
         private val itemSize = IntSize(16, 16)
         private val highlightSource = IntRect(0, 0, 24, 24)
         private val highlightDestination = IntRect(-3, -3, 21, 21)
+        private var nativeBounds: IntRect? = null
         private var hovered = false
         private var attached = false
         private var platform: MinecraftUiPlatform? = initialPlatform
@@ -97,35 +98,51 @@ private class MinecraftSlotElement private constructor(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.isSatisfiedBy(slotSize)) {
-                "Minecraft Slot constraints must contain exactly 18 by 18 logical pixels."
-            }
             check(scope.childCount <= 1) { "Minecraft Slot retains at most one item child." }
+            val size = constraints.constrain(slotSize)
+            nativeBounds =
+                if (slotSize.width <= size.width && slotSize.height <= size.height) {
+                    val left = (size.width - slotSize.width) / 2
+                    val top = (size.height - slotSize.height) / 2
+                    IntRect(left, top, left + slotSize.width, top + slotSize.height)
+                } else {
+                    null
+                }
             if (scope.childCount == 1) {
-                scope.measureChild(0, Constraints.fixed(itemSize.width, itemSize.height))
+                val width = (size.width - 2).coerceIn(0, itemSize.width)
+                val height = (size.height - 2).coerceIn(0, itemSize.height)
+                scope.measureChild(0, Constraints.fixed(width, height))
             }
-            return slotSize
+            return size
         }
 
         override fun layout(scope: LayoutScope) {
             check(scope.childCount <= 1) { "Minecraft Slot lays out at most one item child." }
             if (scope.childCount == 1) {
-                scope.placeChild(0, IntOffset(1, 1))
+                val child = scope.measuredChildSize(0)
+                scope.placeChild(0, IntOffset((scope.size.width - child.width) / 2, (scope.size.height - child.height) / 2))
             }
         }
 
         override fun paint(scope: PaintScope) {
-            if (hovered) {
-                scope.blitImage(backHighlight, highlightSource, highlightDestination)
-            }
+            val bounds = nativeBounds ?: return
+            paintHighlight(scope, backHighlight)
             binding?.drawCommand()?.let { command ->
-                scope.drawPlatform(command, IntRect(1, 1, 17, 17))
+                scope.drawPlatform(command, IntRect(bounds.left + 1, bounds.top + 1, bounds.right - 1, bounds.bottom - 1))
             }
         }
 
         override fun paintOverlay(scope: PaintScope) {
-            if (hovered) {
-                scope.blitImage(frontHighlight, highlightSource, highlightDestination)
+            paintHighlight(scope, frontHighlight)
+        }
+
+        private fun paintHighlight(
+            scope: PaintScope,
+            image: DrawImage,
+        ) {
+            val bounds = nativeBounds ?: return
+            if (hovered && (locator == null || binding != null)) {
+                scope.blitImage(image, highlightSource, highlightDestination + IntOffset(bounds.left, bounds.top))
             }
         }
 
@@ -140,7 +157,11 @@ private class MinecraftSlotElement private constructor(
         override fun onPointerEvent(
             event: PointerEvent,
             localPosition: IntOffset,
-        ): InputResult = binding?.dispatchPointer(event) ?: InputResult.Ignored
+        ): InputResult {
+            val bounds = nativeBounds ?: return InputResult.Ignored
+            if ((localPosition in bounds).not()) return InputResult.Ignored
+            return binding?.dispatchPointer(event) ?: InputResult.Ignored
+        }
 
         override fun attach() {
             check(attached.not()) { "Minecraft Slot binding is already attached." }
@@ -232,8 +253,8 @@ private class MinecraftSlotElement private constructor(
                         "Minecraft Slot front highlight must be 24 by 24 pixels."
                     }
                     require(element.children.size <= 1) { "Minecraft Slot accepts at most one item child." }
-                    require((element.platform == null) == (element.locator == null)) {
-                        "Minecraft Slot requires both a platform and locator for synchronized content."
+                    require(element.platform == null || element.locator != null) {
+                        "A synchronized Minecraft Slot needs a locator."
                     }
                     require(element.locator == null || element.children.isEmpty()) {
                         "Minecraft Slot cannot combine a synchronized binding with a custom item child."
