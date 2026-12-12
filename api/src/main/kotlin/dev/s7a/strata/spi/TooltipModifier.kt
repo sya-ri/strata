@@ -23,7 +23,7 @@ public class TooltipModifier(
     override val projection: DeclarationProjection<*>? = null,
 ) : RootOverlayModifierElement {
     init {
-        require(delayMillis in 0L..Long.MAX_VALUE / NANOS_PER_MILLI) { "Tooltip delay is outside the supported range." }
+        require(0L <= delayMillis) { "Tooltip delay must be non-negative." }
     }
 
     override val type: ModifierNodeType<*, *> get() = TYPE
@@ -37,7 +37,7 @@ public class TooltipModifier(
         PointerHoverNode,
         FrameTimeNode,
         RootOverlayContentNode {
-        private var delay = initial.delayMillis * NANOS_PER_MILLI
+        private var delay = initial.delayMillis
         private var hovered = false
         private var started: Long? = null
         override var overlayVisible: Boolean = false
@@ -55,7 +55,7 @@ public class TooltipModifier(
             val start = started
             if (start == null || time.nanoseconds < start) {
                 started = time.nanoseconds
-            } else if (delay <= time.nanoseconds - start) {
+            } else if (delay.toULong() <= (time.nanoseconds.toULong() - start.toULong()) / NANOS_PER_MILLI) {
                 setVisible(true)
             }
         }
@@ -64,7 +64,7 @@ public class TooltipModifier(
          * Restarts timing only when the declared delay changes.
          */
         fun update(current: TooltipModifier): DirtyMask {
-            val next = current.delayMillis * NANOS_PER_MILLI
+            val next = current.delayMillis
             if (delay == next) return DirtyMask.None
             delay = next
             started = null
@@ -80,7 +80,8 @@ public class TooltipModifier(
     }
 
     private companion object {
-        private const val NANOS_PER_MILLI = 1_000_000L
+        // The elapsed interval can span both halves of the signed host clock.
+        private const val NANOS_PER_MILLI = 1_000_000uL
         private val TYPE =
             ModifierNodeType(
                 elementClass = TooltipModifier::class,

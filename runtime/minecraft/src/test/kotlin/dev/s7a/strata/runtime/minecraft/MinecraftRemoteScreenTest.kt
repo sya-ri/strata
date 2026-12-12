@@ -68,6 +68,7 @@ import dev.s7a.strata.modifier.onSelectionChange
 import dev.s7a.strata.modifier.onSliderChange
 import dev.s7a.strata.modifier.panZoom
 import dev.s7a.strata.modifier.size
+import dev.s7a.strata.modifier.tooltip
 import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.createDrawImage
@@ -97,6 +98,21 @@ import org.junit.jupiter.api.Test
  * Uses real Minecraft profile nodes and encoded messages to compare local and remote pixels and input behavior.
  */
 internal class MinecraftRemoteScreenTest {
+    @Test
+    fun maximumTooltipDelaysStayHiddenAcrossRemoteProjection() {
+        Pairing {
+            Column {
+                Text("A", modifier = Modifier.tooltip("Tip", decorated = false, delayMillis = Long.MAX_VALUE))
+                Text("B", modifier = Modifier.tooltip(delayMillis = Long.MAX_VALUE) { Text("Tip") })
+            }
+        }.use { pair ->
+            pair.host.dispatchPointer(PointerEvent.Move(IntOffset(1, 1)))
+            pair.synchronize()
+            val frame = pair.host.frame(SIZE)
+            assertEquals(listOf(UiText.Literal("A"), UiText.Literal("B")), frame.semantics.map { it.semantics.label })
+        }
+    }
+
     @Test
     fun remoteViewportsPreserveDisabledDragPolicyAndOrdinaryWheelInput() {
         for (virtual in listOf(false, true)) {

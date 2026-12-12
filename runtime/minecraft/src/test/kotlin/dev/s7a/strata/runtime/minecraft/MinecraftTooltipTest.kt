@@ -34,6 +34,27 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftTooltipTest {
     @Test
+    fun componentTooltipsHandleTheFullMillisecondDomainAndConstrainedContent() {
+        val delay = mutableStateOf(Long.MAX_VALUE)
+        val viewport = IntSize(12, 10)
+        createMinecraftUiHost(
+            ScreenDefinition("Long hover") {
+                Spacer(Modifier.tooltip(delayMillis = delay.value, decorated = false) { Text("Long label") })
+            },
+            MinecraftProfileFixture.create(),
+        ).use { host ->
+            host.attach()
+            host.frame(viewport, FrameTime(Long.MIN_VALUE))
+            host.dispatchPointer(PointerEvent.Move(IntOffset(1, 1)))
+            val first = host.frame(viewport, FrameTime(Long.MIN_VALUE))
+            assertSame(first, host.frame(viewport, FrameTime(Long.MAX_VALUE)))
+            delay.value = 0L
+            val visible = host.frame(viewport, FrameTime(Long.MAX_VALUE))
+            assertTrue(visible.drawCommands.any { it is DrawCommand.PushClip })
+        }
+    }
+
+    @Test
     fun ordinaryAndTooltipTextClipInsideTinyViewports() {
         val profile = MinecraftProfileFixture.create()
         for (decorated in listOf(true, false)) {

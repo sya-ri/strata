@@ -120,7 +120,7 @@ internal object RemoteProfileComponents {
             RemoteProfileComponent.ContentTooltip.type,
             decode = { value ->
                 val fields = ProjectionFields(value)
-                val delay = fields.long().also { require(it in 0L..Long.MAX_VALUE / 1_000_000L) }
+                val delay = fields.long().also { require(0L <= it) }
                 val decorated = fields.flag()
                 fields.finish()
                 delay to decorated
@@ -130,7 +130,7 @@ internal object RemoteProfileComponents {
         }
         modifier(registry, RemoteProfileComponent.DecoratedTooltip) {
             val text = RemoteTextCodec.decode(value())
-            val delay = long().also { require(it in 0L..Long.MAX_VALUE / 1_000_000L) }
+            val delay = long().also { require(0L <= it) }
             val decorated = flag()
             val factory = { ComponentRuntimeBridge.current().tooltip(Modifier, text, decorated, delay) }
             factory
