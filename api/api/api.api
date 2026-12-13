@@ -1465,6 +1465,10 @@ public final class dev/s7a/strata/geometry/IntRect {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/s7a/strata/geometry/IntRectSamplingKt {
+	public static final synthetic fun toSamplingRectOrNull (Ldev/s7a/strata/geometry/IntRect;Z)Ldev/s7a/strata/geometry/FloatRect;
+}
+
 public final class dev/s7a/strata/geometry/IntSize {
 	public static final field Companion Ldev/s7a/strata/geometry/IntSize$Companion;
 	public fun <init> (II)V

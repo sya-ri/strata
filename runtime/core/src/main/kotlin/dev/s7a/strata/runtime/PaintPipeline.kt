@@ -3,6 +3,7 @@ package dev.s7a.strata.runtime
 import dev.s7a.strata.geometry.FloatRect
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.geometry.toSamplingRectOrNull
 import dev.s7a.strata.node.ClipChildrenNode
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
@@ -435,6 +436,7 @@ internal class PaintPipeline(
 
 private inline fun FloatRect.drawCommandOrNull(create: (FloatRect) -> DrawCommand): DrawCommand? = if (width <= 0f || height <= 0f) null else create(this)
 
+@OptIn(InternalStrataRuntimeApi::class)
 private fun LocalDrawCommand.BlitImage.project(transform: TreeTransform): DrawCommand? {
     if (transform.integerTranslation) {
         val bounds = transform.enclosing(this.destination)
@@ -443,8 +445,7 @@ private fun LocalDrawCommand.BlitImage.project(transform: TreeTransform): DrawCo
             return DrawCommand.BlitImage(this.image, this.source, bounds)
         }
     }
-    val source = FloatRect(this.source.left.toFloat(), this.source.top.toFloat(), this.source.right.toFloat(), this.source.bottom.toFloat())
-    if (source.width == 0f || source.height == 0f) return null
+    val source = this.source.toSamplingRectOrNull(allowInset = true) ?: return null
     return transform.mapFractional(this.destination).drawCommandOrNull { destination ->
         DrawCommand.SampledImage(
             this.image,

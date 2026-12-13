@@ -1223,6 +1223,8 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRect#public fun hashCode ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRect#public fun toString ()Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRect#public static synthetic fun copy$default (Ldev/s7a/strata/geometry/IntRect;IIIIILjava/lang/Object;)Ldev/s7a/strata/geometry/IntRect;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRectSamplingKt#public final class dev/s7a/strata/geometry/IntRectSamplingKt {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRectSamplingKt#public static final synthetic fun toSamplingRectOrNull (Ldev/s7a/strata/geometry/IntRect;Z)Ldev/s7a/strata/geometry/FloatRect;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntSize#public final class dev/s7a/strata/geometry/IntSize {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntSize#public final fun component1 ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntSize#public final fun component2 ()I
@@ -3677,6 +3679,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.geometry/LongRect.width.<get-width>|<get-width>(){}[0]#final fun <get-width>(): kotlin/Long
 :api@Web	:api@Web	klib:dev.s7a.strata.geometry/LongRect.width|{}width[0]#final val width
 :api@Web	:api@Web	klib:dev.s7a.strata.geometry/LongRect|null[0]#final class dev.s7a.strata.geometry/LongRect {
+:api@Web	:api@Web	klib:dev.s7a.strata.geometry/toSamplingRectOrNull|toSamplingRectOrNull@dev.s7a.strata.geometry.IntRect(kotlin.Boolean){}[0]#final fun (dev.s7a.strata.geometry/IntRect).dev.s7a.strata.geometry/toSamplingRectOrNull(kotlin/Boolean): dev.s7a.strata.geometry/FloatRect?
 :api@Web	:api@Web	klib:dev.s7a.strata.input/FocusEvent.Gained|null[0]#enum entry Gained
 :api@Web	:api@Web	klib:dev.s7a.strata.input/FocusEvent.Lost|null[0]#enum entry Lost
 :api@Web	:api@Web	klib:dev.s7a.strata.input/FocusEvent.entries.<get-entries>|<get-entries>#static(){}[0]#final fun <get-entries>(): kotlin.enums/EnumEntries<dev.s7a.strata.input/FocusEvent>

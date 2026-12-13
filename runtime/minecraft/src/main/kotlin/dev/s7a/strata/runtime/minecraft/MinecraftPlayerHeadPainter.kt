@@ -3,9 +3,11 @@ package dev.s7a.strata.runtime.minecraft
 import dev.s7a.strata.geometry.FloatRect
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.geometry.toSamplingRectOrNull
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PaintScope
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
  * Retains the derived images needed to paint one player head without uneven source-texel sizes.
@@ -28,6 +30,7 @@ internal class MinecraftPlayerHeadPainter {
      * @param size allocated square extent, including zero when hidden.
      * @param showHat whether the hat layer is painted after the face.
      */
+    @OptIn(InternalStrataRuntimeApi::class)
     internal fun paint(
         scope: PaintScope,
         skin: DrawImage,
@@ -40,20 +43,18 @@ internal class MinecraftPlayerHeadPainter {
         }
         val left = (scope.size.width - size) / 2
         val top = (scope.size.height - size) / 2
-        val destination = FloatRect(left.toFloat(), top.toFloat(), (left + size).toFloat(), (top + size).toFloat())
+        val bounds = IntRect(left, top, left + size, top + size)
+        val destination = bounds.toSamplingRectOrNull(allowInset = false)
 
         fun layer(
             image: DrawImage,
             source: FloatRect,
         ) {
-            // Float coordinates can collapse a small centered head in a very wide or tall allocation.
-            val horizontal = destination.left.toDouble() == left.toDouble() && destination.right.toDouble() == (left + size).toDouble()
-            val vertical = destination.top.toDouble() == top.toDouble() && destination.bottom.toDouble() == (top + size).toDouble()
-            if (horizontal && vertical) {
+            if (destination != null) {
                 scope.sampledImage(image, source, destination, alphaCutoff = 0f)
             } else {
                 val region = IntRect(source.left.toInt(), source.top.toInt(), source.right.toInt(), source.bottom.toInt())
-                scope.blitImage(image, region, IntRect(left, top, left + size, top + size))
+                scope.blitImage(image, region, bounds)
             }
         }
 

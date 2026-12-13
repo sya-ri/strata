@@ -8,6 +8,7 @@ import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.FloatRect
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.geometry.toSamplingRectOrNull
 import dev.s7a.strata.layout.MeasureScope
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.node.DirtyMask
@@ -16,6 +17,7 @@ import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.PaintNode
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PaintScope
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.node.Node as RetainedNode
 
 /**
@@ -57,20 +59,20 @@ private class MinecraftImageElement private constructor(
             constraints: Constraints,
         ): IntSize = constraints.constrain(destinationSize)
 
+        @OptIn(InternalStrataRuntimeApi::class)
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
             if (sourceRegion.left < 0 || sourceRegion.top < 0) return
             if (image.size.width < sourceRegion.right || image.size.height < sourceRegion.bottom) return
-            if (sourceRegion.right.toFloat() <= sourceRegion.left.toFloat() || sourceRegion.bottom.toFloat() <= sourceRegion.top.toFloat()) return
+            if (sourceRegion.width == 0 || sourceRegion.height == 0) return
+            val source = sourceRegion.toSamplingRectOrNull(allowInset = false)
+            if (source == null) {
+                scope.blitImage(image, sourceRegion, IntRect(0, 0, scope.size.width, scope.size.height))
+                return
+            }
             scope.sampledImage(
                 image = image,
-                source =
-                    FloatRect(
-                        sourceRegion.left.toFloat(),
-                        sourceRegion.top.toFloat(),
-                        sourceRegion.right.toFloat(),
-                        sourceRegion.bottom.toFloat(),
-                    ),
+                source = source,
                 localDestination =
                     FloatRect(
                         0f,

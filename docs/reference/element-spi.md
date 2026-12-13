@@ -104,6 +104,8 @@ Children that were not measured or were not placed are excluded from layout, pai
 Placement offsets are integer coordinates.
 Accumulated bounds saturate at the integer limits, preserving the non-negative viewport when a full span cannot fit.
 A composed transform with an unrepresentable scale or origin collapses until the next valid placement.
+Ordinary image crops retain integer coordinates when sampling precision would round an edge outside the source.
+Fractional transforms and tile layers round sampling regions inward, omitting a region if no representable extent remains.
 A drawing destination that loses its extent at output precision is omitted, and a collapsed clip remains empty until its matching pop.
 
 `ChildTransformNode.childTransform(index)` may supply a finite positive uniform `ChildTransform` for each placed direct child.

@@ -8,8 +8,10 @@ import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.DoubleOffset
 import dev.s7a.strata.geometry.FloatRect
+import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.geometry.LongRect
+import dev.s7a.strata.geometry.toSamplingRectOrNull
 import dev.s7a.strata.internal.platform.synchronized
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
@@ -211,15 +213,7 @@ internal class TiledImageTileLayerElement(
                 val ready = entries[cell.id]?.committedTile() as? TiledImageTile.Ready ?: return@forEach
                 scope.sampledImage(
                     image = ready.image,
-                    source =
-                        FloatRect(
-                            0.0f,
-                            0.0f,
-                            ready.image.size.width
-                                .toFloat(),
-                            ready.image.size.height
-                                .toFloat(),
-                        ),
+                    source = IntRect(0, 0, ready.image.size.width, ready.image.size.height).toSamplingRectOrNull(allowInset = true) ?: return@forEach,
                     localDestination = destination(cell, plan.center, plan.scale) ?: return@forEach,
                     alphaCutoff = 0.0f,
                 )
