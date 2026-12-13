@@ -30,6 +30,33 @@ internal class StateMutationDuringCompositionTest {
     }
 
     @Test
+    fun optionalWritesStillBelongToEventsAndOwnerUpdates() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                StateMutationDuringComposition(Config.empty),
+                """
+                import dev.s7a.strata.component.*
+                import dev.s7a.strata.modifier.*
+                import dev.s7a.strata.spi.InternalStrataRuntimeApi
+                @OptIn(InternalStrataRuntimeApi::class)
+                fun UiScope.body(field: TextFieldState, area: TextAreaState, choices: CycleButtonState<Int>, slider: SliderState, rows: VirtualListState<Int>) {
+                    field.trySetValue("title")
+                    area.trySetValue("notes")
+                    choices.trySetValue(1)
+                    slider.setFraction(0.5)
+                    rows.tryRefresh()
+                    Button("Next", modifier = Modifier.onActivate {
+                        field.trySetValue("event")
+                        choices.trySetValue(2)
+                        rows.tryRefresh()
+                    })
+                }
+                """.trimIndent(),
+            )
+        assertEquals(5, findings.size)
+    }
+
+    @Test
     fun permitsOwnerUpdatesDeferredActionsAndQueries() {
         val findings =
             AuthoringRuleFixture.analyzePublic(

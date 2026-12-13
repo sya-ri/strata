@@ -32,10 +32,15 @@ internal class HostAccessDuringCompositionTest {
                 """
                 import dev.s7a.strata.component.*
                 import dev.s7a.strata.ui.UiDefinition
-                fun UiScope.invalid(next: UiDefinition) { next.open() }
+                import dev.s7a.strata.modifier.*
+                fun UiScope.invalid(next: UiDefinition) {
+                    next.open()
+                    next.tryOpen()
+                    Spacer(Modifier.onPress { next.tryOpen() })
+                }
                 """.trimIndent(),
             )
-        assertEquals(1, findings.size)
+        assertEquals(2, findings.size)
     }
 
     @Test
