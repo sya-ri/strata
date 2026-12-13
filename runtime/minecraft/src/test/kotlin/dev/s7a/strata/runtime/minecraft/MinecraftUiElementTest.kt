@@ -129,12 +129,14 @@ internal class MinecraftUiElementTest {
     }
 
     @Test
-    fun menuPreflightsFinalTileOverflowBeforeIteration() {
+    fun menuBoundsTileWorkAndRestoresOrdinaryRepeatsAfterResize() {
         val host = host { evaluateComponentTree { Stack(modifier = Modifier.menuBackground()) {} } }
         host.attach()
-        assertThrows(ArithmeticException::class.java) {
-            host.frame(IntSize(Int.MAX_VALUE - 1, 1))
-        }
+        val frame = host.frame(IntSize(Int.MAX_VALUE - 1, 1))
+        val stretched = frame.drawCommands.single() as DrawCommand.BlitImage
+        assertEquals(IntRect(0, 0, 16, 16), stretched.source)
+        assertEquals(IntRect(0, 0, Int.MAX_VALUE - 1, 1), stretched.destination)
+        assertEquals(2, host.frame(IntSize(33, 1)).drawCommands.size)
         host.close()
     }
 

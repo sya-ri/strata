@@ -469,6 +469,25 @@ internal class MinecraftImageTest {
     }
 
     @Test
+    fun largeBackgroundsKeepCompleteCoverageAndBoundTheNumberOfRepeats() {
+        val source = createDrawImage(IntSize(4, 4), IntArray(16) { -1 })
+        val size = IntSize(Int.MAX_VALUE, Int.MAX_VALUE)
+        hostWithBackground(source, ImageScale.Tile).use { host ->
+            host.attach()
+            val command = host.frame(size).drawCommands.single() as DrawCommand.BlitImage
+            assertEquals(IntRect(0, 0, size.width, size.height), command.destination)
+            assertEquals(4, host.frame(IntSize(6, 6)).drawCommands.size)
+        }
+        hostWithNineSliceBackground(source, Insets.all(1), NineSliceCenterMode.Tiled).use { host ->
+            host.attach()
+            val grid = host.frame(size).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+            assertEquals(9, grid.size)
+            assertEquals(IntRect(1, 1, size.width - 1, size.height - 1), grid[4].destination)
+            assertEquals(IntRect(1, 1, 3, 3), grid[4].source)
+        }
+    }
+
+    @Test
     fun nineSliceUsesNativeVerticalOrderAndClippedTiles() {
         val source =
             createDrawImage(

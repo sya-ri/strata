@@ -1,6 +1,7 @@
 package dev.s7a.strata.runtime.web
 
 import dev.s7a.strata.component.Image
+import dev.s7a.strata.component.ImageScale
 import dev.s7a.strata.component.ImageSource
 import dev.s7a.strata.component.PlayerHead
 import dev.s7a.strata.component.PlayerHeadScale
@@ -13,6 +14,7 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.imageBackground
+import dev.s7a.strata.modifier.scaleToFit
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.SampledImageOrientation
 import dev.s7a.strata.render.createDrawImage
@@ -135,6 +137,27 @@ internal class WebImageTest {
             region.value = IntRect(0, 0, 0, 0)
             host.render(viewport)
             assertEquals(1, root.querySelectorAll("canvas").length)
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
+    fun tinyTilesInsideAnExtremeLogicalSurfaceUseOneBoundedCanvas() {
+        val image = ImageSource.Pixels(createDrawImage(IntSize(2, 2), IntArray(4) { -1 }))
+        val root = document.createElement("div") as HTMLElement
+        val size = IntSize(16, 16)
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Stack(modifier = Modifier.scaleToFit(IntSize(100_000, 100_000)).imageBackground(image, ImageScale.Tile)) {}
+                },
+                root,
+                size,
+            )
+        try {
+            assertEquals(1, root.querySelectorAll("canvas").length)
+            assertEquals("16px", (root.querySelector("canvas") as HTMLCanvasElement).style.width)
         } finally {
             host.close()
         }

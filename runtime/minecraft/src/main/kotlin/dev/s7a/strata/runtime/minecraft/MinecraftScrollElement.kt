@@ -137,7 +137,9 @@ private class MinecraftScrollElement private constructor(
         override fun paintOverlay(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
             paintHorizontalRepeat(scope, checkNotNull(headerSeparator), -separatorSize.height)
-            paintHorizontalRepeat(scope, checkNotNull(footerSeparator), scope.size.height)
+            if (scope.size.height <= Int.MAX_VALUE - separatorSize.height) {
+                paintHorizontalRepeat(scope, checkNotNull(footerSeparator), scope.size.height)
+            }
         }
 
         override fun onPointerEvent(
@@ -248,6 +250,14 @@ private class MinecraftScrollElement private constructor(
             image: DrawImage,
             top: Int,
         ) {
+            if (fitsMinecraftTileBudget(scope.size.width, 1, separatorSize.width, 1).not()) {
+                scope.blitImage(
+                    image,
+                    IntRect(0, 0, separatorSize.width, separatorSize.height),
+                    IntRect(0, top, scope.size.width, top + separatorSize.height),
+                )
+                return
+            }
             var left = 0
             while (left < scope.size.width) {
                 val width = min(separatorSize.width, Math.subtractExact(scope.size.width, left))
@@ -267,6 +277,10 @@ private class MinecraftScrollElement private constructor(
             phaseX: Int,
             phaseY: Int,
         ) {
+            if (fitsMinecraftTileBudget(size.width, size.height, image.size.width * 2, image.size.height * 2, edgeSegments = 3).not()) {
+                scope.blitImage(image, IntRect(0, 0, image.size.width, image.size.height), IntRect(0, 0, size.width, size.height))
+                return
+            }
             val horizontal = scaledAxisSegments(size.width, phaseX, image.size.width)
             val vertical = scaledAxisSegments(size.height, phaseY, image.size.height)
             for (y in vertical) {

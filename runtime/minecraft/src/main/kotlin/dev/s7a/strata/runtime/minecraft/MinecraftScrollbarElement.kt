@@ -222,7 +222,7 @@ private class MinecraftScrollbarElement private constructor(
         ) {
             if (height == 0) return
             val width = minOf(scope.size.width, spriteSize.width)
-            if (height == spriteSize.height) {
+            if (height == spriteSize.height || fitsMinecraftTileBudget(1, height, 1, spriteSize.height - 2).not()) {
                 scope.blitImage(image, IntRect(0, 0, spriteSize.width, spriteSize.height), IntRect(0, top, width, top + height))
                 return
             }

@@ -16,7 +16,7 @@ import dev.s7a.strata.render.PaintScope
  * @param image immutable source pixels with nonempty centers after [border].
  * @param border non-negative source borders.
  * @param centerMode typed inner-segment mapping.
- * @throws ArithmeticException when checked segment or tiled destination arithmetic overflows.
+ * Tiled segments beyond the command budget stretch once across the same bounds.
  */
 @JvmSynthetic
 internal fun paintMinecraftNineSlice(
@@ -129,11 +129,32 @@ private fun inner(
     if (destination.width == 0 || destination.height == 0) return
     when (centerMode) {
         NineSliceCenterMode.Stretched -> blit(scope, image, source, destination)
-        NineSliceCenterMode.Tiled -> tile(scope, image, source, destination)
+        NineSliceCenterMode.Tiled -> paintMinecraftTiles(scope, image, source, destination)
     }
 }
 
-private fun tile(
+/**
+ * Checks row-major expansion before allocating any commands or axis segments.
+ * [edgeSegments] reserves room on each axis for phase offsets and partial pixels in scaled backgrounds.
+ */
+@JvmSynthetic
+internal fun fitsMinecraftTileBudget(
+    width: Int,
+    height: Int,
+    tileWidth: Int,
+    tileHeight: Int,
+    edgeSegments: Int = 0,
+): Boolean {
+    val columns = (width.toLong() + tileWidth - 1) / tileWidth + edgeSegments
+    val rows = (height.toLong() + tileHeight - 1) / tileHeight + edgeSegments
+    return columns * rows <= 65_536
+}
+
+/**
+ * Tiles a nonempty source and destination, clipping the final repeat and stretching oversized runs.
+ */
+@JvmSynthetic
+internal fun paintMinecraftTiles(
     scope: PaintScope,
     image: DrawImage,
     source: IntRect,
@@ -143,6 +164,10 @@ private fun tile(
     // Keep the other axis tiled, including its shortened final source segment.
     val tileWidth = if (source.width == 1) destination.width else source.width
     val tileHeight = if (source.height == 1) destination.height else source.height
+    if (fitsMinecraftTileBudget(destination.width, destination.height, tileWidth, tileHeight).not()) {
+        blit(scope, image, source, destination)
+        return
+    }
     var destinationTop = destination.top
     while (destinationTop < destination.bottom) {
         val height = minOf(tileHeight, Math.subtractExact(destination.bottom, destinationTop))
@@ -160,9 +185,9 @@ private fun tile(
                 ),
                 IntRect(destinationLeft, destinationTop, Math.addExact(destinationLeft, width), Math.addExact(destinationTop, height)),
             )
-            destinationLeft = Math.addExact(destinationLeft, tileWidth)
+            destinationLeft += width
         }
-        destinationTop = Math.addExact(destinationTop, tileHeight)
+        destinationTop += height
     }
 }
 

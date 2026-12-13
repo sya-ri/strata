@@ -40,6 +40,10 @@ The core returns non-premultiplied ARGB values with alpha in the high byte follo
 Draw commands and semantics entries preserve parent-before-child and local emission order.
 The backend must execute draw commands in that order.
 The core preserves local and descendant overflow by default.
+Before repeating a background segment, Minecraft bounds the expansion to 65,536 commands and Web bounds it to 4,096 canvas elements.
+Larger grids stretch that segment once, preserving its original destination and any separate border segments.
+A Minecraft scroll surface reserves three extra segments per axis for phase and partial pixels and omits a separator beyond the representable lower edge.
+Every resize computes the mapping again from the new allocation.
 A node that implements `ClipChildrenNode` emits a balanced clip around effective descendant painting and gates descendant pointer hit testing to its measured half-open bounds, while its own regular and post-child overlay paint remain unclipped by that marker.
 Pointer hit testing uses half-open bounds, visits deepest and latest-painted candidates first, and bubbles ignored events.
 Pointer hover is a separate typed node capability evaluated for every placed node before move dispatch, producing distinct enter and exit transitions without changing ordinary consumption.

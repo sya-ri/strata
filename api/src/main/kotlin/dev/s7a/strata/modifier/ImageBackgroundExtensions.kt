@@ -20,7 +20,7 @@ import kotlin.jvm.JvmName
  * @param source immutable pixels or a resource resolved from the active runtime manager.
  * @param scale typed nearest-sampled destination mapping.
  * @return a chain with the background, or the original chain for a missing or empty image.
- * @throws ArithmeticException when tiled destination coordinates overflow.
+ * Oversized tile grids use one stretched sample to bound command storage.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.imageBackground(
@@ -43,7 +43,7 @@ public fun Modifier.imageBackground(
  * @param centerMode typed mapping for expandable edges and the center.
  * @return a chain with the background, or the original chain for a missing or empty image.
  * Borders that consume the source center use a single stretched image.
- * @throws ArithmeticException when source validation, segment, or tiled destination arithmetic overflows.
+ * Oversized tiled segments stretch within their original borders.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.imageBackground(
@@ -61,7 +61,7 @@ public fun Modifier.imageBackground(
  * @receiver immutable modifier chain extended inside the active screen callback.
  * @return a new chain retaining the immutable menu asset in one active paint modifier.
  * @throws IllegalStateException when used from another thread or outside the callback.
- * @throws ArithmeticException when a final overflowing tile edge is not representable during paint.
+ * Oversized grids use one stretched sample instead of expanding all tiles.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.menuBackground(): Modifier = ComponentRuntimeBridge.current().menuBackground(this)

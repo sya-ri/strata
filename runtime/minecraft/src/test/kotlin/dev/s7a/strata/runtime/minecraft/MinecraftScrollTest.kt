@@ -257,6 +257,33 @@ internal class MinecraftScrollTest {
     }
 
     @Test
+    fun extremeScrollSurfacesBoundTileExpansionAndOmitAnUnrepresentableFooter() {
+        val state = ScrollState()
+        val profile = MinecraftProfileFixture.create()
+        val size = IntSize(Int.MAX_VALUE, Int.MAX_VALUE)
+        createMinecraftUiHost(
+            ScreenDefinition("surface") { ScrollArea(state) { Spacer(Modifier.size(1, 1)) } },
+            profile,
+        ).use { host ->
+            host.attach()
+            val tiles = host.frame(size).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+            assertEquals(2, tiles.size)
+            assertEquals(IntRect(0, 0, size.width, size.height), tiles.first().destination)
+            assertEquals(IntRect(0, -2, size.width, 0), tiles.last().destination)
+        }
+        val origin = state.observeViewport {}
+        state.updateGeometry(100, 200, origin)
+        createMinecraftUiHost(ScreenDefinition("track") { Scrollbar(state) }, profile).use { host ->
+            host.attach()
+            val tiles = host.frame(IntSize(6, Int.MAX_VALUE)).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+            assertEquals(2, tiles.size)
+            assertEquals(IntRect(0, 0, 6, Int.MAX_VALUE), tiles.first().destination)
+            assertEquals(Int.MAX_VALUE / 2, tiles.last().destination.height)
+        }
+        origin.close()
+    }
+
+    @Test
     fun areaAndSeparatelyPlacedScrollbarShareOneState() {
         val assets = ScrollAssets()
         val state = ScrollState()
