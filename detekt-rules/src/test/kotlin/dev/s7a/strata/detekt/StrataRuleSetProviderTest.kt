@@ -27,6 +27,7 @@ internal class StrataRuleSetProviderTest {
                 "SubscriptionDuringComposition",
                 "HostAccessDuringComposition",
                 "InvalidRootCount",
+                "IncompatibleComponentAction",
             ).map(::RuleName).toSet(),
             rules.rules.keys,
         )

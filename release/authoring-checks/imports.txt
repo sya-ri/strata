@@ -1,5 +1,6 @@
 import dev.s7a.strata.component.*
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onCycle
 import dev.s7a.strata.modifier.onPress
 import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.state.MutableState

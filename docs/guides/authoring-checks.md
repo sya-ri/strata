@@ -44,9 +44,11 @@ strata:
     active: true
   InvalidRootCount:
     active: true
+  IncompatibleComponentAction:
+    active: true
 ```
 
-All nine rules require type analysis with `strata-api` and the application's dependencies on the analysis classpath.
+All rules require type analysis with `strata-api` and the application's dependencies on the analysis classpath.
 Use a JVM source-set task such as `detektMain`; an untyped syntax-only run does not verify these rules.
 Point Detekt at that configuration and include the type-aware task in the project's verification gate:
 
@@ -77,6 +79,7 @@ Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gra
 | `SubscriptionDuringComposition` | A declaration acquires a manual subscription during reevaluation. |
 | `HostAccessDuringComposition` | A declaration opens a UI or invokes a concrete runtime during evaluation. |
 | `InvalidRootCount` | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
+| `IncompatibleComponentAction` | A typed handler cannot receive the choice or row key emitted by its component. |
 
 The examples below omit imports for readability.
 Their valid and invalid forms are compiled against the public API and checked with the plugin during publication verification.
@@ -375,6 +378,34 @@ fun groupedRoot() = UiDefinition {
 The rule reports empty definitions and excessive roots only when the block consists entirely of known standard component calls.
 It leaves blocks containing unknown helpers, declarations, or control flow for review.
 A clean report therefore does not prove root cardinality in every possible component tree.
+
+## IncompatibleComponentAction
+
+`CycleButton` emits an option value and `SelectionList` emits the stable key of a row.
+The type parameter on a standalone handler can differ from the state type.
+
+<!-- checked-example: invalid -->
+
+```kotlin
+fun UiScope.wrongChoice(state: CycleButtonState<Int>) {
+    CycleButton(state, modifier = Modifier.onCycle<String> { println(it.length) })
+}
+```
+
+Bind the handler to the state to infer the option type and preserve it through generic helpers.
+
+<!-- checked-example: valid -->
+
+```kotlin
+fun UiScope.typedChoice(state: CycleButtonState<Int>) {
+    CycleButton(state, modifier = Modifier.onCycle(state) { println(it) })
+}
+```
+
+The rule checks direct chains, appended modifiers and immutable local aliases.
+It leaves ambiguous branches, custom wrappers and potentially overlapping types for review.
+For a parameterized type such as `List<String>`, use the state overload because runtime checks cannot verify its erased argument.
+See [typed component actions](modifiers.md#typed-component-actions) for dispatch and upgrade behavior.
 
 ## Scope of the checks
 

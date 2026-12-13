@@ -17,3 +17,5 @@ strata:
     active: true
   InvalidRootCount:
     active: true
+  IncompatibleComponentAction:
+    active: true
