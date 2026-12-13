@@ -47,9 +47,11 @@ sealed interface dev.s7a.strata.runtime.web/WebPlayerSkin { // dev.s7a.strata.ru
 final class dev.s7a.strata.runtime.web/WebFont : kotlin/AutoCloseable { // dev.s7a.strata.runtime.web/WebFont|null[0]
     final fun close() // dev.s7a.strata.runtime.web/WebFont.close|close(){}[0]
     final fun measure(kotlin/String): kotlin/Int // dev.s7a.strata.runtime.web/WebFont.measure|measure(kotlin.String){}[0]
+    final fun measureOrNull(kotlin/String): kotlin/Int? // dev.s7a.strata.runtime.web/WebFont.measureOrNull|measureOrNull(kotlin.String){}[0]
 
     final object Companion { // dev.s7a.strata.runtime.web/WebFont.Companion|null[0]
         final suspend fun load(kotlin/String, kotlin/String, kotlin/Int = ...): dev.s7a.strata.runtime.web/WebFont // dev.s7a.strata.runtime.web/WebFont.Companion.load|load(kotlin.String;kotlin.String;kotlin.Int){}[0]
+        final suspend fun loadOrNull(kotlin/String, kotlin/String, kotlin/Int = ...): dev.s7a.strata.runtime.web/WebFont? // dev.s7a.strata.runtime.web/WebFont.Companion.loadOrNull|loadOrNull(kotlin.String;kotlin.String;kotlin.Int){}[0]
     }
 }
 
@@ -89,3 +91,4 @@ final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.ui/UiDefinitio
 final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebTheme): kotlin/String // dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebTheme){}[0]
 final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebUiResources, dev.s7a.strata.runtime.web/WebTheme = ...): kotlin/String // dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebUiResources;dev.s7a.strata.runtime.web.WebTheme){}[0]
 final suspend fun dev.s7a.strata.runtime.web/loadWebImage(kotlin/String, kotlin/Int = ...): dev.s7a.strata.render/DrawImage // dev.s7a.strata.runtime.web/loadWebImage|loadWebImage(kotlin.String;kotlin.Int){}[0]
+final suspend fun dev.s7a.strata.runtime.web/loadWebImageOrNull(kotlin/String, kotlin/Int = ...): dev.s7a.strata.render/DrawImage? // dev.s7a.strata.runtime.web/loadWebImageOrNull|loadWebImageOrNull(kotlin.String;kotlin.Int){}[0]

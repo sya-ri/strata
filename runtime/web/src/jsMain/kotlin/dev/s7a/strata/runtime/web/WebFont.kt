@@ -36,6 +36,11 @@ public class WebFont private constructor(
         return width.toInt()
     }
 
+    /**
+     * Returns null when this face is closed or the browser cannot supply a representable width.
+     */
+    public fun measureOrNull(text: String): Int? = if (closed) null else readWebResourceOrNull { measure(text) }
+
     override fun close() {
         if (closed) return
         closed = true
@@ -47,6 +52,16 @@ public class WebFont private constructor(
      * Owns preparation before a font can enter a resource snapshot.
      */
     public companion object {
+        /**
+         * Prepares an optional face with [load], returning null for invalid settings or failed browser loads.
+         * Cancellation propagates and a successful result has the same ownership as [load].
+         */
+        public suspend fun loadOrNull(
+            family: String,
+            url: String,
+            size: Int = 9,
+        ): WebFont? = readWebResourceOrNull { load(family, url, size) }
+
         /**
          * Loads a licensed TTF/OTF/WOFF resource under an application-chosen unique family.
          * The URL follows browser CSP/CORS rules. Failed or cancelled loading installs no font.

@@ -19,6 +19,7 @@ internal fun mountInteractionApplication() {
         // Integral advances keep the original fixture independent of native font hinting.
         val font = WebFont.load("StrataFixture", "strata-browser-test.ttf", 10)
         val fontWidth = font.measure("A日🙂")
+        check(font.measureOrNull("A日🙂") == fontWidth)
         val scenario = InteractionScenario()
         val root = checkNotNull(document.getElementById("strata-root")) as HTMLElement
         val resources = WebUiResources(mapOf(InteractionScenario.imageId to scenario.frame), mapOf(InteractionScenario.fontId to font))
@@ -31,6 +32,7 @@ internal fun mountInteractionApplication() {
                 "close" to {
                     host.close()
                     font.close()
+                    check(font.measureOrNull("A") == null)
                 },
                 "snapshot" to {
                     JSON.stringify(

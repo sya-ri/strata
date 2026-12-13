@@ -71,6 +71,7 @@ A nine-slice background with no usable center stretches the whole image.
 Editors revert to the default frame when any custom frame is missing, has no center, or cannot fit the browser bitmap limits.
 
 Use `loadWebImage(url)` to decode browser-accessible images to immutable DrawImage pixels.
+For optional images, `loadWebImageOrNull` returns null for invalid data, budget violations and browser failures.
 The renderer clips image destinations to the viewport before allocating a bitmap.
 Images share 16,777,216 backing pixels per frame and each bitmap axis is limited to 16,384 pixels.
 If a high-density display or a large destination exceeds those limits, the renderer reduces the backing resolution while preserving the CSS extent and source mapping.
@@ -84,6 +85,9 @@ Register it under the ResourceId used by `UiText.WithFont` or an editor's `font`
 The same prepared face supplies measurement and native drawing.
 A missing or released font uses the prepared default or the selected theme for new declarations.
 Use `WebFont.measure` for application-owned text layout that must use that prepared face.
+For optional faces, use `WebFont.loadOrNull` and handle a null result before updating the snapshot.
+`measureOrNull` also returns null after release or when measurement fails.
+Both optional loaders preserve coroutine cancellation.
 Supply complete glyph coverage for every language the application accepts; selecting a family without those glyphs permits the browser's ordinary fallback and does not establish resource-font parity.
 Native theme defaults are browser fonts, so a resource-font application must explicitly supply its default font.
 
