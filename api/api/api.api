@@ -2610,6 +2610,7 @@ public final class dev/s7a/strata/render/SampledImageOrientation : java/lang/Enu
 }
 
 public final class dev/s7a/strata/resource/ResourceId {
+	public static final field Companion Ldev/s7a/strata/resource/ResourceId$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
@@ -2620,6 +2621,10 @@ public final class dev/s7a/strata/resource/ResourceId {
 	public final fun getPath ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/resource/ResourceId$Companion {
+	public final fun createOrNull (Ljava/lang/String;Ljava/lang/String;)Ldev/s7a/strata/resource/ResourceId;
 }
 
 public final class dev/s7a/strata/resource/UuidKt {

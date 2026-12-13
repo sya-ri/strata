@@ -1,5 +1,6 @@
 package dev.s7a.strata.text
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.resource.ResourceId
 
 /**
@@ -52,7 +53,7 @@ public sealed interface UiText {
         public val arguments: List<UiTextArgument> = arguments.toList()
 
         init {
-            require(key.isNotBlank()) { "Translation keys must not be blank." }
+            requireUiArgument(key.isNotBlank(), "Translation keys must not be blank.")
         }
 
         /**
@@ -97,7 +98,7 @@ public sealed interface UiText {
         public val parts: List<UiText> = parts.toList()
 
         init {
-            require(parts.isNotEmpty()) { "Concatenated text must contain at least one part." }
+            requireUiArgument(parts.isNotEmpty(), "Concatenated text must contain at least one part.")
         }
 
         /**

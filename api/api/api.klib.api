@@ -2601,6 +2601,10 @@ final class dev.s7a.strata.resource/ResourceId { // dev.s7a.strata.resource/Reso
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.resource/ResourceId.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.s7a.strata.resource/ResourceId.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.s7a.strata.resource/ResourceId.toString|toString(){}[0]
+
+    final object Companion { // dev.s7a.strata.resource/ResourceId.Companion|null[0]
+        final fun createOrNull(kotlin/String, kotlin/String): dev.s7a.strata.resource/ResourceId? // dev.s7a.strata.resource/ResourceId.Companion.createOrNull|createOrNull(kotlin.String;kotlin.String){}[0]
+    }
 }
 
 final class dev.s7a.strata.runtime/FrameTime { // dev.s7a.strata.runtime/FrameTime|null[0]

@@ -2099,7 +2099,10 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public fun equals (Ljava/lang/Object;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public fun hashCode ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public static final field Companion Ldev/s7a/strata/resource/ResourceId$Companion;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public static synthetic fun copy$default (Ldev/s7a/strata/resource/ResourceId;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/s7a/strata/resource/ResourceId;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId$Companion#public final class dev/s7a/strata/resource/ResourceId$Companion {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId$Companion#public final fun createOrNull (Ljava/lang/String;Ljava/lang/String;)Ldev/s7a/strata/resource/ResourceId;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/UuidKt#public final class dev/s7a/strata/resource/UuidKt {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/UuidKt#public static final fun parseUuid (Ljava/lang/String;)Ljava/util/UUID;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/runtime/FrameTime#public final class dev/s7a/strata/runtime/FrameTime {
@@ -4488,6 +4491,8 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.render/createDrawImage|createDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.IntArray){}[0]#final fun dev.s7a.strata.render/createDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/IntArray): dev.s7a.strata.render/DrawImage
 :api@Web	:api@Web	klib:dev.s7a.strata.render/createOwnedDrawImage|createOwnedDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.IntArray){}[0]#final fun dev.s7a.strata.render/createOwnedDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/IntArray): dev.s7a.strata.render/DrawImage
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.<init>|<init>(kotlin.String;kotlin.String){}[0]#constructor <init>(kotlin/String, kotlin/String)
+:api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.Companion.createOrNull|createOrNull(kotlin.String;kotlin.String){}[0]#final fun createOrNull(kotlin/String, kotlin/String): dev.s7a.strata.resource/ResourceId?
+:api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.Companion|null[0]#final object Companion {
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.component1|component1(){}[0]#final fun component1(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.component2|component2(){}[0]#final fun component2(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.copy|copy(kotlin.String;kotlin.String){}[0]#final fun copy(kotlin/String = ..., kotlin/String = ...): dev.s7a.strata.resource/ResourceId

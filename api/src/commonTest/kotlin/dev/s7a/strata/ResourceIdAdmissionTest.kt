@@ -20,6 +20,8 @@ internal class ResourceIdAdmissionTest {
         val alphabet = "abz019_.-/AZ :\n"
         repeat(2_000) { candidates += List(random.nextInt(20)) { alphabet[random.nextInt(alphabet.length)] }.joinToString("") }
         for (candidate in candidates) {
+            assertEquals(namespace.matches(candidate), ResourceId.createOrNull(candidate, "valid") != null, "optional namespace: $candidate")
+            assertEquals(path.matches(candidate), ResourceId.createOrNull("valid", candidate) != null, "optional path: $candidate")
             assertEquals(namespace.matches(candidate), runCatching { ResourceId(candidate, "valid") }.isSuccess, "namespace: $candidate")
             assertEquals(path.matches(candidate), runCatching { ResourceId("valid", candidate) }.isSuccess, "path: $candidate")
         }

@@ -74,6 +74,7 @@ import dev.s7a.strata.modifier.tooltip
 import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.headless.rasterizeHeadless
 import dev.s7a.strata.runtime.minecraft.MinecraftAllocationSample.Kind
@@ -282,6 +283,46 @@ internal class MinecraftRemoteScreenTest {
         }
 
         private fun snapshot(id: TiledImageTileId): StateSnapshot<TiledImageTile> = StateSnapshot(StateRevision(revision), TiledImageTile.Ready(createDrawImage(IntSize(16, 16), IntArray(256) { color or (id.column * 16L + id.row).toInt() })))
+    }
+
+    @Test
+    fun malformedPresentationDataDoesNotCommitAPartialTreeOnEitherHost() {
+        val width = mutableStateOf(44)
+        val path = mutableStateOf("icons/apply")
+        val title = mutableStateOf("apply")
+        val content: UiScope.() -> Unit = {
+            Button(UiText.Translated(title.value, "Apply"), width = width.value)
+            Image(ImageSource.Resource(ResourceId("test", path.value)), IntSize(width.value - 10, 5))
+        }
+        Pairing(content).use { pair ->
+            createMinecraftUiHost(UiDefinition { Stack(content = content) }, pair.profile).use { local ->
+                local.attach()
+
+                fun verify(expected: Int) {
+                    pair.synchronize()
+                    for (frame in listOf(local.frame(SIZE), pair.host.frame(SIZE))) {
+                        assertEquals(
+                            expected,
+                            frame.semantics
+                                .single()
+                                .bounds.size.width,
+                        )
+                    }
+                }
+                verify(44)
+                path.value = "icons/../apply"
+                width.value = 64
+                verify(44)
+                path.value = "icons/accept"
+                width.value = 3
+                verify(44)
+                title.value = " "
+                width.value = 70
+                verify(44)
+                title.value = "accept"
+                verify(70)
+            }
+        }
     }
 
     @Test

@@ -1,5 +1,7 @@
 package dev.s7a.strata.geometry
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * An immutable finite two-dimensional coordinate or displacement.
  *
@@ -15,7 +17,7 @@ public data class DoubleOffset(
     public val y: Double,
 ) {
     init {
-        require(x.isFinite() && y.isFinite()) { "Offset components must be finite." }
+        requireUiArgument(x.isFinite() && y.isFinite(), "Offset components must be finite.")
     }
 
     /**

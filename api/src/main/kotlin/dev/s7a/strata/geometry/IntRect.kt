@@ -1,5 +1,6 @@
 package dev.s7a.strata.geometry
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.internal.toIntExact
 
 /**
@@ -17,8 +18,8 @@ public data class IntRect(
     public val bottom: Int,
 ) {
     init {
-        require(left <= right) { "Right must not be less than left." }
-        require(top <= bottom) { "Bottom must not be less than top." }
+        requireUiArgument(left <= right, "Right must not be less than left.")
+        requireUiArgument(top <= bottom, "Bottom must not be less than top.")
         (right.toLong() - left).toIntExact()
         (bottom.toLong() - top).toIntExact()
     }

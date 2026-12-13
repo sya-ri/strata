@@ -2524,6 +2524,7 @@ api	Api	dev.s7a.strata.render.SampledImageOrientation#method:9:valueOf:(Ljava/la
 api	Api	dev.s7a.strata.render.SampledImageOrientation#method:9:values:()[Ldev/s7a/strata/render/SampledImageOrientation;
 api	Api	dev.s7a.strata.render.SampledImageOrientation#type:16401:java.lang.Enum:
 api	Api	dev.s7a.strata.resource.ResourceId#constructor:1:(Ljava/lang/String;Ljava/lang/String;)V
+api	Api	dev.s7a.strata.resource.ResourceId#field:25:Companion:Ldev/s7a/strata/resource/ResourceId$Companion;
 api	Api	dev.s7a.strata.resource.ResourceId#method:17:component1:()Ljava/lang/String;
 api	Api	dev.s7a.strata.resource.ResourceId#method:17:component2:()Ljava/lang/String;
 api	Api	dev.s7a.strata.resource.ResourceId#method:17:copy:(Ljava/lang/String;Ljava/lang/String;)Ldev/s7a/strata/resource/ResourceId;
@@ -2533,6 +2534,8 @@ api	Api	dev.s7a.strata.resource.ResourceId#method:1:equals:(Ljava/lang/Object;)Z
 api	Api	dev.s7a.strata.resource.ResourceId#method:1:hashCode:()I
 api	Api	dev.s7a.strata.resource.ResourceId#method:1:toString:()Ljava/lang/String;
 api	Api	dev.s7a.strata.resource.ResourceId#type:17:java.lang.Object:
+api	Api	dev.s7a.strata.resource.ResourceId$Companion#method:17:createOrNull:(Ljava/lang/String;Ljava/lang/String;)Ldev/s7a/strata/resource/ResourceId;
+api	Api	dev.s7a.strata.resource.ResourceId$Companion#type:25:java.lang.Object:
 api	Api	dev.s7a.strata.resource.UuidKt#method:25:parseUuid:(Ljava/lang/String;)Ljava/util/UUID;
 api	Api	dev.s7a.strata.resource.UuidKt#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.runtime.FrameTime#constructor:1:(J)V

@@ -215,6 +215,8 @@ Use `onPress` for pointer-specific behavior; see [modifiers](modifiers.md) for f
 ## Connect Minecraft resources
 
 Use `ResourceId` for resource-pack content without retaining mapped Minecraft objects.
+For names received from a configuration file or another service, `ResourceId.createOrNull(namespace, path)` lets you choose a fallback when the identifier is invalid.
+A valid identifier does not guarantee that the resource exists.
 `Image` can display a complete asset or a source rectangle at an independent destination size.
 The first admitted resource-image resolution is fixed for the host lifetime; create a new host to pick up replacement pixels reliably.
 
