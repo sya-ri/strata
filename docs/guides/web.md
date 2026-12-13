@@ -25,6 +25,8 @@ Call `mountWeb(definition, root, viewport)` on the browser agent and retain the 
 The host exclusively owns the root's children until close.
 Use `mountWebOrNull` to handle unsupported HUD presentation or initial HTML that differs from the new screen.
 It leaves the existing DOM intact in both cases.
+Native editors must match the serialized and live values, enabled state, length limit and input type or wrapping mode.
+Generated fragments and standalone documents preserve leading blank lines in a TextArea.
 A HUD remains available for another host.
 A mismatched screen has already transferred its definition, so retry with a fresh one.
 Application callbacks and cleanup failures still propagate.

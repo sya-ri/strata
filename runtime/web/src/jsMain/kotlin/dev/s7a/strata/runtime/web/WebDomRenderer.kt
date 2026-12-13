@@ -166,13 +166,7 @@ internal class WebDomRenderer(
             }
             checkInitialControl(element, entry)
             if (entry.editor != null) {
-                val value =
-                    when (element) {
-                        is HTMLInputElement -> element.value
-                        is HTMLTextAreaElement -> element.value
-                        else -> throw HydrationMismatch("Initial editor has the wrong DOM type.")
-                    }
-                checkMarkup(value == entry.editor.value) { "Initial web editor value does not match." }
+                checkMarkup(editors.matches(element, entry.editor)) { "Initial web editor settings or value do not match." }
             }
             adopted[entry.identity] = element
         }

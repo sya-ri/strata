@@ -6,6 +6,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLTextAreaElement
 
 /**
  * Renders detached initial HTML on the browser agent without installing input listeners or scheduling animation frames.
@@ -44,7 +45,18 @@ public fun renderWebHtml(
     val root = document.createElement("div") as HTMLElement
     return createWebHost(definition, root, viewport, theme, resources).use { host ->
         host.prepare()
+        root.preserveLeadingBreaks()
         root.innerHTML
+    }
+}
+
+// Each HTML parse consumes exactly one line feed immediately after a textarea start tag.
+// Only adjust detached copies immediately before serialization, never the live editing document.
+private fun HTMLElement.preserveLeadingBreaks() {
+    val areas = querySelectorAll("textarea")
+    for (index in 0 until areas.length) {
+        val area = areas.item(index) as HTMLTextAreaElement
+        if (area.defaultValue.startsWith('\n')) area.defaultValue = "\n" + area.defaultValue
     }
 }
 
@@ -115,6 +127,7 @@ public fun renderWebDocument(
     root.style.width = "${viewport.width}px"
     root.style.height = "${viewport.height}px"
     root.innerHTML = initialHtml
+    root.preserveLeadingBreaks()
     body.appendChild(root)
     val script = output.createElement("script")
     script.setAttribute("defer", "")

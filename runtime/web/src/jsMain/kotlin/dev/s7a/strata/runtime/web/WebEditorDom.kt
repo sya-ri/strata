@@ -37,6 +37,37 @@ internal class WebEditorDom : AutoCloseable {
     }
 
     /**
+     * Validate both the serialized document and any live edits made before the host acquired the DOM.
+     */
+    fun matches(
+        element: HTMLElement,
+        editor: WebEditorPresentation,
+    ): Boolean {
+        if (element.getAttribute("data-strata-editor") != editor.identity.toString()) return false
+        return when (element) {
+            is HTMLInputElement -> {
+                element.type == fieldType && element.disabled == editor.enabled.not() &&
+                    element.maxLength == editor.maxLength && element.defaultValue == editor.value &&
+                    element.value == editor.value
+            }
+
+            is HTMLTextAreaElement -> {
+                element.wrap == wrapMode(editor) && element.disabled == editor.enabled.not() &&
+                    element.maxLength == editor.maxLength && element.defaultValue == editor.value &&
+                    element.value == editor.value
+            }
+
+            else -> {
+                false
+            }
+        }
+    }
+
+    private val fieldType = "text"
+
+    private fun wrapMode(editor: WebEditorPresentation): String = if (editor.wrap) "soft" else "off"
+
+    /**
      * Applies only changed canonical values; active composition remains owned by the native editor.
      */
     fun update(
@@ -73,7 +104,7 @@ internal class WebEditorDom : AutoCloseable {
         editor: WebEditorPresentation,
         composing: Boolean,
     ) {
-        element.type = "text"
+        element.type = fieldType
         element.maxLength = editor.maxLength
         element.disabled = editor.enabled.not()
         if (composing) return
@@ -92,7 +123,7 @@ internal class WebEditorDom : AutoCloseable {
     ) {
         element.maxLength = editor.maxLength
         element.disabled = editor.enabled.not()
-        element.wrap = if (editor.wrap) "soft" else "off"
+        element.wrap = wrapMode(editor)
         if (composing) return
         val start = element.selectionStart ?: 0
         val end = element.selectionEnd ?: start

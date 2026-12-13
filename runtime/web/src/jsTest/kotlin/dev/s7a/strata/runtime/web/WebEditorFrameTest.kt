@@ -123,7 +123,7 @@ internal class WebEditorFrameTest {
         val editor = WebEditorPresentation(1, false, "retained", 100, true, false, TextStyle.TextField, appearance, "12px monospace", false, 0)
         CanvasEncodingProbe().use { probe ->
             WebEditorDom().use { dom ->
-                val frames = js("Object.values")(dom).unsafeCast<Array<Any>>().single().asDynamic()
+                val frames = frames(dom)
 
                 fun render(current: WebEditorPresentation) {
                     dom.beginFrame()
@@ -230,8 +230,10 @@ internal class WebEditorFrameTest {
     private fun frames(host: WebUiHost): dynamic {
         val renderer = js("Object.values")(host).unsafeCast<Array<Any?>>().filterIsInstance<WebDomRenderer>().single()
         val editors = js("Object.values")(renderer).unsafeCast<Array<Any?>>().filterIsInstance<WebEditorDom>().single()
-        return js("Object.values")(editors).unsafeCast<Array<Any>>().single()
+        return frames(editors)
     }
+
+    private fun frames(editors: WebEditorDom): dynamic = js("Object.values")(editors).unsafeCast<Array<Any>>().single { it.asDynamic().constructor === js("Map") }
 
     /**
      * Browser-owned allocation or export boundary selected for deterministic failure controls.

@@ -4,6 +4,9 @@ package dev.s7a.strata.runtime.web
 
 import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.Text
+import dev.s7a.strata.component.TextArea
+import dev.s7a.strata.component.TextAreaState
+import dev.s7a.strata.component.TextAreaViewport
 import dev.s7a.strata.component.TextField
 import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.geometry.IntSize
@@ -14,6 +17,8 @@ import dev.s7a.strata.ui.UiPresentation
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.HTMLTextAreaElement
+import org.w3c.dom.parsing.DOMParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -41,6 +46,44 @@ internal class WebHydrationTest {
             assertEquals(label, initial.getAttribute("aria-label"))
         } finally {
             host.close()
+        }
+    }
+
+    @Test
+    fun leadingLineBreaksSurviveFragmentAndDocumentParsing() {
+        for (value in listOf("\n", "\n\nA<&>\nB", "A\nB")) {
+            fun definition() = UiDefinition { TextArea(TextAreaState(value), TextAreaViewport.Lines(160, 4)) }
+            val fragment = document.createElement("div") as HTMLElement
+            fragment.innerHTML = renderWebHtml(definition(), viewport)
+            val page = renderWebDocument(definition(), viewport, "Example", "app.js")
+            val root = DOMParser().parseFromString(page, "text/html").getElementById("strata-root") as HTMLElement
+            for (target in listOf(fragment, root)) {
+                val input = target.querySelector("textarea") as HTMLTextAreaElement
+                assertEquals(value, input.value)
+                assertEquals(value, input.defaultValue)
+                mountWeb(definition(), target, viewport).use {
+                    assertSame(input, target.querySelector("textarea"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun editorConfigurationMustMatchBeforeOwnershipTransfers() {
+        fun editor(
+            enabled: Boolean,
+            limit: Int,
+        ) = UiDefinition { TextField(TextFieldState("initial", limit), enabled = enabled) }
+        val root = document.createElement("div") as HTMLElement
+        root.innerHTML = renderWebHtml(editor(false, 16), viewport)
+        val original = root.outerHTML
+        val input = root.querySelector("input") as HTMLInputElement
+        assertNull(mountWebOrNull(editor(true, 16), root, viewport))
+        assertNull(mountWebOrNull(editor(false, 20), root, viewport))
+        assertEquals(original, root.outerHTML)
+        assertSame(input, root.querySelector("input"))
+        mountWeb(editor(false, 16), root, viewport).use {
+            assertSame(input, root.querySelector("input"))
         }
     }
 
