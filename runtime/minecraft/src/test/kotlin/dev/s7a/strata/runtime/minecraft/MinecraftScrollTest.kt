@@ -38,6 +38,30 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftScrollTest {
     @Test
+    fun theFirstFrameUsesTheRequestedOffsetRegardlessOfWhichAreaMeasuresFirst() {
+        for (longFirst in listOf(false, true)) {
+            val state = ScrollState(initialOffset = 75.0)
+            val screen =
+                ScreenDefinition("Initial shared position") {
+                    Row {
+                        for (long in listOf(longFirst, longFirst.not())) {
+                            ScrollArea(state, Modifier.size(100, 100)) {
+                                Spacer(Modifier.size(100, if (long) 200 else 110).background(contentColor))
+                            }
+                        }
+                    }
+                }
+            createMinecraftUiHost(screen, MinecraftProfileFixture.create()).use { host ->
+                host.attach()
+                val frame = host.frame(IntSize(200, 100))
+                assertEquals(75.0, state.metrics.offset)
+                val tops = frame.drawCommands.filterIsInstance<DrawCommand.FillRectangle>().map { it.bounds.top }
+                assertEquals(listOf(-73, -12), tops.sorted())
+            }
+        }
+    }
+
+    @Test
     fun aListAndAnAreaKeepIndependentGeometryInEitherSiblingOrder() {
         for (listFirst in listOf(false, true)) {
             val state = VirtualListState<Int>()

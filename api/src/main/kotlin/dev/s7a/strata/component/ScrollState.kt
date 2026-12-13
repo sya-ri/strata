@@ -12,6 +12,8 @@ import kotlin.jvm.JvmOverloads
  * Relative movement clamps to zero and saturates at the largest finite offset before measurement.
  * Each viewport clamps the shared offset to its own range without changing another viewport's dimensions.
  * [metrics] and independent scrollbars follow the greatest live range, preferring the first measured viewport on ties.
+ * The initial request applies across the first measurements of the attached views, until an explicit movement supersedes it.
+ * Removing the last measured viewport clears the geometry and retains the position for the next attachment.
  * The state owns no retained nodes and does not own its observers.
  *
  * @property dragScroll immutable content-drag policy; retain this state outside reevaluated content.
@@ -32,8 +34,13 @@ public class ScrollState(
     private val observers = ComponentObservers<ScrollMetrics>()
     private var currentMetrics = ScrollMetrics(offset = validateOffset(initialOffset))
     private val viewports = linkedMapOf<Any, ScrollMetrics>()
+    private val awaitingGeometry = mutableSetOf<Any>()
+    private var pendingOffset: Double? = null
     private val sharedRange: ScrollMetrics
-        get() = viewports.values.maxBy { it.maximumOffset }.withOffset(currentMetrics.offset)
+        get() {
+            val offset = pendingOffset ?: currentMetrics.offset
+            return viewports.values.maxByOrNull { it.maximumOffset }?.withOffset(offset) ?: ScrollMetrics(offset = offset)
+        }
 
     /**
      * Current immutable geometry and position snapshot.
@@ -78,7 +85,9 @@ public class ScrollState(
             release = {
                 checkOwner()
                 observers.remove(token)
-                if (viewports.remove(token) != null && viewports.isNotEmpty()) publish(sharedRange, null)
+                awaitingGeometry.remove(token)
+                if (awaitingGeometry.isEmpty()) pendingOffset = null
+                if (viewports.remove(token) != null) publish(sharedRange, null)
             },
         )
     }
@@ -99,6 +108,7 @@ public class ScrollState(
                     callback(local)
                 }
             }
+        awaitingGeometry.add(handle.token)
         return handle
     }
 
@@ -127,9 +137,15 @@ public class ScrollState(
         check(origin.token in observers) { "Scroll geometry requires a live observer on this state." }
         val previous = viewports[origin.token]
         if (previous?.viewportExtent == viewportExtent && previous.contentExtent == contentExtent) return
+        // The first measured pane may have the shortest range. Keep the pre-layout request for its siblings.
+        awaitingGeometry.remove(origin.token)
+        if (viewports.isEmpty()) pendingOffset = currentMetrics.offset
         val maximum = maxOf(0, contentExtent - viewportExtent).toDouble()
-        viewports[origin.token] = ScrollMetrics(currentMetrics.offset.coerceAtMost(maximum), viewportExtent, contentExtent)
-        publish(sharedRange, origin.token)
+        val offset = (pendingOffset ?: currentMetrics.offset).coerceAtMost(maximum)
+        viewports[origin.token] = ScrollMetrics(offset, viewportExtent, contentExtent)
+        val next = sharedRange
+        if (awaitingGeometry.isEmpty()) pendingOffset = null
+        publish(next, origin.token)
     }
 
     /**
@@ -170,6 +186,7 @@ public class ScrollState(
             if (nextOffset == currentMetrics.offset.coerceAtMost(maximum)) return nextOffset
             viewports[origin] = viewport.copy(offset = nextOffset)
         }
+        pendingOffset = null
         publish(currentMetrics.copy(offset = nextOffset), origin)
         return currentMetrics.offset.coerceAtMost(maximum)
     }

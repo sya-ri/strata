@@ -147,6 +147,8 @@ Use a separate `ScrollState` for each independent pane.
 Views that share a state follow the same logical offset, clamped to each pane's own range.
 A linked scrollbar reflects the longest live range, with the first measured pane winning ties.
 A short pane stays at its end while a longer pane scrolls farther.
+A position requested before the first measurement applies to all panes already attached, regardless of measurement order.
+When the last measured pane leaves, the scrollbar becomes inactive and the position is kept for the next attachment.
 
 Configure primary-pointer dragging through the immutable sealed `DragScrollOptions` policy when constructing `ScrollState`.
 The existing `ScrollState()` and `ScrollState(initialOffset)` calls retain their defaults: dragging and inertia enabled, a four-local-pixel drag threshold, and an exponential decay rate of 9 per second.
