@@ -497,8 +497,7 @@ public class FabricMinecraftScreen private constructor(
         } catch (cleanup: Throwable) {
             FabricMinecraftFailures.addSuppressed(failure, cleanup)
         }
-        if (FabricRemoteScreens.fail(this, failure)) return true
-        return FabricUiSessions.reportFailedSession(controls, failure)
+        return FabricRemoteScreens.fail(this, failure) || FabricUiSessions.reportFailedSession(controls, failure)
     }
 
     /**
