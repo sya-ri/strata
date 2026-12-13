@@ -75,7 +75,7 @@ internal class WebPrimitiveElement(
             scope.emit(
                 Semantics(
                     label = if (current.kind == WebPresentation.Kind.Progress) null else UiText.Literal(current.label),
-                    value = if (current.kind == WebPresentation.Kind.Progress) UiText.Literal(current.label) else null,
+                    value = current.progress?.let { UiText.Literal(current.label) },
                     role = current.kind.role,
                     disabled = current.enabled.not(),
                 ),

@@ -48,6 +48,7 @@ internal fun webThemeStyles(theme: WebTheme): String =
             button[data-strata-theme="minecraft"]:active:not(:disabled) { background-color: #5c5c5c; box-shadow: inset 2px 2px #333, inset -2px -2px #999; }
             button[data-strata-theme="minecraft"]:disabled { cursor: default; background: #414141; color: #a0a0a0; text-shadow: 1px 1px #202020; box-shadow: inset 2px 2px #555, inset -2px -2px #292929; }
             progress[data-strata-theme="minecraft"] { appearance: none; border: 2px solid #111; border-radius: 0; background: #282828; box-shadow: inset 1px 1px #101010; }
+            progress[data-strata-theme="minecraft"]:indeterminate { appearance: auto; border: none; }
             progress[data-strata-theme="minecraft"]::-webkit-progress-bar { background: #282828; }
             progress[data-strata-theme="minecraft"]::-webkit-progress-value { background: #80b543; box-shadow: inset 0 2px #b4e377, inset 0 -2px #446421; }
             progress[data-strata-theme="minecraft"]::-moz-progress-bar { background: #80b543; box-shadow: inset 0 2px #b4e377, inset 0 -2px #446421; }

@@ -28,8 +28,10 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.size
+import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.resource.ResourceId
@@ -99,7 +101,16 @@ internal class WebComponentRuntime(
         size: IntSize,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: loadingIndicator")
+    ): Element {
+        require(0 < size.width && 0 < size.height) { "LoadingIndicator size must be positive." }
+        return WebPrimitiveElement(
+            WebPresentation(0, WebPresentation.Kind.Progress, "", true, TextStyle.Normal),
+            size,
+            ::allocateIdentity,
+            modifier,
+            key,
+        )
+    }
 
     override fun checkbox(
         label: UiText,
@@ -396,7 +407,7 @@ internal class WebComponentRuntime(
         item: Element?,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: slot")
+    ): Element = WebSlotElement(highlightable && binding == null, item.takeIf { binding == null }, modifier, key)
 
     override fun scrollArea(
         state: ScrollState,
@@ -484,12 +495,15 @@ internal class WebComponentRuntime(
 
     override fun menuBackground(
         modifier: Modifier,
-    ): Modifier = throw UnsupportedOperationException("Web capability is unavailable: menuBackground")
+    ): Modifier = modifier.background(ArgbColor(0xFF292522.toInt()))
 
     override fun containerBackground(
         modifier: Modifier,
         rows: Int,
-    ): Modifier = throw UnsupportedOperationException("Web capability is unavailable: containerBackground")
+    ): Modifier {
+        require(rows in 1..6) { "Container row count must be between one and six." }
+        return modifier.size(176, 114 + rows * 18).background(ArgbColor(0xFFC6C6C6.toInt()))
+    }
 
     private val editingFont: String get() = resources.defaultFont?.availableCss ?: theme.font.replace("16px", "9px")
 

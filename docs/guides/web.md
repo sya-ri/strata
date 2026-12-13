@@ -8,7 +8,10 @@ The browser does not need a replacement definition.
 
 The browser host supports native Text, TextField, TextArea, buttons, portable Canvas commands, images, image backgrounds, nine-slice backgrounds, PlayerHead, ScrollArea, Scrollbar, VirtualList, SelectionList and the common layout and input modifiers.
 TiledImage, PanZoomState, `panZoom` and `atContentPosition` use the shared retained implementations.
-Other Minecraft profile controls continue to reject unsupported capabilities explicitly.
+ProgressBar uses a determinate browser progress element and LoadingIndicator uses its indeterminate form.
+Menu and container backgrounds use flat colors, with the same preferred container dimensions as Minecraft.
+An unbound Slot displays its portable item and hover border.
+A bound Slot reserves an empty cell without inventory input because the browser has no active Minecraft menu.
 This guide describes the development sources; check the matching release documentation before selecting a published version.
 
 ## Mount and update

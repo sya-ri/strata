@@ -171,7 +171,9 @@ internal class WebDomRenderer(
                 }
             }
             if (element is HTMLProgressElement) {
-                checkMarkup(element.max == 1.0 && element.value == entry.presentation?.progress && element.hasAttribute("value")) {
+                val progress = entry.presentation?.progress
+                val value = if (element.hasAttribute("value")) element.value else null
+                checkMarkup(element.max == 1.0 && value == progress) {
                     "Initial web HTML does not match the screen's initial progress."
                 }
             }
@@ -243,7 +245,8 @@ internal class WebDomRenderer(
         }
         if (element is HTMLProgressElement) {
             element.max = 1.0
-            element.value = checkNotNull(presentation?.progress)
+            val progress = presentation?.progress
+            if (progress == null) element.removeAttribute("value") else element.value = progress
         }
     }
 
