@@ -110,9 +110,12 @@ public final class dev/s7a/strata/component/CycleButtonState {
 	public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ComponentStateSubscription;
 	public final fun previous ()Ljava/lang/Object;
 	public final fun setValue (Ljava/lang/Object;)V
+	public final fun trySetValue (Ljava/lang/Object;)Z
 }
 
 public final class dev/s7a/strata/component/CycleButtonState$Companion {
+	public final fun createOrNull (Ljava/util/List;Ljava/lang/Object;)Ldev/s7a/strata/component/CycleButtonState;
+	public static synthetic fun createOrNull$default (Ldev/s7a/strata/component/CycleButtonState$Companion;Ljava/util/List;Ljava/lang/Object;ILjava/lang/Object;)Ldev/s7a/strata/component/CycleButtonState;
 }
 
 public abstract interface class dev/s7a/strata/component/DragScrollOptions {

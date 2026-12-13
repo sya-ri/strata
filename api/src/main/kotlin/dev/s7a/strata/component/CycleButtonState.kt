@@ -26,13 +26,10 @@ public class CycleButtonState<T : Any>(
     private val observable: ObservableComponentState<T>
 
     init {
-        require(this.values.isNotEmpty()) { "CycleButton values must not be empty." }
-        require(this.values.distinct().size == this.values.size) { "CycleButton values must be unique." }
-        require(initialValue in this.values) { "CycleButton initial value must belong to its values." }
-        observable =
-            ObservableComponentState(initialValue) { value ->
-                require(value in this.values) { "CycleButton value must belong to its values." }
-            }
+        if (this.values.isEmpty()) throw InvalidOptions("CycleButton values must not be empty.")
+        if (this.values.distinct().size != this.values.size) throw InvalidOptions("CycleButton values must be unique.")
+        if (initialValue !in this.values) throw InvalidOptions("CycleButton initial value must belong to its values.")
+        observable = ObservableComponentState(initialValue) {}
     }
 
     /**
@@ -69,8 +66,20 @@ public class CycleButtonState<T : Any>(
     public var value: T
         get() = observable.get()
         set(value) {
-            observable.set(value)
+            require(trySetValue(value)) { "CycleButton value must belong to its values." }
         }
+
+    /**
+     * Accepts a current option on the creating execution owner.
+     * Returns false without mutation or notification for a stale value, and true for valid choices including the current one.
+     * Equality and observer failures propagate.
+     */
+    public fun trySetValue(value: T): Boolean {
+        observable.checkOwner()
+        if (value !in values) return false
+        observable.set(value)
+        return true
+    }
 
     /**
      * Formats one option through the conversion supplied at construction.
@@ -128,6 +137,10 @@ public class CycleButtonState<T : Any>(
         return next
     }
 
+    private class InvalidOptions(
+        message: String,
+    ) : IllegalArgumentException(message)
+
     /**
      * Type-specific state factories.
      */
@@ -144,6 +157,22 @@ public class CycleButtonState<T : Any>(
             initialValue: E,
             noinline toString: (E) -> String = { value -> value.name },
         ): CycleButtonState<E> = CycleButtonState(enumEntries<E>(), initialValue, toString)
+
+        /**
+         * Snapshots dynamic choices or returns null for an empty list, equal options, or a stale selection.
+         * Omitting [initialValue] selects the first option. List, hashing and equality failures propagate unchanged.
+         */
+        public fun <T : Any> createOrNull(
+            values: List<T>,
+            initialValue: T? = null,
+        ): CycleButtonState<T>? {
+            val selected = initialValue ?: values.firstOrNull() ?: return null
+            return try {
+                CycleButtonState(values, selected)
+            } catch (_: InvalidOptions) {
+                null
+            }
+        }
 
         private fun <T : Any> requireFirst(values: List<T>): T {
             require(values.isNotEmpty()) { "CycleButton values must not be empty." }

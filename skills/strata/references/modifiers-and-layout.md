@@ -653,7 +653,7 @@ method dev.s7a.strata.component.CheckboxState.toggle(): boolean
 
 ### CycleButtonState
 
-Caller-owned generic option sequence, enum factory, formatting, and wraparound selection.
+Caller-owned unique options and wraparound selection. Use createOrNull for dynamic lists and trySetValue for a possibly stale choice.
 
 #### `CycleButtonState`
 
@@ -664,6 +664,7 @@ constructor(values: List<T>) : this(values, requireFirst(values))
 fun format(value: T): String
 fun next(): T
 fun previous(): T
+fun trySetValue(value: T): Boolean
 val values: List<T>
 var value: T
 ```
@@ -672,6 +673,7 @@ var value: T
 
 ```kotlin
 companion object
+fun <T : Any> createOrNull(values: List<T>, initialValue: T? = null): CycleButtonState<T>?
 inline operator fun <reified E : Enum<E>> invoke(initialValue: E, noinline toString: (E) -> String = { value -> value.name }): CycleButtonState<E>
 ```
 
@@ -689,6 +691,7 @@ constructor dev.s7a.strata.component.CycleButtonState(java.util.List, java.lang.
 field dev.s7a.strata.component.CycleButtonState$Companion$invoke$1.INSTANCE: dev.s7a.strata.component.CycleButtonState$Companion$invoke$1
 field dev.s7a.strata.component.CycleButtonState.Companion: dev.s7a.strata.component.CycleButtonState$Companion
 method dev.s7a.strata.component.CycleButtonState$Companion$invoke$1.invoke(java.lang.Enum): java.lang.String
+method dev.s7a.strata.component.CycleButtonState$Companion.createOrNull(java.util.List, java.lang.Object): dev.s7a.strata.component.CycleButtonState
 method dev.s7a.strata.component.CycleButtonState.format(java.lang.Object): java.lang.String
 method dev.s7a.strata.component.CycleButtonState.formatKnownMember$dev_s7a_strata_api(java.lang.Object): java.lang.String
 method dev.s7a.strata.component.CycleButtonState.getValue(): java.lang.Object
@@ -697,6 +700,7 @@ method dev.s7a.strata.component.CycleButtonState.next(): java.lang.Object
 method dev.s7a.strata.component.CycleButtonState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ComponentStateSubscription
 method dev.s7a.strata.component.CycleButtonState.previous(): java.lang.Object
 method dev.s7a.strata.component.CycleButtonState.setValue(java.lang.Object): void
+method dev.s7a.strata.component.CycleButtonState.trySetValue(java.lang.Object): boolean
 ```
 
 </details>

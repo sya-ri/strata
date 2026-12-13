@@ -1795,8 +1795,10 @@ final class <#A: kotlin/Any> dev.s7a.strata.component/CycleButtonState { // dev.
     final fun next(): #A // dev.s7a.strata.component/CycleButtonState.next|next(){}[0]
     final fun observe(kotlin/Function1<#A, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription // dev.s7a.strata.component/CycleButtonState.observe|observe(kotlin.Function1<1:0,kotlin.Unit>){}[0]
     final fun previous(): #A // dev.s7a.strata.component/CycleButtonState.previous|previous(){}[0]
+    final fun trySetValue(#A): kotlin/Boolean // dev.s7a.strata.component/CycleButtonState.trySetValue|trySetValue(1:0){}[0]
 
     final object Companion { // dev.s7a.strata.component/CycleButtonState.Companion|null[0]
+        final fun <#A2: kotlin/Any> createOrNull(kotlin.collections/List<#A2>, #A2? = ...): dev.s7a.strata.component/CycleButtonState<#A2>? // dev.s7a.strata.component/CycleButtonState.Companion.createOrNull|createOrNull(kotlin.collections.List<0:0>;0:0?){0§<kotlin.Any>}[0]
         final inline fun <#A2: reified kotlin/Enum<#A2>> invoke(#A2, noinline kotlin/Function1<#A2, kotlin/String> = ...): dev.s7a.strata.component/CycleButtonState<#A2> // dev.s7a.strata.component/CycleButtonState.Companion.invoke|invoke(0:0;kotlin.Function1<0:0,kotlin.String>){0§<kotlin.Enum<0:0>>}[0]
     }
 }

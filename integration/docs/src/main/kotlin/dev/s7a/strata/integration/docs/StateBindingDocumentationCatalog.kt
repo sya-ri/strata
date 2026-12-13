@@ -35,7 +35,7 @@ internal object StateBindingDocumentationCatalog {
                 "dev.s7a.strata.action",
             ),
             Entry("CheckboxState", "CheckboxState.kt", "Caller-owned boolean value and owner-thread observation."),
-            Entry("CycleButtonState", "CycleButtonState.kt", "Caller-owned generic option sequence, enum factory, formatting, and wraparound selection."),
+            Entry("CycleButtonState", "CycleButtonState.kt", "Caller-owned unique options and wraparound selection. Use createOrNull for dynamic lists and trySetValue for a possibly stale choice."),
             Entry("SliderState", "SliderState.kt", "Caller-owned finite range, optional steps, normalized fraction, and observation."),
             Entry("TextFieldState", "TextFieldState.kt", "Caller-owned bounded string value and observation."),
             Entry("TextAreaState", "TextAreaState.kt", "Caller-owned canonical LF text with a UTF-16 length limit and a stable owned vertical ScrollState. Immutable descriptions can be reused after detachment; simultaneous attachment with the same state throws IllegalStateException."),
