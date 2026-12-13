@@ -57,6 +57,7 @@ import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.input.TextInputEvent
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.fillMaxSize
 import dev.s7a.strata.modifier.height
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.onCheckedChange
@@ -66,13 +67,16 @@ import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.onRelease
 import dev.s7a.strata.modifier.onSelectionChange
 import dev.s7a.strata.modifier.onSliderChange
+import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.panZoom
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.modifier.tooltip
 import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.headless.rasterizeHeadless
+import dev.s7a.strata.runtime.minecraft.MinecraftAllocationSample.Kind
 import dev.s7a.strata.runtime.remote.RemoteBuiltins
 import dev.s7a.strata.runtime.remote.RemoteClientSession
 import dev.s7a.strata.runtime.remote.RemoteComponentRuntime
@@ -80,6 +84,8 @@ import dev.s7a.strata.runtime.remote.RemoteMessage
 import dev.s7a.strata.runtime.remote.RemoteMessageCodec
 import dev.s7a.strata.runtime.remote.RemoteRegistry
 import dev.s7a.strata.runtime.remote.RemoteServerSession
+import dev.s7a.strata.runtime.remote.RemoteSessionStatus
+import dev.s7a.strata.runtime.spi.RuntimeUiFrame
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateRevision
@@ -87,6 +93,7 @@ import dev.s7a.strata.state.StateSnapshot
 import dev.s7a.strata.state.StateSource
 import dev.s7a.strata.state.StateSubscription
 import dev.s7a.strata.text.UiText
+import dev.s7a.strata.ui.UiDefinition
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -274,6 +281,65 @@ internal class MinecraftRemoteScreenTest {
         }
 
         private fun snapshot(id: TiledImageTileId): StateSnapshot<TiledImageTile> = StateSnapshot(StateRevision(revision), TiledImageTile.Ready(createDrawImage(IntSize(16, 16), IntArray(256) { color or (id.column * 16L + id.row).toInt() })))
+    }
+
+    @Test
+    fun portableAllocationsStayInSyncAcrossWireRevisionsAndWindowResizes() {
+        // Opaque platform payloads intentionally have no registered network renderer.
+        for (kind in Kind.entries.filterNot { it == Kind.NativeCanvas }) {
+            val server = MinecraftAllocationSample(kind)
+            val local = MinecraftAllocationSample(kind)
+            val modifier = Modifier.fillMaxSize().padding(1)
+            val definition = UiDefinition { Stack { local.emit(this, modifier) } }
+            Pairing { server.emit(this, modifier) }.use { pair ->
+                createMinecraftUiHost(definition, pair.profile).use { host ->
+                    host.attach()
+                    val natural = kind.preferred
+                    val expanded = IntSize(natural.width + 12, natural.height + 10)
+                    val viewports = listOf(natural, IntSize(0, natural.height), IntSize(natural.width, 0), IntSize(3, 3), expanded)
+                    for (viewport in viewports) compareAllocation(host, pair, kind, viewport)
+                    server.expand()
+                    local.expand()
+                    pair.synchronize()
+                    for (viewport in viewports.asReversed()) compareAllocation(host, pair, kind, viewport)
+                }
+            }
+            assertEquals(0, server.liveResources, kind.name)
+            assertEquals(0, local.liveResources, kind.name)
+        }
+    }
+
+    private fun compareAllocation(
+        host: MinecraftUiHost,
+        pair: Pairing,
+        kind: Kind,
+        viewport: IntSize,
+    ) {
+        val context = "$kind at $viewport"
+        val expected = host.frame(viewport, FrameTime(0))
+        val actual = pair.host.frame(viewport, FrameTime(0))
+        assertEquals(RemoteSessionStatus.Open, pair.server.status, context)
+        assertEquals(RemoteSessionStatus.Open, pair.client.status, context)
+        assertEquals(expected.size, actual.size, context)
+
+        // The server may have projected extra overscan rows for the requested viewport.
+        // Compare exactly what each host exposes inside its effective ancestor clips.
+        fun visible(frame: RuntimeUiFrame) =
+            frame.semantics.mapNotNull { entry ->
+                val bounds = checkNotNull(entry.owner).visibleBounds
+                if (bounds.width == 0 || bounds.height == 0) null else entry to bounds
+            }
+        assertEquals(visible(expected), visible(actual), context)
+        if (kind != Kind.VirtualList && kind != Kind.SelectionList) {
+            assertEquals(expected.semantics, actual.semantics, context)
+        }
+        if (0 < viewport.width && 0 < viewport.height) {
+            assertArrayEquals(
+                rasterizeHeadless(expected.drawCommands, viewport).copyArgb(),
+                rasterizeHeadless(actual.drawCommands, viewport).copyArgb(),
+                context,
+            )
+        }
     }
 
     @Test
