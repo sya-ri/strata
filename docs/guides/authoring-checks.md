@@ -44,6 +44,8 @@ strata:
     active: true
   InvalidRootCount:
     active: true
+  DuplicateSiblingKey:
+    active: true
   InvalidComponentArgument:
     active: true
   IncompatibleComponentAction:
@@ -81,6 +83,7 @@ Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gra
 | `SubscriptionDuringComposition` | A declaration acquires a manual subscription during reevaluation. |
 | `HostAccessDuringComposition` | A declaration opens a UI or invokes a concrete runtime during evaluation. |
 | `InvalidRootCount` | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
+| `DuplicateSiblingKey` | Two direct children of a standard layout have the same constant element key. |
 | `IncompatibleComponentAction` | A typed handler cannot receive the choice or row key emitted by its component. |
 | `InvalidComponentArgument` | A resolved constant violates an argument or constructor precondition. |
 
@@ -382,6 +385,38 @@ The rule reports empty definitions and excessive roots only when the block consi
 It leaves blocks containing unknown helpers, declarations, or control flow for review.
 A clean report therefore does not prove root cardinality in every possible component tree.
 
+## DuplicateSiblingKey
+
+A key identifies a single child among its direct siblings, even when the components have different types.
+
+<!-- checked-example: invalid -->
+
+```kotlin
+fun UiScope.duplicateChildKeys() {
+    Row {
+        Text("Current", key = ElementKey("value"))
+        Button("Change", key = ElementKey("value"))
+    }
+}
+```
+
+Assign each child its own stable key.
+A different parent can reuse the same keys.
+
+<!-- checked-example: valid -->
+
+```kotlin
+fun UiScope.distinctChildKeys() {
+    Row {
+        Text("Current", key = ElementKey("value"))
+        Button("Change", key = ElementKey("change"))
+    }
+}
+```
+
+The check compares constant `ElementKey` values in direct, unconditional calls under Row, Column, Stack, Grid and FlowRow.
+It leaves conditional content, custom helpers and dynamic values to the runtime's sibling validation.
+
 ## IncompatibleComponentAction
 
 `CycleButton` emits an option value and `SelectionList` emits the stable key of a row.
@@ -438,7 +473,6 @@ When an argument such as a control width, row height, spacing or tooltip delay b
 An initial rejected declaration has no interactive content.
 A subsequent valid update can replace it.
 The [session contract](../development/ui-sessions.md) explains how observed regions and list rows handle rejected declarations.
-It leaves dynamic expressions to runtime validation.
 A constrained single-line label is valid and clips to its allocation.
 The rule never infers glyph widths from character counts or treats shared editor and list states as ownership errors.
 

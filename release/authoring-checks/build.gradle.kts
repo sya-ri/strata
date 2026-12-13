@@ -38,6 +38,7 @@ val expectedRules =
         "SubscriptionDuringComposition",
         "HostAccessDuringComposition",
         "InvalidRootCount",
+        "DuplicateSiblingKey",
         "InvalidComponentArgument",
         "IncompatibleComponentAction",
     )
