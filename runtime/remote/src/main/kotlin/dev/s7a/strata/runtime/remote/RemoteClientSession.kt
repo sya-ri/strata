@@ -280,7 +280,7 @@ public class RemoteClientSession(
             val before = desired ?: confirmed ?: initialControl ?: RuntimeUiControl(0, settings.presentation, settings.inputPolicy, UiInteractionMode.None)
             val next = change(before)
             if (next == before) return UiOperationResult.Accepted
-            check(sequence < Long.MAX_VALUE) { "Client UI control sequence is exhausted." }
+            if (sequence == Long.MAX_VALUE) return UiOperationResult.Rejected(UiRejection.Capacity)
             return guarded {
                 val request = next.copy(sequence = ++sequence)
                 desired = request
@@ -299,7 +299,7 @@ public class RemoteClientSession(
         return guarded {
             states.flushEdits(actions)
             require(0 < endpoint) { "Invalid remote event endpoint." }
-            check(nextSequence < Long.MAX_VALUE) { "Remote action sequence space is exhausted." }
+            requireRemoteCapacity(nextSequence < Long.MAX_VALUE, "Remote action sequence space is exhausted.")
             val sequence = nextSequence++
             checkNotNull(outgoing)(RemoteMessage.Action(identity, sequence, endpoint, type, value))
             sequence

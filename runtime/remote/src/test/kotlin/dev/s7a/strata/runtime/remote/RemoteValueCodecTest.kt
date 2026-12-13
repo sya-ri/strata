@@ -54,6 +54,26 @@ internal class RemoteValueCodecTest {
     }
 
     @Test
+    fun boundedOutputRejectsCompleteMessagesBeforePublishingPartialTextOrBytes() {
+        val limits = RemoteLimits(frameBytes = 64, messageBytes = 64, treeNodes = 1, collectionEntries = 4, valueDepth = 1)
+        val bounded = RemoteValueCodec(limits)
+        val exact = ProjectionValue.Text("a".repeat(59))
+        assertEquals(exact, bounded.decode(bounded.encode(exact)))
+        val excess =
+            listOf(
+                ProjectionValue.Text("a".repeat(60)),
+                ProjectionValue.Text("界".repeat(20)),
+                ProjectionValue.Bytes(ByteArray(60)),
+                ProjectionValue.Sequence(listOf(ProjectionValue.Absent)),
+            )
+        excess.forEach { value ->
+            assertEquals(RemoteFailure.ResourceLimit, assertThrows(RemoteProtocolException::class.java) { bounded.encode(value) }.reason)
+            val bytes = RemoteValueCodec().encode(value)
+            assertEquals(RemoteFailure.ResourceLimit, assertThrows(RemoteProtocolException::class.java) { bounded.decode(bytes) }.reason)
+        }
+    }
+
+    @Test
     fun workDeadlineUsesMonotonicElapsedTime() {
         var time = 0L
         val budget = RemoteWorkBudget(RemoteLimits(reconstructionMillis = 1)) { time }

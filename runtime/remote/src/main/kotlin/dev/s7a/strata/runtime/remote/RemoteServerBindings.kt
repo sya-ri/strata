@@ -35,11 +35,16 @@ internal class RemoteServerBindings(
         binding: ProjectionBinding<T>,
         scope: ProjectionScope,
     ): ProjectionValue {
+        val admitted = pending[binding.identity]
+        requireRemoteCapacity(admitted != null || pending.size < limits.collectionEntries, "Too many remote state bindings.")
+        val existing = admitted ?: current[binding.identity]
+        if (existing != null && existing.type != binding.type) {
+            throw RemoteProtocolException(RemoteFailure.UnsupportedType, "A state source cannot use conflicting remote schemas.")
+        }
         val projected = binding.encode(binding.read())
-        val retained = pending[binding.identity] ?: current[binding.identity] ?: create(binding.type, projected)
-        require(retained.type == binding.type) { "A state source cannot use conflicting remote schemas." }
+        val retained = existing ?: create(binding.type, projected)
         if (retained.value != projected) {
-            check(retained.generation < Long.MAX_VALUE) { "Remote value generation space is exhausted." }
+            requireRemoteCapacity(retained.generation < Long.MAX_VALUE, "Remote value generation space is exhausted.")
             retained.generation += 1
             retained.acknowledged = 0
             retained.value = projected
@@ -83,8 +88,7 @@ internal class RemoteServerBindings(
         type: ProjectionType,
         value: ProjectionValue,
     ): Value {
-        require(pending.size < limits.collectionEntries) { "Too many remote state bindings." }
-        check(nextIdentity < Long.MAX_VALUE) { "Remote source identity space is exhausted." }
+        requireRemoteCapacity(nextIdentity < Long.MAX_VALUE, "Remote source identity space is exhausted.")
         return Value(nextIdentity++, type, value)
     }
 

@@ -26,7 +26,7 @@ public class RemotePatch(
         previous: RemoteTree,
         limits: RemoteLimits = RemoteLimits(),
     ): RemoteTree {
-        require(changed.size <= limits.treeNodes && removed.size <= limits.treeNodes) { "Remote patch exceeds its limit." }
+        requireRemoteCapacity(changed.size <= limits.treeNodes && removed.size <= limits.treeNodes, "Remote patch exceeds its limit.")
         require(removed.all(previous.nodes::containsKey)) { "Remote patch removes an unknown node." }
         val candidate = previous.nodes.toMutableMap()
         removed.forEach(candidate::remove)

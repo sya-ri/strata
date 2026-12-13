@@ -95,7 +95,7 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     ): RemoteScreenSession {
         checkOpen()
         admitTransition()
-        check(nextSession < Long.MAX_VALUE) { "Remote screen identity space is exhausted." }
+        requireRemoteCapacity(nextSession < Long.MAX_VALUE, "Remote screen identity space is exhausted.")
         val settings = RemoteUiSettings(definition.presentation, definition.category, definition.inputPolicy, definition.visibility, definition.hudOrder)
         val handle = RemoteScreenSession(nextSession++, settings)
         val content = definition.transfer()

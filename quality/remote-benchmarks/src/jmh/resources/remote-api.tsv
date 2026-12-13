@@ -42,6 +42,8 @@ dev.s7a.strata.runtime.remote.RemoteCapabilities#method:17:getTypes:()Ljava/util
 dev.s7a.strata.runtime.remote.RemoteCapabilities#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteCapabilitiesExtensionsKt#method:25:toUiCapabilities:(Ldev/s7a/strata/runtime/remote/RemoteCapabilities;)Ldev/s7a/strata/ui/UiClientCapabilities;
 dev.s7a.strata.runtime.remote.RemoteCapabilitiesExtensionsKt#type:17:java.lang.Object:
+dev.s7a.strata.runtime.remote.RemoteCapacityKt#method:25:requireRemoteCapacity:(ZLjava/lang/String;)V
+dev.s7a.strata.runtime.remote.RemoteCapacityKt#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteClientActions#method:1025:send:(JLdev/s7a/strata/projection/ProjectionType;Ldev/s7a/strata/projection/ProjectionValue;)J
 dev.s7a.strata.runtime.remote.RemoteClientActions#type:1537::
 dev.s7a.strata.runtime.remote.RemoteClientSession#constructor:1:(Ldev/s7a/strata/runtime/remote/RemoteMessage$Snapshot;Ldev/s7a/strata/runtime/remote/RemoteRegistry;Ldev/s7a/strata/runtime/remote/RemoteLimits;Lkotlin/jvm/functions/Function1;)V

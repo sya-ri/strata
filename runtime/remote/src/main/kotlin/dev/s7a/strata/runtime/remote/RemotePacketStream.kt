@@ -32,7 +32,7 @@ public class RemotePacketStream(
     public fun send(bytes: ByteArray) {
         checkOwner()
         require(bytes.size in 17..RemotePacket.limits.frameBytes) { "Invalid routed fragment length." }
-        check(nextOutgoing < Long.MAX_VALUE) { "Remote packet identity space is exhausted." }
+        requireRemoteCapacity(nextOutgoing < Long.MAX_VALUE, "Remote packet identity space is exhausted.")
         checkNotNull(outgoing) { "Remote packet stream is closed." }(RemotePacket.encode(RemotePacket.Frame(address, nextOutgoing++, bytes)))
     }
 

@@ -28,7 +28,7 @@ public class RemoteFraming(
     ) {
         check(closed.not()) { "Remote framing is closed." }
         require(bytes.isNotEmpty() && bytes.size <= limits.messageBytes) { "Invalid logical message length." }
-        check(nextOutgoing < Long.MAX_VALUE) { "Remote transport identity space is exhausted." }
+        requireRemoteCapacity(nextOutgoing < Long.MAX_VALUE, "Remote transport identity space is exhausted.")
         val identity = nextOutgoing++
         var offset = 0
         while (offset < bytes.size) {

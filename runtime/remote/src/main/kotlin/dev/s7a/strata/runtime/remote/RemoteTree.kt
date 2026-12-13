@@ -12,7 +12,7 @@ public class RemoteTree(
     public val nodes: Map<Long, RemoteNode>
 
     init {
-        require(nodes.size <= limits.treeNodes) { "Remote tree exceeds its node limit." }
+        requireRemoteCapacity(nodes.size <= limits.treeNodes, "Remote tree exceeds its node limit.")
         val index = nodes.associateBy { it.declaration.identity }
         require(index.size == nodes.size) { "Duplicate remote component identity." }
         var visited = 0
@@ -25,16 +25,16 @@ public class RemoteTree(
             pending -= 1
             val identity = pendingIdentities[pending]
             val depth = pendingDepths[pending]
-            require(depth < limits.valueDepth) { "Remote tree exceeds its depth limit." }
+            requireRemoteCapacity(depth < limits.valueDepth, "Remote tree exceeds its depth limit.")
             require(identities.add(identity)) { "Remote tree contains shared or cyclic identities." }
             visited += 1
             val node = requireNotNull(index[identity]) { "Remote tree references an absent child." }
-            require(node.modifiers.size <= limits.collectionEntries) { "Remote modifier count exceeds its limit." }
+            requireRemoteCapacity(node.modifiers.size <= limits.collectionEntries, "Remote modifier count exceeds its limit.")
             node.modifiers.forEach { require(identities.add(it.identity)) { "Duplicate remote modifier identity." } }
-            require(identities.size <= limits.collectionEntries) { "Remote declaration count exceeds its limit." }
+            requireRemoteCapacity(identities.size <= limits.collectionEntries, "Remote declaration count exceeds its limit.")
             require(node.overlays.keys.all { key -> node.modifiers.any { it.identity == key } }) { "Overlay owner is not a modifier of this node." }
             val descendants = node.children + node.overlays.values
-            require(descendants.size <= limits.treeNodes) { "Remote child count exceeds its limit." }
+            requireRemoteCapacity(descendants.size <= limits.treeNodes, "Remote child count exceeds its limit.")
             require(descendants.size <= index.size - visited - pending) { "Remote tree has excess child references." }
             descendants.forEach { child ->
                 pendingIdentities[pending] = child

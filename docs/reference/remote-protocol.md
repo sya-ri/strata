@@ -118,6 +118,11 @@ An extension chooses a namespaced `ProjectionType` and positive schema version.
 Its declaration projection supplies detached properties and typed `ProjectionAction` or `ProjectionBinding` endpoints.
 `RemoteRegistry.element`, `modifier`, and `statefulModifier` register trusted decoders and client factories; custom semantics roles register an explicit role projection type.
 Client preparation owns derived values in `RemoteClientStates`, keyed by remote identity plus a trusted `RemoteStateKey`.
+On the server each source identity in the next projection counts once, including identities retained from the prior projection.
+Projecting one identity with conflicting schemas is rejected as `UnsupportedType` before invoking the incompatible reader.
+Each action still occupies its own endpoint.
+Exhausting an endpoint, generation, revision or transport identity space reports `ResourceLimit` before reuse.
+A client control request that cannot obtain another sequence returns `UiRejection.Capacity` and preserves any pending receipt.
 The negotiated collection limit covers distinct typed keys in the incoming declaration, independently of the previous declaration.
 Preparing the same pair twice reuses one value and applies both updates in order.
 Preparation prunes omitted entries before adding fresh entries to the active set.

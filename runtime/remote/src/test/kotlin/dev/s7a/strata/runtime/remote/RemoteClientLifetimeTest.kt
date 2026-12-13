@@ -55,6 +55,32 @@ internal class RemoteClientLifetimeTest {
     }
 
     @Test
+    fun exhaustedControlSequencesRejectNewIntentWithoutReusingThePendingReceipt() {
+        val outgoing = mutableListOf<RemoteMessage>()
+        val registry = RemoteRegistry()
+        registry.element(TYPE, { it }) { _, _ -> evaluateComponentTree { Spacer() } }
+        val snapshot = RemoteMessage.Snapshot(1, 1, ProjectionValue.Absent, tree(listOf(node(1, 1))))
+        RemoteClientSession(snapshot, registry, send = outgoing::add).use { client ->
+            val controls = client.uiSession
+            controls.javaClass.getDeclaredField("sequence").apply {
+                isAccessible = true
+                setLong(controls, Long.MAX_VALUE - 1)
+            }
+            assertEquals(UiOperationResult.Accepted, controls.switch(UiPresentation.Hud))
+            assertEquals(UiOperationResult.Rejected(UiRejection.Capacity), controls.switch(UiPresentation.Screen))
+            assertEquals(
+                Long.MAX_VALUE,
+                outgoing
+                    .filterIsInstance<RemoteMessage.ControlRequest>()
+                    .single()
+                    .state.sequence,
+            )
+            client.receive(RemoteMessage.ControlReceipt(1, Long.MAX_VALUE, null))
+            assertEquals(RemoteSessionStatus.Open, client.status)
+        }
+    }
+
+    @Test
     fun failedControlRequestsReleaseStateAndRejectLaterRequests() {
         ControlOperation.entries.forEach { operation ->
             val released = mutableListOf<Long>()

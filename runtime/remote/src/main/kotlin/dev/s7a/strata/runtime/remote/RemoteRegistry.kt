@@ -84,7 +84,7 @@ public class RemoteRegistry {
     /**
      * Resolves a previously registered role without accepting a peer-selected implementation class.
      */
-    internal fun resolveRole(type: ProjectionType): SemanticsRole = requireNotNull(roles[type]) { "Unknown remote semantics role." }
+    internal fun resolveRole(type: ProjectionType): SemanticsRole = roles[type] ?: throw RemoteProtocolException(RemoteFailure.UnsupportedType, "Unknown remote semantics role.")
 
     /**
      * Checks every component and modifier schema before a received tree can replace the current tree.
@@ -92,8 +92,10 @@ public class RemoteRegistry {
     public fun validateTypes(tree: RemoteTree) {
         frozen = true
         tree.nodes.values.forEach { node ->
-            require(node.declaration.type in elements) { "Unsupported remote component: ${node.declaration.type}." }
-            node.modifiers.forEach { require(it.type in modifiers) { "Unsupported remote modifier: ${it.type}." } }
+            if ((node.declaration.type in elements).not()) throw RemoteProtocolException(RemoteFailure.UnsupportedType, "Unsupported remote component: ${node.declaration.type}.")
+            node.modifiers.forEach {
+                if ((it.type in modifiers).not()) throw RemoteProtocolException(RemoteFailure.UnsupportedType, "Unsupported remote modifier: ${it.type}.")
+            }
         }
     }
 

@@ -108,7 +108,7 @@ public class RemoteServerSession(
             val projected = session.projectDeclarations(::project)
             val old = previous
             if (old != projected) {
-                check(revision < Long.MAX_VALUE) { "Remote revision space is exhausted." }
+                requireRemoteCapacity(revision < Long.MAX_VALUE, "Remote revision space is exhausted.")
                 val base = revision++
                 previous = projected
                 if (old == null) {
@@ -264,7 +264,7 @@ public class RemoteServerSession(
             depth: Int,
             enabled: Boolean,
         ) {
-            require(depth < limits.valueDepth && nodes.size < limits.treeNodes) { "Projected tree exceeds its limit." }
+            requireRemoteCapacity(depth < limits.valueDepth && nodes.size < limits.treeNodes, "Projected tree exceeds its limit.")
             val projection = declaration.projection
             val inputEnabled = enabled && projection?.inputEnabled != false
             val component = export(declaration.identity, projection, inputEnabled)
@@ -415,11 +415,11 @@ public class RemoteServerSession(
         ): Long {
             checkOwner()
             check(active) { "Projection scope has expired." }
-            require(nextActions.size < limits.collectionEntries) { "Too many remote actions." }
+            requireRemoteCapacity(nextActions.size < limits.collectionEntries, "Too many remote actions.")
             val slot = ActionSlot(identity, position++, action.type, key)
             val endpoint =
                 slots[slot] ?: run {
-                    check(nextAction < Long.MAX_VALUE) { "Remote endpoint identity space is exhausted." }
+                    requireRemoteCapacity(nextAction < Long.MAX_VALUE, "Remote endpoint identity space is exhausted.")
                     nextAction++
                 }
             nextSlots[slot] = endpoint
