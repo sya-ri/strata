@@ -1,5 +1,7 @@
 package dev.s7a.strata.runtime
 
+import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
@@ -278,12 +280,34 @@ public class UiTree(
      * It is also thrown when the operation re-enters an active operation or the tree is not active.
      */
     public fun update(description: Element) {
+        replace(description, recover = false)
+    }
+
+    /**
+     * A screen keeps its last admitted description on structural rejection, or starts with an inert root.
+     * Extension failures after admission follow the ordinary poison and cleanup path.
+     */
+    internal fun updateContent(description: Element) {
+        replace(description, recover = true)
+    }
+
+    private fun replace(
+        description: Element,
+        recover: Boolean,
+    ) {
         beginOperation()
         try {
-            validator.validate(description)
+            val rejection = validator.rejection(description)
+            val admitted =
+                when {
+                    rejection == null -> description
+                    recover.not() -> throw rejection
+                    root != null -> return
+                    else -> evaluateComponentTree { Spacer() }
+                }
             runCatching {
                 observedSources.beginOperation()
-                val nextRoot = reconciler.reconcileRoot(root, description)
+                val nextRoot = reconciler.reconcileRoot(root, admitted)
                 root = nextRoot
                 reconciler.markInstalled(nextRoot)
                 lifecycle.attachPending(nextRoot)

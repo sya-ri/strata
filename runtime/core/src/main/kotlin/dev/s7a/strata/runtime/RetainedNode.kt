@@ -38,6 +38,12 @@ internal class RetainedNode(
     var dynamicDescriptions: List<Element>? = null
 
     /**
+     * Validated path length for the current dynamic declaration, including this node's modifiers.
+     * A change in ancestor length invalidates admission even when the child list has stable identity.
+     */
+    var dynamicDepth: Int = 0
+
+    /**
      * State reads of the current deferred callback, released before node cleanup.
      */
     var contentObservation: StateObservation? = null

@@ -874,6 +874,8 @@ Parent-first dynamic callbacks reconcile their children before selecting the nex
 Attachment completion prunes temporary participant paths bottom-up, and cleanup clears every summary before input-release, detach or dispose callbacks, including failed reconciliation and terminal failure.
 Unplaced branches remain excluded through the ordinary live placement checks, while applicable parent measurement/layout and dense participant enumeration still perform their required work.
 
+For dynamically materialized children, the current child list identity and the owner's effective path length together determine whether structural validation can be reused.
+The retained owner records a single depth alongside that list, replaces both on reconciliation and retains no previous depth history.
 Common JVM/JavaScript tests cover broad and deep trees, absent/sparse/dense participants, list identity reuse, dynamic insertion/removal, modifier replacement, order, mutable focus acceptance, initial-focus ordering, callback invalidation, exact primary failures, independent owners, source cutoff, full updates, bounded current-child retention and terminal release.
 Timing and allocation acceptance use the same frozen generated fixture and shared performance collector on both runtime revisions; removed visits do not establish a latency or frame-rate percentage.
 

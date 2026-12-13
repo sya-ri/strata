@@ -29,6 +29,13 @@ A creation hook must never return an active or retired node.
 Constructors should only initialize ordinary data.
 Acquire external resources in `LifecycleNode.attach`, release the attachment in `detach`, and permanently release owned resources in `dispose`.
 
+A path from the root to a leaf may contain at most 256 elements and modifier entries in total.
+The same budget applies across overlays and dynamically attached children.
+`UiTree.update` rejects excess depth, cycles and duplicate sibling keys before reconciliation.
+Screen sessions retain the last admitted root for a structurally invalid update and start with an inert spacer when the first description is invalid.
+A structurally invalid dynamic child set contributes no children until its owner supplies a valid set.
+These checks cannot protect a consumer callback that recurses before returning its descriptions.
+
 Cleanup marks the entire subtree before the first callback, so invalidation from detach or dispose is rejected.
 Subscription callbacks should check the protected `acceptsObservedChanges` flag before updating a retained node.
 It becomes false before cancellation can publish to a sibling awaiting disposal.

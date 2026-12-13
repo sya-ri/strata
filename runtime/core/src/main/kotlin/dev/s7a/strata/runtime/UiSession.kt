@@ -562,7 +562,7 @@ internal class UiSession(
                 evaluatingContent = false
             }
         dirty = false
-        retainedTree.update(description)
+        retainedTree.updateContent(description)
         frameAvailable = false
     }
 
