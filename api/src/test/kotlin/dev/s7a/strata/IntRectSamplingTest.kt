@@ -7,6 +7,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import kotlin.math.nextDown
 
 /**
  * Exercises image edges beyond single-precision integer accuracy without allocating a large source bitmap.
@@ -34,6 +35,6 @@ internal class IntRectSamplingTest {
         assertEquals(FloatRect(-16_777_222f, 0f, -16_777_218f, 1f), negative.toSamplingRectOrNull(allowInset = true))
         val edge = IntRect(0, 0, Int.MAX_VALUE, 1)
         assertNull(edge.toSamplingRectOrNull(allowInset = false))
-        assertEquals(2_147_483_520f, edge.toSamplingRectOrNull(allowInset = true)?.right)
+        assertEquals(Int.MAX_VALUE.toFloat().nextDown(), edge.toSamplingRectOrNull(allowInset = true)?.right)
     }
 }
