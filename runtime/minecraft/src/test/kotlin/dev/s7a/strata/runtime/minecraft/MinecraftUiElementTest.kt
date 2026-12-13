@@ -21,6 +21,7 @@ import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PaintScope
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.UiTree
 import dev.s7a.strata.runtime.headless.rasterizeHeadless
 import dev.s7a.strata.runtime.render.DrawCommand
@@ -350,41 +351,36 @@ internal class MinecraftUiElementTest {
     }
 
     @Test
-    fun unsupportedTextFailsDuringFirstAttach() {
-        val failure =
-            assertThrows(IllegalArgumentException::class.java) {
-                val host = host { evaluateComponentTree { Text(UiText.Translated("menu.title")) } }
+    fun compatibilityProfilesPreserveLabelsAndUseOneGlyphPerUnavailableScalar() {
+        val size = IntSize(80, 9)
+
+        fun pixels(text: UiText): IntArray =
+            host { evaluateComponentTree { Text(text) } }.use { host ->
                 host.attach()
+                val frame = host.frame(size)
+                assertEquals(
+                    text,
+                    frame.semantics
+                        .single()
+                        .semantics.label,
+                )
+                rasterizeHeadless(frame.drawCommands, size).copyArgb()
             }
-        assertEquals("Common Minecraft text currently requires UiText.Literal.", failure.message)
-    }
 
-    @Test
-    fun everyNonLiteralAndUnsupportedLiteralFormFailsWithoutFallback() {
-        val unsupported =
-            listOf(
-                UiText.Translated("menu.title"),
-                UiText.Concatenated(UiText.Literal("A")),
-                UiText.Platform(object : PlatformText {}),
-                UiText.Literal("\u0000"),
-                UiText.Literal("\u0009"),
-                UiText.Literal("\u007F"),
-                UiText.Literal("\u0080"),
-                UiText.Literal("\uD83D\uDE00"),
-            )
-        unsupported.forEach { text ->
-            val unsupportedHost = host { evaluateComponentTree { Text(text) } }
-            assertThrows(IllegalArgumentException::class.java) { unsupportedHost.attach() }
-            unsupportedHost.close()
+        val replacement = pixels(UiText.Literal("?"))
+        for (value in listOf("\u0000", "\t", "\u007F", "\u0080", "日", "🙂")) {
+            assertTrue(replacement.contentEquals(pixels(UiText.Literal(value))))
         }
+        assertTrue(replacement.contentEquals(pixels(UiText.Platform(object : PlatformText {}))))
+        val title = pixels(UiText.Literal("AB"))
+        assertTrue(title.contentEquals(pixels(UiText.Translated("AB"))))
+        assertTrue(title.contentEquals(pixels(UiText.Translated("menu.title", "AB"))))
+        val parts = UiText.Concatenated(UiText.Literal("A"), UiText.Literal("B"))
+        assertTrue(title.contentEquals(pixels(UiText.WithFont(parts, ResourceId("test", "missing")))))
     }
 
     @Test
-    fun unsupportedGlyphsRemainDistinctFromClippedText() {
-        val surrogateHost = host { evaluateComponentTree { Text("\uD83D\uDE00") } }
-        assertThrows(IllegalArgumentException::class.java) { surrogateHost.attach() }
-        surrogateHost.close()
-
+    fun clippedCompatibilityTextKeepsTheCompleteLabel() {
         val constrainedHost = host { evaluateComponentTree { Text("A") } }
         constrainedHost.attach()
         val frame = constrainedHost.frame(IntSize(1, 1))

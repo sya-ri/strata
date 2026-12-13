@@ -72,6 +72,35 @@ internal class MinecraftTextFieldTest {
     }
 
     @Test
+    fun missingGlyphsPreserveUnicodeInputAndBackspaceRemovesOneScalar() {
+        val state = TextFieldState("A")
+        val font = ResourceId("example", "unavailable")
+        val definition = ScreenDefinition("Unicode") { TextField(state, fieldSize, font, modifier = Modifier.initialFocus()) }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create()).use { field ->
+            host(TextFieldState("A?"), Modifier.initialFocus()).use { ascii ->
+                ascii.attach()
+                field.attach()
+                field.frame(fieldSize)
+                assertSame(InputResult.Consumed, field.dispatchTextInput(TextInputEvent.Character(0x1F642)))
+                assertEquals("A🙂", state.value)
+                val frame = field.frame(fieldSize)
+                assertEquals(
+                    UiText.Literal(state.value),
+                    frame.semantics
+                        .single()
+                        .semantics.label,
+                )
+                assertArrayEquals(
+                    rasterizeHeadless(ascii.frame(fieldSize).drawCommands, fieldSize).copyArgb(),
+                    rasterizeHeadless(frame.drawCommands, fieldSize).copyArgb(),
+                )
+                field.dispatchKeyboard(KeyboardEvent.Press(KeyCode.Backspace, 0))
+                assertEquals("A", state.value)
+            }
+        }
+    }
+
+    @Test
     fun longValueKeepsTheSameVisiblePixelsAndEndEditingAsItsSuffix() {
         val value = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(631).take(16_384)
         val state = TextFieldState(value, maxLength = value.length)

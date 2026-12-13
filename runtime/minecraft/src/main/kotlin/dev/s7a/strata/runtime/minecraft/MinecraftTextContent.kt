@@ -1,17 +1,18 @@
 package dev.s7a.strata.runtime.minecraft
 
 import dev.s7a.strata.resource.ResourceId
+import dev.s7a.strata.text.TranslationFallback
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.text.withFont
 
 /**
  * Immutable logical Unicode text and original UTF-16 font provenance shared by line layout and glyph shaping.
  *
- * Construction resolves only literal composition, never translations or platform payloads.
+ * Construction uses the declared key or literal fallback when translations are unavailable, and a replacement character for opaque platform text.
  * Every scalar keeps its innermost font selection; slicing cannot split a surrogate pair or change that selection.
  * The value owns no renderer, profile, native resource, or historical text.
  *
- * @property text complete original value retained for semantics, including hard breaks and omitted lines.
+ * @property text full semantic value, flattened for deeply nested compositions.
  * @property value flattened logical text before shaping or hard-break normalization.
  */
 internal class MinecraftTextContent private constructor(
@@ -97,13 +98,13 @@ internal class MinecraftTextContent private constructor(
      */
     companion object {
         /**
-         * Validates and flattens one value while retaining original scalar font provenance.
+         * Flattens one value while retaining original scalar font provenance without recursive descent.
          *
-         * @param text literal, nested font wrapper, or concatenation.
+         * @param text logical label supplied by the application.
          * @param font font inherited by literals without an inner wrapper.
          * @param multiline permits mandatory Unicode hard breaks when true.
          * @return detached immutable content without any font-resource ownership.
-         * @throws IllegalArgumentException for malformed Unicode, legacy formatting, unresolved text, or disallowed hard breaks.
+         * @throws IllegalArgumentException for legacy formatting or hard breaks in a single-line literal.
          */
         @JvmSynthetic
         internal fun create(
@@ -113,8 +114,36 @@ internal class MinecraftTextContent private constructor(
         ): MinecraftTextContent {
             val value = StringBuilder()
             val fonts = ArrayList<ResourceId>()
-            append(text, font, multiline, value, fonts)
-            return MinecraftTextContent(text, value.toString(), fonts.toList(), emptyFont(text, font))
+            var first: ResourceId? = null
+            var flatten = false
+            val pending = ArrayDeque<Part>()
+            pending.add(Part(text, font, 0))
+            var remaining = 65_536
+            while (pending.isNotEmpty()) {
+                if (remaining == 0) return replacement(font)
+                remaining--
+                val part = pending.removeLast()
+                if (64 < part.depth) flatten = true
+                when (val next = part.text) {
+                    is UiText.WithFont -> {
+                        pending.add(Part(next.text, next.font, part.depth + 1))
+                    }
+
+                    is UiText.Concatenated -> {
+                        if (remaining - pending.size < next.parts.size) return replacement(font)
+                        next.parts.asReversed().forEach { pending.add(Part(it, part.font, part.depth + 1)) }
+                    }
+
+                    else -> {
+                        if (first == null) first = part.font
+                        val literal = displayValue(next)
+                        if (text !is UiText.Literal && 1_048_576 - value.length < literal.length) return replacement(font)
+                        append(literal, part.font, multiline, value, fonts)
+                    }
+                }
+            }
+            val result = value.toString()
+            return MinecraftTextContent(if (flatten) UiText.Literal(result) else text, result, fonts, first ?: font)
         }
 
         /**
@@ -130,49 +159,52 @@ internal class MinecraftTextContent private constructor(
                 else -> false
             }
 
-        private fun emptyFont(
-            text: UiText,
-            inherited: ResourceId,
-        ): ResourceId =
+        private class Part(
+            val text: UiText,
+            val font: ResourceId,
+            val depth: Int,
+        )
+
+        private fun replacement(font: ResourceId): MinecraftTextContent = MinecraftTextContent(UiText.Literal("\uFFFD"), "\uFFFD", listOf(font), font)
+
+        private fun displayValue(text: UiText): String =
             when (text) {
-                is UiText.WithFont -> emptyFont(text.text, text.font)
-                is UiText.Concatenated -> emptyFont(text.parts.first(), inherited)
-                else -> inherited
+                is UiText.Literal -> {
+                    text.value
+                }
+
+                is UiText.Translated -> {
+                    when (val fallback = text.fallback) {
+                        TranslationFallback.UseKey -> text.key
+                        is TranslationFallback.Literal -> fallback.value
+                    }
+                }
+
+                is UiText.Platform -> {
+                    "\uFFFD"
+                }
+
+                else -> {
+                    error("Composite values must be visited before their leaves.")
+                }
             }
 
         private fun append(
-            text: UiText,
+            text: String,
             font: ResourceId,
             multiline: Boolean,
             value: StringBuilder,
             fonts: MutableList<ResourceId>,
         ) {
-            when (text) {
-                is UiText.Literal -> {
-                    var offset = 0
-                    while (offset < text.value.length) {
-                        val codePoint = text.value.codePointAt(offset)
-                        require((codePoint in 0xD800..0xDFFF).not() && codePoint != 0xA7 && (multiline || isHardBreak(codePoint).not())) {
-                            "Text requires well-formed Unicode without legacy formatting; single-line text also rejects hard breaks."
-                        }
-                        val count = Character.charCount(codePoint)
-                        value.appendCodePoint(codePoint)
-                        repeat(count) { fonts.add(font) }
-                        offset += count
-                    }
-                }
-
-                is UiText.WithFont -> {
-                    append(text.text, text.font, multiline, value, fonts)
-                }
-
-                is UiText.Concatenated -> {
-                    text.parts.forEach { append(it, font, multiline, value, fonts) }
-                }
-
-                is UiText.Translated, is UiText.Platform -> {
-                    throw IllegalArgumentException("Common Minecraft text requires resolved literal text.")
-                }
+            var offset = 0
+            while (offset < text.length) {
+                val codePoint = text.codePointAt(offset)
+                require(codePoint != 0xA7 && (multiline || isHardBreak(codePoint).not())) { "Legacy formatting and single-line hard breaks are unsupported." }
+                val scalar = if (codePoint in 0xD800..0xDFFF) 0xFFFD else codePoint
+                value.appendCodePoint(scalar)
+                val count = Character.charCount(codePoint)
+                repeat(count) { fonts.add(font) }
+                offset += count
             }
         }
     }

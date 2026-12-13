@@ -59,6 +59,21 @@ internal class MinecraftMultilineTextTest {
     }
 
     @Test
+    fun deepCompositionsKeepInnerFontsAndBoundRepeatedSharedSubtrees() {
+        val inner = ResourceId("test", "inner")
+        val outer = ResourceId("test", "outer")
+        var text: UiText = UiText.Literal("🙂").withFont(inner)
+        repeat(4096) { text = UiText.Concatenated(UiText.WithFont(text, outer)) }
+        val content = MinecraftTextContent.create(text)
+        assertEquals("🙂", content.value)
+        assertEquals(inner, content.fontAt(0))
+        assertEquals(UiText.Literal("🙂"), content.text)
+        var shared: UiText = UiText.Literal("x")
+        repeat(32) { shared = UiText.Concatenated(shared, shared) }
+        assertEquals("\uFFFD", MinecraftTextContent.create(shared).value)
+    }
+
+    @Test
     fun emptyNestedWrappersKeepTheirInnermostFontAndEmptySlicesKeepTheirSelection() {
         val inner = ResourceId("test", "inner")
         val outer = ResourceId("test", "outer")
