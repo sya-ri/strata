@@ -16,8 +16,10 @@ dev.s7a.strata.runtime.headless.HeadlessRasterScratch#method:1:close:()V
 dev.s7a.strata.runtime.headless.HeadlessRasterScratch#type:17:java.lang.Object:java.lang.AutoCloseable
 dev.s7a.strata.runtime.headless.HeadlessRendering#method:25:rasterizeHeadless:(Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 dev.s7a.strata.runtime.headless.HeadlessRendering#method:25:rasterizeHeadless:(Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;I)Ldev/s7a/strata/runtime/headless/HeadlessImage;
+dev.s7a.strata.runtime.headless.HeadlessRendering#method:25:rasterizeHeadlessOrNull:(Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;II)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 dev.s7a.strata.runtime.headless.HeadlessRendering#method:25:renderHeadless:(Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 dev.s7a.strata.runtime.headless.HeadlessRendering#method:25:renderHeadless:(Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;I)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
+dev.s7a.strata.runtime.headless.HeadlessRendering#method:25:renderHeadlessOrNull:(Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;II)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 dev.s7a.strata.runtime.headless.HeadlessRendering#type:17:java.lang.Object:
 dev.s7a.strata.runtime.headless.RasterClips#field:25:INSTANCE:Ldev/s7a/strata/runtime/headless/RasterClips;
 dev.s7a.strata.runtime.headless.RasterClips#method:17:logical:(Ldev/s7a/strata/geometry/IntRect;I)Ldev/s7a/strata/geometry/IntRect;

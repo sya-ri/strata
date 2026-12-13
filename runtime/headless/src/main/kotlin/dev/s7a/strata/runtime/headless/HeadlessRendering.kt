@@ -144,17 +144,6 @@ public fun renderHeadlessOrNull(
     maxPixels: Int = 16_777_216,
 ): HeadlessFrame? = HeadlessImplementation.render(description, viewport, scale, maxPixels)
 
-private fun IntSize.fitsRasterBudget(
-    scale: Int,
-    maxPixels: Int,
-): Boolean {
-    if (width == 0 || height == 0 || scale <= 0) return false
-    // Each scaled axis fits in Long. Their product may not.
-    return width.toLong() * scale <= maxPixels.toLong() / (height.toLong() * scale)
-}
-
-private fun snapshotCommands(commands: List<DrawCommand>): List<DrawCommand> = snapshotCommands(commands) { throw IllegalArgumentException(it) }
-
 @OptIn(InternalStrataRuntimeApi::class)
 private inline fun snapshotCommands(
     commands: List<DrawCommand>,
@@ -260,6 +249,17 @@ private object HeadlessImplementation {
             close = session::close,
         )
     }
+
+    private fun IntSize.fitsRasterBudget(
+        scale: Int,
+        maxPixels: Int,
+    ): Boolean {
+        if (width == 0 || height == 0 || scale <= 0) return false
+        // Each scaled axis fits in Long. Their product may not.
+        return width.toLong() * scale <= maxPixels.toLong() / (height.toLong() * scale)
+    }
+
+    private fun snapshotCommands(commands: List<DrawCommand>): List<DrawCommand> = snapshotCommands(commands) { throw IllegalArgumentException(it) }
 
     private fun rasterizeSnapshot(
         commands: List<DrawCommand>,
