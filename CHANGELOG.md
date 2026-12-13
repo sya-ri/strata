@@ -12,6 +12,27 @@ Keep all Strata artifacts on the same release version.
 
 ## Unreleased
 
+- Text, controls, editors, images and Canvas adapt to the space their parent allocates, including small windows and changes in translated text.
+  Labels can be clipped while keeping their full accessible text.
+- Multiple views can share editor, list, scroll or zoom state.
+  Input uses the geometry of the view being operated, and a pending tap is cancelled if a different target moves under the original press.
+- Web adds controls including Checkbox, CycleButton, Slider and Tab, restores the caret after rejected edits and releases pointer capture when a host loses focus or closes.
+  Slot and panel visuals are available on Web, while inventory interaction requires Minecraft.
+- A rejected built-in declaration can leave the last valid screen in place.
+  Use [authoring checks](docs/guides/authoring-checks.md) to catch invalid arguments, root counts, duplicate keys and incompatible callbacks during development.
+- Use `tryOpen()` for local admission or `openOrNull` on [Paper and Folia](docs/guides/paper.md) and [Velocity](docs/guides/velocity.md) when the runtime or player connection may be unavailable.
+  Remote actions follow the control that received the input, even when multiple controls share state.
+- `captureCanvasFrameOrNull()` returns null when an exact snapshot is unavailable.
+  Missing inventory targets remain inactive until the client can resolve them, and a changed container ends the affected session.
+
+**Upgrade note for cycle and selection callbacks**
+
+When recompiling Java callers, pass the component state before the callback.
+Kotlin callers should pass the state for generic wrappers and values such as `List<String>`.
+A type-only callback with unverifiable type arguments receives no events.
+For Kotlin/JS, migrate and recompile libraries containing these calls before relinking the application.
+See the [migration examples](DEPRECATION.md#erased-cycle-and-selection-handlers).
+
 ## 0.3.4 - 2026-11-15
 
 - `ScrollArea` and `VirtualList` support content dragging from actionable rows and buttons, deferred taps, and inertia after release by default.

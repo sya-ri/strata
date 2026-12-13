@@ -34,6 +34,41 @@ The interface replaces the previous public class in 0.3.0.
 Recompile consumers against the new API and keep all Strata artifacts on the same version; the old compiled class calls are not binary compatible.
 See the [modifier guide](docs/guides/modifiers.md) and [Modifier SPI](docs/reference/modifier-spi.md).
 
+### Erased cycle and selection handlers
+
+The two-argument JVM methods `ComponentActionExtensionsKt.onCycle` and `ComponentActionExtensionsKt.onSelectionChange` are deprecated in the next release after 0.3.4.
+They remain as hidden binary bridges until their scheduled removal in 1.0.0.
+Previously compiled JVM callers still dispatch without a runtime type check.
+
+When rebuilding Java code, pass the component's state before the callback.
+Use the same instance that you pass to the component.
+
+```java
+// Before
+Modifier cycleModifier = ComponentActionExtensionsKt.onCycle(modifier, onChoice);
+Modifier listModifier = ComponentActionExtensionsKt.onSelectionChange(modifier, onSelection);
+
+// After
+Modifier cycleModifier = ComponentActionExtensionsKt.onCycle(modifier, choices, onChoice);
+Modifier listModifier = ComponentActionExtensionsKt.onSelectionChange(modifier, selection, onSelection);
+```
+
+Kotlin callers can recompile a type-only handler such as `Modifier.onCycle<Int> { ... }` to enable runtime checks.
+For values such as `List<String>`, the type-only overload installs no handler because it cannot verify the element type.
+Pass the state for these values and in wrappers that forward a generic type parameter.
+For Kotlin/JS, rebuild the libraries containing these handlers before linking your application.
+Relinking a 0.3.4 library can apply the new type checks to existing calls, including skipping callbacks for erased element types.
+
+```kotlin
+// Before
+val handler = Modifier.onCycle<List<String>> { showTags(it) }
+
+// After
+val handler = Modifier.onCycle(choices) { showTags(it) }
+```
+
+See [typed component actions](docs/guides/modifiers.md#typed-component-actions) for dispatch and fallback behavior.
+
 ## Components
 
 ### ObservedComponentsKt JVM facade
