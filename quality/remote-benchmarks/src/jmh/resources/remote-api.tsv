@@ -109,6 +109,7 @@ dev.s7a.strata.runtime.remote.RemoteConnection#field:25:CHANNEL:Ljava/lang/Strin
 dev.s7a.strata.runtime.remote.RemoteConnection#field:25:Companion:Ldev/s7a/strata/runtime/remote/RemoteConnection$Companion;
 dev.s7a.strata.runtime.remote.RemoteConnection#field:25:PROTOCOL_VERSION:I
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:discardSession:(J)V
+dev.s7a.strata.runtime.remote.RemoteConnection#method:17:enqueue$dev_s7a_strata_remote:(Ldev/s7a/strata/runtime/remote/RemoteMessage;)V
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:flush:(I)V
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:getCapabilities:()Ldev/s7a/strata/runtime/remote/RemoteCapabilities;
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:receive:([BJ)Ldev/s7a/strata/runtime/remote/RemoteMessage;

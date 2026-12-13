@@ -2,10 +2,16 @@
 
 package dev.s7a.strata.runtime.remote
 
+import dev.s7a.strata.component.Canvas
+import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.size
 import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.PlatformText
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.ui.UiCategory
@@ -70,6 +76,67 @@ internal class RemoteLifecycleEventTest {
             assertTrue(closed.all { it.reason == UiCloseReason.Disconnected && it.session.status is UiSessionStatus.Closed })
             assertEquals(1, fixture.events.filterIsInstance<RemoteLifecycleEvent.Disconnected>().size)
             assertTrue(fixture.events.last() is RemoteLifecycleEvent.Disconnected)
+        }
+    }
+
+    @Test
+    fun anOverBudgetUpdateClosesOnlyItsSourceAndNeverPublishesAnOversizedFrame() {
+        Host(RemotePacket.limits.copy(treeNodes = 3)).use { fixture ->
+            val size = mutableStateOf(1)
+            val count = mutableStateOf(1)
+            val hud = fixture.service.open(Any(), Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer(Modifier.size(size.value, 1)) })
+            val screen = fixture.service.open(Any(), Unit, UiDefinition { Column { repeat(count.value) { Spacer() } } })
+            val initial = fixture.drain().filterIsInstance<RemoteMessage.Snapshot>()
+            assertEquals(3, initial.sumOf { it.tree.nodes.size })
+            initial.forEach { fixture.send(RemoteMessage.ControlApplied(it.session, checkNotNull(it.control).sequence)) }
+
+            count.value = 2
+            assertEquals(listOf(RemoteMessage.Close(screen.identity, RemoteFailure.ResourceLimit)), fixture.drain())
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), screen.status)
+            assertEquals(UiSessionStatus.Closed(UiCloseReason.ResourceLimit), screen.uiSession.status)
+            assertEquals(listOf(screen.identity), fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().map { it.identity })
+            assertEquals(RemoteSessionStatus.Open, hud.status)
+            size.value = 2
+            val update = fixture.drain().single() as RemoteMessage.Update
+            assertEquals(hud.identity, update.session)
+            assertEquals(2L, update.revision)
+            val replacement = fixture.service.open(Any(), Unit, UiDefinition { Column { Spacer() } })
+            assertEquals(replacement.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            screen.close()
+            assertEquals(1, fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().size)
+        }
+    }
+
+    @Test
+    fun oversizedOrUnsupportedOpeningsLeaveAnUnrelatedQueuedHudAvailable() {
+        val limits = RemotePacket.limits.copy(treeNodes = 3, valueEntries = 4096, messageBytes = 4096, frameBytes = 256, collectionEntries = 256, pendingBytes = 4096)
+        Host(limits).use { fixture ->
+            val owner = Any()
+            val hud = fixture.service.open(owner, Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer() })
+            val excessive = fixture.service.open(owner, Unit, UiDefinition { Column { repeat(3) { Spacer() } } })
+            val oversized = fixture.service.open(owner, Unit, UiDefinition(title = UiText.Literal("x".repeat(4096))) { Spacer() })
+            val type = ProjectionType(ResourceId("example", "missing_renderer"))
+            val canvas =
+                fixture.service.open(
+                    owner,
+                    Unit,
+                    UiDefinition {
+                        Canvas(RemoteCanvas.source(type, Unit) { error("Unsupported renderer must not encode.") }, IntSize(8, 8))
+                    },
+                )
+            val messages = fixture.drain()
+            assertEquals(hud.identity, messages.filterIsInstance<RemoteMessage.Snapshot>().single().session)
+            assertEquals(
+                listOf(
+                    RemoteMessage.Close(excessive.identity, RemoteFailure.ResourceLimit),
+                    RemoteMessage.Close(oversized.identity, RemoteFailure.ResourceLimit),
+                    RemoteMessage.Close(canvas.identity, RemoteFailure.UnsupportedType),
+                ),
+                messages.filterIsInstance<RemoteMessage.Close>(),
+            )
+            assertEquals(RemoteSessionStatus.Open, hud.status)
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.UnsupportedType), canvas.status)
+            assertEquals(3, fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().size)
         }
     }
 

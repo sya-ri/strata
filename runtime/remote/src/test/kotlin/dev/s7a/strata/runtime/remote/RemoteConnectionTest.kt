@@ -4,6 +4,7 @@ import dev.s7a.strata.projection.BuiltinProjection
 import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.resource.ResourceId
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -34,6 +35,36 @@ internal class RemoteConnectionTest {
         assertEquals(listOf(RemoteMessage.Close(1, RemoteFailure.Replaced), RemoteMessage.Close(2, RemoteFailure.OwnerClosed)), messages)
         sender.close()
         receiver.close()
+    }
+
+    @Test
+    @OptIn(InternalStrataRuntimeApi::class)
+    fun failedDeclarationAdmissionPublishesNoFragmentsAndReturnsItsByteBudget() {
+        val frames = ArrayDeque<ByteArray>()
+        val bounds = RemoteLimits(frameBytes = 64, messageBytes = 2048, pendingBytes = 2048, treeNodes = 4, collectionEntries = 128)
+        RemoteConnection(emptySet(), bounds, frames::addLast).use { sender ->
+            RemoteConnection(emptySet(), bounds, send = { sender.receive(it, 0) }).use { receiver ->
+                receiver.start()
+                receiver.flush()
+                sender.flush()
+                while (frames.isNotEmpty()) receiver.receive(frames.removeFirst(), 0)
+                val component = RemoteDeclaration(1, BuiltinProjection.PointerPress.type, ProjectionValue.Absent)
+                val tree = RemoteTree(1, listOf(RemoteNode(component, emptyList(), emptyList())))
+                val accepted = RemoteMessage.Snapshot(1, 1, ProjectionValue.Absent, tree)
+                val oversized = RemoteMessage.Snapshot(2, 1, ProjectionValue.Text("x".repeat(1500)), tree)
+                // The logical message fits. Its frame headers push the transfer over the shared byte budget.
+                RemoteMessageCodec(bounds).encode(oversized)
+                sender.enqueue(accepted)
+                repeat(2) {
+                    val failure = assertThrows(RemoteProtocolException::class.java) { sender.enqueue(oversized) }
+                    assertEquals(RemoteFailure.ResourceLimit, failure.reason)
+                }
+                val replacement = accepted.copy(session = 3)
+                sender.enqueue(replacement)
+                sender.flush(100)
+                assertEquals(listOf(accepted, replacement), frames.mapNotNull { receiver.receive(it, 1) })
+            }
+        }
     }
 
     @Test
