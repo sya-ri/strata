@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Serializes Velocity declarations, state construction, and handlers on one dedicated UI thread.
  * API work is bounded independently of each player's bounded packet inbox; no action queue is silently coalesced.
- * Backend changes share one pending refresh per tracked player, with disconnection taking precedence.
+ * Discovery and backend changes share one pending refresh per tracked player, with disconnection taking precedence.
  * Shutdown rejects new work, completes queued requests with their admission failure and releases the common host on its owner thread.
  * An operation admitted before shutdown may finish; later commands and host ticks cannot start.
  */
@@ -72,20 +72,13 @@ internal class VelocityScreenService(
     /**
      * Records discovery even if it precedes the first backend's completed play connection.
      */
-    fun discover(player: Player): CompletableFuture<Unit> =
-        submit {
-            synchronized(lock) {
-                if (changes[player]?.disconnected == true) return@submit
-                players.putIfAbsent(player, null)
-            }
-            refreshConnection(player, disconnected = false)
-        }
+    fun discover(player: Player): CompletableFuture<Unit> = connectionChange(player, ConnectionEvent.Discovery)
 
     /**
      * Re-negotiates both routes after a backend switch and retires the previous native-container binding.
      * Velocity may discard plugin messages during the native transition, so its old sequence cannot be reused.
      */
-    fun connected(player: Player): CompletableFuture<Unit> = connectionChange(player, disconnected = false)
+    fun connected(player: Player): CompletableFuture<Unit> = connectionChange(player, ConnectionEvent.Connected)
 
     /**
      * Copies authenticated proxy-bound frames without executing declaration or handler code.
@@ -100,7 +93,7 @@ internal class VelocityScreenService(
     /**
      * Releases all player references, queued fragments, and authoritative state after disconnect.
      */
-    fun disconnect(player: Player): CompletableFuture<Unit> = connectionChange(player, disconnected = true)
+    fun disconnect(player: Player): CompletableFuture<Unit> = connectionChange(player, ConnectionEvent.Disconnected)
 
     /**
      * Constructs the entire definition and its state on the UI owner thread.
@@ -220,13 +213,14 @@ internal class VelocityScreenService(
     // Lifecycle events must still retire the old inbox when consumers fill every API slot.
     private fun connectionChange(
         player: Player,
-        disconnected: Boolean,
+        event: ConnectionEvent,
     ): CompletableFuture<Unit> =
         synchronized(lock) {
             if (stopping) return terminated
+            if (event == ConnectionEvent.Discovery) players.putIfAbsent(player, null)
             if (player !in players) return CompletableFuture.completedFuture(Unit)
             val change = changes.getOrPut(player, ::ConnectionChange)
-            if (disconnected) change.disconnected = true
+            if (event == ConnectionEvent.Disconnected) change.disconnected = true
             change.result
         }
 
@@ -251,8 +245,13 @@ internal class VelocityScreenService(
             host.disconnect(player)
             return
         }
+        val previous =
+            synchronized(lock) {
+                // A notification may have been queued while the preceding batch retired this player.
+                if (player !in players) return
+                players[player]
+            }
         val backend = player.currentServer.orElse(null)
-        val previous = synchronized(lock) { players[player] }
         if (previous != null && previous !== backend) {
             host.containerChanged(player)
             synchronized(lock) { players[player] = null }
@@ -275,6 +274,12 @@ internal class VelocityScreenService(
                 players[player]
             } ?: return null
         return if (player.isActive && player.currentServer.orElse(null) === backend) host.capabilities(player) else null
+    }
+
+    private enum class ConnectionEvent {
+        Discovery,
+        Connected,
+        Disconnected,
     }
 
     private class ConnectionChange {

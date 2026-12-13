@@ -158,6 +158,41 @@ internal class VelocityScreensTest {
     }
 
     @Test
+    fun disconnectRetiresDiscoveryThatIsStillWaitingForTheWorker() {
+        Harness().use { fixture ->
+            val disconnect =
+                fixture.withWorkerPaused {
+                    fixture.send(RemotePacket.encode(RemotePacket.Discovery))
+                    fixture.completion(fixture.plugin.disconnected(DisconnectEvent(fixture.player, DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN)))
+                }
+            disconnect.get(5, TimeUnit.SECONDS)
+            assertNull(VelocityScreens.capabilities(fixture.player).get(5, TimeUnit.SECONDS))
+            assertTrue(fixture.backendMessages.isEmpty())
+            assertTrue(fixture.outgoing.isEmpty())
+        }
+    }
+
+    @Test
+    fun firstDiscoveryAndBackendReadinessSurviveAFullConsumerQueue() {
+        Harness().use { fixture ->
+            fixture.currentBackend.set(null)
+            val queued =
+                fixture.withWorkerPaused {
+                    List(1024) { index -> VelocityScreens.execute(fixture.owner) { index } }.also {
+                        fixture.send(RemotePacket.encode(RemotePacket.Discovery))
+                    }
+                }
+            queued.forEachIndexed { index, future -> assertEquals(index, future.get(5, TimeUnit.SECONDS)) }
+            assertTrue(fixture.outgoing.isEmpty())
+            assertTrue(fixture.backendMessages.isEmpty())
+            fixture.currentBackend.set(fixture.backend)
+            fixture.completion(fixture.plugin.connected(ServerPostConnectEvent(fixture.player, null))).get(5, TimeUnit.SECONDS)
+            fixture.negotiate(discover = false)
+            assertEquals(RemotePacket.Discovery, RemotePacket.decode(fixture.backendMessages.single()))
+        }
+    }
+
+    @Test
     fun inactivePlayersLoseOptionalAdmissionBeforeTheDisconnectCallback() {
         Harness().use { fixture ->
             fixture.negotiate()
@@ -189,25 +224,14 @@ internal class VelocityScreensTest {
                     }.get(5, TimeUnit.SECONDS)
             val snapshot = fixture.nextMessage() as RemoteMessage.Snapshot
             fixture.backendMessages.clear()
-            val entered = CountDownLatch(1)
-            val proceed = CountDownLatch(1)
-            val blocker =
-                VelocityScreens.execute(fixture.owner) {
-                    entered.countDown()
-                    check(proceed.await(5, TimeUnit.SECONDS))
-                }
-            check(entered.await(5, TimeUnit.SECONDS))
-            val opening = Strata.openOrNull(fixture.owner, fixture.player) { error("Stale connection.") }
-            val queued = List(1023) { index -> VelocityScreens.execute(fixture.owner) { index } }
-            val events =
-                try {
+            val (opening, queued, events) =
+                fixture.withWorkerPaused {
+                    val opening = Strata.openOrNull(fixture.owner, fixture.player) { error("Stale connection.") }
+                    val queued = List(1023) { index -> VelocityScreens.execute(fixture.owner) { index } }
                     fixture.activate(snapshot)
                     val first = fixture.completion(fixture.plugin.connected(ServerPostConnectEvent(fixture.player, null)))
-                    listOf(first, fixture.completion(change(fixture)))
-                } finally {
-                    proceed.countDown()
+                    Triple(opening, queued, listOf(first, fixture.completion(change(fixture))))
                 }
-            blocker.get(5, TimeUnit.SECONDS)
             events.forEach { it.get(5, TimeUnit.SECONDS) }
             assertNull(opening.get(5, TimeUnit.SECONDS))
             assertEquals(RemoteSessionStatus.Closed(reason), handle.status)
@@ -478,6 +502,26 @@ internal class VelocityScreensTest {
         init {
             currentBackend.set(backend)
             plugin.initialize(ProxyInitializeEvent())
+        }
+
+        /**
+         * Holds one owner command until the caller has enqueued the concurrent events under test.
+         */
+        fun <T> withWorkerPaused(enqueue: () -> T): T {
+            val entered = CountDownLatch(1)
+            val proceed = CountDownLatch(1)
+            val blocker =
+                VelocityScreens.execute(owner) {
+                    entered.countDown()
+                    check(proceed.await(5, TimeUnit.SECONDS))
+                }
+            return try {
+                check(entered.await(5, TimeUnit.SECONDS))
+                enqueue()
+            } finally {
+                proceed.countDown()
+                blocker.get(5, TimeUnit.SECONDS)
+            }
         }
 
         /**
