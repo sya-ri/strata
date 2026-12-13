@@ -109,12 +109,14 @@ internal class VirtualListElement(
         private var cachedRows: List<CachedRow> = emptyList()
         private var anchorKey: Any? = null
         private var anchorIntraRowOffset = 0.0
+        private var awaitingViewport = true
+        private var pendingAnchor: Double? = null
         private var observer: ScrollStateObserver? = null
         private var attached = false
 
         override fun prepareDeclaration() {
             viewportSize = requestedViewportSize ?: IntSize(Int.MAX_VALUE, rowHeight)
-            state.scrollState.updateGeometry(viewportSize.height, (itemCount.toLong() * rowHeight).toIntExact(), checkNotNull(observer))
+            publishViewport()
         }
 
         override val declarationProjection: DeclarationProjection<*>
@@ -144,8 +146,22 @@ internal class VirtualListElement(
         override fun dynamicChildren(constraints: Constraints): List<Element> {
             val automaticHeight = if (constraints.maxHeight == Int.MAX_VALUE) rowHeight else constraints.maxHeight
             viewportSize = constraints.constrain(requestedViewportSize ?: IntSize(constraints.maxWidth, automaticHeight))
-            state.scrollState.updateGeometry(viewportSize.height, (itemCount.toLong() * rowHeight).toIntExact(), checkNotNull(observer))
+            publishViewport()
             return dynamicChildren()
+        }
+
+        private fun publishViewport() {
+            val offset = pendingAnchor
+            pendingAnchor = null
+            awaitingViewport = false
+            val origin = publishGeometry()
+            if (offset != null) state.scrollState.scrollTo(offset, origin)
+        }
+
+        private fun publishGeometry(): ScrollStateObserver {
+            val origin = checkNotNull(observer)
+            state.scrollState.updateGeometry(viewportSize.height, (itemCount.toLong() * rowHeight).toIntExact(), origin)
+            return origin
         }
 
         override fun dynamicChildren(): List<Element> {
@@ -234,11 +250,7 @@ internal class VirtualListElement(
                 width = maxOf(width, scope.measureChild(index, rowConstraints).width)
             }
             viewportSize = IntSize(width, viewportSize.height)
-            state.scrollState.updateGeometry(
-                viewportExtent = viewportSize.height,
-                contentExtent = (itemCount.toLong() * rowHeight).toIntExact(),
-                origin = checkNotNull(observer),
-            )
+            publishViewport()
             return viewportSize
         }
 
@@ -309,7 +321,9 @@ internal class VirtualListElement(
                     is VirtualListJump.Index -> target.value.takeIf { value -> value < itemCount }
                     is VirtualListJump.Key -> resolveIndex(target.value, itemCount)
                 } ?: return false
-            state.scrollState.scrollTo((index.toLong() * rowHeight).toIntExact().toDouble())
+            val offset = (index.toLong() * rowHeight).toIntExact().toDouble()
+            val applied = state.scrollState.scrollTo(offset)
+            pendingAnchor = if (awaitingViewport && applied < offset) offset else null
             return true
         }
 
@@ -317,25 +331,12 @@ internal class VirtualListElement(
             val sample = itemCountProvider()
             if (sample < 0) return null
             val nextItemCount = admittedCount(sample, rowHeight)
-            val nextContentExtent = (nextItemCount.toLong() * rowHeight).toIntExact()
             val nextAnchorIndex = anchorKey?.let { key -> resolveIndex(key, nextItemCount) { return null } }
-            val nextAnchorOffset =
-                nextAnchorIndex?.let { index ->
-                    (index.toLong() * rowHeight).toIntExact().toDouble() + anchorIntraRowOffset
-                }
+            val nextAnchorOffset = nextAnchorIndex?.let { anchorOffset(it, rowHeight) }
             return {
                 itemCount = nextItemCount
                 clearCachedChildren()
-                val currentObserver = checkNotNull(observer)
-                state.scrollState.updateGeometry(
-                    viewportExtent = viewportSize.height,
-                    contentExtent = nextContentExtent,
-                    origin = currentObserver,
-                )
-                if (nextAnchorOffset != null) {
-                    state.scrollState.scrollTo(nextAnchorOffset, currentObserver)
-                }
-                rememberCurrentAnchor()
+                updateAnchor(nextAnchorOffset)
                 invalidate(DirtyMask.of(DirtyPhase.Measure))
             }
         }
@@ -377,7 +378,6 @@ internal class VirtualListElement(
         internal fun update(current: VirtualListElement): DirtyMask {
             val stateChanged = state !== current.state
             val nextItemCount = admittedCount(current.initialItemCount, current.rowHeight)
-            val nextContentExtent = (nextItemCount.toLong() * current.rowHeight).toIntExact()
             val retainedAnchor = anchorKey
             val nextAnchorIndex =
                 if (stateChanged) {
@@ -385,10 +385,7 @@ internal class VirtualListElement(
                 } else {
                     retainedAnchor?.let { key -> resolveIndex(key, nextItemCount, current.indexOfKey, current.keyAt) }
                 }
-            val nextAnchorOffset =
-                nextAnchorIndex?.let { index ->
-                    (index.toLong() * current.rowHeight).toIntExact().toDouble() + anchorIntraRowOffset
-                }
+            val nextAnchorOffset = nextAnchorIndex?.let { anchorOffset(it, current.rowHeight) }
             if (stateChanged && attached) {
                 state.detach(this)
                 observer?.close()
@@ -410,21 +407,32 @@ internal class VirtualListElement(
             clearCachedChildren()
             if (stateChanged && attached) {
                 observer = observeScrollState()
+                clearAnchor()
+                awaitingViewport = true
                 state.attach(this)
-                rememberCurrentAnchor()
             } else if (attached) {
-                val currentObserver = checkNotNull(observer)
-                state.scrollState.updateGeometry(
-                    viewportExtent = viewportSize.height,
-                    contentExtent = nextContentExtent,
-                    origin = currentObserver,
-                )
-                if (nextAnchorOffset != null) {
-                    state.scrollState.scrollTo(nextAnchorOffset, currentObserver)
-                }
-                rememberCurrentAnchor()
+                updateAnchor(nextAnchorOffset)
             }
             return DirtyMask.of(DirtyPhase.Measure)
+        }
+
+        private fun anchorOffset(
+            index: Int,
+            height: Int,
+        ): Double {
+            val withinRow = if (anchorIntraRowOffset < height) anchorIntraRowOffset else height - 1.0
+            return (index.toLong() * height).toIntExact().toDouble() + withinRow
+        }
+
+        private fun updateAnchor(offset: Double?) {
+            // Publish the new source range synchronously. A simultaneous resize can still reveal a clamped anchor.
+            awaitingViewport = true
+            val origin = publishGeometry()
+            if (offset != null && state.scrollState.scrollTo(offset, origin) < offset) {
+                pendingAnchor = offset
+            } else {
+                rememberCurrentAnchor()
+            }
         }
 
         private fun requestBoundaryItems(delta: Double) {
@@ -450,6 +458,7 @@ internal class VirtualListElement(
             }
 
         private fun rememberCurrentAnchor() {
+            pendingAnchor = null
             if (itemCount == 0) {
                 clearAnchor()
                 return
@@ -468,6 +477,7 @@ internal class VirtualListElement(
         }
 
         private fun clearAnchor() {
+            pendingAnchor = null
             anchorKey = null
             anchorIntraRowOffset = 0.0
         }

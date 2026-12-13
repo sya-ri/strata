@@ -77,6 +77,8 @@ An invalid revision keeps the previous selection and allows an identical select 
 For a list below a header or search field, put it directly in a bounded Column with `Modifier.weight(1f)`; the Column measures fixed siblings and spacing before assigning the remaining height.
 The list resolves its viewport before constructing visible rows, retains its state through resize, and constructs no rows when either allocated extent is zero.
 Each row reserves the viewport width and the configured row height.
+When rows or their height change, the list restores the previous first visible key within the new viewport limits.
+If the old offset no longer fits inside a shorter row, the last pixel of that row remains visible where possible.
 Its child can use a smaller natural size, or `Modifier.fillMaxSize()` to occupy the full row.
 Use `Observe` for an independently changing row region.
 If the row factory reads external presentation state directly, call `refresh()` after a change to rebuild rows in the current window.
