@@ -86,6 +86,26 @@ internal class FoliaScreenServiceTest {
     }
 
     @Test
+    fun pendingPluginRetirementDuringFactoryPreventsContentTransfer() {
+        Harness().use { fixture ->
+            val player = fixture.PlayerFixture()
+            player.join()
+            val candidate = UiDefinition { Spacer() }
+            player.region {
+                val opening =
+                    fixture.host.openOrNull(fixture.plugin, player.player) {
+                        fixture.host.ownerDisabled(fixture.plugin)
+                        candidate
+                    }
+                assertNull(opening)
+                assertTrue(player.receive().isEmpty())
+                checkNotNull(fixture.host.openOrNull(fixture.plugin, player.player) { candidate })
+            }
+            assertEquals(1, player.receive().filterIsInstance<RemoteMessage.Snapshot>().size)
+        }
+    }
+
+    @Test
     fun hudControlsAndEventsRemainOwnedAfterPhysicalThreadMigration() {
         Harness().use { fixture ->
             val player = fixture.PlayerFixture()

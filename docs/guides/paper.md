@@ -26,6 +26,7 @@ The returned `UiSession` exposes `presentation`, `status`, `switch(...)`, input 
 For an optional opening, `Strata.openOrNull(ownerPlugin, player) { ... }` returns null if the runtime, owner, player connection or definition is unavailable.
 It skips the factory outside the primary thread or owning region and before negotiation.
 It runs the factory on the player owner, and a factory exception still propagates.
+If the plugin is disabled or the client disconnects while the factory runs, the opening returns null and leaves the definition available.
 Inspect the returned session status for failures after transfer.
 Use `Strata.tryRegister(ownerPlugin, type)` for an optional extension.
 It returns false when the owner cannot register or the schema is already reserved.

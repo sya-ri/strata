@@ -112,6 +112,34 @@ internal class VelocityScreensTest {
     }
 
     @Test
+    fun disconnectDuringAnOptionalFactoryDoesNotTransferOrEvaluateItsResult() {
+        Harness().use { fixture ->
+            fixture.negotiate()
+            val evaluations = AtomicInteger()
+            val disconnected = AtomicReference<CompletableFuture<Unit>>()
+            val candidate =
+                UiDefinition {
+                    evaluations.incrementAndGet()
+                    Spacer()
+                }
+            val opening =
+                Strata.openOrNull(fixture.owner, fixture.player) {
+                    val task = fixture.plugin.disconnected(DisconnectEvent(fixture.player, DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN))
+                    disconnected.set(fixture.completion(task))
+                    candidate
+                }
+            assertNull(opening.get(5, TimeUnit.SECONDS))
+            assertEquals(0, evaluations.get())
+            checkNotNull(disconnected.get()).get(5, TimeUnit.SECONDS)
+            assertNull(VelocityScreens.capabilities(fixture.player).get(5, TimeUnit.SECONDS))
+            fixture.negotiate()
+            checkNotNull(Strata.openOrNull(fixture.owner, fixture.player) { candidate }.get(5, TimeUnit.SECONDS))
+            assertTrue(fixture.nextMessage() is RemoteMessage.Snapshot)
+            assertEquals(1, evaluations.get())
+        }
+    }
+
+    @Test
     fun boundsPendingApiWorkAndCompletesRequestsWhenShuttingDown() {
         Harness().use { fixture ->
             val entered = CountDownLatch(1)

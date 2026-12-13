@@ -26,6 +26,7 @@ Inside a UI event callback, `this` is that session and operations already run on
 For optional work, `Strata.openOrNull(ownerPlugin, player) { ... }` completes with null when the plugin, worker, queue, negotiated connection or definition is unavailable.
 It skips the factory when admission fails before execution.
 Exceptions thrown by the factory complete the future exceptionally.
+If the plugin is unloaded, the client disconnects or the backend changes while the factory runs, the future completes with null and leaves the definition available.
 Consult the returned session status for closure after transfer.
 `Strata.tryRegister(ownerPlugin, type)` completes with false if work cannot be admitted or a schema is already reserved.
 

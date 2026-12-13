@@ -78,8 +78,8 @@ public object PaperScreens {
         val regionService = folia
         if (regionService != null) return regionService.openOrNull(ownerPlugin, player, definition)
         val active = service ?: return null
-        if (Bukkit.isPrimaryThread().not() || ownerPlugin.isEnabled.not() || active.capabilities(player) == null) return null
-        return active.openOrNull(ownerPlugin, player, definition())
+        if (Bukkit.isPrimaryThread().not()) return null
+        return active.openPaperUiOrNull(ownerPlugin, player, definition = definition)
     }
 
     /**

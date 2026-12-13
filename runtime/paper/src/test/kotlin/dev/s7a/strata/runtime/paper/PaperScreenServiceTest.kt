@@ -85,6 +85,30 @@ internal class PaperScreenServiceTest {
     }
 
     @Test
+    fun disablingAPluginInsideItsFactoryPreservesTheOtherForegroundAndTheDefinition() {
+        Harness().use { fixture ->
+            fixture.negotiate()
+            val visible = fixture.service.open(fixture.plugin, fixture.player, UiDefinition { Spacer() })
+            fixture.receive()
+            var enabled = true
+            val candidateOwner = fixture.otherPlugin { enabled }
+            val candidate = UiDefinition { Spacer() }
+            val opening =
+                fixture.service.openPaperUiOrNull(candidateOwner, fixture.player) {
+                    enabled = false
+                    fixture.service.ownerDisabled(candidateOwner)
+                    candidate
+                }
+            assertNull(opening)
+            assertTrue(fixture.receive().isEmpty())
+            assertEquals(RemoteSessionStatus.Open, visible.status)
+            enabled = true
+            checkNotNull(fixture.service.openPaperUiOrNull(candidateOwner, fixture.player) { candidate })
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.Replaced), visible.status)
+        }
+    }
+
+    @Test
     fun anActionCanReplaceItsOwnScreenAfterTheHandlerReturns() {
         Harness().use { fixture ->
             fixture.negotiate()
@@ -406,9 +430,10 @@ internal class PaperScreenServiceTest {
         private var sequence = 1L
         val client = RemoteConnection(RemoteRegistry().also(RemoteBuiltins::register).types + extraTypes, limits) { service.enqueue(player, RemotePacket.encode(RemotePacket.Frame(checkNotNull(address), sequence++, it))) }
 
-        fun otherPlugin(): Plugin =
+        fun otherPlugin(enabled: () -> Boolean = { true }): Plugin =
             proxy(Plugin::class.java) { name, _ ->
                 when (name) {
+                    "isEnabled" -> enabled()
                     "getLogger" -> Logger.getLogger("strata-extension-test")
                     else -> error("Unexpected extension API: $name")
                 }

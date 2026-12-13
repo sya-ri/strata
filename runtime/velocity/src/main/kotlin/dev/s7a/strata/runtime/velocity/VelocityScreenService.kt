@@ -131,7 +131,11 @@ internal class VelocityScreenService(
         definition: () -> UiDefinition,
     ): CompletableFuture<UiSession?> =
         enqueue(rejected = { null }, operation = {
-            if (proxy.pluginManager.fromInstance(owner).isEmpty || readyCapabilities(player) == null) null else host.openOrNull(owner, player, definition())?.uiSession
+            val negotiation = readyCapabilities(player) ?: return@enqueue null
+            if (proxy.pluginManager.fromInstance(owner).isEmpty) return@enqueue null
+            val candidate = definition()
+            if (proxy.pluginManager.fromInstance(owner).isEmpty || readyCapabilities(player) !== negotiation) return@enqueue null
+            host.openOrNull(owner, player, candidate)?.uiSession
         })
 
     /**
@@ -270,7 +274,7 @@ internal class VelocityScreenService(
     private fun readyCapabilities(player: Player): RemoteCapabilities? {
         val backend =
             synchronized(lock) {
-                if (changes[player]?.disconnected == true) return null
+                if (stopping || changes[player]?.disconnected == true) return null
                 players[player]
             } ?: return null
         return if (player.isActive && player.currentServer.orElse(null) === backend) host.capabilities(player) else null

@@ -261,7 +261,7 @@ internal class FoliaScreenService(
             synchronized(lock) {
                 if (closed) return@synchronized null
                 enter { active ->
-                    if (active.capabilities(player) == null || plugin.isEnabled.not()) null else active.openOrNull(plugin, player, definition())
+                    active.openPaperUiOrNull(plugin, player, retired = { closed || this@FoliaScreenService.closed || plugin in invalidated }, definition = definition)
                 }
             }
 
