@@ -399,7 +399,21 @@ internal class WebComponentRuntime(
         customIndicator: Element?,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: tab")
+    ): Element {
+        require(0 < width) { "Tab width must be positive." }
+        val presentation =
+            WebPresentation(
+                0,
+                WebPresentation.Kind.Tab,
+                resources.resolveText(label),
+                enabled,
+                TextStyle.Normal,
+                font = fontOf(label),
+                selected = selected,
+                underlined = selected && indicator is TabSelectionIndicator.Underline,
+            )
+        return WebPrimitiveElement(presentation, IntSize(width, 32), ::allocateIdentity, modifier, key, customIndicator)
+    }
 
     override fun slot(
         binding: SlotBinding?,

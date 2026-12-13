@@ -8,6 +8,8 @@ The browser does not need a replacement definition.
 
 The browser host supports native Text, TextField, TextArea, buttons, portable Canvas commands, images, image backgrounds, nine-slice backgrounds, PlayerHead, ScrollArea, Scrollbar, VirtualList, SelectionList and the common layout and input modifiers.
 TiledImage, PanZoomState, `panZoom` and `atContentPosition` use the shared retained implementations.
+Tab uses the same caller-owned selection and `onActivate` behavior as on Minecraft.
+A selected tab can display its underline or one custom indicator aligned to the bottom of its allocation.
 ProgressBar uses a determinate browser progress element and LoadingIndicator uses its indeterminate form.
 Menu and container backgrounds use flat colors, with the same preferred container dimensions as Minecraft.
 An unbound Slot displays its portable item and hover border.

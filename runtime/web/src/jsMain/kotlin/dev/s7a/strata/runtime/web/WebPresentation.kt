@@ -23,6 +23,8 @@ internal data class WebPresentation(
     val focused: Boolean = false,
     val lineHeight: Int? = null,
     val displayOnly: Boolean = false,
+    val selected: Boolean? = null,
+    val underlined: Boolean = false,
 ) : PlatformDrawCommand {
     override fun withoutInput(): PlatformDrawCommand = copy(displayOnly = true)
 
@@ -47,6 +49,11 @@ internal data class WebPresentation(
          * Native button appearance with portable button semantics.
          */
         Button("button", SemanticsRole.Button),
+
+        /**
+         * Caller-controlled selection with optional indicator content.
+         */
+        Tab("button", SemanticsRole.Tab),
 
         /**
          * Native determinate progress with a bounded value.

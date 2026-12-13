@@ -96,7 +96,7 @@ internal class WebDomRenderer(
     ) {
         val displayOnly = entry.presentation?.displayOnly == true || entry.editor?.displayOnly == true
         element.asDynamic().inert = displayOnly
-        element.style.setProperty("overflow", if (displayOnly) "hidden" else "")
+        element.style.setProperty("overflow", if (displayOnly || element is HTMLButtonElement) "hidden" else "")
         if (displayOnly) {
             element.tabIndex = -1
             element.style.setProperty("pointer-events", "none")
@@ -164,19 +164,7 @@ internal class WebDomRenderer(
             checkMarkup(entry.editor != null || element.textContent == entry.presentation?.label.orEmpty()) {
                 "Initial web HTML does not match the screen's initial text; the screen factory must be deterministic."
             }
-            if (element is HTMLButtonElement) {
-                val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
-                checkMarkup(element.disabled == disabled) {
-                    "Initial web HTML does not match the screen's initial enabled state."
-                }
-            }
-            if (element is HTMLProgressElement) {
-                val progress = entry.presentation?.progress
-                val value = if (element.hasAttribute("value")) element.value else null
-                checkMarkup(element.max == 1.0 && value == progress) {
-                    "Initial web HTML does not match the screen's initial progress."
-                }
-            }
+            checkInitialControl(element, entry)
             if (entry.editor != null) {
                 val value =
                     when (element) {
@@ -191,6 +179,36 @@ internal class WebDomRenderer(
         initial.filter { (it is HTMLElement).not() }.forEach { root.removeChild(it) }
         nodes = adopted
         owned.addAll(adopted.values)
+    }
+
+    private fun checkInitialControl(
+        element: HTMLElement,
+        entry: Entry,
+    ) {
+        if (element is HTMLButtonElement) {
+            if (entry.presentation?.kind == WebPresentation.Kind.Tab) {
+                checkMarkup(
+                    element.getAttribute("aria-selected") ==
+                        entry.semantic
+                            ?.semantics
+                            ?.selected
+                            ?.toString(),
+                ) {
+                    "Initial web HTML does not match the tab selection."
+                }
+            }
+            val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
+            checkMarkup(element.disabled == disabled) {
+                "Initial web HTML does not match the screen's initial enabled state."
+            }
+        }
+        if (element is HTMLProgressElement) {
+            val progress = entry.presentation?.progress
+            val value = if (element.hasAttribute("value")) element.value else null
+            checkMarkup(element.max == 1.0 && value == progress) {
+                "Initial web HTML does not match the screen's initial progress."
+            }
+        }
     }
 
     private fun update(
@@ -237,10 +255,11 @@ internal class WebDomRenderer(
             return
         }
         textStyle(element, presentation)
-        style.setProperty("pointer-events", if (presentation?.kind == WebPresentation.Kind.Button) "auto" else "none")
+        style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
         if (element.textContent != presentation?.label.orEmpty()) element.textContent = presentation?.label.orEmpty()
         if (element is HTMLButtonElement) {
             element.type = "button"
+            style.textDecoration = if (presentation?.underlined == true) "underline" else ""
             element.disabled = entry.semantic?.semantics?.disabled ?: (presentation?.enabled != true)
         }
         if (element is HTMLProgressElement) {
