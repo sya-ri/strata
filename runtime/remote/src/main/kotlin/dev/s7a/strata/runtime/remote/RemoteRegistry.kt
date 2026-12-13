@@ -115,6 +115,8 @@ public class RemoteRegistry {
         previous: RemotePreparedTree? = null,
     ): RemotePreparedTree {
         val budget = RemoteWorkBudget(limits)
+        tree.requireWithin(limits)
+        requireRemoteCapacity(tree.declarationCount <= limits.valueEntries / RemotePreparationPhase.entries.size, "Remote tree exceeds its preparation budget.")
         validateTypes(tree)
         val decoded =
             tree.nodes.mapValues { (identity, node) ->

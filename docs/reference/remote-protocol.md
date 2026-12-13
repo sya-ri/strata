@@ -22,6 +22,7 @@ No message supplies a class name, executable body, function, or server model.
 A connection routes one foreground Screen and multiple HUDs by stable session ID; switching does not allocate a new ID.
 `Update` carries a base revision, replacement/removal records, and the next revision.
 Every component and active modifier has a unique retained identity; repeated child references, missing children, cycles, excessive depth, and duplicate identities fail validation.
+Prebuilt snapshots must also fit the negotiated tree bounds before encoding or invoking client decoders.
 The client decodes registered properties and prepares state before replacing its declaration source.
 A mismatched base revision requests `Resynchronize` without applying any patch prefix or replaying actions.
 

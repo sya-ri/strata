@@ -204,7 +204,10 @@ public class RemoteMessageCodec(
         }
     }
 
-    private fun projectTree(value: RemoteTree): ProjectionValue = fields(number(value.root), sequence(value.nodes.values.map(::projectNode)))
+    private fun projectTree(value: RemoteTree): ProjectionValue {
+        value.requireWithin(limits)
+        return fields(number(value.root), sequence(value.nodes.values.map(::projectNode)))
+    }
 
     private fun readTree(value: ProjectionValue): RemoteTree = read(value) { RemoteTree(positive(long()), values().map(::readNode), limits) }
 

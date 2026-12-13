@@ -16,11 +16,18 @@ public class RemoteTree(
      */
     internal val overlayNodes: Set<Long>
 
+    /**
+     * Total visits in each preparation phase, including active modifiers.
+     */
+    internal val declarationCount: Int
+    private val depth: Int
+
     init {
         requireRemoteCapacity(nodes.size <= limits.treeNodes, "Remote tree exceeds its node limit.")
         val index = nodes.associateBy { it.declaration.identity }
         require(index.size == nodes.size) { "Duplicate remote component identity." }
         var visited = 0
+        var levels = 0
         val identities = HashSet<Long>()
         val overlays = HashSet<Long>()
         val pendingIdentities = LongArray(maxOf(1, nodes.size))
@@ -32,6 +39,7 @@ public class RemoteTree(
             val identity = pendingIdentities[pending]
             val depth = pendingDepths[pending]
             requireRemoteCapacity(depth < limits.valueDepth, "Remote tree exceeds its depth limit.")
+            levels = maxOf(levels, depth + 1)
             require(identities.add(identity)) { "Remote tree contains shared or cyclic identities." }
             visited += 1
             val node = requireNotNull(index[identity]) { "Remote tree references an absent child." }
@@ -53,6 +61,17 @@ public class RemoteTree(
         require(visited == index.size) { "Remote tree contains unreachable records." }
         this.nodes = index
         overlayNodes = overlays
+        declarationCount = identities.size
+        depth = levels
+    }
+
+    /**
+     * Rechecks an immutable tree built before the peer negotiated tighter bounds.
+     */
+    internal fun requireWithin(limits: RemoteLimits) {
+        requireRemoteCapacity(nodes.size <= limits.treeNodes, "Remote tree exceeds its node limit.")
+        requireRemoteCapacity(depth <= limits.valueDepth, "Remote tree exceeds its depth limit.")
+        requireRemoteCapacity(declarationCount <= limits.collectionEntries, "Remote declaration count exceeds its limit.")
     }
 
     override fun equals(other: Any?): Boolean = other is RemoteTree && root == other.root && nodes == other.nodes

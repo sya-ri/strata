@@ -58,6 +58,41 @@ internal class RemoteSessionAdmissionTest {
     }
 
     @Test
+    fun prebuiltTreesRespectNegotiatedLimitsBeforeDecodingOrFlushing() {
+        val root = tree.nodes.getValue(1).declaration
+        val child = RemoteDeclaration(2, type, ProjectionValue.Absent)
+        val nested = RemoteTree(1, listOf(RemoteNode(root, children = listOf(2)), RemoteNode(child)))
+        val decorated = RemoteTree(1, listOf(RemoteNode(root, modifiers = listOf(child))))
+        for ((candidate, limits) in listOf(
+            nested to RemoteLimits(treeNodes = 1),
+            nested to RemoteLimits(valueDepth = 1),
+            nested to RemoteLimits(valueEntries = 3),
+            decorated to RemoteLimits(treeNodes = 1, collectionEntries = 1),
+        )) {
+            val oversized = snapshot.copy(tree = candidate, revision = 2)
+            val wireFailure = assertThrows(RemoteProtocolException::class.java) { RemoteMessageCodec(limits).encode(oversized) }
+            assertEquals(RemoteFailure.ResourceLimit, wireFailure.reason)
+            var decoded = 0
+            val registry = RemoteRegistry()
+            registry.element(type, {
+                decoded++
+                it
+            }) { _, _ -> evaluateComponentTree { Spacer() } }
+            val failure = assertThrows(RemoteProtocolException::class.java) { RemoteClientSession(oversized, registry, limits) {}.close() }
+            assertEquals(RemoteFailure.ResourceLimit, failure.reason)
+            assertEquals(0, decoded)
+            var polls = 0
+            var releases = 0
+            RemoteClientSession(snapshot, registry({ polls++ }, { releases++ }), limits) {}.use { client ->
+                assertThrows(RemoteProtocolException::class.java) { client.receive(oversized) }
+                assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), client.status)
+                assertEquals(0, polls)
+                assertEquals(1, releases)
+            }
+        }
+    }
+
+    @Test
     fun invalidReceiptsCloseAndReleaseClientStateWithoutAcceptingUnsentSequences() {
         for (sequence in listOf(0L, 1L)) {
             rejected { it.receive(RemoteMessage.Acknowledgement(1, sequence, 1)) }
