@@ -41,7 +41,10 @@ Use `fillMaxWidth`, `fillMaxHeight`, or `fillMaxSize` when natural size is insuf
 
 Containers respect incoming constraints but do not clip overflowing paint or input.
 Use a scrolling or clipping viewport when overflow must be hidden.
-Invalid child sizes and arithmetic overflow fail rather than silently wrapping geometry.
+Rows, columns, grids, wrapping rows and padding accumulate extents using wide arithmetic.
+Sizes and placements stop at the largest representable logical coordinate before parent constraints apply.
+Content past that edge cannot wrap back into the viewport.
+Direct construction of geometry values still checks their invariants, and custom nodes must respect the constraints they receive.
 
 ## FlowRow wrapping
 

@@ -115,15 +115,17 @@ internal class GridTrackLifecycleTest {
     }
 
     @Test
-    fun checkedNaturalExtentFailureClearsTracksThroughTheCoreBoundary() {
+    fun saturatedNaturalExtentKeepsTracksUntilTheCoreReleasesThem() {
         val first = Leaf()
         val tree = primed(first, Leaf())
         val node = rootNode(tree)
         first.size = IntSize(Int.MAX_VALUE, 1)
         first.requestGeometry()
-        assertThrows<ArithmeticException> { tree.measure(Constraints()) }
-        assertEquals(listOf(null, null), tracks(node))
+        assertEquals(Int.MAX_VALUE, tree.measure(Constraints()).width)
+        tree.layout()
+        tracks(node).forEach { assertNotNull(it) }
         tree.close()
+        assertEquals(listOf(null, null), tracks(node))
     }
 
     @Test

@@ -73,7 +73,7 @@ internal class GridTrackMeasureTest {
     }
 
     @Test
-    fun failedChildMeasurementAndCheckedNaturalExtentPublishNoTracks() {
+    fun failedChildMeasurementClearsTracksAndLargeExtentsSaturate() {
         val node = node(2)
         node.measure(Scope(listOf(IntSize(1, 1))), Constraints())
         val failure = IllegalStateException("child measure")
@@ -81,10 +81,10 @@ internal class GridTrackMeasureTest {
         assertSame(failure, assertFailsWith<IllegalStateException> { node.measure(failing, Constraints()) })
         assertFailsWith<IllegalStateException> { node.layout(Scope(emptyList())) }
         node.measure(Scope(listOf(IntSize(1, 1))), Constraints())
-        assertFailsWith<ArithmeticException> {
-            node.measure(Scope(listOf(IntSize(Int.MAX_VALUE, 1), IntSize(1, 1))), Constraints())
-        }
-        assertFailsWith<IllegalStateException> { node.layout(Scope(emptyList())) }
+        val wide = Scope(listOf(IntSize(Int.MAX_VALUE, 1), IntSize(1, 1)))
+        assertEquals(IntSize(Int.MAX_VALUE, 1), node.measure(wide, Constraints()))
+        node.layout(wide)
+        assertEquals(IntOffset(Int.MAX_VALUE, 0), wide.placements.last())
     }
 
     @Test

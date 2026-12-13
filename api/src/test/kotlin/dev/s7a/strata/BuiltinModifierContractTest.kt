@@ -129,16 +129,14 @@ internal class BuiltinModifierContractTest {
         assertThrows(IllegalArgumentException::class.java) { Modifier.padding(top = -1) }
         assertThrows(IllegalArgumentException::class.java) { Modifier.padding(right = -1) }
         assertThrows(IllegalArgumentException::class.java) { Modifier.padding(bottom = -1) }
-        assertThrows(ArithmeticException::class.java) { Modifier.padding(Int.MAX_VALUE) }
-        assertThrows(ArithmeticException::class.java) {
-            Modifier.padding(horizontal = Int.MAX_VALUE, vertical = 0)
-        }
-        assertThrows(ArithmeticException::class.java) {
-            Modifier.padding(left = Int.MAX_VALUE, right = 1)
-        }
-        assertThrows(ArithmeticException::class.java) {
-            Modifier.padding(top = Int.MAX_VALUE, bottom = 1)
-        }
+    }
+
+    @Test
+    fun excessiveTrailingPaddingStopsAtTheLogicalBoundary() {
+        assertEquals(Modifier.padding(left = Int.MAX_VALUE, top = Int.MAX_VALUE).elements(), Modifier.padding(Int.MAX_VALUE).elements())
+        assertEquals(Modifier.padding(left = Int.MAX_VALUE).elements(), Modifier.padding(horizontal = Int.MAX_VALUE, vertical = 0).elements())
+        assertEquals(Modifier.padding(top = Int.MAX_VALUE).elements(), Modifier.padding(top = Int.MAX_VALUE, bottom = 1).elements())
+        assertEquals(Modifier.padding(left = Int.MAX_VALUE).elements(), Modifier.padding(left = Int.MAX_VALUE, right = 1).elements())
     }
 
     @Test

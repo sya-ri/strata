@@ -7,7 +7,7 @@ import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
-import dev.s7a.strata.internal.toIntExact
+import dev.s7a.strata.internal.toLayoutInt
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
@@ -99,8 +99,8 @@ internal class GridElement(
             val size =
                 constraints.constrain(
                     IntSize(
-                        checkedExtent(columnWidths, horizontalSpacing),
-                        checkedExtent(rowHeights, verticalSpacing),
+                        trackExtent(columnWidths, horizontalSpacing),
+                        trackExtent(rowHeights, verticalSpacing),
                     ),
                 )
             this.columnWidths = columnWidths
@@ -124,8 +124,8 @@ internal class GridElement(
                 scope.placeChild(
                     index,
                     IntOffset(
-                        (columnOffsets[column].toLong() + cellOffset.x).toIntExact(),
-                        (rowOffsets[row].toLong() + cellOffset.y).toIntExact(),
+                        (columnOffsets[column].toLong() + cellOffset.x).toLayoutInt(),
+                        (rowOffsets[row].toLong() + cellOffset.y).toLayoutInt(),
                     ),
                 )
             }
@@ -191,13 +191,13 @@ internal class GridElement(
             }
         }
 
-        private fun checkedExtent(
+        private fun trackExtent(
             tracks: IntArray,
             spacing: Int,
         ): Int {
             val extent = tracks.sumOf(Int::toLong)
             val gapCount = if (tracks.isEmpty()) 0 else tracks.size - 1
-            return (extent + spacing.toLong() * gapCount).toIntExact()
+            return (extent + spacing.toLong() * gapCount).toLayoutInt()
         }
 
         private fun trackOffsets(
@@ -207,7 +207,7 @@ internal class GridElement(
             val offsets = IntArray(tracks.size)
             var offset = 0L
             for (index in tracks.indices) {
-                offsets[index] = offset.toIntExact()
+                offsets[index] = offset.toLayoutInt()
                 offset += tracks[index]
                 if (index < tracks.lastIndex) {
                     offset += spacing

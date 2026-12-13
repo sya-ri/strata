@@ -94,6 +94,7 @@ internal data class TreeTransform(
             mapY(local.top.toDouble()),
             mapX(local.right.toDouble()),
             mapY(local.bottom.toDouble()),
+            integerSource = true,
         )
 
     /**
@@ -157,7 +158,9 @@ internal data class TreeTransform(
         top: Double,
         right: Double,
         bottom: Double,
+        integerSource: Boolean = false,
     ): FloatRect {
+        if (integerSource && (outsideCoordinates(left, right) || outsideCoordinates(top, bottom))) return FloatRect(0f, 0f, 0f, 0f)
         val x = left.toFloat()
         val y = top.toFloat()
         val endX = right.toFloat()
@@ -179,6 +182,11 @@ internal data class TreeTransform(
         private val Collapsed = TreeTransform(1.0, DoubleOffset.Zero, projected = false)
     }
 }
+
+private fun outsideCoordinates(
+    start: Double,
+    end: Double,
+): Boolean = Int.MAX_VALUE.toDouble() <= start || end <= Int.MIN_VALUE.toDouble()
 
 private fun boundedStart(
     start: Int,
