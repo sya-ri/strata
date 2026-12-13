@@ -87,8 +87,16 @@ internal class WebTouchGestures(
         if (navigating.not()) navigating = 6.0 <= distance(at, position)
         if (navigating) {
             val from = if (wasNavigating) previous else at
-            session.dispatchPointerGesture(PointerGesture.Pan(at, (position.x - from.x).toDouble(), (position.y - from.y).toDouble()))
+            pan(at, from, position)
         }
+    }
+
+    private fun pan(
+        at: IntOffset,
+        from: IntOffset,
+        to: IntOffset,
+    ) {
+        session.dispatchPointerGesture(PointerGesture.Pan(at, to.x.toDouble() - from.x, to.y.toDouble() - from.y))
     }
 
     private fun pinch(
@@ -98,7 +106,7 @@ internal class WebTouchGestures(
     ) {
         val oldCenter = center(before)
         val newCenter = center(after)
-        session.dispatchPointerGesture(PointerGesture.Pan(at, (newCenter.x - oldCenter.x).toDouble(), (newCenter.y - oldCenter.y).toDouble()))
+        pan(at, oldCenter, newCenter)
         val oldDistance = distance(before[0], before[1])
         val newDistance = distance(after[0], after[1])
         if (0.0 < oldDistance && 0.0 < newDistance) session.dispatchPointerGesture(PointerGesture.Zoom(at, newDistance / oldDistance))

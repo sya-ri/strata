@@ -23,6 +23,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.events.Event
 import org.w3c.dom.events.WheelEvent
 import org.w3c.dom.events.WheelEventInit
 import kotlin.test.Test
@@ -33,6 +34,42 @@ import kotlin.test.assertTrue
  * Verifies that Web primary-pointer scrolling uses the same configured recognition and inertia as core.
  */
 internal class WebDragScrollOptionsTest {
+    @Test
+    fun capturedTouchMovementKeepsItsDirectionAcrossTheWholeCoordinateRange() {
+        val root = document.createElement("div") as HTMLElement
+        val scroll = ScrollState()
+        val runtime = WebComponentRuntime()
+        val session =
+            createRuntimeUiSession {
+                ComponentRuntimeBridge.evaluate(runtime) {
+                    ScrollArea(scroll) { Spacer(Modifier.size(20, 200)) }
+                }
+            }
+        try {
+            session.attach()
+            session.frame(Constraints.fixed(100, 60), FrameTime(0))
+            WebTouchGestures(root, session) { error("A pan must not tap.") }.use { touch ->
+                fun send(
+                    type: String,
+                    y: Int,
+                ) {
+                    val event = Event(type)
+                    event.asDynamic().pointerId = 1
+                    event.asDynamic().pointerType = "touch"
+                    assertTrue(touch.handle(event, IntOffset(10, y)))
+                }
+                send("pointerdown", 10)
+                send("pointermove", Int.MIN_VALUE)
+                assertEquals(scroll.metrics.maximumOffset, scroll.metrics.offset)
+                send("pointermove", Int.MAX_VALUE)
+                assertEquals(0.0, scroll.metrics.offset)
+                send("pointerup", 10)
+            }
+        } finally {
+            session.close()
+        }
+    }
+
     @Test
     fun nativePageWheelConversionSaturatesBeforeTheRuntimeEventIsConstructed() {
         val root = document.createElement("div") as HTMLElement
