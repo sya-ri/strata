@@ -30,6 +30,9 @@ public class StrataRuleSetProvider : RuleSetProvider {
                 RuleName("SubscriptionDuringComposition") to ::SubscriptionDuringComposition,
                 RuleName("HostAccessDuringComposition") to ::HostAccessDuringComposition,
                 RuleName("InvalidRootCount") to ::InvalidRootCount,
+                RuleName("DuplicateSiblingKey") to ::DuplicateSiblingKey,
+                RuleName("InvalidComponentArgument") to ::InvalidComponentArgument,
+                RuleName("IncompatibleComponentAction") to ::IncompatibleComponentAction,
             ),
         )
 }

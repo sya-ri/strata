@@ -7,6 +7,7 @@ import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.ModifierNode
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
 import dev.s7a.strata.projection.DeclarationProjection
 import dev.s7a.strata.ui.UiSession
@@ -48,10 +49,18 @@ internal object CapturedPointerInputModifier {
         initial: Element,
     ) : ModifierNode(),
         PointerCaptureNode,
+        PointerButtonFilterNode,
         LifecycleNode {
         private var element: Element? = initial
         private var captured: Element? = null
         private var heldButton: PointerButton? = null
+
+        override fun acceptsPointerPress(button: PointerButton): Boolean {
+            val filter = (captured ?: element)?.captureButton
+            return filter == null || filter == button
+        }
+
+        override fun acceptsPointerRelease(button: PointerButton): Boolean = acceptsPointerPress(button)
 
         override fun onPointerEvent(
             event: PointerEvent,

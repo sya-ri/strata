@@ -1,5 +1,6 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlin.jvm.JvmStatic
 
@@ -44,7 +45,7 @@ public object Slots {
         source: SlotBinding.Source,
         index: Int,
     ): SlotBinding {
-        require(0 <= index) { "Slot binding index must be non-negative." }
+        requireUiArgument(0 <= index, "Slot binding index must be non-negative.")
         return Binding(source, index)
     }
 

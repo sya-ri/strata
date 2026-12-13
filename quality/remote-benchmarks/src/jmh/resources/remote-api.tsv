@@ -42,6 +42,8 @@ dev.s7a.strata.runtime.remote.RemoteCapabilities#method:17:getTypes:()Ljava/util
 dev.s7a.strata.runtime.remote.RemoteCapabilities#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteCapabilitiesExtensionsKt#method:25:toUiCapabilities:(Ldev/s7a/strata/runtime/remote/RemoteCapabilities;)Ldev/s7a/strata/ui/UiClientCapabilities;
 dev.s7a.strata.runtime.remote.RemoteCapabilitiesExtensionsKt#type:17:java.lang.Object:
+dev.s7a.strata.runtime.remote.RemoteCapacityKt#method:25:requireRemoteCapacity:(ZLjava/lang/String;)V
+dev.s7a.strata.runtime.remote.RemoteCapacityKt#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteClientActions#method:1025:send:(JLdev/s7a/strata/projection/ProjectionType;Ldev/s7a/strata/projection/ProjectionValue;)J
 dev.s7a.strata.runtime.remote.RemoteClientActions#type:1537::
 dev.s7a.strata.runtime.remote.RemoteClientSession#constructor:1:(Ldev/s7a/strata/runtime/remote/RemoteMessage$Snapshot;Ldev/s7a/strata/runtime/remote/RemoteRegistry;Ldev/s7a/strata/runtime/remote/RemoteLimits;Lkotlin/jvm/functions/Function1;)V
@@ -65,6 +67,7 @@ dev.s7a.strata.runtime.remote.RemoteClientStates#constructor:1:(Ldev/s7a/strata/
 dev.s7a.strata.runtime.remote.RemoteClientStates#method:17:flushEdits:(Ldev/s7a/strata/runtime/remote/RemoteClientActions;)V
 dev.s7a.strata.runtime.remote.RemoteClientStates#method:17:get:(JLdev/s7a/strata/runtime/remote/RemoteStateKey;)Ljava/lang/Object;
 dev.s7a.strata.runtime.remote.RemoteClientStates#method:17:prepare:(JLdev/s7a/strata/runtime/remote/RemoteStateKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+dev.s7a.strata.runtime.remote.RemoteClientStates#method:17:prepared$dev_s7a_strata_remote:(JLdev/s7a/strata/runtime/remote/RemoteStateKey;)Z
 dev.s7a.strata.runtime.remote.RemoteClientStates#method:17:update$dev_s7a_strata_remote:(Lkotlin/jvm/functions/Function0;)V
 dev.s7a.strata.runtime.remote.RemoteClientStates#method:1:close:()V
 dev.s7a.strata.runtime.remote.RemoteClientStates#type:17:java.lang.Object:java.lang.AutoCloseable
@@ -107,6 +110,7 @@ dev.s7a.strata.runtime.remote.RemoteConnection#field:25:CHANNEL:Ljava/lang/Strin
 dev.s7a.strata.runtime.remote.RemoteConnection#field:25:Companion:Ldev/s7a/strata/runtime/remote/RemoteConnection$Companion;
 dev.s7a.strata.runtime.remote.RemoteConnection#field:25:PROTOCOL_VERSION:I
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:discardSession:(J)V
+dev.s7a.strata.runtime.remote.RemoteConnection#method:17:enqueue$dev_s7a_strata_remote:(Ldev/s7a/strata/runtime/remote/RemoteMessage;)V
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:flush:(I)V
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:getCapabilities:()Ldev/s7a/strata/runtime/remote/RemoteCapabilities;
 dev.s7a.strata.runtime.remote.RemoteConnection#method:17:receive:([BJ)Ldev/s7a/strata/runtime/remote/RemoteMessage;
@@ -118,8 +122,9 @@ dev.s7a.strata.runtime.remote.RemoteConnection#type:17:java.lang.Object:java.lan
 dev.s7a.strata.runtime.remote.RemoteConnection$Companion#type:25:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteControl#constructor:1:(Lkotlin/reflect/KClass;Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 dev.s7a.strata.runtime.remote.RemoteControl#method:17:get:(Ldev/s7a/strata/runtime/remote/RemoteBindingSnapshot;Ldev/s7a/strata/runtime/remote/RemoteClientStates;)Ljava/lang/Object;
-dev.s7a.strata.runtime.remote.RemoteControl#method:17:prepare:(Ldev/s7a/strata/runtime/remote/RemoteBindingSnapshot;Lkotlin/jvm/functions/Function1;Ldev/s7a/strata/runtime/remote/RemotePreparationContext;)Ljava/lang/Object;
-dev.s7a.strata.runtime.remote.RemoteControl#method:17:specification:(Ldev/s7a/strata/runtime/remote/RemoteBindingSnapshot;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/runtime/remote/RemoteControl$Specification;
+dev.s7a.strata.runtime.remote.RemoteControl#method:17:onChange:(Ldev/s7a/strata/runtime/remote/RemoteBindingSnapshot;Ldev/s7a/strata/runtime/remote/RemoteElementContext;)Lkotlin/jvm/functions/Function0;
+dev.s7a.strata.runtime.remote.RemoteControl#method:17:prepare:(Ldev/s7a/strata/runtime/remote/RemoteBindingSnapshot;Lkotlin/jvm/functions/Function1;Ldev/s7a/strata/runtime/remote/RemotePreparationContext;Z)Ljava/lang/Object;
+dev.s7a.strata.runtime.remote.RemoteControl#method:17:specification:(Ldev/s7a/strata/runtime/remote/RemoteBindingSnapshot;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Z)Ldev/s7a/strata/runtime/remote/RemoteControl$Specification;
 dev.s7a.strata.runtime.remote.RemoteControl#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteControl$Specification#constructor:1:(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 dev.s7a.strata.runtime.remote.RemoteControl$Specification#method:17:getPrepare:()Lkotlin/jvm/functions/Function1;
@@ -194,6 +199,10 @@ dev.s7a.strata.runtime.remote.RemoteFormBindings#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteForms#field:25:INSTANCE:Ldev/s7a/strata/runtime/remote/RemoteForms;
 dev.s7a.strata.runtime.remote.RemoteForms#method:17:register:(Ldev/s7a/strata/runtime/remote/RemoteRegistry;)V
 dev.s7a.strata.runtime.remote.RemoteForms#type:17:java.lang.Object:
+dev.s7a.strata.runtime.remote.RemoteForms$cycle$lambda$3$1$$inlined$onCycleTyped$1#constructor:1:()V
+dev.s7a.strata.runtime.remote.RemoteForms$cycle$lambda$3$1$$inlined$onCycleTyped$1#field:25:INSTANCE:Ldev/s7a/strata/runtime/remote/RemoteForms$cycle$lambda$3$1$$inlined$onCycleTyped$1;
+dev.s7a.strata.runtime.remote.RemoteForms$cycle$lambda$3$1$$inlined$onCycleTyped$1#method:17:invoke:(Ljava/lang/Object;)Ljava/lang/Boolean;
+dev.s7a.strata.runtime.remote.RemoteForms$cycle$lambda$3$1$$inlined$onCycleTyped$1#type:25:java.lang.Object:kotlin.jvm.functions.Function1
 dev.s7a.strata.runtime.remote.RemoteFrameInbox#constructor:1:()V
 dev.s7a.strata.runtime.remote.RemoteFrameInbox#constructor:1:(Ldev/s7a/strata/runtime/remote/RemoteLimits;)V
 dev.s7a.strata.runtime.remote.RemoteFrameInbox#method:17:getFailed:()Z
@@ -307,6 +316,7 @@ dev.s7a.strata.runtime.remote.RemoteLimits#method:17:component7:()J
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:component8:()I
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:component9:()J
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:copy:(IIIIIIJIJI)Ldev/s7a/strata/runtime/remote/RemoteLimits;
+dev.s7a.strata.runtime.remote.RemoteLimits#method:17:expired$dev_s7a_strata_remote:(JJ)Z
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:getAssemblyMillis:()J
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:getCollectionEntries:()I
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:getFrameBytes:()I
@@ -470,6 +480,8 @@ dev.s7a.strata.runtime.remote.RemoteMessageCodec#method:17:decode:([B)Ldev/s7a/s
 dev.s7a.strata.runtime.remote.RemoteMessageCodec#method:17:encode:(Ldev/s7a/strata/runtime/remote/RemoteMessage;)[B
 dev.s7a.strata.runtime.remote.RemoteMessageCodec#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteMessageCodec$WhenMappings#type:4121:java.lang.Object:
+dev.s7a.strata.runtime.remote.RemoteMessageValidationKt#method:25:requireRemoteMessage:(ZLkotlin/jvm/functions/Function0;)V
+dev.s7a.strata.runtime.remote.RemoteMessageValidationKt#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteModifierContext#constructor:1:(JLdev/s7a/strata/runtime/remote/RemoteClientActions;Ldev/s7a/strata/runtime/remote/RemoteClientStates;Ldev/s7a/strata/element/Element;)V
 dev.s7a.strata.runtime.remote.RemoteModifierContext#method:17:getActions:()Ldev/s7a/strata/runtime/remote/RemoteClientActions;
 dev.s7a.strata.runtime.remote.RemoteModifierContext#method:17:getContent:()Ldev/s7a/strata/element/Element;
@@ -549,8 +561,9 @@ dev.s7a.strata.runtime.remote.RemotePatch#method:17:getRoot:()J
 dev.s7a.strata.runtime.remote.RemotePatch#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemotePatch$Companion#method:17:between:(Ldev/s7a/strata/runtime/remote/RemoteTree;Ldev/s7a/strata/runtime/remote/RemoteTree;)Ldev/s7a/strata/runtime/remote/RemotePatch;
 dev.s7a.strata.runtime.remote.RemotePatch$Companion#type:25:java.lang.Object:
-dev.s7a.strata.runtime.remote.RemotePreparationContext#constructor:1:(JLdev/s7a/strata/runtime/remote/RemoteClientStates;)V
+dev.s7a.strata.runtime.remote.RemotePreparationContext#constructor:1:(JLdev/s7a/strata/runtime/remote/RemoteClientStates;Z)V
 dev.s7a.strata.runtime.remote.RemotePreparationContext#method:17:getIdentity:()J
+dev.s7a.strata.runtime.remote.RemotePreparationContext#method:17:getInOverlay$dev_s7a_strata_remote:()Z
 dev.s7a.strata.runtime.remote.RemotePreparationContext#method:17:getStates:()Ldev/s7a/strata/runtime/remote/RemoteClientStates;
 dev.s7a.strata.runtime.remote.RemotePreparationContext#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemotePreparationPhase#field:16409:Owners:Ldev/s7a/strata/runtime/remote/RemotePreparationPhase;
@@ -661,6 +674,7 @@ dev.s7a.strata.runtime.remote.RemoteProtocolException#type:17:java.lang.IllegalA
 dev.s7a.strata.runtime.remote.RemoteRegionElement#constructor:1:(Ldev/s7a/strata/runtime/remote/RemoteElementContext;Z)V
 dev.s7a.strata.runtime.remote.RemoteRegionElement#type:17:dev.s7a.strata.element.Element:
 dev.s7a.strata.runtime.remote.RemoteRegistry#constructor:1:()V
+dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:canRegister:(Ldev/s7a/strata/projection/ProjectionType;)Z
 dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:element:(Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ldev/s7a/strata/runtime/remote/RemotePreparationPhase;Lkotlin/jvm/functions/Function2;)V
 dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:getTypes:()Ljava/util/Set;
 dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:modifier:(Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
@@ -678,9 +692,11 @@ dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:enqueue:(Ljava/lang/
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:join:(Ljava/lang/Object;)V
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:open:(Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/screen/ScreenDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:open:(Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
+dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:openOrNull:(Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:ownerDisabled:(Ljava/lang/Object;)V
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:register:(Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)V
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:tick:()V
+dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:tryRegister:(Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Z
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:1:close:()V
 dev.s7a.strata.runtime.remote.RemoteScreenService#type:17:java.lang.Object:java.lang.AutoCloseable
 dev.s7a.strata.runtime.remote.RemoteScreenService$WhenMappings#type:4121:java.lang.Object:
@@ -741,6 +757,7 @@ dev.s7a.strata.runtime.remote.RemoteStateKey#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTextCodec#field:25:INSTANCE:Ldev/s7a/strata/runtime/remote/RemoteTextCodec;
 dev.s7a.strata.runtime.remote.RemoteTextCodec#method:17:decode:(Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/text/UiText;
 dev.s7a.strata.runtime.remote.RemoteTextCodec#method:17:encode:(Ldev/s7a/strata/text/UiText;)Ldev/s7a/strata/projection/ProjectionValue;
+dev.s7a.strata.runtime.remote.RemoteTextCodec#method:17:encodeOrNull:(Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;)Ldev/s7a/strata/projection/ProjectionValue;
 dev.s7a.strata.runtime.remote.RemoteTextCodec#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTextCodec$WhenMappings#type:4121:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTileSource#constructor:1:(JLdev/s7a/strata/geometry/LongRect;Ljava/util/List;)V
@@ -755,8 +772,11 @@ dev.s7a.strata.runtime.remote.RemoteTiledImages#constructor:1:(Ldev/s7a/strata/r
 dev.s7a.strata.runtime.remote.RemoteTiledImages#method:17:register:(Ldev/s7a/strata/runtime/remote/RemoteRegistry;)V
 dev.s7a.strata.runtime.remote.RemoteTiledImages#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTree#constructor:1:(JLjava/util/Collection;Ldev/s7a/strata/runtime/remote/RemoteLimits;)V
+dev.s7a.strata.runtime.remote.RemoteTree#method:17:getDeclarationCount$dev_s7a_strata_remote:()I
 dev.s7a.strata.runtime.remote.RemoteTree#method:17:getNodes:()Ljava/util/Map;
+dev.s7a.strata.runtime.remote.RemoteTree#method:17:getOverlayNodes$dev_s7a_strata_remote:()Ljava/util/Set;
 dev.s7a.strata.runtime.remote.RemoteTree#method:17:getRoot:()J
+dev.s7a.strata.runtime.remote.RemoteTree#method:17:requireWithin$dev_s7a_strata_remote:(Ldev/s7a/strata/runtime/remote/RemoteLimits;)V
 dev.s7a.strata.runtime.remote.RemoteTree#method:1:equals:(Ljava/lang/Object;)Z
 dev.s7a.strata.runtime.remote.RemoteTree#method:1:hashCode:()I
 dev.s7a.strata.runtime.remote.RemoteTree#type:17:java.lang.Object:

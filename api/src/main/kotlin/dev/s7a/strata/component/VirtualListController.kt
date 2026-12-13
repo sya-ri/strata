@@ -10,7 +10,7 @@ internal interface VirtualListController<K : Any> {
     fun jump(target: VirtualListJump<K>): Boolean
 
     /**
-     * Invalidates the materialized row descriptions after caller-owned presentation state changes.
+     * Samples the source without replacing live rows. Returns a commit operation or null for an invalid revision.
      */
-    fun refresh()
+    fun prepareRefresh(): (() -> Unit)?
 }

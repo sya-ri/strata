@@ -29,7 +29,17 @@ A creation hook must never return an active or retired node.
 Constructors should only initialize ordinary data.
 Acquire external resources in `LifecycleNode.attach`, release the attachment in `detach`, and permanently release owned resources in `dispose`.
 
+A path from the root to a leaf may contain at most 256 elements and modifier entries in total.
+The same budget applies across overlays and dynamically attached children.
+`UiTree.update` rejects excess depth, cycles and duplicate sibling keys before reconciliation.
+Screen sessions retain the last admitted root for a structurally invalid update and start with an inert spacer when the first description is invalid.
+A structurally invalid dynamic child set contributes no children until its owner supplies a valid set.
+These checks cannot protect a consumer callback that recurses before returning its descriptions.
+
 Cleanup marks the entire subtree before the first callback, so invalidation from detach or dispose is rejected.
+Subscription callbacks should check the protected `acceptsObservedChanges` flag before updating a retained node.
+It becomes false before cancellation can publish to a sibling awaiting disposal.
+Release subscriptions during cleanup even when delivery has stopped.
 Attachment is parent-first.
 Cleanup is descendant-first, visits later siblings before earlier siblings, attempts detach at most once after an attach attempt, and disposes every claimed node even when attachment was never reached.
 Cleanup continues after failures and preserves the first failure while suppressing later distinct failures.
@@ -91,7 +101,12 @@ Later or wrong-thread access fails and cannot mutate retained state.
 A clean pass may reuse retained placements without invoking the callback.
 Each measured child may be placed once using `placeChild`.
 Children that were not measured or were not placed are excluded from layout, paint, input, and semantics for that pass.
-Placement offsets and accumulated bounds use checked integer arithmetic.
+Placement offsets are integer coordinates.
+Accumulated bounds saturate at the integer limits, preserving the non-negative viewport when a full span cannot fit.
+A composed transform with an unrepresentable scale or origin collapses until the next valid placement.
+Ordinary image crops retain integer coordinates when sampling precision would round an edge outside the source.
+Fractional transforms and tile layers round sampling regions inward, omitting a region if no representable extent remains.
+A drawing destination that loses its extent at output precision is omitted, and a collapsed clip remains empty until its matching pop.
 
 `ChildTransformNode.childTransform(index)` may supply a finite positive uniform `ChildTransform` for each placed direct child.
 The runtime scales child-local coordinates, then adds the transform offset and child's ordinary integer placement, so the mapping is `placement + offset + childLocal * scale`.
@@ -122,10 +137,15 @@ Portable primitive nodes emit only platform-neutral fill and image commands.
 An opt-in version adapter may instead pass an immutable opaque `PlatformDrawCommand` through `PaintScope.drawPlatform`; core maps its declared bounds and preserves its opaque payload, clip, and draw order for execution by the matching adapter.
 An exact integer translation preserves the payload by reference.
 For fractional placement or scale, core asks `PlatformDrawCommand.transformed` for an immutable backend-owned snapshot carrying the exact transformed edges, and places that result inside enclosing integer bounds.
-The default returns null and preserves explicit rejection for opaque backends that cannot transform their native presentation.
+The default returns null, leaving only that payload transparent.
+Native Canvas requests can use a transformed destination with integral edges and allocate their target for the final logical extent.
+A node can narrow its own hit area through `PointerHitTestNode.acceptsPointer`.
+Hover, pointer focus, gestures and uncaptured events respect that area independently of child clipping and existing captures.
+Inventory nodes use the centered slot area and decline native pointer hits on scaled or fractionally translated placements.
 Web text and editors implement this contract using native CSS geometry without replacing their DOM identity.
-The Minecraft presenter also rejects an opaque payload whose bounds cross an active fractional clip before submitting any frame layers; a payload wholly inside that clip remains supported.
-A payload that declines transformation causes `UnsupportedOperationException` during frame paint before adapter output.
+The Minecraft presenter intersects fractional clips at physical pixel centers.
+For opaque payloads it uses the exact integer scissor when available and otherwise keeps only complete logical cells inside the clip.
+An empty intersection omits that layer without disturbing surrounding commands.
 `RootOverlayPaintNode` receives the node's outward-projected root-coordinate `anchorBounds`, but every command it emits is already in root coordinates and is not scaled or translated again by the node's accumulated child transform.
 Nodes without `ClipChildrenNode` preserve valid local and descendant paint overflow.
 Use `UiText` in semantics without resolving it.
@@ -143,6 +163,7 @@ Pointer dispatch happens after layout.
 The tree tests exact transformed half-open node bounds and visits reverse paint order, so the deepest and latest-painted node receives the event first.
 A delivered pointer position is inverse-mapped through the node's latest accumulated transform and floored on each axis to produce its local logical `IntOffset`.
 A delivered drag keeps its tree-coordinate position but inverse-scales its displacement into the receiving node's local logical units; scroll displacement remains in adapter-normalized wheel units.
+Captured positions saturate at the nearest representable integer coordinate and inverse-scaled drag and pan deltas saturate at the largest finite magnitude.
 A child can receive an event outside its parent's bounds unless that parent implements `ClipChildrenNode`.
 The marker skips the clipped effective descendant subtree for pointer hit testing and hover while retaining ordinary hit testing for the clipping node itself.
 An ignored result continues dispatch and a consumed result stops it.
@@ -163,6 +184,9 @@ Its `dragScrollOptions` supplies the immutable `ScrollState.dragScroll` policy; 
 The runtime retains one pending item identity until release or drag recognition and cancels it if that item is removed; dragging never replays the item's press.
 `scrollByDrag` receives viewport-local offset displacement and returns the finite displacement actually consumed, allowing motion to stop at a content boundary.
 The reference-stable `dragScrollIdentity` ends pending taps, drags, and momentum when a retained viewport switches to another navigation state.
+The same cancellation applies when the viewport is laid out with zero width or height.
+Remaining primary drags and the release from a cancelled scroll cannot reach the replacement content.
+A fresh primary press starts a new gesture even if the original release was lost.
 Exclusive `PointerCaptureNode` descendants retain their direct input protocol; `HorizontalDragNode` descendants defer their press and choose their own captured drag only after horizontal motion wins.
 Explicitly timed kinetic frames run at the session's input boundary before its frame cutoff, preserving ordinary action and row-loading ownership.
 
@@ -223,7 +247,9 @@ Its behavior is exercised by the [external integration test](../../integration/a
 Use that fixture as the executable example.
 Application code emits the external element directly inside `UiDefinition { element(external) }`, alongside any standard component composition.
 The runtime evaluates that callback synchronously under its installed profile, and the callback scope cannot be used for later or cross-thread emission.
-Zero or multiple roots fail before retained-tree creation; a callback failure is propagated unchanged before cardinality validation.
+A managed session retains its last admitted root on invalid cardinality, or starts with a spacer when no root has been admitted.
+Direct construction with `evaluateComponentTree` rejects zero or multiple roots before retained-tree creation.
+Unrelated callback failures propagate unchanged.
 Low-level SPI tests may opt into `evaluateComponentTree` and install its returned element in a `UiTree`, but this privileged bridge is not an application screen builder.
 Call `measure` with constraints.
 Nodes implementing `ConstrainedChildrenNode` materialize their direct children after the parent and active modifiers resolve their measurement constraints, before any child is measured.

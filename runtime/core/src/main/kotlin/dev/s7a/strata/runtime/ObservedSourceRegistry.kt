@@ -117,27 +117,52 @@ internal class ObservedSourceRegistry : AutoCloseable {
         }
     }
 
-    private fun acquire(source: StateSource<*>): ObservedSourceBinding {
-        val binding = bindings[source] ?: createBinding(source).also { bindings[source] = it }
-        binding.references += 1
-        unusedBindings.remove(binding)
-        return binding
+    private fun acquire(source: StateSource<*>) {
+        val existing = bindings[source]
+        if (existing != null) {
+            retain(existing)
+            return
+        }
+        if (source !is DerivedStateSource<*>) {
+            install(source, null)
+            return
+        }
+        val missing = ArrayList<StateSource<*>>()
+        try {
+            var current: StateSource<*> = source
+            while (current is DerivedStateSource<*> && bindings[current] == null) {
+                check(acquiring.add(current)) { "Derived state dependencies must be acyclic." }
+                missing.add(current)
+                current = current.upstream
+            }
+            var upstream = bindings[current]?.also(::retain) ?: install(current, null)
+            for (index in missing.indices.reversed()) {
+                upstream = install(missing[index], upstream)
+            }
+        } finally {
+            acquiring.clear()
+        }
     }
 
-    private fun createBinding(source: StateSource<*>): ObservedSourceBinding {
-        check(acquiring.add(source)) { "Derived state dependencies must be acyclic." }
-        try {
-            val upstream = (source as? DerivedStateSource<*>)?.let { acquire(it.upstream) }
-            return runCatching { ObservedSourceBinding(source, upstream) }
+    private fun install(
+        source: StateSource<*>,
+        upstream: ObservedSourceBinding?,
+    ): ObservedSourceBinding {
+        val binding =
+            runCatching { ObservedSourceBinding(source, upstream) }
                 .getOrElse { failure ->
                     if (upstream != null) releaseBinding(upstream)
                     throw failure
-                }.also { binding ->
-                    upstream?.dependents?.add(binding)
                 }
-        } finally {
-            acquiring.remove(source)
-        }
+        upstream?.dependents?.add(binding)
+        bindings[source] = binding
+        retain(binding)
+        return binding
+    }
+
+    private fun retain(binding: ObservedSourceBinding) {
+        binding.references += 1
+        unusedBindings.remove(binding)
     }
 
     private fun values(sources: List<StateSource<*>>): List<Any?> = sources.map { source -> checkNotNull(bindings[source]).value }

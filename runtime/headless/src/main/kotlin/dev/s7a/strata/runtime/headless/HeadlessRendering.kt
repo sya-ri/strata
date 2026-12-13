@@ -44,6 +44,18 @@ public fun rasterizeHeadless(
 ): HeadlessImage = HeadlessImplementation.rasterize(commands, viewport, scale)
 
 /**
+ * Rasterizes a complete portable display list only when the physical output fits [maxPixels].
+ * Returns null for invalid dimensions or scale, excessive area, native commands, or unbalanced clips.
+ * Other failures, including exceptions from a caller-owned command list, propagate normally.
+ */
+public fun rasterizeHeadlessOrNull(
+    commands: List<DrawCommand>,
+    viewport: IntSize,
+    scale: Int = 1,
+    maxPixels: Int = 16_777_216,
+): HeadlessImage? = HeadlessImplementation.rasterizeOrNull(commands, viewport, scale, maxPixels)
+
+/**
  * Rasterizes a nonnegative logical region for runtime presentation without translating source-sampling coordinates.
  * Output storage contains only the checked physical extent of [bounds]; ordered commands retain their original coordinates.
  * Validation, clip balance, exact Float sampling and pixel composition follow [rasterizeHeadless].
@@ -118,7 +130,55 @@ public fun renderHeadless(
     description: Element,
     viewport: IntSize,
     scale: Int = 1,
-): HeadlessFrame = HeadlessImplementation.render(description, viewport, scale)
+): HeadlessFrame = checkNotNull(HeadlessImplementation.render(description, viewport, scale))
+
+/**
+ * Checks the physical pixel budget before creating a session and returns null if exact output is unavailable.
+ * The same input limits apply as in [rasterizeHeadlessOrNull].
+ * Description, lifecycle, rendering callback and cleanup failures propagate unchanged.
+ */
+public fun renderHeadlessOrNull(
+    description: Element,
+    viewport: IntSize,
+    scale: Int = 1,
+    maxPixels: Int = 16_777_216,
+): HeadlessFrame? = HeadlessImplementation.render(description, viewport, scale, maxPixels)
+
+@OptIn(InternalStrataRuntimeApi::class)
+private inline fun snapshotCommands(
+    commands: List<DrawCommand?>,
+    reject: (String) -> Nothing,
+): List<DrawCommand> {
+    var clipDepth = 0
+    val snapshot =
+        commands.map { command ->
+            val checkedCommand = command ?: reject("Unsupported or null draw command.")
+            when (checkedCommand) {
+                is DrawCommand.Platform -> {
+                    reject("Headless rendering does not support platform draw commands.")
+                }
+
+                is DrawCommand.PushClip, is DrawCommand.PushFractionalClip -> {
+                    checkedCommand.also {
+                        clipDepth = Math.incrementExact(clipDepth)
+                    }
+                }
+
+                DrawCommand.PopClip -> {
+                    checkedCommand.also {
+                        if (clipDepth == 0) reject("Clip pop has no matching push.")
+                        clipDepth -= 1
+                    }
+                }
+
+                is DrawCommand.FillRectangle, is DrawCommand.BlitImage, is DrawCommand.SampledImage, is DrawCommand.BlitImagePixels -> {
+                    checkedCommand
+                }
+            }
+        }
+    if (clipDepth != 0) reject("Clip push has no matching pop.")
+    return snapshot
+}
 
 /**
  * Owns the private implementation of the public headless facade.
@@ -150,11 +210,24 @@ private object HeadlessImplementation {
         return rasterizeSnapshot(commands, dimensions)
     }
 
+    fun rasterizeOrNull(
+        commands: List<DrawCommand>,
+        viewport: IntSize,
+        scale: Int,
+        maxPixels: Int,
+    ): HeadlessImage? {
+        if (viewport.fitsRasterBudget(scale, maxPixels).not()) return null
+        val dimensions = checkedDimensions(viewport, scale)
+        return portableSnapshot(commands, dimensions)
+    }
+
     fun render(
         description: Element,
         viewport: IntSize,
         scale: Int,
-    ): HeadlessFrame {
+        maxPixels: Int? = null,
+    ): HeadlessFrame? {
+        if (maxPixels != null && viewport.fitsRasterBudget(scale, maxPixels).not()) return null
         val dimensions = checkedDimensions(viewport, scale)
         val session = createRuntimeUiSession { description }
         return completeWithClose(
@@ -164,12 +237,28 @@ private object HeadlessImplementation {
                 check(frame.size == viewport) {
                     "The retained root did not report the fixed headless viewport."
                 }
-                val image = rasterizeSnapshot(frame.drawCommands, dimensions)
+                val image =
+                    if (maxPixels == null) {
+                        rasterizeSnapshot(frame.drawCommands, dimensions)
+                    } else {
+                        portableSnapshot(frame.drawCommands, dimensions) ?: return@completeWithClose null
+                    }
                 FrameImpl(viewport, scale, image, frame.semantics)
             },
             close = session::close,
         )
     }
+
+    private fun IntSize.fitsRasterBudget(
+        scale: Int,
+        maxPixels: Int,
+    ): Boolean {
+        val positive = 0 < width && 0 < height && 0 < scale
+        // Check the product by division only after ruling out an empty scaled axis.
+        return positive && width.toLong() * scale <= maxPixels.toLong() / (height.toLong() * scale)
+    }
+
+    private fun snapshotCommands(commands: List<DrawCommand>): List<DrawCommand> = snapshotCommands(commands) { throw IllegalArgumentException(it) }
 
     private fun rasterizeSnapshot(
         commands: List<DrawCommand>,
@@ -179,36 +268,12 @@ private object HeadlessImplementation {
         return ImageImpl(dimensions.physicalSize, paintSnapshot(dimensions, snapshot))
     }
 
-    private fun snapshotCommands(commands: List<DrawCommand>): List<DrawCommand> {
-        var clipDepth = 0
-        val snapshot =
-            commands.map { command ->
-                val checkedCommand = requireNotNull(command) { "Unsupported or null draw command." }
-                when (checkedCommand) {
-                    is DrawCommand.Platform -> {
-                        throw IllegalArgumentException("Headless rendering does not support platform draw commands.")
-                    }
-
-                    is DrawCommand.PushClip, is DrawCommand.PushFractionalClip -> {
-                        checkedCommand.also {
-                            clipDepth = Math.incrementExact(clipDepth)
-                        }
-                    }
-
-                    DrawCommand.PopClip -> {
-                        checkedCommand.also {
-                            require(0 < clipDepth) { "Clip pop has no matching push." }
-                            clipDepth -= 1
-                        }
-                    }
-
-                    is DrawCommand.FillRectangle, is DrawCommand.BlitImage, is DrawCommand.SampledImage, is DrawCommand.BlitImagePixels -> {
-                        checkedCommand
-                    }
-                }
-            }
-        require(clipDepth == 0) { "Clip push has no matching pop." }
-        return snapshot
+    private fun portableSnapshot(
+        commands: List<DrawCommand>,
+        dimensions: PhysicalDimensions,
+    ): HeadlessImage? {
+        val snapshot = snapshotCommands(commands) { return null }
+        return ImageImpl(dimensions.physicalSize, paintSnapshot(dimensions, snapshot))
     }
 
     private fun paintSnapshot(

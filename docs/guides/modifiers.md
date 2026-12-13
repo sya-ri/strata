@@ -57,6 +57,27 @@ Pass the same enabled value to the control and modifier: a disabled activation a
 Do not also register a simple `onPress` for the same action, because consuming handlers shadow each other.
 Use `onPress` when the behavior is pointer-specific.
 
+## Typed component actions
+
+Use `Modifier.onCycle<Int> { ... }` for an integer choice or `Modifier.onSelectionChange<String> { ... }` for a string row key.
+A handler that cannot accept the emitted value lets the next outer handler try.
+Exceptions inside a matching callback still propagate.
+
+Pass the component state as in `Modifier.onCycle(choices) { ... }` or `Modifier.onSelectionChange(selection) { ... }` to restrict delivery to that instance.
+Use this form for generic wrappers and values such as `List<String>`.
+The type-only overload cannot verify erased type arguments and adds no handler for such values.
+Recompile existing clients to enable runtime type checks.
+The JVM compatibility bridges for previously compiled calls retain their original erased dispatch contract.
+When recompiling Java source that calls the old two-argument JVM methods, pass the matching state as the second argument before the callback.
+The type-only Kotlin overload uses Kotlin runtime type tests, including collection mutability markers.
+A runtime type check cannot guarantee that an arbitrary collection implementation accepts mutations.
+
+On JavaScript, a type-only integer handler skips fractions, non-finite values and numbers outside its range.
+For example, a `Byte` handler skips `128` and allows an outer `Number` handler to receive it.
+A `Float` handler skips finite nonzero values outside the magnitude range of a float.
+JavaScript can represent different Kotlin numeric types with the same number.
+Bind the handler to the state when the original type or source matters.
+
 ## Pointer input and capture
 
 `onPointerEvent` receives typed events and returns an explicit propagation result.
@@ -67,6 +88,8 @@ Use `onCapturedPointerEvent(onCancel, callback)` for gestures that continue outs
 It captures the button whose press it consumes, then receives moves and matching drags/releases exclusively, even outside ancestor clips.
 Other buttons, scrolling, and hover still use ordinary hit testing.
 A matching release clears capture; removal, unplacement, detach, close, failure, or input reset cancels it before disposal.
+Clear caller-owned gesture state such as a `mutableStateOf` drag flag in `onCancel`.
+The callback can also run after screen closure, so avoid reading session-local bindings there.
 Updating the callback at the same modifier position preserves capture.
 
 `onHover` reports enter/exit without consuming movement.
@@ -108,7 +131,8 @@ Each runtime supports its ordinary component capabilities inside the tooltip; re
 
 ## Keyboard focus and text input
 
-`focusable` accepts keyboard/text focus; `initialFocus` requests the single unambiguous target after layout.
+`focusable` accepts keyboard and text focus.
+When there is no current owner after layout, the first placed component in logical tree order that accepts focus and requests `initialFocus` receives it.
 A primary press focuses the deepest accepting target in its hit path, preferring later-painted siblings.
 Focus survives ordinary reconciliation and clears on detach or owner removal.
 

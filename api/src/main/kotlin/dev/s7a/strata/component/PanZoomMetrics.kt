@@ -8,7 +8,7 @@ import dev.s7a.strata.geometry.LongRect
  * Immutable position and resolved geometry snapshot for a pan-and-zoom viewport.
  *
  * [PanZoomMetrics.zoom] is a multiplier over the base [PanZoomMetrics.fit] scale, while [PanZoomMetrics.scale] is the resolved number of logical viewport pixels per content unit.
- * Before a viewport publishes geometry, [PanZoomMetrics.geometryKnown] is false and [PanZoomMetrics.scale] is only a finite placeholder that must not be used for coordinate conversion.
+ * Before a viewport publishes geometry, [PanZoomMetrics.geometryKnown] is false and [PanZoomMetrics.scale] is a finite placeholder. Coordinate conversion returns the supplied position until the first measurement.
  *
  * @property center content coordinate shown at the viewport center.
  * @property zoom caller-controlled multiplier over the base fit scale.

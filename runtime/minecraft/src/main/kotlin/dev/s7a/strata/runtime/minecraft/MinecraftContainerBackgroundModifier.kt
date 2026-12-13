@@ -50,12 +50,11 @@ private object MinecraftContainerBackgroundModifier {
         private val lowerHeight = 96
 
         /**
-         * Measures the virtual child at the exact native panel size.
+         * Measures the virtual child at the panel size allowed by the parent.
          *
          * @param scope one-child modifier measurement scope.
          * @param constraints incoming parent constraints.
-         * @return exact native panel size.
-         * @throws IllegalArgumentException when incoming constraints do not contain the native size.
+         * @return allocated panel size.
          * @throws ArithmeticException when checked natural-size arithmetic overflows.
          */
         override fun measure(
@@ -63,10 +62,7 @@ private object MinecraftContainerBackgroundModifier {
             constraints: Constraints,
         ): IntSize {
             require(scope.childCount == 1) { "A container-background modifier must have exactly one virtual child." }
-            val size = naturalSize(rows)
-            require(constraints.isSatisfiedBy(size)) {
-                "Minecraft container-background constraints must contain its exact natural size."
-            }
+            val size = constraints.constrain(naturalSize(rows))
             return scope.measureChild(0, Constraints.fixed(size.width, size.height))
         }
 
@@ -74,20 +70,21 @@ private object MinecraftContainerBackgroundModifier {
          * Emits the native upper and lower panel regions before virtual-child content.
          *
          * @param scope local modifier paint scope.
-         * @throws ArithmeticException when checked region arithmetic overflows.
          */
         override fun paint(scope: PaintScope) {
-            val upperHeight = Math.addExact(Math.multiplyExact(rows, 18), 17)
-            scope.blitImage(
-                image,
-                IntRect(0, 0, width, upperHeight),
-                IntRect(0, 0, width, upperHeight),
-            )
-            scope.blitImage(
-                image,
-                IntRect(0, lowerSourceTop, width, Math.addExact(lowerSourceTop, lowerHeight)),
-                IntRect(0, upperHeight, width, Math.addExact(upperHeight, lowerHeight)),
-            )
+            val visibleWidth = minOf(width, scope.size.width)
+            val upperHeight = minOf(rows * 18 + 17, scope.size.height)
+            if (visibleWidth == 0 || upperHeight == 0) return
+            val upper = IntRect(0, 0, visibleWidth, upperHeight)
+            scope.blitImage(image, upper, upper)
+            val visibleLower = minOf(lowerHeight, scope.size.height - upperHeight)
+            if (0 < visibleLower) {
+                scope.blitImage(
+                    image,
+                    IntRect(0, lowerSourceTop, visibleWidth, lowerSourceTop + visibleLower),
+                    IntRect(0, upperHeight, visibleWidth, upperHeight + visibleLower),
+                )
+            }
         }
 
         /**

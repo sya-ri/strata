@@ -119,6 +119,14 @@ public fun createMinecraftUiHost(
 public fun createMinecraftUiProfile(content: MinecraftUiProfileBuilder.() -> Unit): MinecraftUiProfile = MinecraftProfileImplementation.create(content)
 
 /**
+ * Builds a profile under the ownership rules of [createMinecraftUiProfile].
+ * Returns null for invalid, duplicate or missing assets declared on this builder.
+ * Exceptions from the data source, nested builders and other callback code still propagate.
+ */
+@InternalStrataRuntimeApi
+public fun createMinecraftUiProfileOrNull(content: MinecraftUiProfileBuilder.() -> Unit): MinecraftUiProfile? = MinecraftProfileImplementation.createOrNull(content)
+
+/**
  * Transfers a common UI definition and binds its callbacks to the adapter's public session.
  */
 @InternalStrataRuntimeApi

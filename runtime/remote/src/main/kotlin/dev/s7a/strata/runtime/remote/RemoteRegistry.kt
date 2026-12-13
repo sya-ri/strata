@@ -27,6 +27,12 @@ public class RemoteRegistry {
         }
 
     /**
+     * Checks whether one exact schema is still available without freezing this owner-confined registry.
+     * Register it immediately on the same owner if the result is true.
+     */
+    public fun canRegister(type: ProjectionType): Boolean = frozen.not() && (type in elements).not() && (type in modifiers).not() && (type in roles).not()
+
+    /**
      * Registers one typed component decoder and factory before capability negotiation.
      */
     public fun <P : Any> element(
@@ -84,7 +90,7 @@ public class RemoteRegistry {
     /**
      * Resolves a previously registered role without accepting a peer-selected implementation class.
      */
-    internal fun resolveRole(type: ProjectionType): SemanticsRole = requireNotNull(roles[type]) { "Unknown remote semantics role." }
+    internal fun resolveRole(type: ProjectionType): SemanticsRole = roles[type] ?: throw RemoteProtocolException(RemoteFailure.UnsupportedType, "Unknown remote semantics role.")
 
     /**
      * Checks every component and modifier schema before a received tree can replace the current tree.
@@ -92,8 +98,10 @@ public class RemoteRegistry {
     public fun validateTypes(tree: RemoteTree) {
         frozen = true
         tree.nodes.values.forEach { node ->
-            require(node.declaration.type in elements) { "Unsupported remote component: ${node.declaration.type}." }
-            node.modifiers.forEach { require(it.type in modifiers) { "Unsupported remote modifier: ${it.type}." } }
+            if ((node.declaration.type in elements).not()) throw RemoteProtocolException(RemoteFailure.UnsupportedType, "Unsupported remote component: ${node.declaration.type}.")
+            node.modifiers.forEach {
+                if ((it.type in modifiers).not()) throw RemoteProtocolException(RemoteFailure.UnsupportedType, "Unsupported remote modifier: ${it.type}.")
+            }
         }
     }
 
@@ -107,6 +115,8 @@ public class RemoteRegistry {
         previous: RemotePreparedTree? = null,
     ): RemotePreparedTree {
         val budget = RemoteWorkBudget(limits)
+        tree.requireWithin(limits)
+        requireRemoteCapacity(tree.declarationCount <= limits.valueEntries / RemotePreparationPhase.entries.size, "Remote tree exceeds its preparation budget.")
         validateTypes(tree)
         val decoded =
             tree.nodes.mapValues { (identity, node) ->
@@ -130,6 +140,6 @@ public class RemoteRegistry {
 
     private fun requireRegistration(type: ProjectionType) {
         check(frozen.not()) { "Remote registrations are frozen after capability negotiation." }
-        require((type in elements).not() && (type in modifiers).not() && (type in roles).not()) { "Duplicate remote schema registration." }
+        require(canRegister(type)) { "Duplicate remote schema registration." }
     }
 }

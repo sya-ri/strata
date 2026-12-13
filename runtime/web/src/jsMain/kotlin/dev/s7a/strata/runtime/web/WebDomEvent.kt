@@ -23,6 +23,7 @@ internal enum class WebDomEvent(
     FocusIn("focusin"),
     FocusOut("focusout"),
     Scroll("scroll"),
+    PointerLeave("pointerleave"),
     ;
 
     /**

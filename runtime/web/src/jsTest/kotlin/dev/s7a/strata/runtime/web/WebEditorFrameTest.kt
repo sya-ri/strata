@@ -36,6 +36,36 @@ import kotlin.test.assertTrue
  */
 internal class WebEditorFrameTest {
     @Test
+    fun unavailableCustomFramesRestoreTheDefaultWithoutReplacingTheEditor() {
+        val source = ImageSource.Pixels(createDrawImage(IntSize(3, 3), IntArray(9) { -1 }))
+        val custom = TextInputAppearance.Custom(source, source, ArgbColor(-1))
+        val current = mutableStateOf(custom)
+        val field = TextFieldState("retained")
+        val root = document.createElement("div") as HTMLElement
+        val size = IntSize(160, 30)
+        val host = mountWeb(UiDefinition { TextField(field, current.value, size) }, root, size)
+        try {
+            val input = root.querySelector("input") as HTMLInputElement
+            assertTrue(input.style.getPropertyValue("border-image-source").startsWith("url("))
+            val missing = ImageSource.Resource(ResourceId("test", "missing"))
+            val empty = ImageSource.Pixels(createDrawImage(IntSize(1, 1), intArrayOf(-1)))
+            val wide = ImageSource.Pixels(createDrawImage(IntSize(20_000, 3), IntArray(60_000)))
+            for (frame in listOf(missing, empty, wide)) {
+                current.value = custom.copy(focused = frame)
+                host.render(size)
+                assertSame(input, root.querySelector("input"))
+                assertEquals("retained", input.value)
+                assertEquals("", input.style.getPropertyValue("border-image-source"))
+            }
+            current.value = custom
+            host.render(size)
+            assertTrue(input.style.getPropertyValue("border-image-source").startsWith("url("))
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
     fun sharedFramePixelsAreEncodedOnceAcrossSiblingUpdatesAndResize() {
         val image = createDrawImage(IntSize(3, 3), IntArray(9) { 0xff224466.toInt() })
         val source = ImageSource.Pixels(image)
@@ -90,10 +120,10 @@ internal class WebEditorFrameTest {
         val appearance = TextInputAppearance.Custom(ImageSource.Resource(id), ImageSource.Pixels(focused), ArgbColor(-1), ImageSource.Pixels(disabled))
         val resources = WebUiResources(images = mapOf(id to normal))
         val element = document.createElement("input") as HTMLElement
-        val editor = WebEditorPresentation(1, false, "retained", 100, true, false, TextStyle.TextField, appearance, "12px monospace", false, 0, 0.0)
+        val editor = WebEditorPresentation(1, false, "retained", 100, true, false, TextStyle.TextField, appearance, "12px monospace", false, 0)
         CanvasEncodingProbe().use { probe ->
             WebEditorDom().use { dom ->
-                val frames = js("Object.values")(dom).unsafeCast<Array<Any>>().single().asDynamic()
+                val frames = frames(dom)
 
                 fun render(current: WebEditorPresentation) {
                     dom.beginFrame()
@@ -200,8 +230,10 @@ internal class WebEditorFrameTest {
     private fun frames(host: WebUiHost): dynamic {
         val renderer = js("Object.values")(host).unsafeCast<Array<Any?>>().filterIsInstance<WebDomRenderer>().single()
         val editors = js("Object.values")(renderer).unsafeCast<Array<Any?>>().filterIsInstance<WebEditorDom>().single()
-        return js("Object.values")(editors).unsafeCast<Array<Any>>().single()
+        return frames(editors)
     }
+
+    private fun frames(editors: WebEditorDom): dynamic = js("Object.values")(editors).unsafeCast<Array<Any>>().single { it.asDynamic().constructor === js("Map") }
 
     /**
      * Browser-owned allocation or export boundary selected for deterministic failure controls.

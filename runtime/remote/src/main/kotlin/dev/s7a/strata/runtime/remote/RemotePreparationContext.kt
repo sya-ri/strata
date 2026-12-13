@@ -7,4 +7,5 @@ package dev.s7a.strata.runtime.remote
 public class RemotePreparationContext internal constructor(
     public val identity: Long,
     public val states: RemoteClientStates,
+    internal val inOverlay: Boolean,
 )

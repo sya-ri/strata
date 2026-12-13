@@ -20,6 +20,13 @@ import kotlin.math.floor
  */
 internal object WebImageRasterizer {
     /**
+     * Aggregate physical storage available to image elements in one DOM frame, in pixels.
+     */
+    const val FRAME_PIXELS: Int = 16_777_216
+
+    private const val MAX_AXIS = 16_384
+
+    /**
      * Decodes each portable image command through the same viewport-bounded sampler.
      */
     fun draw(
@@ -27,11 +34,12 @@ internal object WebImageRasterizer {
         command: DrawCommand,
         viewport: IntSize,
         clip: FloatRect?,
+        maxPixels: Int = FRAME_PIXELS,
     ) {
         when (command) {
-            is DrawCommand.SampledImage -> draw(canvas, command.image, command.source, command.destination, viewport, clip, command.tint, command.alphaCutoff, command.orientation)
-            is DrawCommand.BlitImage -> draw(canvas, command.image, floating(command.source), floating(command.destination), viewport, clip, ArgbColor(-1), 0f, SampledImageOrientation.Normal, physicalSampling = false)
-            is DrawCommand.BlitImagePixels -> draw(canvas, command.image, floating(command.source), floating(command.destination), viewport, clip, ArgbColor(-1), 0f, SampledImageOrientation.Normal)
+            is DrawCommand.SampledImage -> draw(canvas, command.image, command.source, command.destination, viewport, clip, command.tint, command.alphaCutoff, command.orientation, maxPixels = maxPixels)
+            is DrawCommand.BlitImage -> draw(canvas, command.image, floating(command.source), floating(command.destination), viewport, clip, ArgbColor(-1), 0f, SampledImageOrientation.Normal, physicalSampling = false, maxPixels = maxPixels)
+            is DrawCommand.BlitImagePixels -> draw(canvas, command.image, floating(command.source), floating(command.destination), viewport, clip, ArgbColor(-1), 0f, SampledImageOrientation.Normal, maxPixels = maxPixels)
             else -> error("Unexpected web image command.")
         }
     }
@@ -54,9 +62,9 @@ internal object WebImageRasterizer {
         cutoff: Float,
         orientation: SampledImageOrientation,
         physicalSampling: Boolean = true,
+        maxPixels: Int = FRAME_PIXELS,
     ) {
-        val scale = window.devicePixelRatio.coerceAtLeast(1.0)
-        require(scale.isFinite()) { "Web image pixel density must be finite." }
+        val scale = window.devicePixelRatio.takeIf { it.isFinite() && it <= MAX_AXIS }?.coerceAtLeast(1.0) ?: 1.0
 
         fun edge(
             value: Float,
@@ -66,7 +74,7 @@ internal object WebImageRasterizer {
         val top = edge(maxOf(destination.top, clip?.top ?: destination.top), viewport.height)
         val columns = edge(minOf(destination.right, clip?.right ?: destination.right), viewport.width) - left
         val rows = edge(minOf(destination.bottom, clip?.bottom ?: destination.bottom), viewport.height) - top
-        if (columns <= 0.0 || rows <= 0.0) {
+        if (columns <= 0.0 || rows <= 0.0 || maxPixels <= 0) {
             canvas.width = 0
             canvas.height = 0
             canvas.style.left = "0px"
@@ -75,25 +83,28 @@ internal object WebImageRasterizer {
             canvas.style.height = "0px"
             return
         }
-        require(columns * rows <= 16_777_216.0) { "Web image command exceeds its physical pixel budget." }
-        val width = columns.toInt()
-        val height = rows.toInt()
+        val bitmap = bitmapSize(columns, rows, maxPixels)
+        val width = bitmap.width
+        val height = bitmap.height
         // Clear the old height before resizing so an intermediate bitmap cannot exceed the budget.
         canvas.height = 0
         canvas.width = width
         canvas.height = height
         canvas.style.left = "${left / scale}px"
         canvas.style.top = "${top / scale}px"
-        canvas.style.width = "${width / scale}px"
-        canvas.style.height = "${height / scale}px"
-        val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
+        canvas.style.width = "${columns / scale}px"
+        canvas.style.height = "${rows / scale}px"
+        canvas.style.setProperty("image-rendering", "pixelated")
+        val context = canvas.getContext("2d") as? CanvasRenderingContext2D ?: return
         val pixels = context.createImageData(width.toDouble(), height.toDouble())
+        val stepX = columns / width
+        val stepY = rows / height
         val reverseX = orientation == SampledImageOrientation.FlipHorizontal || orientation == SampledImageOrientation.FlipBoth
         val reverseY = orientation == SampledImageOrientation.FlipVertical || orientation == SampledImageOrientation.FlipBoth
         for (y in 0 until height) {
             for (x in 0 until width) {
-                val px = (left + x + 0.5) / scale
-                val py = (top + y + 0.5) / scale
+                val px = (left + (x + 0.5) * stepX) / scale
+                val py = (top + (y + 0.5) * stepY) / scale
                 if (px < destination.left || destination.right <= px || py < destination.top || destination.bottom <= py) continue
                 if (clip != null && (px < clip.left || clip.right <= px || py < clip.top || clip.bottom <= py)) continue
                 val sampleX = if (physicalSampling) px else floor(px) + 0.5
@@ -114,6 +125,26 @@ internal object WebImageRasterizer {
         }
         context.putImageData(pixels, 0.0, 0.0)
     }
+
+    private fun bitmapSize(
+        columns: Double,
+        rows: Double,
+        maxPixels: Int,
+    ): IntSize {
+        var width = columns
+        var height = rows
+        // Reduce backing storage only. CSS coverage and the original source mapping stay unchanged.
+        while (maxPixels < width * height || MAX_AXIS < width || MAX_AXIS < height) {
+            width = maxOf(1.0, floor(width / 2.0))
+            height = maxOf(1.0, floor(height / 2.0))
+        }
+        return IntSize(width.toInt(), height.toInt())
+    }
+
+    /**
+     * Editor frames need the complete source bitmap for CSS slicing.
+     */
+    fun canEncode(size: IntSize): Boolean = size.width <= MAX_AXIS && size.height <= MAX_AXIS && size.width.toLong() * size.height <= FRAME_PIXELS
 
     /**
      * Encodes a small custom editor frame as an owned CSS image without external URLs.

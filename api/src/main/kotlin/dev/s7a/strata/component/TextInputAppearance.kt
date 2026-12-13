@@ -20,7 +20,7 @@ public sealed interface TextInputAppearance {
      * Supplies three independently resolved nine-slice frames and visible editing decorations.
      *
      * Images remain caller-owned and resource identifiers resolve through the host's pinned resource context.
-     * Every frame must have a nonempty center after the border is removed; invalid images fail during evaluation.
+     * If any frame is unavailable or its border leaves no source center, the editor uses [Default] for all states.
      * Transparent frame pixels reveal the caller's background; the default profile frame is not drawn underneath.
      *
      * @property normal unfocused enabled frame.

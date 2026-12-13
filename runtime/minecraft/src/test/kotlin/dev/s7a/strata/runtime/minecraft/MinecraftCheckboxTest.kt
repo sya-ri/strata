@@ -25,6 +25,24 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftCheckboxTest {
     @Test
+    fun closingTheHostDuringPublicationSkipsTheDisposedCheckbox() {
+        val state = CheckboxState()
+        val host =
+            createMinecraftUiHost(
+                ScreenDefinition("Observer release") { Checkbox("Enabled", state, width = 80) },
+                MinecraftProfileFixture.create(),
+            )
+        state.observe { host.close() }.use {
+            host.attach()
+            host.frame(IntSize(80, 20))
+            state.toggle()
+            assertEquals(true, state.checked)
+        }
+        state.toggle()
+        assertFalse(state.checked)
+    }
+
+    @Test
     fun primaryPressUpdatesStateEmitsActionAndRepaintsSelectedSprite() {
         val state = CheckboxState()
         val observed = ArrayList<Boolean>()

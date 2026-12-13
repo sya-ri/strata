@@ -165,6 +165,7 @@ sealed interface dev.s7a.strata.runtime.spi/RuntimeUiSession : kotlin/AutoClosea
     abstract fun focusSemantics(kotlin/Long): dev.s7a.strata.input/InputResult // dev.s7a.strata.runtime.spi/RuntimeUiSession.focusSemantics|focusSemantics(kotlin.Long){}[0]
     abstract fun frame(dev.s7a.strata.geometry/Constraints): dev.s7a.strata.runtime.spi/RuntimeUiFrame // dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints){}[0]
     abstract fun frame(dev.s7a.strata.geometry/Constraints, dev.s7a.strata.runtime/FrameTime): dev.s7a.strata.runtime.spi/RuntimeUiFrame // dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints;dev.s7a.strata.runtime.FrameTime){}[0]
+    abstract fun pointerTargetsAt(dev.s7a.strata.geometry/IntOffset): kotlin.collections/List<dev.s7a.strata.runtime.spi/RuntimePointerTarget> // dev.s7a.strata.runtime.spi/RuntimeUiSession.pointerTargetsAt|pointerTargetsAt(dev.s7a.strata.geometry.IntOffset){}[0]
     abstract fun resetInputState() // dev.s7a.strata.runtime.spi/RuntimeUiSession.resetInputState|resetInputState(){}[0]
 }
 
@@ -267,6 +268,25 @@ final class dev.s7a.strata.runtime.spi/RuntimeDeclaration { // dev.s7a.strata.ru
         final val projection // dev.s7a.strata.runtime.spi/RuntimeDeclaration.Modifier.projection|{}projection[0]
             final fun <get-projection>(): dev.s7a.strata.projection/DeclarationProjection<*>? // dev.s7a.strata.runtime.spi/RuntimeDeclaration.Modifier.projection.<get-projection>|<get-projection>(){}[0]
     }
+}
+
+final class dev.s7a.strata.runtime.spi/RuntimePointerTarget { // dev.s7a.strata.runtime.spi/RuntimePointerTarget|null[0]
+    constructor <init>(kotlin/Long, kotlin/Boolean, kotlin/Boolean) // dev.s7a.strata.runtime.spi/RuntimePointerTarget.<init>|<init>(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val acceptsPress // dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress|{}acceptsPress[0]
+        final fun <get-acceptsPress>(): kotlin/Boolean // dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress.<get-acceptsPress>|<get-acceptsPress>(){}[0]
+    final val acceptsRelease // dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsRelease|{}acceptsRelease[0]
+        final fun <get-acceptsRelease>(): kotlin/Boolean // dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsRelease.<get-acceptsRelease>|<get-acceptsRelease>(){}[0]
+    final val identity // dev.s7a.strata.runtime.spi/RuntimePointerTarget.identity|{}identity[0]
+        final fun <get-identity>(): kotlin/Long // dev.s7a.strata.runtime.spi/RuntimePointerTarget.identity.<get-identity>|<get-identity>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.s7a.strata.runtime.spi/RuntimePointerTarget.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.s7a.strata.runtime.spi/RuntimePointerTarget.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.s7a.strata.runtime.spi/RuntimePointerTarget.component3|component3(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.s7a.strata.runtime.spi/RuntimePointerTarget // dev.s7a.strata.runtime.spi/RuntimePointerTarget.copy|copy(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.runtime.spi/RuntimePointerTarget.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.s7a.strata.runtime.spi/RuntimePointerTarget.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.s7a.strata.runtime.spi/RuntimePointerTarget.toString|toString(){}[0]
 }
 
 final class dev.s7a.strata.runtime.spi/RuntimeTextInputFocus // dev.s7a.strata.runtime.spi/RuntimeTextInputFocus|null[0]

@@ -5,7 +5,7 @@
 Modifiers are active retained behavior, not a passive settings bag.
 The `Modifier` companion object is the empty chain and the starting receiver for built-in and custom modifier extensions.
 Order matters: layout and input elements wrap the behavior that follows them in the chain.
-The 72 compiled overloads below form 44 top-level extension groups.
+The 74 compiled overloads below form 44 top-level extension groups.
 
 | Extension | Overloads | Category | Use |
 | --- | ---: | --- | --- |
@@ -16,17 +16,17 @@ The 72 compiled overloads below form 44 top-level extension groups.
 | `fillMaxSize` | 1 | Size | Fills both bounded axes supplied by the parent. |
 | `fillMaxWidth` | 1 | Size | Fills the bounded width supplied by the parent while preserving intrinsic height. |
 | `focusable` | 1 | Focus and text | Makes an element participate in focused keyboard and text dispatch. |
-| `height` | 1 | Size | Requires one exact logical height. |
+| `height` | 1 | Size | Requests an exact logical height within the parent constraints. |
 | `heightIn` | 1 | Size | Constrains logical height to an optional minimum and maximum. |
 | `imageBackground` | 2 | Paint | Paints immutable pixels or a resource-pack resource behind any component, using typed stretch or tile mapping. |
-| `initialFocus` | 1 | Focus and text | Requests initial focus when the retained node first attaches. |
+| `initialFocus` | 1 | Focus and text | Requests focus when layout has no retained owner. The first placed and eligible request in tree order wins. |
 | `menuBackground` | 1 | Paint | Paints the active resource-pack menu background without creating a separate background component. |
 | `onAction` | 1 | Advanced actions | Handles an extensible typed action key; prefer a focused built-in action extension when one exists. |
 | `onActivate` | 3 | Activation | Runs one shared action for a primary pointer press or each focused Enter or Space press, makes the owner focusable, and adds no node or action reference when its enabled overload is false. |
 | `onCapturedPointerEvent` | 2 | Pointer | Captures a consumed press for one button, forwards movement and matching drag/release outside bounds or ancestor clips, and reports cancellation when ownership ends early. |
 | `onCharacterInput` | 2 | Focus and text | Handles committed character input while the element is focused. |
 | `onCheckedChange` | 1 | Component actions | Receives the next boolean value emitted by `Checkbox`. |
-| `onCycle` | 1 | Component actions | Receives the next typed value emitted by `CycleButton`. |
+| `onCycle` | 2 | Component actions | Receives matching `CycleButton` values. Pass the state for generic wrappers or parameterized values. |
 | `onDrag` | 3 | Pointer | Handles pointer drag events or invokes a simple action overload. |
 | `onFocusChanged` | 1 | Focus and text | Observes focus gain and loss for the retained element. |
 | `onHover` | 1 | Pointer | Observes pointer enter and exit without adding hover state to a component signature. |
@@ -40,7 +40,7 @@ The 72 compiled overloads below form 44 top-level extension groups.
 | `onPress` | 3 | Pointer | Handles a pointer press or invokes a simple action overload; use `onActivate` instead when primary pointer and focused keyboard input represent the same action. |
 | `onRelease` | 3 | Pointer | Handles a pointer release or invokes a simple action overload. |
 | `onScroll` | 3 | Pointer | Handles pointer-wheel input or invokes a simple action overload. |
-| `onSelectionChange` | 1 | Component actions | Receives the stable key selected by `SelectionList`. |
+| `onSelectionChange` | 2 | Component actions | Receives matching `SelectionList` keys. Pass the state for generic wrappers or parameterized keys. |
 | `onSliderChange` | 1 | Component actions | Receives the normalized value emitted by `Slider`. |
 | `onTextInput` | 2 | Focus and text | Handles every focused text-input event when committed-character and preedit handlers are too narrow. |
 | `onTrailingItemsRequested` | 1 | Component actions | Requests items after the current virtual-list boundary for append-style infinite loading. |
@@ -48,10 +48,10 @@ The 72 compiled overloads below form 44 top-level extension groups.
 | `panZoom` | 1 | Pointer | Pans a caller-owned `PanZoomState` with a captured button drag and zooms around the pointer with the vertical wheel delta. |
 | `scaleToFit` | 1 | Layout | Fits one fixed logical design surface into its available size with a uniform child transform. |
 | `semantics` | 1 | Semantics | Adds unresolved accessible semantics without coupling them to rendering. |
-| `size` | 1 | Size | Requires one exact logical width and height. |
+| `size` | 1 | Size | Requests an exact logical width and height within the parent constraints. |
 | `sizeIn` | 1 | Size | Constrains logical width and height to optional minimums and maximums. |
 | `tooltip` | 5 | Semantics | Shows delayed display-only text or component content above the screen; `decorated = false` removes the standard background, frame, and inset. |
-| `width` | 1 | Size | Requires one exact logical width. |
+| `width` | 1 | Size | Requests an exact logical width within the parent constraints. |
 | `widthIn` | 1 | Size | Constrains logical width to an optional minimum and maximum. |
 
 ## Top-level modifier signatures
@@ -166,7 +166,8 @@ fun Modifier.onCheckedChange(action: UiSession.(Boolean) -> Unit): Modifier
 ### `onCycle`
 
 ```kotlin
-fun <T : Any> Modifier.onCycle(action: UiSession.(T) -> Unit): Modifier
+fun <T : Any> Modifier.onCycle(state: CycleButtonState<T>, action: UiSession.(T) -> Unit): Modifier
+inline fun <reified T : Any> Modifier.onCycle(noinline action: UiSession.(T) -> Unit): Modifier
 ```
 
 ### `onDrag`
@@ -265,7 +266,8 @@ fun Modifier.onScroll(propagation: InputResult, action: UiSession.(PointerEvent.
 ### `onSelectionChange`
 
 ```kotlin
-fun <K : Any> Modifier.onSelectionChange(action: UiSession.(K) -> Unit): Modifier
+fun <K : Any> Modifier.onSelectionChange(state: SelectionListState<K>, action: UiSession.(K) -> Unit): Modifier
+inline fun <reified K : Any> Modifier.onSelectionChange(noinline action: UiSession.(K) -> Unit): Modifier
 ```
 
 ### `onSliderChange`
@@ -434,7 +436,7 @@ A zero outer axis leaves the subtree unplaced.
 
 Custom primitives may implement `ChildTransformNode`; see the [Element SPI](https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md#measure-and-layout) for transform composition and input mapping.
 Semantics, focus bounds, and overlay anchors use outward integer bounds; drawing clips retain fractional edges until final physical pixel coverage.
-Opaque platform draws require unit scale and exact integer translation and fail before output otherwise.
+Opaque platform draws are omitted when their adapter cannot transform them. Native inventory bindings also skip input at unsupported transforms.
 
 ## Selection guide
 
@@ -651,7 +653,7 @@ method dev.s7a.strata.component.CheckboxState.toggle(): boolean
 
 ### CycleButtonState
 
-Caller-owned generic option sequence, enum factory, formatting, and wraparound selection.
+Caller-owned unique options and wraparound selection. Use createOrNull for dynamic lists and trySetValue for a possibly stale choice.
 
 #### `CycleButtonState`
 
@@ -662,6 +664,7 @@ constructor(values: List<T>) : this(values, requireFirst(values))
 fun format(value: T): String
 fun next(): T
 fun previous(): T
+fun trySetValue(value: T): Boolean
 val values: List<T>
 var value: T
 ```
@@ -670,6 +673,7 @@ var value: T
 
 ```kotlin
 companion object
+fun <T : Any> createOrNull(values: List<T>, initialValue: T? = null): CycleButtonState<T>?
 inline operator fun <reified E : Enum<E>> invoke(initialValue: E, noinline toString: (E) -> String = { value -> value.name }): CycleButtonState<E>
 ```
 
@@ -687,6 +691,7 @@ constructor dev.s7a.strata.component.CycleButtonState(java.util.List, java.lang.
 field dev.s7a.strata.component.CycleButtonState$Companion$invoke$1.INSTANCE: dev.s7a.strata.component.CycleButtonState$Companion$invoke$1
 field dev.s7a.strata.component.CycleButtonState.Companion: dev.s7a.strata.component.CycleButtonState$Companion
 method dev.s7a.strata.component.CycleButtonState$Companion$invoke$1.invoke(java.lang.Enum): java.lang.String
+method dev.s7a.strata.component.CycleButtonState$Companion.createOrNull(java.util.List, java.lang.Object): dev.s7a.strata.component.CycleButtonState
 method dev.s7a.strata.component.CycleButtonState.format(java.lang.Object): java.lang.String
 method dev.s7a.strata.component.CycleButtonState.formatKnownMember$dev_s7a_strata_api(java.lang.Object): java.lang.String
 method dev.s7a.strata.component.CycleButtonState.getValue(): java.lang.Object
@@ -695,6 +700,7 @@ method dev.s7a.strata.component.CycleButtonState.next(): java.lang.Object
 method dev.s7a.strata.component.CycleButtonState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ComponentStateSubscription
 method dev.s7a.strata.component.CycleButtonState.previous(): java.lang.Object
 method dev.s7a.strata.component.CycleButtonState.setValue(java.lang.Object): void
+method dev.s7a.strata.component.CycleButtonState.trySetValue(java.lang.Object): boolean
 ```
 
 </details>
@@ -724,6 +730,7 @@ method dev.s7a.strata.component.SliderState.getRange(): kotlin.ranges.ClosedFloa
 method dev.s7a.strata.component.SliderState.getSteps(): int
 method dev.s7a.strata.component.SliderState.getValue(): double
 method dev.s7a.strata.component.SliderState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ComponentStateSubscription
+method dev.s7a.strata.component.SliderState.setFraction(double): void
 method dev.s7a.strata.component.SliderState.setValue(double): void
 ```
 
@@ -737,6 +744,7 @@ Caller-owned bounded string value and observation.
 
 ```kotlin
 class TextFieldState(initialValue: String = "", public val maxLength: Int = 32)
+fun trySetValue(value: String): Boolean
 val maxLength: Int
 var value: String
 ```
@@ -752,18 +760,20 @@ method dev.s7a.strata.component.TextFieldState.getMaxLength(): int
 method dev.s7a.strata.component.TextFieldState.getValue(): java.lang.String
 method dev.s7a.strata.component.TextFieldState.observe(kotlin.jvm.functions.Function1): java.lang.AutoCloseable
 method dev.s7a.strata.component.TextFieldState.setValue(java.lang.String): void
+method dev.s7a.strata.component.TextFieldState.trySetValue(java.lang.String): boolean
 ```
 
 </details>
 
 ### TextAreaState
 
-Caller-owned canonical LF text with a UTF-16 length limit and a stable owned vertical ScrollState. Immutable descriptions can be reused after detachment; simultaneous attachment with the same state throws IllegalStateException.
+Caller-owned canonical LF text with a UTF-16 length limit and a stable owned vertical ScrollState. Multiple editors share committed text and keep independent carets and compositions.
 
 #### `TextAreaState`
 
 ```kotlin
 class TextAreaState(initialValue: String = "", public val maxLength: Int = 32767)
+fun trySetValue(value: String): Boolean
 val maxLength: Int
 val scrollState: ScrollState
 var value: String
@@ -781,6 +791,7 @@ method dev.s7a.strata.component.TextAreaState.getScrollState(): dev.s7a.strata.c
 method dev.s7a.strata.component.TextAreaState.getValue(): java.lang.String
 method dev.s7a.strata.component.TextAreaState.observe(kotlin.jvm.functions.Function1): java.lang.AutoCloseable
 method dev.s7a.strata.component.TextAreaState.setValue(java.lang.String): void
+method dev.s7a.strata.component.TextAreaState.trySetValue(java.lang.String): boolean
 ```
 
 </details>
@@ -1000,7 +1011,7 @@ method dev.s7a.strata.text.TextOverflow.values(): dev.s7a.strata.text.TextOverfl
 
 ### ScrollState
 
-Shared scroll metrics, mutation, observation, and geometry updates linking a viewport to optional controls.
+A shared logical offset with per-viewport clamping. Linked controls follow the longest live range.
 
 #### `ScrollState`
 
@@ -1024,7 +1035,9 @@ constructor dev.s7a.strata.component.ScrollState(double)
 constructor dev.s7a.strata.component.ScrollState(double, int, kotlin.jvm.internal.DefaultConstructorMarker)
 method dev.s7a.strata.component.ScrollState.getDragScroll(): dev.s7a.strata.component.DragScrollOptions
 method dev.s7a.strata.component.ScrollState.getMetrics(): dev.s7a.strata.component.ScrollMetrics
+method dev.s7a.strata.component.ScrollState.metricsFor(dev.s7a.strata.component.ScrollStateObserver): dev.s7a.strata.component.ScrollMetrics
 method dev.s7a.strata.component.ScrollState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ScrollStateObserver
+method dev.s7a.strata.component.ScrollState.observeViewport(kotlin.jvm.functions.Function1): dev.s7a.strata.component.ScrollStateObserver
 method dev.s7a.strata.component.ScrollState.scrollBy(double): double
 method dev.s7a.strata.component.ScrollState.scrollBy(double, dev.s7a.strata.component.ScrollStateObserver): double
 method dev.s7a.strata.component.ScrollState.scrollTo(double): double
@@ -1045,6 +1058,7 @@ class VirtualListState<K : Any>(public val scrollState: ScrollState = ScrollStat
 fun jumpToIndex(index: Int): Boolean
 fun jumpToKey(key: K): Boolean
 fun refresh()
+fun tryRefresh(): Boolean
 val scrollState: ScrollState
 ```
 
@@ -1061,6 +1075,7 @@ method dev.s7a.strata.component.VirtualListState.getScrollState(): dev.s7a.strat
 method dev.s7a.strata.component.VirtualListState.jumpToIndex(int): boolean
 method dev.s7a.strata.component.VirtualListState.jumpToKey(java.lang.Object): boolean
 method dev.s7a.strata.component.VirtualListState.refresh(): void
+method dev.s7a.strata.component.VirtualListState.tryRefresh(): boolean
 ```
 
 </details>
@@ -1271,7 +1286,7 @@ method dev.s7a.strata.component.PanZoomMetrics.toString(): java.lang.String
 
 ### PanZoomState
 
-Caller-owned owner-thread transform with bounded pan, anchored zoom, coordinate conversion, and one live viewport geometry owner.
+Caller-owned owner-thread transform with bounded pan, anchored zoom, coordinate conversion, and independent viewport geometry.
 
 #### `PanZoomState`
 
@@ -1298,16 +1313,22 @@ constructor dev.s7a.strata.component.PanZoomState()
 constructor dev.s7a.strata.component.PanZoomState(dev.s7a.strata.geometry.DoubleOffset, double, double, double)
 constructor dev.s7a.strata.component.PanZoomState(dev.s7a.strata.geometry.DoubleOffset, double, double, double, int, kotlin.jvm.internal.DefaultConstructorMarker)
 method dev.s7a.strata.component.PanZoomState.centerOn(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.collapse$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomStateObserver): void
+method dev.s7a.strata.component.PanZoomState.contentToLocal$dev_s7a_strata_api(dev.s7a.strata.geometry.DoubleOffset, dev.s7a.strata.component.PanZoomMetrics): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.contentToLocal(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.forInput$dev_s7a_strata_api(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit): dev.s7a.strata.component.PanZoomMetrics
+method dev.s7a.strata.component.PanZoomState.forViewport$dev_s7a_strata_api(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.getMaximumZoom(): double
 method dev.s7a.strata.component.PanZoomState.getMetrics(): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.getMinimumZoom(): double
 method dev.s7a.strata.component.PanZoomState.localToContent(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.PanZoomStateObserver
 method dev.s7a.strata.component.PanZoomState.panBy(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.panFrom$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomMetrics, dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.reset(): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.updateGeometry(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit, dev.s7a.strata.component.PanZoomStateObserver): void
 method dev.s7a.strata.component.PanZoomState.zoomBy(double, dev.s7a.strata.geometry.DoubleOffset): double
+method dev.s7a.strata.component.PanZoomState.zoomFrom$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomMetrics, double, dev.s7a.strata.geometry.DoubleOffset): double
 method dev.s7a.strata.component.PanZoomState.zoomTo(double, dev.s7a.strata.geometry.DoubleOffset): double
 ```
 

@@ -11,8 +11,6 @@ import net.minecraft.network.chat.FontDescription
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -91,12 +89,21 @@ internal class FabricMinecraftTextMappingTest {
     }
 
     @Test
-    fun rejectsOpaquePlatformText() {
-        val failure =
-            assertThrows(IllegalArgumentException::class.java) {
-                mapMinecraftText(UiText.Platform(TestPlatformText("value")))
-            }
-        assertTrue(failure.message.orEmpty().contains("Platform text"))
+    fun substitutesOpaqueLeavesAndBoundsTheNativeTranslationGraph() {
+        val opaque = UiText.Platform(TestPlatformText("value"))
+        assertEquals("A\uFFFD", mapMinecraftText(UiText.concat(UiText.Literal("A"), opaque)).string)
+        var deep: UiText = UiText.Literal("leaf")
+        repeat(4096) { deep = UiText.Translated("key", listOf(UiTextArgument.Text(deep))) }
+        assertEquals("\uFFFD", mapMinecraftText(deep).string)
+        var repeated: UiText = UiText.Literal("leaf")
+        repeat(30) { repeated = UiText.Concatenated(repeated, repeated) }
+        assertEquals("\uFFFD", mapMinecraftText(repeated).string)
+    }
+
+    @Test
+    fun resolvesFallbackArgumentsForTheComponentRenderer() {
+        val text = UiText.Translated("strata.missing", listOf(UiTextArgument.IntValue(42)), "Count %s")
+        assertEquals("Count 42", mapMinecraftText(text).getString(80))
     }
 
     private data class TestPlatformText(

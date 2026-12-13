@@ -23,6 +23,13 @@ Pass a factory to `Strata.open(ownerPlugin, player) { ... }`, creating the `UiDe
 The [counter example](../../examples/velocity/src/main/kotlin/dev/s7a/strata/examples/velocity/VelocityDemoScreens.kt) shows the DSL and button handlers.
 The returned future supplies a `UiSession`; queue reads of its live properties and calls to `switch(...)` or `close()` with `Strata.execute(ownerPlugin) { ... }`.
 Inside a UI event callback, `this` is that session and operations already run on the owner thread.
+For optional work, `Strata.openOrNull(ownerPlugin, player) { ... }` completes with null when the plugin, worker, queue, negotiated connection or definition is unavailable.
+It skips the factory when admission fails before execution.
+Exceptions thrown by the factory complete the future exceptionally.
+If the plugin is unloaded, the client disconnects or the backend changes while the factory runs, the future completes with null and leaves the definition available.
+Consult the returned session status for closure after transfer.
+`Strata.tryRegister(ownerPlugin, type)` completes with false if work cannot be admitted or a schema is already reserved.
+
 The extension `definition.open(ownerPlugin, player)` also returns a future, but any captured owner-thread state must already belong to the UI thread.
 Unavailable clients or unsupported declarations produce a terminal reason.
 

@@ -3,15 +3,18 @@
 package dev.s7a.strata.runtime.remote
 
 import dev.s7a.strata.projection.ProjectionType
+import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.runtime.spi.RuntimeUiControl
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.spi.RuntimeExecutionOwner
 import dev.s7a.strata.ui.UiCategory
 import dev.s7a.strata.ui.UiDefinition
+import dev.s7a.strata.ui.UiDefinitionPayload
 import dev.s7a.strata.ui.UiPresentation
 import dev.s7a.strata.ui.UiRejection
 import dev.s7a.strata.ui.UiSessionStatus
+import java.nio.charset.CharacterCodingException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -31,6 +34,9 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     private val types = RemoteRegistry().also(RemoteBuiltins::register).types
     private val peers = ConcurrentHashMap<Player, Peer<Owner>>()
     private val extensions = mutableMapOf<ProjectionType, Owner>()
+
+    // An admitted opening can be queued or suspended inside a replacement listener before it owns a session.
+    private val pendingOwners = mutableMapOf<RemoteScreenSession, Owner>()
     private var nextSession = 1L
     private var closed = false
     private var dispatching = false
@@ -44,8 +50,8 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     public fun join(player: Player) {
         checkOpen()
         transition {
-            disconnect(player)
-            if (closed) return@transition
+            retirePeer(player)
+            if (closed || peers.containsKey(player)) return@transition
             val address = RemoteAddress(endpoint)
             val stream = RemotePacketStream(address) { bytes -> send(player, bytes) }
             val connection = RemoteConnection(types + extensions.keys, RemotePacket.limits, stream::send)
@@ -79,13 +85,26 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         type: ProjectionType,
     ) {
         checkOpen()
-        require((type in types).not() && (type in extensions).not()) { "A remote schema is already registered: $type." }
+        require(tryRegister(owner, type)) { "A remote schema is already registered: $type." }
+    }
+
+    /**
+     * Registers a schema for future connections without replacing an existing owner.
+     * Returns false on another execution owner, after shutdown or for a duplicate schema.
+     */
+    public fun tryRegister(
+        owner: Owner,
+        type: ProjectionType,
+    ): Boolean {
+        if (RuntimeExecutionOwner.current() != this.owner || closed) return false
+        if (type in types || type in extensions) return false
         extensions[type] = owner
+        return true
     }
 
     /**
      * Consumes the definition and opens a screen only after successful peer negotiation.
-     * Pending openings close without evaluating content if replacement listeners retire the connection.
+     * Pending openings close without evaluating content if replacement listeners retire the connection or owner, or open another screen.
      * Preparation failures terminate admitted handles before propagating.
      */
     public fun open(
@@ -95,10 +114,35 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     ): RemoteScreenSession {
         checkOpen()
         admitTransition()
-        check(nextSession < Long.MAX_VALUE) { "Remote screen identity space is exhausted." }
-        val settings = RemoteUiSettings(definition.presentation, definition.category, definition.inputPolicy, definition.visibility, definition.hudOrder)
+        requireRemoteCapacity(nextSession < Long.MAX_VALUE, "Remote screen identity space is exhausted.")
+        return openTransferred(owner, player, definition.transfer(), preflightTitle = false)
+    }
+
+    /**
+     * Returns null before transfer on a wrong execution owner, missing negotiation, shutdown, exhausted admission budget or unavailable definition.
+     * Once accepted, [RemoteScreenSession.status] reports negotiation, title and declaration failures.
+     * Listener and application failures keep the service's ordinary reporting contract.
+     */
+    public fun openOrNull(
+        owner: Owner,
+        player: Player,
+        definition: UiDefinition,
+    ): RemoteScreenSession? {
+        if (RuntimeExecutionOwner.current() != this.owner || closed) return null
+        if (peers[player]?.connection?.capabilities == null || nextSession == Long.MAX_VALUE || canTransition().not()) return null
+        val content = definition.transferOrNull() ?: return null
+        admitTransition()
+        return openTransferred(owner, player, content, preflightTitle = true)
+    }
+
+    private fun openTransferred(
+        owner: Owner,
+        player: Player,
+        content: UiDefinitionPayload,
+        preflightTitle: Boolean,
+    ): RemoteScreenSession {
+        val settings = RemoteUiSettings(content.presentation, content.category, content.inputPolicy, content.visibility, content.hudOrder)
         val handle = RemoteScreenSession(nextSession++, settings)
-        val content = definition.transfer()
         val peer = peers[player]
         val capabilities = peer?.connection?.capabilities
         if (peer == null || capabilities == null) {
@@ -110,39 +154,80 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
                 transition {
                     if (peer.sessions[handle.identity]?.handle === handle) {
                         peer.closeSession(handle.identity, RemoteFailure.OwnerClosed)
-                    } else {
-                        handle.update(RemoteSessionStatus.Closed(RemoteFailure.OwnerClosed))
+                    } else if (handle.status !is RemoteSessionStatus.Closed) {
+                        closeUnopened(player, owner, handle, settings.category, RemoteFailure.OwnerClosed)
                     }
                 }
             }
         }
+        pendingOwners[handle] = owner
         transition(admitted = true) {
-            if (handle.status is RemoteSessionStatus.Closed) return@transition
-            if (settings.presentation == UiPresentation.Screen && peers[player] === peer) peer.closeForeground(RemoteFailure.Replaced)
-            if (peers[player] !== peer) {
-                closeUnopened(player, owner, handle, settings.category, RemoteFailure.Disconnected)
-                return@transition
-            }
-            if (settings.presentation == UiPresentation.Hud && capabilities.limits.hudSessions <= peer.hudCount()) {
-                closeUnopened(player, owner, handle, settings.category, RemoteFailure.ResourceLimit)
-                return@transition
-            }
-            val runtime = RemoteComponentRuntime()
             val session =
                 runCatching {
-                    RemoteServerSession(handle.identity, RemoteTextCodec.encode(content.title), capabilities.types.intersect(types + extensions.keys), capabilities.limits, peer.connection::send, content.pausesGame, eventSession = handle.uiSession, controller = handle.controls, settings = settings) {
+                    if (handle.status is RemoteSessionStatus.Closed) return@runCatching null
+                    val title = if (preflightTitle) checkedTitle(player, owner, handle, content, capabilities.limits) ?: return@runCatching null else null
+                    val rejected = openingFailure(player, peer, handle, settings.presentation, capabilities.limits)
+                    if (handle.status is RemoteSessionStatus.Closed) return@runCatching null
+                    if (rejected != null) {
+                        closeUnopened(player, owner, handle, settings.category, rejected)
+                        return@runCatching null
+                    }
+                    val runtime = RemoteComponentRuntime()
+                    RemoteServerSession(handle.identity, title ?: RemoteTextCodec.encode(content.title), capabilities.types.intersect(types + extensions.keys), capabilities.limits, peer::send, content.pausesGame, eventSession = handle.uiSession, controller = handle.controls, settings = settings) {
                         runtime.evaluate(content.content)
                     }
-                }.getOrElse { failure ->
+                }.also { pendingOwners.remove(handle) }.getOrElse { failure ->
+                    if (handle.status is RemoteSessionStatus.Closed) throw failure
                     failUnopened(player, owner, handle, settings.category, failure)
-                }
+                } ?: return@transition
             peer.sessions[handle.identity] = Active(owner, handle, session, settings.presentation, settings.category)
             handle.bindControls { request -> applyControl(player, peer, handle, request) }
-            runCatching(session::tick).onFailure { failure -> report(failure) }
+            runSession(session, session::tick)
             peer.refresh()
         }
         return handle
     }
+
+    private fun openingFailure(
+        player: Player,
+        peer: Peer<Owner>,
+        handle: RemoteScreenSession,
+        presentation: UiPresentation,
+        limits: RemoteLimits,
+    ): RemoteFailure? {
+        fun retired(): RemoteFailure? =
+            when {
+                peers[player] !== peer -> RemoteFailure.Disconnected
+                handle !in pendingOwners -> RemoteFailure.OwnerDisabled
+                else -> null
+            }
+        retired()?.let { return it }
+        if (presentation == UiPresentation.Hud) return if (limits.hudSessions <= peer.hudCount()) RemoteFailure.ResourceLimit else null
+        if (peer.sessions.values.any { it.presentation == UiPresentation.Screen && handle.identity < it.handle.identity }) return RemoteFailure.Replaced
+        peer.closeForeground(RemoteFailure.Replaced)
+        // Closing the old screen can run a listener that fills this foreground or retires its owner.
+        return retired() ?: RemoteFailure.Replaced.takeIf { peer.sessions.values.any { it.presentation == UiPresentation.Screen } }
+    }
+
+    private fun checkedTitle(
+        player: Player,
+        owner: Owner,
+        handle: RemoteScreenSession,
+        content: UiDefinitionPayload,
+        limits: RemoteLimits,
+    ): ProjectionValue? =
+        runCatching {
+            RemoteTextCodec.encode(content.title).also { RemoteValueCodec(limits).encode(it) }
+        }.getOrElse { failure ->
+            val reason =
+                when (failure) {
+                    is RemoteProtocolException -> failure.reason
+                    is CharacterCodingException -> RemoteFailure.InvalidMessage
+                    else -> failUnopened(player, owner, handle, content.category, failure)
+                }
+            closeUnopened(player, owner, handle, content.category, reason)
+            null
+        }
 
     /**
      * Processes a bounded number of frames, then commits state and flushes bounded output for each player.
@@ -167,6 +252,7 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     public fun ownerDisabled(owner: Owner) {
         checkOwner()
         admitTransition()
+        pendingOwners.entries.removeAll { it.value === owner }
         val removed = extensions.filterValues { it === owner }.keys.toSet()
         removed.forEach(extensions::remove)
         transition(admitted = true) {
@@ -184,7 +270,12 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
      * Removes all queues and state belonging to one disconnected player.
      */
     public fun disconnect(player: Player) {
-        transition { peers.remove(player)?.let { runCatching { it.close(RemoteFailure.Disconnected) }.onFailure(report) } }
+        transition { retirePeer(player) }
+    }
+
+    private fun retirePeer(player: Player) {
+        val peer = peers.remove(player) ?: return
+        runCatching { peer.close(RemoteFailure.Disconnected) }.onFailure(report)
     }
 
     /**
@@ -258,8 +349,9 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
 
         peer.sessions.values
             .toList()
-            .forEach { active -> runCatching(active.session::tick).onFailure(report) }
-        peer.checkNodeBudget()
+            .forEach { active ->
+                if (peer.sessions[active.handle.identity] === active) runSession(active.session, active.session::tick)
+            }
         peer.refresh()
         if (peer.discovered) {
             peer.connection.tick(now)
@@ -297,6 +389,21 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         }
     }
 
+    /**
+     * Expected declaration failures are already visible in both terminal handles and the peer close.
+     * Keep reporting handler errors, malformed input, and failures of the terminal cleanup itself.
+     */
+    private fun runSession(
+        session: RemoteServerSession,
+        operation: () -> Unit,
+    ) {
+        runCatching(operation).onFailure { failure ->
+            val reason = (failure as? RemoteProtocolException)?.reason
+            val rejected = reason == RemoteFailure.ResourceLimit || reason == RemoteFailure.UnsupportedType || reason == RemoteFailure.TimedOut
+            if (rejected.not() || (session.status is RemoteSessionStatus.Closed).not() || failure.suppressed.isNotEmpty()) report(failure)
+        }
+    }
+
     private fun receive(
         peer: Peer<Owner>,
         message: RemoteMessage,
@@ -304,11 +411,11 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         val active = peer.sessions[message.session] ?: return
         when (message) {
             is RemoteMessage.Applied, is RemoteMessage.ControlApplied, is RemoteMessage.ControlRequest, is RemoteMessage.Action -> {
-                dispatch { runCatching { active.session.receive(message) }.onFailure(report) }
+                dispatch { runSession(active.session) { active.session.receive(message) } }
             }
 
             is RemoteMessage.Resynchronize -> {
-                active.session.resynchronize()
+                runSession(active.session, active.session::resynchronize)
             }
 
             is RemoteMessage.Close -> {
@@ -334,7 +441,7 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     ): Nothing {
         val reason = (failure as? RemoteProtocolException)?.reason ?: RemoteFailure.HandlerFailed
         runCatching { closeUnopened(player, owner, handle, category, reason) }.onFailure { cleanup ->
-            if (cleanup !== failure) failure.addSuppressed(cleanup)
+            if (cleanup !== failure && failure.suppressed.none { it === cleanup }) failure.addSuppressed(cleanup)
         }
         throw failure
     }
@@ -370,10 +477,11 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         check(closed.not()) { "Remote service is closed." }
     }
 
+    private fun canTransition(): Boolean = dispatchDepth == 0 || transitionCount < 64
+
     private fun admitTransition() {
-        if (dispatchDepth != 0 && 64 <= transitionCount++) {
-            throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Too many UI transitions in one event.")
-        }
+        requireRemoteCapacity(canTransition(), "Too many UI transitions in one event.")
+        if (dispatchDepth != 0) transitionCount++
     }
 
     private fun transition(
@@ -393,16 +501,24 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         check(dispatching.not()) { "Remote action dispatch cannot reenter." }
         if (dispatchDepth++ == 0) transitionCount = 0
         dispatching = true
+        var failure = runCatching(operation).exceptionOrNull()
+        dispatching = false
         try {
-            operation()
-        } finally {
-            dispatching = false
-            try {
-                while (transitions.isNotEmpty()) runCatching(transitions.removeFirst()).onFailure(report)
-            } finally {
-                dispatchDepth--
+            // An error reporter may throw. Already admitted closes and pending handoffs must still drain.
+            while (transitions.isNotEmpty()) {
+                val error = runCatching(transitions.removeFirst()).exceptionOrNull() ?: continue
+                val reported = runCatching { report(error) }.exceptionOrNull()
+                val primary = failure
+                if (primary == null) {
+                    failure = reported
+                } else if (reported != null && reported !== primary) {
+                    primary.addSuppressed(reported)
+                }
             }
+        } finally {
+            dispatchDepth--
         }
+        failure?.let { throw it }
     }
 
     /**
@@ -432,9 +548,24 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         val inbox = RemoteFrameInbox()
         val sessions = linkedMapOf<Long, Active<Owner>>()
 
-        fun checkNodeBudget() {
-            val limits = connection.capabilities?.limits ?: return
-            if (limits.treeNodes < sessions.values.sumOf { it.session.nodeCount }) throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Connection node budget exceeded.")
+        fun send(message: RemoteMessage) {
+            if (message is RemoteMessage.Snapshot || message is RemoteMessage.Update) {
+                // The projecting session has installed its candidate count before sending.
+                val limits = checkNotNull(connection.capabilities).limits
+                val total = sessions.values.sumOf { it.session.nodeCount.toLong() }
+                requireRemoteCapacity(total <= limits.treeNodes, "Connection node budget exceeded.")
+                connection.enqueue(message)
+                if (message is RemoteMessage.Snapshot) sessions[message.session]?.announced = true
+            } else if (message is RemoteMessage.Close && sessions[message.session]?.announced == false) {
+                // No snapshot was ever queued for this identity. Its advisory close cannot evict unrelated transfers.
+                try {
+                    connection.enqueue(message)
+                } catch (failure: RemoteProtocolException) {
+                    if (failure.reason != RemoteFailure.ResourceLimit) throw failure
+                }
+            } else {
+                connection.send(message)
+            }
         }
 
         fun hudCount(except: Long? = null): Int = sessions.values.count { it.handle.identity != except && it.presentation == UiPresentation.Hud }
@@ -493,6 +624,13 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
             notify: Boolean = true,
         ) {
             val active = sessions.remove(identity) ?: return
+            val finished = active.session.status as? RemoteSessionStatus.Closed
+            if (finished != null) {
+                // A failed session has already queued its own Close before releasing the controller.
+                active.handle.update(finished)
+                closed(active, finished.reason)
+                return
+            }
             active.handle.update(RemoteSessionStatus.Closed(reason))
             try {
                 connection.discardSession(identity)
@@ -540,5 +678,6 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         var presentation: UiPresentation,
         val category: UiCategory?,
         var notifiedPresentation: UiPresentation? = null,
+        var announced: Boolean = false,
     )
 }

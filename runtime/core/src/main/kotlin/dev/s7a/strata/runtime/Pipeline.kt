@@ -45,6 +45,12 @@ internal class Pipeline(
         InputPipeline(focusedInputPipeline) { root ->
             synchronizeInputGeometry(root, checkNotNull(root.effectiveRoot.measuredConstraints))
         }
+
+    /**
+     * Identifies the capture cancellation event within a larger layout or lifecycle operation.
+     */
+    val cancellingCapture: Boolean get() = inputPipeline.cancellingCapture
+
     private val semanticsPipeline = SemanticsPipeline(ownerGuard, focusedInputPipeline)
 
     /**
@@ -102,6 +108,14 @@ internal class Pipeline(
         root: RetainedNode,
         event: PointerEvent,
     ): InputResult = inputPipeline.dispatch(root, event)
+
+    /**
+     * Resolves input candidates under the same clipping and paint order as a deferred press.
+     */
+    fun pointerTargetsAt(
+        root: RetainedNode,
+        position: IntOffset,
+    ): List<PointerHit> = inputPipeline.inputHits(root.effectiveRoot, position)
 
     /**
      * Dispatches recognized navigation without changing pointer focus or capture.

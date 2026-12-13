@@ -4,7 +4,7 @@ import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.Insets
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
-import dev.s7a.strata.internal.toIntExact
+import dev.s7a.strata.internal.toLayoutInt
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
 import dev.s7a.strata.node.DirtyMask
@@ -48,8 +48,7 @@ internal object PaddingModifier {
          *
          * @param scope the one-child modifier measurement scope.
          * @param constraints the incoming parent constraints.
-         * @return the child size plus checked inset totals, constrained by the parent.
-         * @throws ArithmeticException when adding the child size and inset totals overflows.
+         * @return the child size plus insets saturated at the size limit and constrained by the parent.
          */
         override fun measure(
             scope: MeasureScope,
@@ -68,8 +67,8 @@ internal object PaddingModifier {
             val childSize = scope.measureChild(0, childConstraints)
             return constraints.constrain(
                 IntSize(
-                    width = (childSize.width.toLong() + horizontal).toIntExact(),
-                    height = (childSize.height.toLong() + vertical).toIntExact(),
+                    width = (childSize.width.toLong() + horizontal).toLayoutInt(),
+                    height = (childSize.height.toLong() + vertical).toLayoutInt(),
                 ),
             )
         }

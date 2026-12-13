@@ -17,12 +17,14 @@ import kotlin.math.abs
 internal class MinecraftTextRenderer private constructor(
     private var legacyGlyphs: Map<Int, MinecraftGlyphSnapshot>?,
     private var engine: MinecraftFontEngine?,
+    private var translate: ((UiText.Translated) -> String?)?,
 ) : AutoCloseable {
     private val owner = Thread.currentThread()
     private var closed = false
 
     /**
      * Creates one immutable run using the same metrics and glyphs as rendering.
+     * Compatibility tables ignore font selection and use one question mark per unavailable Unicode scalar.
      *
      * @param text unresolved literal or font composition.
      * @param style selected vanilla color and shadow treatment.
@@ -31,7 +33,6 @@ internal class MinecraftTextRenderer private constructor(
      * @param logicalOrder bypasses display shaping and reordering for the native EditBox scalar-order contract.
      * @return detached immutable text run.
      * @throws IllegalStateException after close or from another thread.
-     * @throws IllegalArgumentException when compatibility glyphs cannot represent the requested text or font.
      */
     @JvmSynthetic
     internal fun create(
@@ -51,16 +52,15 @@ internal class MinecraftTextRenderer private constructor(
             }
         val currentEngine = engine
         if (currentEngine != null) {
-            return MinecraftTextRun.createFonts(text, currentEngine, font, foreground, shadow, logicalOrder)
+            return MinecraftTextRun.createFonts(text, currentEngine, font, foreground, shadow, logicalOrder, translate)
         }
-        require(font == defaultFont) { "Custom fonts require a font-resource snapshot." }
         val glyphs = checkNotNull(legacyGlyphs)
         return when (style) {
-            TextStyle.Normal -> MinecraftTextRun.createNormal(text, glyphs::getValue)
-            TextStyle.Inactive -> MinecraftTextRun.createInactive(text, glyphs::getValue)
-            TextStyle.ContainerLabel -> MinecraftTextRun.createContainerLabel(text, glyphs::getValue)
-            TextStyle.TextField -> MinecraftTextRun.createTextField(text, enabled, glyphs::getValue)
-            else -> MinecraftTextRun.createTinted(text, foreground, shadow, glyphs::getValue)
+            TextStyle.Normal -> MinecraftTextRun.createNormal(text, translate, glyphs::getValue)
+            TextStyle.Inactive -> MinecraftTextRun.createInactive(text, translate, glyphs::getValue)
+            TextStyle.ContainerLabel -> MinecraftTextRun.createContainerLabel(text, translate, glyphs::getValue)
+            TextStyle.TextField -> MinecraftTextRun.createTextField(text, enabled, translate, glyphs::getValue)
+            else -> MinecraftTextRun.createTinted(text, foreground, shadow, translate, glyphs::getValue)
         }
     }
 
@@ -71,7 +71,6 @@ internal class MinecraftTextRenderer private constructor(
      * @param codePoint validated Unicode scalar, excluding hard breaks.
      * @return native signed advance without integer rounding.
      * @throws IllegalStateException after close or from another thread.
-     * @throws IllegalArgumentException when a compatibility profile cannot represent the font or scalar.
      */
     @JvmSynthetic
     internal fun advance(
@@ -80,8 +79,21 @@ internal class MinecraftTextRenderer private constructor(
     ): Float {
         check(Thread.currentThread() === owner && closed.not()) { "Text renderer is closed or accessed from another thread." }
         engine?.let { return it.glyph(font, codePoint).advance }
-        require(font == defaultFont && codePoint in 0x20..0x7E) { "Compatibility fonts require default-font printable ASCII." }
-        return if (codePoint == 0x20) 4f else checkNotNull(legacyGlyphs).getValue(codePoint).advance.toFloat()
+        return legacyAdvance(codePoint).toFloat()
+    }
+
+    /**
+     * Resolves a multiline declaration using the same language service as single-line labels.
+     */
+    @JvmSynthetic
+    internal fun multiline(text: UiText): MinecraftTextContent {
+        check(Thread.currentThread() === owner && closed.not()) { "Text renderer is closed or accessed from another thread." }
+        return MinecraftTextContent.create(text, multiline = true, translate = translate)
+    }
+
+    private fun legacyAdvance(codePoint: Int): Int {
+        val printable = compatibilityCodePoint(codePoint)
+        return if (printable == 0x20) 4 else checkNotNull(legacyGlyphs).getValue(printable).advance
     }
 
     /**
@@ -122,17 +134,13 @@ internal class MinecraftTextRenderer private constructor(
             }
             return currentEngine.compatibility.roundedWidth(width)
         }
-        require(font == defaultFont) { "Custom fonts require a font-resource snapshot." }
-        val glyphs = checkNotNull(legacyGlyphs)
-        var width = 0
+        var width = 0L
         while (position < end) {
-            val codePoint = text[position].code
-            require(codePoint in 0x20..0x7E) { "Common Minecraft text supports only U+0020 through U+007E." }
-            width = Math.addExact(width, if (codePoint == 0x20) 4 else glyphs.getValue(codePoint).advance)
-            position += 1
+            val codePoint = text.codePointAt(position)
+            width += legacyAdvance(codePoint)
+            position += Character.charCount(codePoint)
         }
-        require(0 <= width)
-        return width
+        return minOf(width, Int.MAX_VALUE.toLong()).toInt()
     }
 
     /**
@@ -161,16 +169,12 @@ internal class MinecraftTextRenderer private constructor(
             }
             return end
         }
-        require(font == defaultFont) { "Custom fonts require a font-resource snapshot." }
-        val glyphs = checkNotNull(legacyGlyphs)
-        var width = 0
+        var width = 0L
         while (end < text.length) {
-            val codePoint = text[end].code
-            require(codePoint in 0x20..0x7E) { "Common Minecraft text supports only U+0020 through U+007E." }
-            width = Math.addExact(width, if (codePoint == 0x20) 4 else glyphs.getValue(codePoint).advance)
-            require(0 <= width)
+            val codePoint = text.codePointAt(end)
+            width += legacyAdvance(codePoint)
             if (maximumWidth < width) break
-            end += 1
+            end += Character.charCount(codePoint)
         }
         return end
     }
@@ -373,18 +377,12 @@ internal class MinecraftTextRenderer private constructor(
                 position += Character.charCount(codePoint)
             }
         } else {
-            require(font == defaultFont) { "Custom fonts require a font-resource snapshot." }
-            val glyphs = checkNotNull(legacyGlyphs)
-            var width = 0
             while (position < text.length) {
-                val codePoint = text[position].code
-                require(codePoint in 0x20..0x7E) { "Common Minecraft text supports only U+0020 through U+007E." }
-                width = Math.addExact(width, if (codePoint == 0x20) 4 else glyphs.getValue(codePoint).advance)
-                require(0 <= width)
-                val next = width.toLong()
+                val codePoint = text.codePointAt(position)
+                val next = previous + legacyAdvance(codePoint)
                 if (localX.toLong() < previous + Math.floorDiv(next - previous + 1L, 2L)) return position
                 previous = next
-                position += 1
+                position += Character.charCount(codePoint)
             }
         }
         return text.length
@@ -395,6 +393,7 @@ internal class MinecraftTextRenderer private constructor(
         if (closed) return
         closed = true
         legacyGlyphs = null
+        translate = null
         val retained = engine
         engine = null
         retained?.close()
@@ -411,6 +410,12 @@ internal class MinecraftTextRenderer private constructor(
         internal val defaultFont: ResourceId = ResourceId("minecraft", "default")
 
         /**
+         * Maps unavailable scalars to the same printable glyph for measuring, wrapping, hit testing and paint.
+         */
+        @JvmSynthetic
+        internal fun compatibilityCodePoint(codePoint: Int): Int = if (codePoint in 0x20..0x7E) codePoint else '?'.code
+
+        /**
          * Creates a distinct owner-thread compatibility service borrowing immutable glyphs and no UI profile.
          * The caller owns the returned service and must close it after disposing its tree.
          *
@@ -418,7 +423,10 @@ internal class MinecraftTextRenderer private constructor(
          * @return a new service that initializes no native resources.
          */
         @JvmSynthetic
-        internal fun legacy(glyphs: Map<Int, MinecraftGlyphSnapshot>): MinecraftTextRenderer = MinecraftTextRenderer(glyphs, null)
+        internal fun legacy(
+            glyphs: Map<Int, MinecraftGlyphSnapshot>,
+            translate: ((UiText.Translated) -> String?)? = null,
+        ): MinecraftTextRenderer = MinecraftTextRenderer(glyphs, null, translate)
 
         /**
          * Transfers an independently opened font engine to a new text service on the current owner thread.
@@ -428,6 +436,9 @@ internal class MinecraftTextRenderer private constructor(
          * @return a new service with terminal ownership of the engine.
          */
         @JvmSynthetic
-        internal fun fonts(engine: MinecraftFontEngine): MinecraftTextRenderer = MinecraftTextRenderer(null, engine)
+        internal fun fonts(
+            engine: MinecraftFontEngine,
+            translate: ((UiText.Translated) -> String?)? = null,
+        ): MinecraftTextRenderer = MinecraftTextRenderer(null, engine, translate)
     }
 }

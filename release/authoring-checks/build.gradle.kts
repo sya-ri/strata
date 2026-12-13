@@ -38,6 +38,9 @@ val expectedRules =
         "SubscriptionDuringComposition",
         "HostAccessDuringComposition",
         "InvalidRootCount",
+        "DuplicateSiblingKey",
+        "InvalidComponentArgument",
+        "IncompatibleComponentAction",
     )
 val guide = layout.projectDirectory.file("../../docs/guides/authoring-checks.md")
 val imports = layout.projectDirectory.file("imports.txt")

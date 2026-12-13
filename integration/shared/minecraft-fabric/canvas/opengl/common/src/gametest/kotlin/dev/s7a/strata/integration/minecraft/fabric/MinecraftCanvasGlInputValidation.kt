@@ -17,7 +17,6 @@ import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.client.gui.screens.Screen
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL13
 import org.lwjgl.opengl.GL30
@@ -25,7 +24,7 @@ import org.lwjgl.opengl.GL30
 /**
  * Repeatedly rejects an actual cube-map texture through the public Canvas source and loaded screen path.
  *
- * Each screen is rendered inside one client task so its expected preparation failure is caught before Minecraft's outer crash handler.
+ * Each screen remains attached while an unsupported source is omitted from the frame.
  * The external cube-map object remains alive until all failed capture leases and target permits retire through real native fences.
  * Binding state and the GL error flag are checked independently after every rejection; no screenshot or CPU substitute is involved.
  */
@@ -81,8 +80,9 @@ internal object MinecraftCanvasGlInputValidation : MinecraftCanvasInputValidatio
             val minecraft = Minecraft.getInstance()
             val graphics = GuiGraphics(minecraft, minecraft.renderBuffers().bufferSource())
             val bindings = Bindings()
-            val rejected = renderForValidation(temporary, graphics)
-            check(rejected is IllegalArgumentException) { "A cube-map Canvas source must fail explicitly before native GUI output: $rejected" }
+            temporary.render(graphics, 0, 0, 0f)
+            check(context.currentScreen() === temporary)
+            check(temporary.captureCanvasFrameOrNull() == null) { "An unavailable cube-map source cannot produce a complete capture." }
             bindings.requireRestored()
             check(GL11.glGetError() == GL11.GL_NO_ERROR) { "Rejecting a non-2D Canvas source leaked an OpenGL error into later UI work." }
             check(NativeCanvasDevices.retainedTargetCount() <= 3) { "One rejected source exceeded the per-Canvas target bound." }
@@ -93,11 +93,6 @@ internal object MinecraftCanvasGlInputValidation : MinecraftCanvasInputValidatio
             runCanvasTestCleanup(primary, { context.setScreen(null) }, temporary::close)
         }
     }
-
-    private fun renderForValidation(
-        screen: Screen,
-        graphics: GuiGraphics,
-    ): Throwable? = runCatching { screen.render(graphics, 0, 0, 0f) }.exceptionOrNull()
 
     private fun cubeMapSource(
         texture: Int,

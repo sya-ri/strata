@@ -40,6 +40,10 @@ The core returns non-premultiplied ARGB values with alpha in the high byte follo
 Draw commands and semantics entries preserve parent-before-child and local emission order.
 The backend must execute draw commands in that order.
 The core preserves local and descendant overflow by default.
+Before repeating a background segment, Minecraft bounds the expansion to 65,536 commands and Web bounds it to 4,096 canvas elements.
+Larger grids stretch that segment once, preserving its original destination and any separate border segments.
+A Minecraft scroll surface reserves three extra segments per axis for phase and partial pixels and omits a separator beyond the representable lower edge.
+Every resize computes the mapping again from the new allocation.
 A node that implements `ClipChildrenNode` emits a balanced clip around effective descendant painting and gates descendant pointer hit testing to its measured half-open bounds, while its own regular and post-child overlay paint remain unclipped by that marker.
 Pointer hit testing uses half-open bounds, visits deepest and latest-painted candidates first, and bubbles ignored events.
 Pointer hover is a separate typed node capability evaluated for every placed node before move dispatch, producing distinct enter and exit transitions without changing ordinary consumption.
@@ -74,7 +78,12 @@ The headless adapter's fixed-viewport, clipping, source-over, scaling, PNG, and 
 `SampledImage` maps final physical pixel centers through its original fractional destination into the source image.
 It multiplies normalized source and tint channels without intermediate eight-bit rounding, discards samples below the alpha cutoff, and applies normalized floating-point source-over before final half-up quantization.
 The original source/destination mapping survives viewport clipping.
-Custom backends must implement every emitted command or reject unsupported commands before partial output; see [source compatibility](../reference/element-spi.md#source-compatibility).
+The Web presenter leaves unknown native payloads transparent.
+Fabric uses `MinecraftPlatformCommands.supportedCommands` to preflight the complete display list before submission.
+A payload with no matching renderer or several matches is transparent, and the optional callback identifies the command and its matching handlers.
+Strict `validate` still rejects either configuration, and renderer validity checks and drawing failures propagate normally.
+Custom backends must implement every emitted command or preflight unsupported commands before partial output.
+See [source compatibility](../reference/element-spi.md#source-compatibility).
 
 ## Native inventory overlays
 
@@ -98,8 +107,17 @@ Declaration evaluation, measurement, cached painting, and extra host frames neve
 Native Canvas payloads in core draw commands and RuntimeUiFrame contain only immutable device and attachment identifiers; the separate prepared presentation adds generation tokens.
 Portable commands may retain immutable image pixels, but neither kind of command retains native handles, renderers, nodes, or hosts.
 NativeCanvasDevice resolves them into a separate immutable presentation and rejects foreign or expired identities before any partial GUI output.
+Use `NativeCanvasPresentation.captureOrNull()` when a detached portable capture is optional.
+It returns null for an uncommitted request, a foreign device, an unknown payload, or a missing, ambiguous or mismatched snapshot.
+The strict `capture()` entry point still rejects incomplete evidence.
 The extensible MinecraftPlatformCommandRenderer boundary validates the complete mixed command list before rendering and preserves portable/native order, clipping, GUI scale, and Stack overlays, including Slot's native item phase.
 
+Before allocation the device checks both scaled dimensions against the active driver's texture limit and the pixel count against the integer storage limit.
+An oversized request reuses its last committed generation or remains transparent while other attachments proceed.
+The next presentation reevaluates both limits.
+After rendering, the device checks `NativeCanvasCapture.frameAvailable` and any snapshot extent before assigning a generation.
+A declined capture or mismatched snapshot keeps the previous generation or stays transparent, while its lease still waits for its own fence.
+A successful native render without a CPU snapshot remains visible and cannot supply a portable capture.
 Target allocation has its own completion fence because a backend may enqueue initialization work before any producer returns a capture.
 The external image lease survives its capture-completion fence, while the owned target survives a distinct fence issued after actual GUI consumption.
 Older GUI families flush queued draws before fencing; queued GUI-renderer families fence at the version-owned render-consumption boundary, not during extraction.

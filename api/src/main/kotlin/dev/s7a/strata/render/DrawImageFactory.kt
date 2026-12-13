@@ -79,6 +79,31 @@ public fun createDrawImage(
     return DrawImageSnapshot(size, pixels)
 }
 
+/**
+ * Copies dynamic image data only if the area fits [maxPixels] and the supplied array covers it exactly.
+ * Returns null on a mismatch or an exceeded budget. Empty images follow [createDrawImage].
+ */
+public fun createDrawImageOrNull(
+    size: IntSize,
+    argb: IntArray,
+    maxPixels: Int = 16_777_216,
+): DrawImage? =
+    if (argb.size <= maxPixels && size.width.toLong() * size.height == argb.size.toLong()) {
+        createDrawImage(size, argb)
+    } else {
+        null
+    }
+
+/**
+ * Generates pixels as in [createDrawImage] or returns null before allocation and callbacks when the area exceeds [maxPixels].
+ * Failures from [pixelAt] propagate without publishing partial pixels.
+ */
+public fun createDrawImageOrNull(
+    size: IntSize,
+    maxPixels: Int = 16_777_216,
+    pixelAt: (x: Int, y: Int) -> Int,
+): DrawImage? = if (size.width.toLong() * size.height <= maxPixels) createDrawImage(size, pixelAt) else null
+
 private class DrawImageSnapshot(
     override val size: IntSize,
     private val pixels: IntArray,

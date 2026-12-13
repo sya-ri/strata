@@ -52,8 +52,8 @@ internal class MinecraftLoadingIndicatorElement private constructor(
                 startedAtNanoseconds = time.nanoseconds
                 return
             }
-            val elapsed = Math.subtractExact(time.nanoseconds, startedAt)
-            val next = Math.floorMod(Math.floorDiv(elapsed, FRAME_DURATION_NANOS), FRAME_COUNT.toLong()).toInt()
+            val elapsed = time.nanoseconds.toULong() - startedAt.toULong()
+            val next = (elapsed / FRAME_DURATION_NANOS.toULong() % FRAME_COUNT.toULong()).toInt()
             if (frameIndex != next) {
                 frameIndex = next
                 invalidate(DirtyMask.of(DirtyPhase.Paint))
@@ -65,16 +65,16 @@ internal class MinecraftLoadingIndicatorElement private constructor(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "LoadingIndicator cannot have children." }
-            require(constraints.isSatisfiedBy(size)) { "LoadingIndicator constraints must contain its requested size." }
-            return size
+            return constraints.constrain(size)
         }
 
         override fun paint(scope: PaintScope) {
+            if (scope.size.width == 0 || scope.size.height == 0) return
             val sourceTop = frameIndex * SOURCE_FRAME_HEIGHT
             scope.blitImage(
                 image,
                 IntRect(0, sourceTop, SOURCE_FRAME_WIDTH, sourceTop + SOURCE_FRAME_HEIGHT),
-                IntRect(0, 0, size.width, size.height),
+                IntRect(0, 0, scope.size.width, scope.size.height),
             )
         }
 

@@ -100,31 +100,17 @@ private class MinecraftScrollElement private constructor(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.maxWidth != Int.MAX_VALUE) { "Minecraft Scroll width must be bounded." }
-            require(constraints.maxHeight != Int.MAX_VALUE) { "Minecraft Scroll height must be bounded." }
             check(scope.childCount == 1) { "Minecraft Scroll requires exactly one retained child." }
-            val viewport = IntSize(constraints.maxWidth, constraints.maxHeight)
-            val measuredContent =
-                scope.measureChild(
-                    0,
-                    Constraints(
-                        minWidth = 0,
-                        maxWidth = viewport.width,
-                        minHeight = 0,
-                        maxHeight = Int.MAX_VALUE,
+            val child = scope.measureChild(0, Constraints(maxWidth = constraints.maxWidth))
+            val contentHeight = child.height.coerceAtMost(Int.MAX_VALUE - 4) + 4
+            val viewport =
+                constraints.constrain(
+                    IntSize(
+                        if (constraints.maxWidth == Int.MAX_VALUE) child.width else constraints.maxWidth,
+                        if (constraints.maxHeight == Int.MAX_VALUE) contentHeight else constraints.maxHeight,
                     ),
                 )
-            val contentHeight = Math.addExact(measuredContent.height, 4)
-            val nextMaximum = max(0, Math.subtractExact(contentHeight, viewport.height))
-            if (0 < nextMaximum) {
-                require(40 <= viewport.height) { "Scrollable Minecraft Scroll viewports require at least 40 logical pixels of height." }
-            }
-            val currentState = checkNotNull(state)
-            currentState.updateGeometry(
-                viewportExtent = viewport.height,
-                contentExtent = contentHeight,
-                origin = checkNotNull(stateObserver),
-            )
+            checkNotNull(state).updateGeometry(viewport.height, contentHeight, checkNotNull(stateObserver))
             return viewport
         }
 
@@ -132,13 +118,13 @@ private class MinecraftScrollElement private constructor(
             check(scope.childCount == 1) { "Minecraft Scroll requires exactly one measured child." }
             val child = scope.measuredChildSize(0)
             val left = Math.subtractExact(scope.size.width, child.width) / 2
-            val top = Math.subtractExact(2, checkNotNull(state).metrics.offset.toInt())
+            val top = minOf(2, Int.MAX_VALUE - child.height) - checkNotNull(state).metricsFor(checkNotNull(stateObserver)).offset.toInt()
             scope.placeChild(0, IntOffset(left, top))
         }
 
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
-            val phaseY = Math.addExact(scope.size.height, checkNotNull(state).metrics.offset.toInt())
+            val phaseY = Math.addExact(scope.size.height, checkNotNull(state).metricsFor(checkNotNull(stateObserver)).offset.toInt())
             paintScaledTiles(
                 scope,
                 checkNotNull(listBackground),
@@ -149,8 +135,11 @@ private class MinecraftScrollElement private constructor(
         }
 
         override fun paintOverlay(scope: PaintScope) {
+            if (scope.size.width == 0 || scope.size.height == 0) return
             paintHorizontalRepeat(scope, checkNotNull(headerSeparator), -separatorSize.height)
-            paintHorizontalRepeat(scope, checkNotNull(footerSeparator), scope.size.height)
+            if (scope.size.height <= Int.MAX_VALUE - separatorSize.height) {
+                paintHorizontalRepeat(scope, checkNotNull(footerSeparator), scope.size.height)
+            }
         }
 
         override fun onPointerEvent(
@@ -159,16 +148,14 @@ private class MinecraftScrollElement private constructor(
         ): InputResult =
             when (event) {
                 is PointerEvent.Scroll -> {
-                    val delta = event.deltaY * scrollRate.toDouble()
-                    if (delta.isFinite()) {
-                        checkNotNull(state).scrollBy(delta, checkNotNull(stateObserver))
-                        invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
-                    }
+                    val delta = (event.deltaY * scrollRate).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+                    checkNotNull(state).scrollBy(delta, checkNotNull(stateObserver))
+                    invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                     InputResult.Consumed
                 }
 
                 is PointerEvent.Drag -> {
-                    if (event.button === PointerButton.Primary && dragScrollOptions is DragScrollOptions.Enabled && checkNotNull(state).metrics.canScroll) {
+                    if (event.button === PointerButton.Primary && dragScrollOptions is DragScrollOptions.Enabled && checkNotNull(state).metricsFor(checkNotNull(stateObserver)).canScroll) {
                         scrollByDrag(-event.deltaY)
                         InputResult.Consumed
                     } else {
@@ -191,19 +178,20 @@ private class MinecraftScrollElement private constructor(
             get() = checkNotNull(state)
 
         override val canDragScroll: Boolean
-            get() = checkNotNull(state).metrics.canScroll
+            get() = checkNotNull(state).metricsFor(checkNotNull(stateObserver)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
             val current = checkNotNull(state)
-            val previous = current.metrics.offset
+            val previous = current.metricsFor(checkNotNull(stateObserver)).offset
             current.scrollBy(delta, checkNotNull(stateObserver))
             invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
-            return current.metrics.offset - previous
+            return current.metricsFor(checkNotNull(stateObserver)).offset - previous
         }
 
         override fun attach() {
             stateObserver =
-                checkNotNull(state).observe {
+                checkNotNull(state).observeViewport {
+                    if (acceptsObservedChanges.not()) return@observeViewport
                     invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                 }
         }
@@ -244,7 +232,8 @@ private class MinecraftScrollElement private constructor(
                 stateObserver?.close()
                 state = current.state
                 stateObserver =
-                    current.state.observe {
+                    current.state.observeViewport {
+                        if (acceptsObservedChanges.not()) return@observeViewport
                         invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                     }
             }
@@ -261,6 +250,14 @@ private class MinecraftScrollElement private constructor(
             image: DrawImage,
             top: Int,
         ) {
+            if (fitsMinecraftTileBudget(scope.size.width, 1, separatorSize.width, 1).not()) {
+                scope.blitImage(
+                    image,
+                    IntRect(0, 0, separatorSize.width, separatorSize.height),
+                    IntRect(0, top, scope.size.width, top + separatorSize.height),
+                )
+                return
+            }
             var left = 0
             while (left < scope.size.width) {
                 val width = min(separatorSize.width, Math.subtractExact(scope.size.width, left))
@@ -280,6 +277,10 @@ private class MinecraftScrollElement private constructor(
             phaseX: Int,
             phaseY: Int,
         ) {
+            if (fitsMinecraftTileBudget(size.width, size.height, image.size.width * 2, image.size.height * 2, edgeSegments = 3).not()) {
+                scope.blitImage(image, IntRect(0, 0, image.size.width, image.size.height), IntRect(0, 0, size.width, size.height))
+                return
+            }
             val horizontal = scaledAxisSegments(size.width, phaseX, image.size.width)
             val vertical = scaledAxisSegments(size.height, phaseY, image.size.height)
             for (y in vertical) {

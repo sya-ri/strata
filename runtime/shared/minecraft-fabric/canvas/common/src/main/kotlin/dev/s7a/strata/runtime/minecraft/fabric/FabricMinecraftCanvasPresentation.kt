@@ -53,11 +53,11 @@ internal class FabricMinecraftCanvasPresentation {
         val hasCanvas = commands.any { (it as? DrawCommand.Platform)?.command is NativeCanvasRequest }
         if (hasCanvas.not()) {
             val dispatch = MinecraftPlatformCommands(listOf(platformRenderer))
-            dispatch.validate(commands)
-            submit(commands, dispatch)
+            val supported = dispatch.supportedCommands(commands)
+            submit(supported, dispatch)
             if (releaseGeneration == generation) {
                 receipt = null
-                portable = commands
+                portable = supported
             }
             return
         }
@@ -69,10 +69,10 @@ internal class FabricMinecraftCanvasPresentation {
         try {
             val canvasRenderer = CanvasRenderer(device, prepared, drawCanvas)
             val dispatch = MinecraftPlatformCommands(listOf(platformRenderer, canvasRenderer))
-            dispatch.validate(prepared.drawCommands)
+            val supported = dispatch.supportedCommands(prepared.drawCommands)
             device.queue(prepared)
             queued = true
-            submit(prepared.drawCommands, dispatch)
+            submit(supported, dispatch)
             if (releaseGeneration == generation) {
                 receipt = prepared
                 portable = null
@@ -94,11 +94,15 @@ internal class FabricMinecraftCanvasPresentation {
      * @throws IllegalStateException before any output when no frame exists or a native command has no matching snapshot.
      */
     @JvmSynthetic
-    fun capture(): List<DrawCommand> {
-        receipt?.let { return it.capture() }
-        val commands = checkNotNull(portable) { "No complete Minecraft canvas presentation has been submitted." }
-        check(commands.none { it is DrawCommand.Platform }) { "Portable capture requires a snapshot for every native platform command." }
-        return commands
+    fun capture(): List<DrawCommand> = checkNotNull(captureOrNull()) { "Portable capture requires a complete presentation with all native snapshots." }
+
+    /**
+     * Returns null when no complete portable frame is available on the client thread.
+     */
+    @JvmSynthetic
+    fun captureOrNull(): List<DrawCommand>? {
+        receipt?.let { return it.captureOrNull() }
+        return portable?.takeIf { commands -> commands.none { it is DrawCommand.Platform } }
     }
 
     /**

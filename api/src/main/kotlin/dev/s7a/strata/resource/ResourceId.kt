@@ -1,5 +1,7 @@
 package dev.s7a.strata.resource
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * Immutable resource-pack identifier shared by client and server code.
  *
@@ -7,7 +9,7 @@ package dev.s7a.strata.resource
  * It contains no pixels, open resource, or platform object and is safe to retain across threads.
  *
  * @property namespace lowercase namespace matching `[a-z0-9_.-]+`.
- * @property path lowercase slash-separated path matching `[a-z0-9/._-]+`.
+ * @property path lowercase slash-separated path matching `[a-z0-9/._-]+` with no empty, `.` or `..` segments.
  * @throws IllegalArgumentException when either part is empty or contains unsupported characters.
  */
 public data class ResourceId(
@@ -15,8 +17,8 @@ public data class ResourceId(
     public val path: String,
 ) {
     init {
-        require(namespace.isNotEmpty() && namespace.all(::partCharacter)) { "Resource namespace is invalid." }
-        require(validPath(path)) { "Resource path is invalid." }
+        requireUiArgument(validNamespace(namespace), "Resource namespace is invalid.")
+        requireUiArgument(validPath(path), "Resource path is invalid.")
     }
 
     /**
@@ -26,7 +28,21 @@ public data class ResourceId(
      */
     override fun toString(): String = "$namespace:$path"
 
-    private companion object {
+    /**
+     * Admission of identifiers supplied by external data.
+     */
+    public companion object {
+        /**
+         * Returns null if [namespace] or [path] violates the identifier grammar.
+         * Empty path segments and the complete segments "." and ".." are invalid.
+         */
+        public fun createOrNull(
+            namespace: String,
+            path: String,
+        ): ResourceId? = if (validNamespace(namespace) && validPath(path)) ResourceId(namespace, path) else null
+
+        private fun validNamespace(namespace: String): Boolean = namespace.isNotEmpty() && namespace.all(::partCharacter)
+
         private fun partCharacter(value: Char): Boolean = value in 'a'..'z' || value in '0'..'9' || value in "_.-"
 
         private fun validPath(path: String): Boolean {

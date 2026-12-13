@@ -46,6 +46,18 @@ internal class MinecraftProgressBarTest {
                 .single()
                 .semantics.value,
         )
+        for (height in 1..4) {
+            val compact = configuredHost.frame(IntSize(12, height))
+            val edges = compact.drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+            assertTrue(edges.isNotEmpty())
+            assertTrue(edges.all { it.image === border && 0 <= it.destination.top && it.destination.bottom <= height })
+            assertEquals(
+                IntSize(12, height),
+                compact.semantics
+                    .single()
+                    .bounds.size,
+            )
+        }
         configuredHost.close()
     }
 

@@ -42,6 +42,38 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftMultilineTextTest {
     @Test
+    fun extremeSpacingKeepsTheFirstLineAndTheEntireSemanticLabel() {
+        val policy = TextLayout.Multiline(lineSpacing = Int.MAX_VALUE)
+        val screen = ScreenDefinition("Line height") { Text("A\nB", layout = policy) }
+        createMinecraftUiHost(screen, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            val frame = host.frame(IntSize(24, 18))
+            assertEquals(
+                UiText.Literal("A\nB"),
+                frame.semantics
+                    .single()
+                    .semantics.label,
+            )
+            assertEquals(2, frame.drawCommands.filterIsInstance<DrawCommand.BlitImage>().size)
+        }
+    }
+
+    @Test
+    fun deepCompositionsKeepInnerFontsAndBoundRepeatedSharedSubtrees() {
+        val inner = ResourceId("test", "inner")
+        val outer = ResourceId("test", "outer")
+        var text: UiText = UiText.Literal("🙂").withFont(inner)
+        repeat(4096) { text = UiText.Concatenated(UiText.WithFont(text, outer)) }
+        val content = MinecraftTextContent.create(text)
+        assertEquals("🙂", content.value)
+        assertEquals(inner, content.fontAt(0))
+        assertEquals(UiText.Literal("🙂"), content.text)
+        var shared: UiText = UiText.Literal("x")
+        repeat(32) { shared = UiText.Concatenated(shared, shared) }
+        assertEquals("\uFFFD", MinecraftTextContent.create(shared).value)
+    }
+
+    @Test
     fun emptyNestedWrappersKeepTheirInnermostFontAndEmptySlicesKeepTheirSelection() {
         val inner = ResourceId("test", "inner")
         val outer = ResourceId("test", "outer")
@@ -152,6 +184,19 @@ internal class MinecraftMultilineTextTest {
                 }
             }
             assertFalse(commands(UiText.Literal("A"), renderer, TextLayout.Multiline(), Constraints(maxWidth = 100, maxHeight = 100)).any { it is DrawCommand.PushClip })
+        }
+    }
+
+    @Test
+    fun aClippedHorizontalAxisKeepsTheRepresentableInkOfExtremelySpacedLines() {
+        overhangRenderer().use { renderer ->
+            val constraints = Constraints(maxWidth = 4)
+            val policy = TextLayout.Multiline(TextWrap.None, lineSpacing = Int.MAX_VALUE - 18)
+            val commands = commands(UiText.Literal("A\nA"), renderer, policy, constraints)
+            assertEquals(IntRect(0, 0, 4, Int.MAX_VALUE), commands.filterIsInstance<DrawCommand.PushClip>().single().bounds)
+            val image = rasterizeHeadless(commands, IntSize(20, 20))
+            assertEquals(0xFF404040.toInt(), image.argbAt(3, 13))
+            assertEquals(0, image.argbAt(4, 13))
         }
     }
 
@@ -445,7 +490,15 @@ internal class MinecraftMultilineTextTest {
         }
         for (separator in listOf('\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')) {
             createMinecraftUiHost(ScreenDefinition(UiText.Literal("Single")) { Text("A${separator}B") }, MinecraftProfileFixture.create()).use { host ->
-                assertThrows(IllegalArgumentException::class.java) { host.attach() }
+                host.attach()
+                val frame = host.frame(IntSize(40, 20))
+                assertEquals(
+                    UiText.Literal("A${separator}B"),
+                    frame.semantics
+                        .single()
+                        .semantics.label,
+                )
+                assertEquals(4, frame.drawCommands.filterIsInstance<DrawCommand.BlitImage>().size)
             }
         }
     }

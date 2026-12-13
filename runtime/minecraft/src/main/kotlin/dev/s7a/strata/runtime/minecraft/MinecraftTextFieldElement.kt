@@ -89,7 +89,10 @@ private class MinecraftTextFieldElement(
         TextInputNode,
         SemanticsNode,
         LifecycleNode {
+        private var requestedSize = initialFieldSize
         private var fieldSize = initialFieldSize
+        private val hasTextViewport: Boolean
+            get() = 8 < fieldSize.width && 8 < fieldSize.height
         private val textOrigin: IntOffset
             get() = IntOffset(4, Math.subtractExact(fieldSize.height, 8) / 2)
         private val innerWidth: Int
@@ -107,24 +110,34 @@ private class MinecraftTextFieldElement(
         private var releaseObserver: AutoCloseable? = null
 
         override val acceptsFocus: Boolean
-            get() = enabled
+            get() = enabled && hasTextViewport
 
         override val requiresTextInput: Boolean
-            get() = enabled
+            get() = acceptsFocus
 
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.isSatisfiedBy(fieldSize)) {
-                "Minecraft TextField constraints must contain its requested size."
-            }
+            fieldSize = constraints.constrain(requestedSize)
             return fieldSize
         }
 
         override fun paint(scope: PaintScope) {
             val appearance = checkNotNull(appearance)
             appearance.paint(scope, enabled, focused)
+            if (hasTextViewport.not()) return
+            if (fieldSize.height < 12 || fieldSize.width < 16) {
+                scope.withClip(IntRect(0, 0, fieldSize.width, fieldSize.height)) { paintText(scope, appearance) }
+            } else {
+                paintText(scope, appearance)
+            }
+        }
+
+        private fun paintText(
+            scope: PaintScope,
+            appearance: MinecraftTextInputAppearance,
+        ) {
             val currentValue = checkNotNull(state).value
             val composed = composedText(currentValue)
             val visualCursor = Math.addExact(cursor, preedit?.caretPosition ?: 0)
@@ -153,7 +166,7 @@ private class MinecraftTextFieldElement(
             event: PointerEvent,
             localPosition: IntOffset,
         ): InputResult {
-            if (enabled.not() || (event is PointerEvent.Press).not() || event.button !== PointerButton.Primary) {
+            if (acceptsFocus.not() || (event is PointerEvent.Press).not() || event.button !== PointerButton.Primary) {
                 return InputResult.Ignored
             }
             val next = cursorAt(Math.subtractExact(localPosition.x, textOrigin.x))
@@ -244,12 +257,12 @@ private class MinecraftTextFieldElement(
                     enabled != current.enabled ||
                     textStyle != current.textStyle
             val semanticsChanged = stateChanged || enabled != current.enabled
-            val sizeChanged = fieldSize != current.fieldSize
+            val sizeChanged = requestedSize != current.fieldSize
             appearance = current.appearance
             textRenderer = current.textRenderer
             font = current.font
             state = current.state
-            fieldSize = current.fieldSize
+            requestedSize = current.fieldSize
             enabled = current.enabled
             textStyle = current.textStyle
             if (enabled.not()) {
@@ -277,6 +290,7 @@ private class MinecraftTextFieldElement(
         private fun observeState() {
             releaseObserver =
                 checkNotNull(state).observe { value ->
+                    if (acceptsObservedChanges.not()) return@observe
                     cursor = scalarBoundary(value, cursor)
                     preedit = null
                     invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics))
@@ -491,8 +505,8 @@ private class MinecraftTextFieldElement(
                 elementClass = MinecraftTextFieldElement::class,
                 nodeClass = Node::class,
                 validateLocal = { element ->
-                    require(9 <= element.fieldSize.width && 9 <= element.fieldSize.height) {
-                        "Minecraft TextField size must be at least 9 by 9."
+                    require(0 < element.fieldSize.width && 0 < element.fieldSize.height) {
+                        "Minecraft TextField size must be positive."
                     }
                 },
                 createNode = { element ->

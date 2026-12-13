@@ -22,7 +22,7 @@ import kotlin.math.min
  * The run retains only glyph layers used by its literal and never retains the complete profile.
  * Shadow-free styles omit the shadow image and command rather than retaining a transparent placeholder.
  *
- * @property text exact literal retained for unresolved semantics.
+ * @property text complete label for semantics, with deeply nested structure flattened.
  * @property size non-negative layout projection of the native width and the nine-pixel line height before constraints.
  * @property nativeWidth signed native text width before projection to the non-negative layout extent.
  * @property verticalMetrics immutable raw vertical extrema for conservative actual-origin line selection.
@@ -438,7 +438,6 @@ internal class MinecraftTextRun private constructor(
          * @param shadow optional shadow tint; null omits shadow drawing.
          * @param logicalOrder bypasses display shaping and reordering, preserving the scalar sequence used by native EditBox.
          * @return immutable positioned text with the native nine-pixel line height and a non-negative projection of its native logical width.
-         * @throws IllegalArgumentException for unresolved translations, platform values, malformed Unicode, multiline input, or legacy section-sign formatting.
          */
         @JvmSynthetic
         internal fun createFonts(
@@ -448,8 +447,9 @@ internal class MinecraftTextRun private constructor(
             foreground: ArgbColor,
             shadow: ArgbColor?,
             logicalOrder: Boolean = false,
+            translate: ((UiText.Translated) -> String?)? = null,
         ): MinecraftTextRun {
-            val content = MinecraftTextContent.create(text, font)
+            val content = MinecraftTextContent.create(text, font, translate = translate)
             val logicalText = content.value
             val width = engine.compatibility.roundedWidth(logicalWidth(content, engine))
             val positioned = ArrayList<SampledGlyph>()
@@ -469,7 +469,7 @@ internal class MinecraftTextRun private constructor(
                 cursor = next
             }
             val policy = PaintPolicy(engine.compatibility.interleavedShadows, engine.compatibility.preparedTextBounds, forwardAdvances)
-            return MinecraftTextRun(text, emptyList(), IntSize(maxOf(0, width), 9), positioned, width, policy, vertical.build())
+            return MinecraftTextRun(content.text, emptyList(), IntSize(maxOf(0, width), 9), positioned, width, policy, vertical.build())
         }
 
         private fun logicalGlyphs(text: String): List<MinecraftVisualGlyph> =
@@ -507,9 +507,10 @@ internal class MinecraftTextRun private constructor(
         @JvmSynthetic
         internal fun createNormal(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(glyph.normalShadow, glyph.normalForeground)
             }
 
@@ -523,9 +524,10 @@ internal class MinecraftTextRun private constructor(
         @JvmSynthetic
         internal fun createInactive(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(glyph.inactiveShadow, glyph.inactiveForeground)
             }
 
@@ -539,16 +541,17 @@ internal class MinecraftTextRun private constructor(
         @JvmSynthetic
         internal fun createContainerLabel(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(null, glyph.containerForeground)
             }
 
         /**
          * Creates an EditBox-color run retaining only the selected enabled or disabled layers.
          *
-         * @param text printable-ASCII literal value.
+         * @param text full logical editor value.
          * @param enabled whether enabled EditBox colors are selected.
          * @param glyphAt synchronous printable-ASCII glyph lookup.
          * @return one EditBox text run.
@@ -557,9 +560,10 @@ internal class MinecraftTextRun private constructor(
         internal fun createTextField(
             text: UiText,
             enabled: Boolean,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 if (enabled) {
                     PositionedColors(glyph.textFieldShadow, glyph.textFieldForeground)
                 } else {
@@ -575,73 +579,50 @@ internal class MinecraftTextRun private constructor(
             text: UiText,
             foreground: ArgbColor,
             shadow: ArgbColor?,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(if (shadow == null) null else glyph.normalForeground, glyph.normalForeground, foreground, shadow)
             }
 
         /**
-         * Validates and snapshots one literal through a complete profile.
+         * Uses a single compatibility glyph for each unavailable scalar and preserves the full semantic value.
          *
          * @param text unresolved value supplied by the application.
          * @param glyphAt synchronous lookup for one printable-ASCII glyph; the callback is never retained.
          * @return a natural-size printable-ASCII text run.
-         * @throws IllegalArgumentException when [text] is not a literal or contains a value outside U+0020 through U+007E.
          */
         private fun create(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)?,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
             colors: (MinecraftGlyphSnapshot) -> PositionedColors,
         ): MinecraftTextRun {
-            val supportedCodePoints = 0x20..0x7E
-            val spaceAdvance = 4
-            val lineHeight = 9
-            val literal =
-                requireNotNull(compatibilityLiteral(text)) {
-                    "Common Minecraft text currently requires UiText.Literal."
-                }
+            val content = if (text is UiText.Literal) null else MinecraftTextContent.create(text, translate = translate)
+            val literal = content?.value ?: (text as UiText.Literal).value
             val positioned = ArrayList<PositionedGlyph>()
             val vertical = MinecraftTextVerticalMetrics.Builder()
             var cursor = 0
+            var offset = 0
             var forwardAdvances = true
-            for (character in literal.value) {
-                val codePoint = character.code
-                require(codePoint in supportedCodePoints) {
-                    "Common Minecraft text supports only U+0020 through U+007E."
-                }
-                if (codePoint == supportedCodePoints.first) {
-                    cursor = Math.addExact(cursor, spaceAdvance)
+            while (offset < literal.length) {
+                val scalar = literal.codePointAt(offset)
+                offset += Character.charCount(scalar)
+                val codePoint = MinecraftTextRenderer.compatibilityCodePoint(MinecraftTextContent.displayCodePoint(scalar))
+                if (codePoint == 0x20) {
+                    cursor = (cursor.toLong() + 4L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 } else {
                     val glyph = glyphAt(codePoint)
                     val selected = colors(glyph)
                     positioned += PositionedGlyph(cursor, selected.shadow, selected.foreground, selected.foregroundTint, selected.shadowTint)
                     vertical.addLegacy(if (selected.shadow == null) 8 else 9)
                     if (glyph.advance <= 0) forwardAdvances = false
-                    cursor = Math.addExact(cursor, glyph.advance)
+                    cursor = (cursor.toLong() + glyph.advance).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 }
             }
-            return MinecraftTextRun(text, positioned, IntSize(cursor, lineHeight), paintPolicy = PaintPolicy(forwardAdvances = forwardAdvances), verticalMetrics = vertical.build())
+            return MinecraftTextRun(content?.text ?: text, positioned, IntSize(cursor, 9), paintPolicy = PaintPolicy(forwardAdvances = forwardAdvances), verticalMetrics = vertical.build())
         }
-
-        private fun compatibilityLiteral(
-            text: UiText,
-            font: ResourceId = MinecraftTextRenderer.defaultFont,
-        ): UiText.Literal? =
-            when (text) {
-                is UiText.Literal -> {
-                    require(font == MinecraftTextRenderer.defaultFont) { "Custom fonts require a font-resource snapshot." }
-                    text
-                }
-
-                is UiText.WithFont -> {
-                    compatibilityLiteral(text.text, text.font)
-                }
-
-                else -> {
-                    null
-                }
-            }
 
         private data class PositionedColors(
             val shadow: DrawImage?,

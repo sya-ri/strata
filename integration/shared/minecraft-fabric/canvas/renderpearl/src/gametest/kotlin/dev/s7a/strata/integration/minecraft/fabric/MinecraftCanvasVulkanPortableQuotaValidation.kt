@@ -44,7 +44,7 @@ internal object MinecraftCanvasVulkanPortableQuotaValidation : MinecraftCanvasIn
             context.onClient { repeat(3) { initialize(control) } }
             context.waitFor { control.generations.all { initialized(control, it) } }
             val report = context.onClient { releaseAndReserve(control) }
-            PerformanceJson.writeNew(context.outputDirectory.resolve("strata-vulkan-portable-quota.json"), report)
+            PerformanceJson.writeNew(context.vulkanEvidenceDirectory.resolve("strata-vulkan-portable-quota.json"), report)
             check(control.physicallyReturned) { "The three initialized generations must physically retire and return every original permit inside their close boundary." }
             check(control.refusal == null) { "Completed portable retirement retained the presenter's three-generation quota: ${control.refusal}" }
             context.waitFor { control.generations.all { initialized(control, it) } }
@@ -65,7 +65,7 @@ internal object MinecraftCanvasVulkanPortableQuotaValidation : MinecraftCanvasIn
                 { context.onClient { control.generations.filter { initialized(control, it) }.forEach { it.pixels?.close() } } },
                 {
                     val terminal = context.onClient { snapshot(control) }
-                    PerformanceJson.writeNew(context.outputDirectory.resolve("strata-vulkan-portable-quota-terminal.json"), terminal)
+                    PerformanceJson.writeNew(context.vulkanEvidenceDirectory.resolve("strata-vulkan-portable-quota-terminal.json"), terminal)
                 },
             )
         }

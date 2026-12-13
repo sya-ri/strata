@@ -24,6 +24,8 @@ import org.lwjgl.opengl.GL32
 @OptIn(InternalStrataRuntimeApi::class)
 @Suppress("TooGenericExceptionCaught")
 internal object FabricNativeCanvasDriver : NativeCanvasDriver {
+    override val maximumTextureSize: Int get() = GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE)
+
     private var topLeftProgram: FabricNativeCanvasGlProgram? = null
     private var bottomLeftProgram: FabricNativeCanvasGlProgram? = null
     private var compositionProgram: FabricNativeCanvasGlProgram? = null
@@ -95,7 +97,7 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
      * The binding probe consumes its own unsupported-target error before restoring native state.
      * A pre-existing OpenGL error is reported before probing so unrelated failures are not silently attributed to the source.
      *
-     * @throws IllegalArgumentException when the source is not a positive ordinary 2D RGBA8 image.
+     * @return false before sampling when the source texture is unavailable or incompatible.
      * @throws IllegalStateException when pre-existing OpenGL state, shader compilation, or framebuffer setup fails.
      */
     @Suppress("UNUSED_PARAMETER")
@@ -104,28 +106,20 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
         lease: MinecraftCanvasTextureLease,
         target: FabricNativeCanvasTarget,
         retain: (AutoCloseable) -> Unit,
-    ) {
+    ): Boolean {
         RenderSystem.assertOnRenderThread()
         val previousError = GL11.glGetError()
         check(previousError == GL11.GL_NO_ERROR) { "Canvas capture encountered a pre-existing OpenGL error: $previousError." }
         FabricNativeCanvasGlState().use {
-            requireFabricMinecraftCanvasExtent(lease.size)
-            require(GL11.glIsTexture(lease.textureId)) { "A Canvas source texture must exist in the active render context." }
+            if (GL11.glIsTexture(lease.textureId).not()) return false
             GL13.glActiveTexture(GL13.GL_TEXTURE0)
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, lease.textureId)
-            val bindingError = GL11.glGetError()
-            require(bindingError == GL11.GL_NO_ERROR) { "Canvas accepts only ordinary 2D textures; native binding failed: $bindingError." }
-            require(GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D) == lease.textureId) { "Canvas accepts only ordinary 2D textures." }
-            require(GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT) == GL11.GL_RGBA8) {
-                "Canvas accepts only RGBA8 straight-alpha color textures."
-            }
-            require(
-                GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == lease.size.width &&
-                    GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) == lease.size.height,
-            ) { "A Canvas lease extent must match native mip level zero." }
-            require(GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL) == 0) {
-                "Canvas requires mip level zero to remain the texture base level."
-            }
+            if (GL11.glGetError() != GL11.GL_NO_ERROR) return false
+            if (GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D) != lease.textureId) return false
+            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT) != GL11.GL_RGBA8) return false
+            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != lease.size.width) return false
+            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != lease.size.height) return false
+            if (GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL) != 0) return false
             bindTarget(target)
             GL11.glDisable(GL11.GL_BLEND)
             GL11.glDisable(GL11.GL_DEPTH_TEST)
@@ -134,6 +128,7 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
             GL11.glColorMask(true, true, true, true)
             program(lease.origin).draw(target.size)
         }
+        return true
     }
 
     /**

@@ -6,6 +6,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLTextAreaElement
 
 /**
  * Renders detached initial HTML on the browser agent without installing input listeners or scheduling animation frames.
@@ -29,11 +30,33 @@ public fun renderWebHtml(
     definition: UiDefinition,
     viewport: IntSize,
     theme: WebTheme,
+): String = renderWebHtml(definition, viewport, WebUiResources(), theme)
+
+/**
+ * Renders initial markup with the same prepared resources and text resolver used by [mountWeb].
+ * The caller owns the resource handles throughout rendering and cleanup.
+ */
+public fun renderWebHtml(
+    definition: UiDefinition,
+    viewport: IntSize,
+    resources: WebUiResources,
+    theme: WebTheme = WebTheme.Native,
 ): String {
     val root = document.createElement("div") as HTMLElement
-    return createWebHost(definition, root, viewport, theme).use { host ->
+    return createWebHost(definition, root, viewport, theme, resources).use { host ->
         host.prepare()
+        root.preserveLeadingBreaks()
         root.innerHTML
+    }
+}
+
+// Each HTML parse consumes exactly one line feed immediately after a textarea start tag.
+// Only adjust detached copies immediately before serialization, never the live editing document.
+private fun HTMLElement.preserveLeadingBreaks() {
+    val areas = querySelectorAll("textarea")
+    for (index in 0 until areas.length) {
+        val area = areas.item(index) as HTMLTextAreaElement
+        if (area.defaultValue.startsWith('\n')) area.defaultValue = "\n" + area.defaultValue
     }
 }
 
@@ -67,9 +90,21 @@ public fun renderWebDocument(
     title: String,
     scriptUrl: String,
     theme: WebTheme,
+): String = renderWebDocument(definition, viewport, title, scriptUrl, WebUiResources(), theme)
+
+/**
+ * Renders a document with prepared resources. Client startup must use equivalent resources and the same theme.
+ */
+public fun renderWebDocument(
+    definition: UiDefinition,
+    viewport: IntSize,
+    title: String,
+    scriptUrl: String,
+    resources: WebUiResources,
+    theme: WebTheme = WebTheme.Native,
 ): String {
     require(scriptUrl.isNotBlank()) { "The application script URL must not be blank." }
-    val initialHtml = renderWebHtml(definition, viewport, theme)
+    val initialHtml = renderWebHtml(definition, viewport, resources, theme)
     val output = document.implementation.createHTMLDocument(title)
     val head = requireNotNull(output.head)
     val charset = output.createElement("meta")
@@ -92,6 +127,7 @@ public fun renderWebDocument(
     root.style.width = "${viewport.width}px"
     root.style.height = "${viewport.height}px"
     root.innerHTML = initialHtml
+    root.preserveLeadingBreaks()
     body.appendChild(root)
     val script = output.createElement("script")
     script.setAttribute("defer", "")

@@ -5,6 +5,7 @@ package dev.s7a.strata.component
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.VirtualListElement
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.actionDispatcher
@@ -31,9 +32,9 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * @param itemCount non-negative known source size.
  * @param itemAt indexed item accessor called only for materialized rows.
  * @param keyAt stable key accessor called only for materialized rows and key validation.
- * @param indexOfKey optional efficient key resolver; the default scans keys without materializing row content.
+ * @param indexOfKey optional efficient key resolver; the default scans only the admitted rows without materializing row content.
  * @param state caller-owned navigation and shared scroll state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
  * @param canLoadLeading whether upward boundary input emits a leading load request through [modifier].
@@ -49,7 +50,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
     state: VirtualListState<K>,
     viewportSize: IntSize,
     rowHeight: Int,
-    indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } },
+    indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } },
     scrollRate: Int = 10,
     canLoadLeading: Boolean = false,
     canLoadTrailing: Boolean = false,
@@ -93,7 +94,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param keyAt stable key accessor for the current sampled source revision.
  * @param indexOfKey optional efficient resolver for the current source revision; null scans [keyAt] within the sampled count.
  * @param state caller-owned navigation, invalidation, and shared scroll state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
  * @param canLoadLeading whether upward boundary input emits a leading load request through [modifier].
@@ -101,7 +102,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param modifier active viewport behavior.
  * @param key optional stable sibling identity.
  * @param content deferred callback that emits exactly one row root.
- * @throws IllegalArgumentException when a sampled item count is negative or a non-null resolved key index is outside that sample.
+ * A negative initial sample presents an empty list. [VirtualListState.tryRefresh] reports invalid subsequent samples.
  * @throws IllegalStateException when refresh or data access violates the owner-thread contract.
  */
 public fun <T : Any, K : Any> UiScope.VirtualList(
@@ -153,8 +154,12 @@ private fun <T : Any, K : Any> UiScope.emitVirtualList(
     content: UiScope.(T) -> Unit,
 ) {
     checkUsable()
-    val initialItemCount = itemCount()
-    require(0 <= initialItemCount) { "VirtualList item count must be non-negative." }
+    requireUiArgument(0 < rowHeight, "VirtualList row height must be positive.")
+    requireUiArgument(0 < scrollRate, "VirtualList scroll rate must be positive.")
+    if (viewportSize != null) {
+        requireUiArgument(0 < viewportSize.width && 0 < viewportSize.height, "VirtualList viewport size must be positive.")
+    }
+    val initialItemCount = itemCount().coerceAtLeast(0)
     val evaluator = ComponentRuntimeBridge.currentOrNull()?.retainEvaluator()
     val factory: (Any) -> Element = { raw ->
         @Suppress("UNCHECKED_CAST")
@@ -199,7 +204,7 @@ private fun <T : Any, K : Any> UiScope.emitVirtualList(
  * @param items immutable source snapshot; callers must replace rather than mutate it while attached.
  * @param keyOf stable row key mapping.
  * @param state caller-owned navigation and shared scroll state.
- * @param viewportSize exact positive viewport size.
+ * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
  * @param canLoadLeading whether upward boundary input emits a leading load request through [modifier].
@@ -229,7 +234,6 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
         state = state,
         viewportSize = viewportSize,
         rowHeight = rowHeight,
-        indexOfKey = { target -> snapshot.indexOfFirst { item -> keyOf(item) == target }.takeIf { index -> 0 <= index } },
         scrollRate = scrollRate,
         canLoadLeading = canLoadLeading,
         canLoadTrailing = canLoadTrailing,
@@ -243,8 +247,8 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * Emits a fixed-row virtual viewport backed by a known finite indexed source.
  *
  * Uses the parent's bounded maximum width and height, including space assigned by Column.weight.
- * Zero allocation materializes no rows; either unbounded axis fails during measurement.
- * Keep the same state through resize. Declaration-only remote hosts require the explicit viewportSize overload.
+ * Zero allocation materializes no rows. Unbounded width follows the measured rows and unbounded height prefers one row.
+ * Declaration-only hosts project a one-row window with available width. Specify a viewport to project a larger window.
  *
  * Only visible rows plus one overscan row on each edge are constructed and retained.
  * [state] supports index and key jumps and exposes its [ScrollState] for a separately placed optional Scrollbar.
@@ -260,7 +264,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param itemCount non-negative known source size.
  * @param itemAt indexed item accessor called only for materialized rows.
  * @param keyAt stable key accessor called only for materialized rows and key validation.
- * @param indexOfKey optional efficient key resolver; the default scans keys without materializing row content.
+ * @param indexOfKey optional efficient key resolver; the default scans only the admitted rows without materializing row content.
  * @param state caller-owned navigation and shared scroll state.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
@@ -276,7 +280,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
     keyAt: (Int) -> K,
     state: VirtualListState<K>,
     rowHeight: Int,
-    indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } },
+    indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } },
     scrollRate: Int = 10,
     canLoadLeading: Boolean = false,
     canLoadTrailing: Boolean = false,
@@ -305,8 +309,8 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * Emits a fixed-row virtual viewport backed by a caller-owned dynamic indexed source.
  *
  * Uses the parent's bounded maximum width and height, including space assigned by Column.weight.
- * Zero allocation materializes no rows; either unbounded axis fails during measurement.
- * Keep the same state through resize. Declaration-only remote hosts require the explicit viewportSize overload.
+ * Zero allocation materializes no rows. Unbounded width follows the measured rows and unbounded height prefers one row.
+ * Declaration-only hosts project a one-row window with available width. Specify a viewport to project a larger window.
  *
  * [itemCount] is sampled exactly once while this description is created and once after each explicit [VirtualListState.refresh].
  * [itemAt], [keyAt], and [indexOfKey] are read only against the most recently sampled non-negative count.
@@ -331,7 +335,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param modifier active viewport behavior.
  * @param key optional stable sibling identity.
  * @param content deferred callback that emits exactly one row root.
- * @throws IllegalArgumentException when a sampled item count is negative or a non-null resolved key index is outside that sample.
+ * A negative initial sample presents an empty list. [VirtualListState.tryRefresh] reports invalid subsequent samples.
  * @throws IllegalStateException when refresh or data access violates the owner-thread contract.
  */
 public fun <T : Any, K : Any> UiScope.VirtualList(
@@ -370,8 +374,8 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * Row construction and moving-window reuse follow the finite indexed overload's contract.
  *
  * Uses the parent's bounded maximum width and height, including space assigned by Column.weight.
- * Zero allocation materializes no rows; either unbounded axis fails during measurement.
- * Keep the same state through resize. Declaration-only remote hosts require the explicit viewportSize overload.
+ * Zero allocation materializes no rows. Unbounded width follows the measured rows and unbounded height prefers one row.
+ * Declaration-only hosts project a one-row window with available width. Specify a viewport to project a larger window.
  *
  * @param T immutable row model type.
  * @param K stable row key type.
@@ -406,7 +410,6 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
         keyAt = { index -> keyOf(snapshot[index]) },
         state = state,
         rowHeight = rowHeight,
-        indexOfKey = { target -> snapshot.indexOfFirst { item -> keyOf(item) == target }.takeIf { index -> 0 <= index } },
         scrollRate = scrollRate,
         canLoadLeading = canLoadLeading,
         canLoadTrailing = canLoadTrailing,

@@ -8,7 +8,7 @@ package dev.s7a.strata.runtime.headless
  * If work succeeds, a cleanup failure escapes directly.
  */
 @JvmSynthetic
-internal fun <T : Any> completeWithClose(
+internal fun <T> completeWithClose(
     work: () -> T,
     close: () -> Unit,
 ): T {

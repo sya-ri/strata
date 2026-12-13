@@ -79,7 +79,7 @@ internal object MinecraftCanvasVulkanRetirementValidation : MinecraftCanvasInput
                         )
                     }
             }
-        PerformanceJson.writeNew(context.outputDirectory.resolve("strata-vulkan-retirement-origins.json"), report)
+        PerformanceJson.writeNew(context.vulkanEvidenceDirectory.resolve("strata-vulkan-retirement-origins.json"), report)
         LoadedArtifactMetadata.verifyComplete(report)
     }
 

@@ -87,6 +87,18 @@ internal class FoliaScreenService(
         }
 
     /**
+     * Rejects a missing or retired player and a foreign region before running an owner-bound factory.
+     */
+    fun openOrNull(
+        owner: Plugin,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): RemoteScreenSession? {
+        if (closed || ownsPlayer(player).not() || owner.isEnabled.not()) return null
+        return peers[player]?.openOrNull(owner, definition)
+    }
+
+    /**
      * Reads current negotiation from the player's entity region.
      */
     fun capabilities(player: Player): RemoteCapabilities? {
@@ -113,9 +125,28 @@ internal class FoliaScreenService(
         synchronized(extensions) {
             check(closed.not()) { "The Strata plugin is not enabled." }
             require(owner.isEnabled) { "The extension owner plugin must be enabled." }
-            require((type in builtins).not() && (type in extensions).not()) { "A remote schema is already registered: $type." }
-            extensions[type] = owner
+            require(addSchema(owner, type)) { "A remote schema is already registered: $type." }
         }
+    }
+
+    /**
+     * Checks ownership and reserves one schema under the same lock as connection snapshots.
+     */
+    fun tryRegister(
+        owner: Plugin,
+        type: ProjectionType,
+    ): Boolean =
+        synchronized(extensions) {
+            closed.not() && owner.isEnabled && addSchema(owner, type)
+        }
+
+    private fun addSchema(
+        owner: Plugin,
+        type: ProjectionType,
+    ): Boolean {
+        if (type in builtins || type in extensions) return false
+        extensions[type] = owner
+        return true
     }
 
     /**
@@ -221,20 +252,37 @@ internal class FoliaScreenService(
         }
 
         /**
+         * Serializes optional admission with retirement and applies pending invalidations before the factory.
+         */
+        fun openOrNull(
+            plugin: Plugin,
+            definition: () -> UiDefinition,
+        ): RemoteScreenSession? =
+            synchronized(lock) {
+                if (closed) return@synchronized null
+                enter { active ->
+                    active.openPaperUiOrNull(plugin, player, retired = { closed || this@FoliaScreenService.closed || plugin in invalidated }, definition = definition)
+                }
+            }
+
+        /**
          * Applies pending plugin invalidations before any state access or input dispatch.
          */
         fun <T> run(operation: (RemoteScreenService<Player, Plugin>) -> T): T =
             synchronized(lock) {
                 check(closed.not()) { "The player's Strata connection is closed." }
-                owner.run {
-                    registeredOwners.filter { it.isEnabled.not() }.forEach(invalidated::add)
-                    invalidated.toList().forEach { disabled ->
-                        invalidated.remove(disabled)
-                        registeredOwners.remove(disabled)
-                        service.ownerDisabled(disabled)
-                    }
-                    operation(service)
+                enter(operation)
+            }
+
+        private fun <T> enter(operation: (RemoteScreenService<Player, Plugin>) -> T): T =
+            owner.run {
+                registeredOwners.filter { it.isEnabled.not() }.forEach(invalidated::add)
+                invalidated.toList().forEach { disabled ->
+                    invalidated.remove(disabled)
+                    registeredOwners.remove(disabled)
+                    service.ownerDisabled(disabled)
                 }
+                operation(service)
             }
 
         /**

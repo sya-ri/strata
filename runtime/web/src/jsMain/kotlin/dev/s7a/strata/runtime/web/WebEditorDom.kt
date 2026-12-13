@@ -37,6 +37,37 @@ internal class WebEditorDom : AutoCloseable {
     }
 
     /**
+     * Validate both the serialized document and any live edits made before the host acquired the DOM.
+     */
+    fun matches(
+        element: HTMLElement,
+        editor: WebEditorPresentation,
+    ): Boolean {
+        if (element.getAttribute("data-strata-editor") != editor.identity.toString()) return false
+        return when (element) {
+            is HTMLInputElement -> {
+                element.type == fieldType && element.disabled == editor.enabled.not() &&
+                    element.maxLength == editor.maxLength && element.defaultValue == editor.value &&
+                    element.value == editor.value
+            }
+
+            is HTMLTextAreaElement -> {
+                element.wrap == wrapMode(editor) && element.disabled == editor.enabled.not() &&
+                    element.maxLength == editor.maxLength && element.defaultValue == editor.value &&
+                    element.value == editor.value
+            }
+
+            else -> {
+                false
+            }
+        }
+    }
+
+    private val fieldType = "text"
+
+    private fun wrapMode(editor: WebEditorPresentation): String = if (editor.wrap) "soft" else "off"
+
+    /**
      * Applies only changed canonical values; active composition remains owned by the native editor.
      */
     fun update(
@@ -48,7 +79,7 @@ internal class WebEditorDom : AutoCloseable {
         style.font = editor.font
         style.padding = "3px"
         style.border = "1px solid #777"
-        style.lineHeight = "${9 + editor.lineSpacing}px"
+        style.lineHeight = "${(9L + editor.lineSpacing).coerceAtMost(Int.MAX_VALUE.toLong())}px"
         style.resize = "none"
         style.whiteSpace = if (editor.wrap) "pre-wrap" else "pre"
         style.overflowWrap = if (editor.wrap) "anywhere" else "normal"
@@ -56,6 +87,10 @@ internal class WebEditorDom : AutoCloseable {
         style.color = cssColor(foreground.value)
         style.setProperty("pointer-events", "auto")
         element.setAttribute("data-strata-editor", editor.identity.toString())
+        if (editor.enabled.not() || editor.displayOnly) {
+            element.removeAttribute("data-strata-composing")
+            element.removeAttribute("data-strata-beforeinput")
+        }
         val composing = element.hasAttribute("data-strata-composing")
         when (element) {
             is HTMLInputElement -> field(element, editor, composing)
@@ -69,7 +104,7 @@ internal class WebEditorDom : AutoCloseable {
         editor: WebEditorPresentation,
         composing: Boolean,
     ) {
-        element.type = "text"
+        element.type = fieldType
         element.maxLength = editor.maxLength
         element.disabled = editor.enabled.not()
         if (composing) return
@@ -88,7 +123,7 @@ internal class WebEditorDom : AutoCloseable {
     ) {
         element.maxLength = editor.maxLength
         element.disabled = editor.enabled.not()
-        element.wrap = if (editor.wrap) "soft" else "off"
+        element.wrap = wrapMode(editor)
         if (composing) return
         val start = element.selectionStart ?: 0
         val end = element.selectionEnd ?: start
@@ -98,7 +133,6 @@ internal class WebEditorDom : AutoCloseable {
             element.value = editor.value
             element.setSelectionRange(minOf(start, editor.value.length), minOf(end, editor.value.length))
         }
-        if (element.scrollTop != editor.scrollOffset) element.scrollTop = editor.scrollOffset
     }
 
     private fun appearance(

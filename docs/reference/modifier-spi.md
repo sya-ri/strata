@@ -79,6 +79,11 @@ Cleanup failures are suppressed on the primary failure and every owned node is a
 
 Paint currently runs outer modifier, inner modifier, and component in parent-before-child order.
 Pointer dispatch visits the component after its logical descendants and then bubbles through inner and outer modifiers.
+A pointer handler for specific buttons can implement `PointerButtonFilterNode` and override `acceptsPointerPress` or `acceptsPointerRelease`.
+Return false for a button the node will ignore, so an underlying scroll viewport or slider can recognize the gesture.
+The runtime can repeat these tests before dispatch, so read the current filter without changing state.
+An existing capture still receives its matching release.
+Changing primary press or release eligibility during a pending tap or a slider handoff cancels replay, even if the modifier retains its identity.
 Hover observation independently visits every placed capable node deepest and latest-painted first, so ordinary move consumption does not hide enter or exit state from another overlapping observer.
 Keyboard and text input visit only the focused logical component and its effective modifier ancestry.
 Semantics are emitted in effective parent-before-child order and remain unresolved until an adapter consumes them.

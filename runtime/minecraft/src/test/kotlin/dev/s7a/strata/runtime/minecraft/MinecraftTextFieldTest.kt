@@ -2,6 +2,7 @@
 
 package dev.s7a.strata.runtime.minecraft
 
+import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.component.TextField
 import dev.s7a.strata.component.TextFieldState
@@ -26,11 +27,11 @@ import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.semantics.SemanticsRole
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -39,6 +40,65 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class MinecraftTextFieldTest {
+    @Test
+    fun positionalEditorsCanShareSwapAndRemoveStatesWhileMounted() {
+        val a = TextFieldState("A")
+        val b = TextFieldState("B")
+        val states = mutableStateOf(listOf(a, b))
+        val screen =
+            ScreenDefinition("Shared editors") {
+                Column {
+                    for (state in states.value) TextField(state, fieldSize)
+                }
+            }
+        val viewport = IntSize(200, 40)
+        createMinecraftUiHost(screen, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+
+            fun values() = host.frame(viewport).semantics.map { it.semantics.label }
+            assertEquals(listOf("A", "B").map { UiText.Literal(it) }, values())
+            states.value = listOf(b, a)
+            assertEquals(listOf("B", "A").map { UiText.Literal(it) }, values())
+            states.value = listOf(a)
+            assertEquals(listOf(UiText.Literal("A")), values())
+            states.value = listOf(a, a)
+            values()
+            a.value = "C"
+            assertEquals(listOf("C", "C").map { UiText.Literal(it) }, values())
+        }
+        a.value = "Detached"
+        b.value = "Detached"
+    }
+
+    @Test
+    fun missingGlyphsPreserveUnicodeInputAndBackspaceRemovesOneScalar() {
+        val state = TextFieldState("A")
+        val font = ResourceId("example", "unavailable")
+        val definition = ScreenDefinition("Unicode") { TextField(state, fieldSize, font, modifier = Modifier.initialFocus()) }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create()).use { field ->
+            host(TextFieldState("A?"), Modifier.initialFocus()).use { ascii ->
+                ascii.attach()
+                field.attach()
+                field.frame(fieldSize)
+                assertSame(InputResult.Consumed, field.dispatchTextInput(TextInputEvent.Character(0x1F642)))
+                assertEquals("A🙂", state.value)
+                val frame = field.frame(fieldSize)
+                assertEquals(
+                    UiText.Literal(state.value),
+                    frame.semantics
+                        .single()
+                        .semantics.label,
+                )
+                assertArrayEquals(
+                    rasterizeHeadless(ascii.frame(fieldSize).drawCommands, fieldSize).copyArgb(),
+                    rasterizeHeadless(frame.drawCommands, fieldSize).copyArgb(),
+                )
+                field.dispatchKeyboard(KeyboardEvent.Press(KeyCode.Backspace, 0))
+                assertEquals("A", state.value)
+            }
+        }
+    }
+
     @Test
     fun longValueKeepsTheSameVisiblePixelsAndEndEditingAsItsSuffix() {
         val value = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(631).take(16_384)
@@ -125,8 +185,31 @@ internal class MinecraftTextFieldTest {
             assertEquals(0xFF383838.toInt(), image.argbAt(5, 4))
         }
 
-        val invalid = host(state, size = IntSize(8, 15))
-        assertThrows(IllegalArgumentException::class.java) { invalid.attach() }
+        host(state, size = IntSize(8, 15)).use { tiny ->
+            tiny.attach()
+            val collapsed = tiny.frame(IntSize(8, 15))
+            assertEquals(
+                UiText.Literal("A"),
+                collapsed.semantics
+                    .single()
+                    .semantics.label,
+            )
+            assertTrue(collapsed.drawCommands.filterIsInstance<DrawCommand.BlitImage>().all { it.image.size == fieldSize })
+            assertSame(InputResult.Ignored, tiny.dispatchPointer(PointerEvent.Press(IntOffset(2, 2), PointerButton.Primary)))
+            val restored = tiny.frame(fieldSize)
+            assertEquals(
+                fieldSize,
+                restored.semantics
+                    .single()
+                    .bounds.size,
+            )
+            assertEquals(0xFFE0E0E0.toInt(), rasterizeHeadless(restored.drawCommands, fieldSize).argbAt(4, 6))
+        }
+        val invalid = host(state, size = IntSize(0, 15))
+        invalid.attach()
+        val rejected = invalid.frame(IntSize(80, 20))
+        assertTrue(rejected.drawCommands.isEmpty())
+        assertTrue(rejected.semantics.isEmpty())
         invalid.close()
     }
 

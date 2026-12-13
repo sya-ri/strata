@@ -358,7 +358,7 @@ internal class CanvasSessionTest {
     }
 
     @Test
-    fun invalidDestinationAndParentConstraintMismatchFailExplicitly() {
+    fun positivePreferredDestinationTracksTheParentWithoutReopeningTheBinding() {
         val source = TrackingSource(canvasSource(image(1)))
         assertThrows(IllegalArgumentException::class.java) {
             evaluateComponentTree { Canvas(source, IntSize.Zero) }
@@ -366,9 +366,34 @@ internal class CanvasSessionTest {
         assertTrue(source.identities.isEmpty())
         val session = session(source)
         session.attach()
-        assertThrows(IllegalArgumentException::class.java) { session.frame(Constraints.fixed(2, 2)) }
-        assertEquals(1, source.closes)
+        assertTrue(session.frame(Constraints.fixed(0, 2)).drawCommands.isEmpty())
+        val blit = session.frame(Constraints.fixed(2, 2)).drawCommands.single() as DrawCommand.BlitImage
+        assertEquals(IntRect(0, 0, 2, 2), blit.destination)
+        assertEquals(1, source.identities.size)
+        assertEquals(0, source.closes)
         session.close()
+        assertEquals(1, source.closes)
+    }
+
+    @Test
+    fun anEmptyStreamCanRecoverBeforeAndAfterTheFirstImage() {
+        val empty = createDrawImage(IntSize(1, 0), intArrayOf())
+        val frames = Frames(empty)
+        val bounds = Constraints.fixed(2, 1)
+        session(canvasSource(frames)).use { session ->
+            session.attach()
+            assertEquals(0, images(session.frame(bounds)).single().copyArgb().single())
+            val first = image(1)
+            frames.publish(first)
+            val current = session.frame(bounds)
+            assertSame(first, images(current).single())
+            frames.publish(empty)
+            assertSame(current, session.frame(bounds))
+            val last = image(2)
+            frames.publish(last)
+            assertSame(last, images(session.frame(bounds)).single())
+        }
+        assertEquals(1, frames.closes)
     }
 
     private fun assertCutoffFailure(phase: CutoffPhase) {

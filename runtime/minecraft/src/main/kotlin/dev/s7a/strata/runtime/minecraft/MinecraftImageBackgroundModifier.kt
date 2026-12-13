@@ -42,18 +42,11 @@ private object MinecraftImageBackgroundModifier {
         PaintNode {
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
+            val source = IntRect(0, 0, image.size.width, image.size.height)
+            val destination = IntRect(0, 0, scope.size.width, scope.size.height)
             when (scale) {
-                ImageScale.Stretch -> {
-                    scope.blitImage(
-                        image,
-                        IntRect(0, 0, image.size.width, image.size.height),
-                        IntRect(0, 0, scope.size.width, scope.size.height),
-                    )
-                }
-
-                ImageScale.Tile -> {
-                    paintTiles(scope)
-                }
+                ImageScale.Stretch -> scope.blitImage(image, source, destination)
+                ImageScale.Tile -> paintMinecraftTiles(scope, image, source, destination)
             }
         }
 
@@ -68,29 +61,6 @@ private object MinecraftImageBackgroundModifier {
             image = element.image
             scale = element.scale
             return if (changed) DirtyMask.of(DirtyPhase.Paint) else DirtyMask.None
-        }
-
-        private fun paintTiles(scope: PaintScope) {
-            var top = 0
-            while (top < scope.size.height) {
-                var left = 0
-                while (left < scope.size.width) {
-                    val width = minOf(image.size.width, scope.size.width - left)
-                    val height = minOf(image.size.height, scope.size.height - top)
-                    scope.blitImage(
-                        image,
-                        IntRect(0, 0, width, height),
-                        IntRect(
-                            left,
-                            top,
-                            Math.addExact(left, width),
-                            Math.addExact(top, height),
-                        ),
-                    )
-                    left = Math.addExact(left, image.size.width)
-                }
-                top = Math.addExact(top, image.size.height)
-            }
         }
     }
 

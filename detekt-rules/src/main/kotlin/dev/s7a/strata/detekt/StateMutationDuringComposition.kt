@@ -77,10 +77,13 @@ internal class StateMutationDuringComposition(
         val MUTATIONS =
             mapOf(
                 "CheckboxState" to listOf("toggle"),
-                "CycleButtonState" to listOf("next", "previous"),
+                "CycleButtonState" to listOf("next", "previous", "trySetValue"),
+                "SliderState" to listOf("setFraction"),
+                "TextFieldState" to listOf("trySetValue"),
+                "TextAreaState" to listOf("trySetValue"),
                 "ScrollState" to listOf("scrollBy", "scrollTo", "updateGeometry"),
                 "SelectionListState" to listOf("select", "clearSelection"),
-                "VirtualListState" to listOf("jumpToIndex", "jumpToKey", "refresh"),
+                "VirtualListState" to listOf("jumpToIndex", "jumpToKey", "refresh", "tryRefresh"),
                 "PanZoomState" to listOf("panBy", "centerOn", "zoomBy", "zoomTo", "reset", "updateGeometry"),
             ).flatMap { (type, methods) -> methods.map { "dev.s7a.strata.component.$type.$it" } }.toSet()
     }

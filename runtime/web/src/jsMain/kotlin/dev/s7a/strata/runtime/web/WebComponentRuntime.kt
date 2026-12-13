@@ -26,10 +26,14 @@ import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Insets
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.size
+import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.DrawImage
+import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.ComponentEvaluator
 import dev.s7a.strata.spi.ComponentRuntime
@@ -38,7 +42,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.spi.TooltipModifier
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.TextWrap
-import dev.s7a.strata.text.TranslationFallback
 import dev.s7a.strata.text.UiText
 import kotlinx.browser.document
 import org.w3c.dom.CanvasRenderingContext2D
@@ -98,7 +101,16 @@ internal class WebComponentRuntime(
         size: IntSize,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: loadingIndicator")
+    ): Element {
+        require(0 < size.width && 0 < size.height) { "LoadingIndicator size must be positive." }
+        return WebPrimitiveElement(
+            WebPresentation(0, WebPresentation.Kind.Progress, "", true, TextStyle.Normal),
+            size,
+            ::allocateIdentity,
+            modifier,
+            key,
+        )
+    }
 
     override fun checkbox(
         label: UiText,
@@ -107,7 +119,14 @@ internal class WebComponentRuntime(
         enabled: Boolean,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: checkbox")
+    ): Element =
+        WebControlElement(
+            WebControl.Checkbox(state, controlLabel(label, enabled, WebPresentation.Kind.Checkbox)),
+            width,
+            ::allocateIdentity,
+            modifier,
+            key,
+        )
 
     override fun cycleButton(
         state: CycleButtonState<*>,
@@ -117,7 +136,10 @@ internal class WebComponentRuntime(
         modifier: Modifier,
         key: ElementKey<*>?,
         scrollEnabled: Boolean,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: cycleButton")
+    ): Element {
+        val options = labels.map { controlLabel(it, enabled, WebPresentation.Kind.CycleButton) }
+        return WebControlElement(WebControl.Cycle(state, options, scrollEnabled), width, ::allocateIdentity, modifier, key)
+    }
 
     override fun slider(
         label: UiText,
@@ -126,14 +148,27 @@ internal class WebComponentRuntime(
         enabled: Boolean,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: slider")
+    ): Element =
+        WebControlElement(
+            WebControl.Slider(state, controlLabel(label, enabled, WebPresentation.Kind.Slider)),
+            width,
+            ::allocateIdentity,
+            modifier,
+            key,
+        )
+
+    private fun controlLabel(
+        text: UiText,
+        enabled: Boolean,
+        kind: WebPresentation.Kind,
+    ): WebPresentation = WebPresentation(0, kind, resources.resolveText(text), enabled, TextStyle.Normal, font = fontOf(text))
 
     override fun text(
         text: UiText,
         style: TextStyle,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = primitive(resolve(text), WebPresentation.Kind.Text, style, true, null, modifier, key, fontOf(text))
+    ): Element = primitive(resources.resolveText(text), WebPresentation.Kind.Text, style, true, null, modifier, key, fontOf(text))
 
     override fun text(
         text: UiText,
@@ -144,7 +179,7 @@ internal class WebComponentRuntime(
     ): Element =
         when (layout) {
             TextLayout.SingleLine -> text(text, style, modifier, key)
-            is TextLayout.Multiline -> WebTextElement(resolve(text), fontOf(text), if (resources.defaultFont == null) 24 else 9, style, layout, this, modifier, key)
+            is TextLayout.Multiline -> WebTextElement(resources.resolveText(text), fontOf(text), if (resources.defaultFont?.availableCss == null) 24 else 9, style, layout, this, modifier, key)
         }
 
     override fun button(
@@ -153,7 +188,7 @@ internal class WebComponentRuntime(
         enabled: Boolean,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = primitive(resolve(label), WebPresentation.Kind.Button, TextStyle.Normal, enabled, width, modifier, key)
+    ): Element = primitive(resources.resolveText(label), WebPresentation.Kind.Button, TextStyle.Normal, enabled, width, modifier, key)
 
     override fun textField(
         state: TextFieldState,
@@ -332,11 +367,17 @@ internal class WebComponentRuntime(
         spacing: Int,
     ): IntSize =
         when (viewport) {
-            is TextAreaViewport.Size -> viewport.size
-            is TextAreaViewport.Lines -> IntSize(viewport.width, viewport.lines * (9 + spacing) - spacing + 8)
+            is TextAreaViewport.Size -> {
+                viewport.size
+            }
+
+            is TextAreaViewport.Lines -> {
+                val height = 17L + (viewport.lines - 1L) * (9L + spacing)
+                IntSize(viewport.width, height.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            }
         }
 
-    private fun resolveFont(font: ResourceId): String = checkNotNull(resources.fonts[font]) { "Web resource font is not registered: $font" }.css
+    private fun resolveFont(font: ResourceId): String = resources.fonts[font]?.availableCss ?: resources.defaultFont?.availableCss ?: theme.font
 
     private fun editor(
         state: WebEditorState,
@@ -350,12 +391,21 @@ internal class WebComponentRuntime(
         modifier: Modifier,
         key: ElementKey<*>?,
     ): Element {
-        if (appearance is TextInputAppearance.Custom) {
-            listOf(appearance.normal, appearance.focused, appearance.disabled).forEach { source ->
-                WebImageBackground(resolveImage(source), border = appearance.border)
+        val frame =
+            if (appearance is TextInputAppearance.Custom && validFrames(appearance).not()) {
+                TextInputAppearance.Default
+            } else {
+                appearance
             }
+        return WebEditorElement(state, size, enabled, style, frame, font, wrap, spacing, this, modifier, key)
+    }
+
+    private fun validFrames(appearance: TextInputAppearance.Custom): Boolean {
+        val sources = listOf(appearance.normal, appearance.focused, appearance.disabled)
+        return sources.all { source ->
+            val image = resolveImage(source)
+            image.hasCenter(appearance.border) && WebImageRasterizer.canEncode(image.size)
         }
-        return WebEditorElement(state, size, enabled, style, appearance, font, wrap, spacing, this, modifier, key)
     }
 
     /**
@@ -372,7 +422,21 @@ internal class WebComponentRuntime(
         customIndicator: Element?,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: tab")
+    ): Element {
+        require(0 < width) { "Tab width must be positive." }
+        val presentation =
+            WebPresentation(
+                0,
+                WebPresentation.Kind.Tab,
+                resources.resolveText(label),
+                enabled,
+                TextStyle.Normal,
+                font = fontOf(label),
+                selected = selected,
+                underlined = selected && indicator is TabSelectionIndicator.Underline,
+            )
+        return WebPrimitiveElement(presentation, IntSize(width, 32), ::allocateIdentity, modifier, key, customIndicator)
+    }
 
     override fun slot(
         binding: SlotBinding?,
@@ -380,7 +444,7 @@ internal class WebComponentRuntime(
         item: Element?,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: slot")
+    ): Element = WebSlotElement(highlightable && binding == null, item.takeIf { binding == null }, modifier, key)
 
     override fun scrollArea(
         state: ScrollState,
@@ -405,7 +469,7 @@ internal class WebComponentRuntime(
     ): Element {
         val image = resolveImage(source)
         val region = sourceRegion ?: IntRect(0, 0, image.size.width, image.size.height)
-        return WebImageElement(image, region, size ?: IntSize(region.width, region.height), false, modifier, key)
+        return WebImageElement(image, region, size ?: IntSize(region.width, region.height), WebImageElement.Layers.Image, modifier, key)
     }
 
     override fun playerHead(
@@ -422,27 +486,25 @@ internal class WebComponentRuntime(
             modifier: Modifier,
             key: ElementKey<*>?,
         ): Element {
-            require(image.size == IntSize(64, 64)) { "PlayerHead requires a normalized 64 by 64 skin." }
-            if (size % 8 != 0) {
-                val face = sampleWebHeadRegion(image, IntRect(8, 8, 16, 16), size)
-                val hat = if (showHat) sampleWebHeadRegion(image, IntRect(40, 8, 48, 16), size) else null
-                return evaluateComponentTree {
-                    Stack(modifier, key = key) {
-                        element(WebImageElement(face, IntRect(0, 0, size, size), IntSize(size, size), false, Modifier, null))
-                        if (hat != null) element(WebImageElement(hat, IntRect(0, 0, size, size), IntSize(size, size), false, Modifier, null))
-                    }
-                }
-            }
-            return WebImageElement(image, IntRect(8, 8, 16, 16), IntSize(size, size), showHat, modifier, key)
+            val layers = if (showHat) WebImageElement.Layers.FaceWithHat else WebImageElement.Layers.Face
+            return WebImageElement(image, IntRect(8, 8, 16, 16), IntSize(size, size), layers, modifier, key)
         }
         if (source is PlayerSkinSource.Pixels) return head(source.skin, modifier, key)
-        val resolved = checkNotNull(resources.skins) { "PlayerHead lookup requires a Web skin source resolver." }(source)
+        val resolved = resources.skins?.invoke(source)
         return evaluateComponentTree {
-            Observe(resolved, modifier.size(size, size), key) { skin ->
-                when (skin) {
-                    WebPlayerSkin.Loading -> if (loading != null) element(loading) else Spacer(Modifier.size(size, size))
-                    WebPlayerSkin.Failed -> if (failure != null) element(failure) else Spacer(Modifier.size(size, size))
-                    is WebPlayerSkin.Ready -> element(head(skin.image, Modifier, null))
+            if (resolved == null) {
+                Stack(modifier.size(size, size), key, Alignment.Center) {
+                    if (failure != null) element(failure)
+                }
+            } else {
+                Observe(resolved, modifier.size(size, size), key) { skin ->
+                    val current =
+                        when (skin) {
+                            WebPlayerSkin.Loading -> loading
+                            WebPlayerSkin.Failed -> failure
+                            is WebPlayerSkin.Ready -> if (skin.image.size == IntSize(64, 64)) head(skin.image, Modifier, null) else failure
+                        }
+                    if (current == null) Spacer(Modifier.size(size, size)) else element(current)
                 }
             }
         }
@@ -452,25 +514,35 @@ internal class WebComponentRuntime(
         modifier: Modifier,
         source: ImageSource,
         scale: ImageScale,
-    ): Modifier = modifier.then(WebImageBackground(resolveImage(source), scale))
+    ): Modifier {
+        val image = resolveImage(source)
+        return if (image.hasCenter(Insets.Zero)) modifier.then(WebImageBackground(image, scale)) else modifier
+    }
 
     override fun imageBackground(
         modifier: Modifier,
         source: ImageSource,
         border: Insets,
         centerMode: NineSliceCenterMode,
-    ): Modifier = modifier.then(WebImageBackground(resolveImage(source), border = border, centerMode = centerMode))
+    ): Modifier {
+        val image = resolveImage(source)
+        if (image.hasCenter(Insets.Zero).not()) return modifier
+        return modifier.then(WebImageBackground(image, border = border.takeIf { image.hasCenter(it) }, centerMode = centerMode))
+    }
 
     override fun menuBackground(
         modifier: Modifier,
-    ): Modifier = throw UnsupportedOperationException("Web capability is unavailable: menuBackground")
+    ): Modifier = modifier.background(ArgbColor(0xFF292522.toInt()))
 
     override fun containerBackground(
         modifier: Modifier,
         rows: Int,
-    ): Modifier = throw UnsupportedOperationException("Web capability is unavailable: containerBackground")
+    ): Modifier {
+        require(rows in 1..6) { "Container row count must be between one and six." }
+        return modifier.size(176, 114 + rows * 18).background(ArgbColor(0xFFC6C6C6.toInt()))
+    }
 
-    private val editingFont: String get() = resources.defaultFont?.css ?: theme.font.replace("16px", "9px")
+    private val editingFont: String get() = resources.defaultFont?.availableCss ?: theme.font.replace("16px", "9px")
 
     private var nextIdentity = 0
 
@@ -482,28 +554,29 @@ internal class WebComponentRuntime(
         width: Int?,
         modifier: Modifier,
         key: ElementKey<*>?,
-        font: String = resources.defaultFont?.css ?: theme.font,
+        font: String = resources.defaultFont?.availableCss ?: theme.font,
     ): Element {
         val canvas = document.createElement("canvas") as HTMLCanvasElement
         val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
         context.font = font
-        val measured = ceil(context.measureText(label).width).toInt()
+        val presentation = WebPresentation(0, kind, label, enabled, style, font = font)
+        val measured = ceil(context.measureText(presentation.displayLabel).width).toInt()
         val size =
             IntSize(
                 width ?: measured,
                 if (kind == WebPresentation.Kind.Button) {
                     32
-                } else if (resources.defaultFont != null) {
+                } else if (resources.defaultFont?.availableCss != null) {
                     9
                 } else {
                     24
                 },
             )
-        return WebPrimitiveElement(WebPresentation(0, kind, label, enabled, style, font = font), size, ::allocateIdentity, modifier, key)
+        return WebPrimitiveElement(presentation, size, ::allocateIdentity, modifier, key)
     }
 
     /**
-     * Allocates a host-local presentation identity only when a retained node is created.
+     * Allocates a host-local presentation identity when a retained node or a replacement editor document needs a native element.
      */
     internal fun allocateIdentity(): Int {
         check(nextIdentity < Int.MAX_VALUE) { "Web node identity space was exhausted." }
@@ -511,33 +584,9 @@ internal class WebComponentRuntime(
         return nextIdentity
     }
 
-    private fun resolve(text: UiText): String =
-        when (text) {
-            is UiText.Literal -> {
-                text.value
-            }
+    private val unavailableImage = createDrawImage(IntSize.Zero, intArrayOf())
 
-            is UiText.Concatenated -> {
-                text.parts.joinToString("") { resolve(it) }
-            }
-
-            is UiText.Translated -> {
-                require(text.arguments.isEmpty()) { "Web translations with arguments require a text resolver." }
-                when (val fallback = text.fallback) {
-                    TranslationFallback.UseKey -> text.key
-                    is TranslationFallback.Literal -> fallback.value
-                }
-            }
-
-            is UiText.WithFont -> {
-                resolveFont(text.font)
-                resolve(text.text)
-            }
-
-            is UiText.Platform -> {
-                throw UnsupportedOperationException("Web platform text requires a text resolver.")
-            }
-        }
+    private fun DrawImage.hasCenter(border: Insets): Boolean = border.left + border.right < size.width && border.top + border.bottom < size.height
 
     /**
      * Resolves immutable resource pixels without doing I/O during evaluation.
@@ -545,12 +594,16 @@ internal class WebComponentRuntime(
     internal fun resolveImage(source: ImageSource): DrawImage =
         when (source) {
             is ImageSource.Pixels -> source.image
-            is ImageSource.Resource -> checkNotNull(resources.images[source.id]) { "Web image resource is not registered: ${source.id}" }
+            is ImageSource.Resource -> resources.images[source.id] ?: unavailableImage
         }
 
-    private fun fontOf(text: UiText): String =
-        when (text) {
-            is UiText.WithFont -> resolveFont(text.font)
-            else -> resources.defaultFont?.css ?: theme.font
+    private fun fontOf(text: UiText): String {
+        var current = text
+        var font: ResourceId? = null
+        while (current is UiText.WithFont) {
+            font = current.font
+            current = current.text
         }
+        return font?.let(::resolveFont) ?: resources.defaultFont?.availableCss ?: theme.font
+    }
 }

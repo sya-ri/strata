@@ -31,6 +31,7 @@ public fun Modifier.onPointerEvent(callback: UiSession.(PointerEvent, IntOffset)
  * Coordinates remain relative to the latest committed layout without clamping, while other buttons, scrolling, and hover use ordinary hit testing.
  * A matching release clears capture before [callback] and never calls [onCancel].
  * Removal, replacement, unplacement, input reset, detachment, close, and failure clear capture before calling [onCancel] once, before this entry is disposed.
+ * [onCancel] may clear caller-owned observable gesture state, including during terminal cancellation.
  * Updating callbacks in the same retained modifier position preserves capture and does not invalidate frame phases.
  * Both callbacks run on the owning tree thread; descriptions retain them until replacement or disposal.
  *
@@ -51,7 +52,7 @@ public fun Modifier.onCapturedPointerEvent(
  * @return this chain with one appended active press handler.
  * @throws Throwable when [callback] fails during dispatch.
  */
-public fun Modifier.onPress(callback: UiSession.(PointerEvent.Press, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Press(callback)))
+public fun Modifier.onPress(callback: UiSession.(PointerEvent.Press, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Press(null, callback)))
 
 /**
  * Runs [action] for every primary pointer press that hits this modifier and consumes the event.
@@ -70,7 +71,7 @@ public fun Modifier.onPress(action: UiSession.() -> Unit): Modifier = onPress(In
  * @return this chain with one appended active release handler.
  * @throws Throwable when [callback] fails during dispatch.
  */
-public fun Modifier.onRelease(callback: UiSession.(PointerEvent.Release, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Release(callback)))
+public fun Modifier.onRelease(callback: UiSession.(PointerEvent.Release, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Release(null, callback)))
 
 /**
  * Runs [action] for every pointer release that hits this modifier and consumes the event.

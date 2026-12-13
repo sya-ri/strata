@@ -3,14 +3,16 @@ package dev.s7a.strata.runtime.minecraft
 import dev.s7a.strata.geometry.FloatRect
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.geometry.toSamplingRectOrNull
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PaintScope
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
  * Retains the derived images needed to paint one player head without uneven source-texel sizes.
  *
- * Exact integer scales keep the original skin and nearest sampling.
+ * Integer scales and sizes above the filtering budget use the original skin and nearest sampling.
  * Other sizes retain one bilinearly resampled face and hat for the current skin identity and logical size.
  * The owning retained node must call [clear] when its attachment ends.
  */
@@ -25,30 +27,48 @@ internal class MinecraftPlayerHeadPainter {
      *
      * @param scope active node-local paint scope.
      * @param skin immutable normalized 64 by 64 skin.
-     * @param size positive logical square extent.
+     * @param size allocated square extent, including zero when hidden.
      * @param showHat whether the hat layer is painted after the face.
      */
+    @OptIn(InternalStrataRuntimeApi::class)
     internal fun paint(
         scope: PaintScope,
         skin: DrawImage,
         size: Int,
         showHat: Boolean,
     ) {
-        val destination = FloatRect(0f, 0f, size.toFloat(), size.toFloat())
-        if (size % SOURCE_EXTENT == 0) {
-            scope.sampledImage(skin, sampledFaceSource, destination, alphaCutoff = 0f)
-            if (showHat) {
-                scope.sampledImage(skin, sampledHatSource, destination, alphaCutoff = 0f)
+        if (size == 0) {
+            clear()
+            return
+        }
+        val left = (scope.size.width - size) / 2
+        val top = (scope.size.height - size) / 2
+        val bounds = IntRect(left, top, left + size, top + size)
+        val destination = bounds.toSamplingRectOrNull(allowInset = false)
+
+        fun layer(
+            image: DrawImage,
+            source: FloatRect,
+        ) {
+            if (destination != null) {
+                scope.sampledImage(image, source, destination, alphaCutoff = 0f)
+            } else {
+                val region = IntRect(source.left.toInt(), source.top.toInt(), source.right.toInt(), source.bottom.toInt())
+                scope.blitImage(image, region, bounds)
             }
+        }
+
+        if (size % SOURCE_EXTENT == 0 || MAX_FILTERED_EXTENT < size) {
+            clear()
+            layer(skin, sampledFaceSource)
+            if (showHat) layer(skin, sampledHatSource)
             return
         }
 
         prepare(skin, size)
         val source = FloatRect(0f, 0f, size.toFloat(), size.toFloat())
-        scope.sampledImage(checkNotNull(cachedFace), source, destination, alphaCutoff = 0f)
-        if (showHat) {
-            scope.sampledImage(checkNotNull(cachedHat), source, destination, alphaCutoff = 0f)
-        }
+        layer(checkNotNull(cachedFace), source)
+        if (showHat) layer(checkNotNull(cachedHat), source)
     }
 
     /**
@@ -177,17 +197,14 @@ internal class MinecraftPlayerHeadPainter {
      */
     companion object {
         /**
-         * Validates one logical head extent against the bounded derived-image cache.
+         * Validates one logical head extent before parent constraints apply.
          *
          * @param size requested positive logical square extent.
-         * @throws IllegalArgumentException when [size] is not positive or a filtered size exceeds the 1,024 by 1,024 per-layer cache bound.
+         * @throws IllegalArgumentException when [size] is not positive.
          */
         @JvmSynthetic
         internal fun validateSize(size: Int) {
             require(0 < size) { "PlayerHead size must be positive." }
-            require(size % SOURCE_EXTENT == 0 || size <= MAX_FILTERED_EXTENT) {
-                "A PlayerHead size not divisible by eight must not exceed $MAX_FILTERED_EXTENT."
-            }
         }
 
         private const val SOURCE_EXTENT: Int = 8

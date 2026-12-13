@@ -17,10 +17,11 @@ public class WebFont private constructor(
     private val fontCss: String,
 ) : AutoCloseable {
     private var closed = false
-    internal val css: String get() {
-        check(closed.not()) { "The prepared Web font is closed." }
-        return fontCss
-    }
+
+    /**
+     * A released face is unavailable for new declarations.
+     */
+    internal val availableCss: String? get() = if (closed) null else fontCss
 
     /**
      * Measures one string in logical pixels with this prepared face on the browser agent.
@@ -29,11 +30,16 @@ public class WebFont private constructor(
     public fun measure(text: String): Int {
         val canvas = document.createElement("canvas") as HTMLCanvasElement
         val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
-        context.font = css
+        context.font = checkNotNull(availableCss) { "The prepared Web font is closed." }
         val width = ceil(context.measureText(text).width)
         require(width.isFinite() && 0.0 <= width && width <= Int.MAX_VALUE) { "Web text width is not representable." }
         return width.toInt()
     }
+
+    /**
+     * Returns null when this face is closed or the browser cannot supply a representable width.
+     */
+    public fun measureOrNull(text: String): Int? = if (closed) null else readWebResourceOrNull { measure(text) }
 
     override fun close() {
         if (closed) return
@@ -46,6 +52,16 @@ public class WebFont private constructor(
      * Owns preparation before a font can enter a resource snapshot.
      */
     public companion object {
+        /**
+         * Prepares an optional face with [load], returning null for invalid settings or failed browser loads.
+         * Cancellation propagates and a successful result has the same ownership as [load].
+         */
+        public suspend fun loadOrNull(
+            family: String,
+            url: String,
+            size: Int = 9,
+        ): WebFont? = readWebResourceOrNull { load(family, url, size) }
+
         /**
          * Loads a licensed TTF/OTF/WOFF resource under an application-chosen unique family.
          * The URL follows browser CSP/CORS rules. Failed or cancelled loading installs no font.

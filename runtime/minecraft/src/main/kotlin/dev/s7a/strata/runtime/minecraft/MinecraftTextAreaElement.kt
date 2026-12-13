@@ -40,7 +40,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Immutable multiline-editor inputs whose independent retained nodes own their own editing intervals.
  *
  * Descriptions retain no node, callback, composition, or mutable binding to a tree.
- * The caller state's single-editor rule still forbids simultaneous attachments with the same state.
+ * Views sharing a document retain independent editing state and subscriptions.
  * Explicit portable clipping preserves the original glyph geometry and final-density sampling.
  */
 private class MinecraftTextAreaElement(
@@ -63,10 +63,10 @@ private class MinecraftTextAreaElement(
         TextInputNode,
         SemanticsNode,
         LifecycleNode {
-        private var editor: MinecraftTextAreaEditor? = MinecraftTextAreaEditor(configuration, ::invalidate)
+        private var editor: MinecraftTextAreaEditor? = MinecraftTextAreaEditor(configuration) { if (acceptsObservedChanges) invalidate(it) }
 
         override val acceptsFocus: Boolean
-            get() = checkNotNull(editor).configuration.enabled
+            get() = checkNotNull(editor).canEdit
 
         override val requiresTextInput: Boolean
             get() = acceptsFocus
@@ -76,16 +76,17 @@ private class MinecraftTextAreaElement(
             constraints: Constraints,
         ): IntSize {
             val current = checkNotNull(editor)
-            require(constraints.isSatisfiedBy(current.configuration.size)) { "Minecraft TextArea constraints must contain its requested size." }
-            current.measure()
-            return current.configuration.size
+            val size = constraints.constrain(current.configuration.size)
+            current.measure(size)
+            return size
         }
 
         override fun paint(scope: PaintScope) {
             val current = checkNotNull(editor)
             val settings = current.configuration
             settings.appearance.paint(scope, settings.enabled, current.focused)
-            scope.withClip(IntRect(4, 4, settings.size.width - 4, settings.size.height - 4)) {
+            if (scope.size.width <= 8 || scope.size.height <= 8) return
+            scope.withClip(IntRect(4, 4, scope.size.width - 4, scope.size.height - 4)) {
                 current.paint(scope)
             }
         }

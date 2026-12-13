@@ -4,6 +4,7 @@ package dev.s7a.strata.runtime.web
 
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.input.PointerGesture
+import dev.s7a.strata.runtime.spi.RuntimePointerTarget
 import dev.s7a.strata.runtime.spi.RuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.w3c.dom.HTMLElement
@@ -22,7 +23,20 @@ internal class WebTouchGestures(
 ) : AutoCloseable {
     private val positions = LinkedHashMap<Int, IntOffset>()
     private var origin: IntOffset? = null
+    private var tapTargets: List<RuntimePointerTarget> = emptyList()
     private var navigating = false
+
+    /**
+     * An ongoing touch gesture owns the session pointer until the last contact ends.
+     */
+    val active: Boolean get() = positions.isNotEmpty()
+
+    /**
+     * A lost contact abandons the whole gesture without synthesizing a tap.
+     */
+    fun cancel(id: Int?) {
+        if (id == null || id in positions) close()
+    }
 
     /**
      * Decodes native touch pointers and returns true when this recognizer owns their delivery.
@@ -48,6 +62,7 @@ internal class WebTouchGestures(
         val ids = positions.keys.toList()
         positions.clear()
         origin = null
+        tapTargets = emptyList()
         navigating = false
         ids.forEach { id ->
             if (root.asDynamic().hasPointerCapture(id) as Boolean) root.asDynamic().releasePointerCapture(id)
@@ -63,8 +78,10 @@ internal class WebTouchGestures(
         positions[id] = position
         if (positions.size == 1) {
             origin = position
+            tapTargets = session.pointerTargetsAt(position)
             navigating = false
         } else {
+            tapTargets = emptyList()
             origin = center(positions.values.toList())
             navigating = true
         }
@@ -87,8 +104,16 @@ internal class WebTouchGestures(
         if (navigating.not()) navigating = 6.0 <= distance(at, position)
         if (navigating) {
             val from = if (wasNavigating) previous else at
-            session.dispatchPointerGesture(PointerGesture.Pan(at, (position.x - from.x).toDouble(), (position.y - from.y).toDouble()))
+            pan(at, from, position)
         }
+    }
+
+    private fun pan(
+        at: IntOffset,
+        from: IntOffset,
+        to: IntOffset,
+    ) {
+        session.dispatchPointerGesture(PointerGesture.Pan(at, to.x.toDouble() - from.x, to.y.toDouble() - from.y))
     }
 
     private fun pinch(
@@ -98,7 +123,7 @@ internal class WebTouchGestures(
     ) {
         val oldCenter = center(before)
         val newCenter = center(after)
-        session.dispatchPointerGesture(PointerGesture.Pan(at, (newCenter.x - oldCenter.x).toDouble(), (newCenter.y - oldCenter.y).toDouble()))
+        pan(at, oldCenter, newCenter)
         val oldDistance = distance(before[0], before[1])
         val newDistance = distance(after[0], after[1])
         if (0.0 < oldDistance && 0.0 < newDistance) session.dispatchPointerGesture(PointerGesture.Zoom(at, newDistance / oldDistance))
@@ -108,11 +133,16 @@ internal class WebTouchGestures(
         id: Int,
         position: IntOffset,
     ) {
-        if (positions.remove(id) == null) return
+        val last = positions[id] ?: return
+        // A browser can deliver the final displacement only on pointerup.
+        if (last != position) move(id, position)
+        positions.remove(id)
         if (positions.isEmpty()) {
-            if (navigating.not()) tap(position)
+            val activate = navigating.not() && tapTargets == session.pointerTargetsAt(position)
+            tapTargets = emptyList()
             origin = null
             navigating = false
+            if (activate) tap(position)
         } else {
             origin = positions.values.first()
         }

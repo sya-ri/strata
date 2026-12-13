@@ -244,8 +244,8 @@ Canvas frame and tiled-image tile delivery retain their dedicated lifetimes; a d
 
 ## Avoid unnecessary reevaluation
 
-Default Text has natural single-line size.
-For a reserved clock/loading rectangle, use `TextLayout.Multiline()`, including a Text inside a fixed-size Observe.
+Default Text requests its natural single-line size and clips overflow inside a smaller allocation.
+A fixed-size Observe can reserve a rectangle for a changing label. Use `TextLayout.Multiline()` for wrapping or ellipsis.
 Literal and source-backed text share this geometry contract.
 
 | Pattern to avoid | Actual cost or missing behavior | Replacement |
@@ -277,15 +277,15 @@ Diagnostics belong in the runtime test harness, outside application UI source.
 - Use caller-owned `mutableStateOf` for application values read during content evaluation; changed assignments schedule reevaluation and equal assignments do not.
 - Keep mutable values in caller-owned state objects and receive typed changes through modifiers. Use direct sources for immutable arguments that change automatically.
 - Place `ScrollArea` and `Scrollbar` separately and link them with one `ScrollState`. A viewport may omit its scrollbar or place it away from the content.
-- Use `TextAreaState` for multiline editing and link an optional `Scrollbar` to `state.scrollState`. Creating immutable descriptions does not attach the state, and descriptions may be reused after detachment; simultaneous attachment with the same caller-owned state throws `IllegalStateException`.
-- Use the dynamic `VirtualList(itemCount = { ... })` overload for a loadable indexed source. Complete each prepend, append, or same-count row mutation inside its leading or trailing request handler, then call owner-thread `VirtualListState.refresh()` so the list resamples the count, rebuilds visible rows, and preserves its stable-key anchor when possible. The `Int` and `List` overloads are immutable snapshots. Use the same state for index or stable-key jumps.
-- `VirtualList` and `SelectionList` have an explicit `viewportSize` that must fit the constraints delivered to the list. A parent weight or a `fillMax*` modifier changes those constraints, not the requested viewport. Compute the list rectangle from the same allocated geometry as its parent and scrollbar, or keep that rectangle fixed without a competing fill/weight chain. Verify both supported endpoint viewports with a real renderer; compilation does not prove constraint compatibility.
-- The same constraint check applies to controls with an explicit `size`, including `ProgressBar`. Use matching geometry rather than expecting a fill modifier to change that parameter.
-- A single-child `Observe` passes its constraints through. A fixed observation rectangle therefore needs a child with matching explicit geometry or a layout that reserves the rectangle while relaxing its child's constraints. For example, a fixed-size `Stack` can align a naturally sized loading indicator; a larger fixed `Observe` around the indicator alone cannot.
+- Use `TextAreaState` for multiline editing and link an optional `Scrollbar` to `state.scrollState`. Editors can share committed text. Each view keeps its own caret and composition. Use `trySetValue` to reject invalid external input without replacing text.
+- Use the dynamic `VirtualList(itemCount = { ... })` overload for a loadable indexed source. Complete each prepend, append, or same-count row mutation inside its leading or trailing request handler, then call owner-thread `VirtualListState.refresh()` so the list resamples the count, rebuilds visible rows, and preserves its stable-key anchor when possible. The `Int` and `List` overloads are immutable snapshots. Use the same state for index or stable-key jumps. Use `tryRefresh()` to check count and anchor acceptance.
+- Use `viewportSize` for the preferred size of `VirtualList` and `SelectionList`. Omit it on `VirtualList` to fill bounded axes locally. An unbounded height or a declaration-only remote host defaults to one row. Render both endpoint viewports.
+- Use `size` for the preferred destination of `Image`, `Canvas`, `LoadingIndicator`, and `ProgressBar`. A fill modifier can expand that destination. An empty allocation skips painting.
+- A single-child `Observe` passes its constraints through. Use a fixed-size `Stack` inside it when the child should stay at its preferred size within that rectangle.
 - Use `ImageSource.Resource(ResourceId(...))` and image backgrounds for resource-pack-replaceable Mod assets.
 - Use `TiledImageSource` for a large logical raster whose tiles load or change independently, keep navigation in `PanZoomState`, compose `panZoom(state)` for direct input, and place fixed-size markers through `TiledImageScope.atContentPosition`; pass a `StateSource<DoubleOffset>` when marker positions change independently.
 - Use `PlayerSkinSource` for profile-driven heads rather than pre-rendering a skin outside the component.
-- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. API portability does not add player-head rendering to the browser runtime.
+- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. For browser player heads, supply pixels or a skin resolver in `WebUiResources`.
 - Bind `Slot` with `Slots.playerInventory`, `Slots.container`, or `Slots.activeMenu`; authoritative inventory mutation belongs to the active server menu.
 
 The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
@@ -297,7 +297,8 @@ Use `font = ResourceId("example", "body")` to select `assets/example/font/body.j
 An inner font wrapper wins over outer or component selection.
 Glyph coverage follows the pack: unknown font IDs produce missing glyphs, and Strata adds no system-font, color-emoji, or ZWJ renderer.
 
-Use `TextLayout.Multiline` for wrapping, hard breaks, or reserved text rectangles.
+Single-line text accepts a reserved rectangle, displays hard breaks as spaces and clips overflow.
+Use `TextLayout.Multiline` for wrapping, explicit lines or ellipsis.
 TextField edits one line; TextArea uses LF text and an explicit `TextAreaViewport`.
 Both navigate Unicode scalars rather than grapheme clusters, count `maxLength` in UTF-16 code units, and keep preedit separate until committed.
 Focus loss and terminal cleanup clear composition.

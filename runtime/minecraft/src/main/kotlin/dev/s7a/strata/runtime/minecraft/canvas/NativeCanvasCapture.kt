@@ -14,6 +14,13 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 @InternalStrataRuntimeApi
 public interface NativeCanvasCapture : AutoCloseable {
     /**
+     * Read by the device after [render]. A declined source or unavailable pipeline leaves this false.
+     * The previous generation stays committed and this capture still retires behind its own fence.
+     * A successful native render can publish even without a CPU snapshot.
+     */
+    public val frameAvailable: Boolean get() = true
+
+    /**
      * Captures into a borrowed Strata-owned target without reading GPU pixels back to the CPU.
      *
      * @param target exclusively borrowed color/depth target, valid only during this call.

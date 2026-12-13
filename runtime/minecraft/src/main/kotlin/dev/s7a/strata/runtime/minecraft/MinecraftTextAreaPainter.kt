@@ -23,7 +23,7 @@ internal object MinecraftTextAreaPainter {
      * @param cursor committed canonical UTF-16 insertion offset.
      * @param preedit optional normalized uncommitted composition.
      * @param focused whether the editor owns input focus.
-     * @param horizontalOffset non-negative internal horizontal displacement for unwrapped caret following.
+     * @param viewport current inner size and displacement of this editor.
      * @param affinity visual edge of the displayed insertion position at a soft-wrap boundary.
      * @param underlines precomputed current focused-block spans; painting never scans the block's complete glyph sequence.
      */
@@ -35,16 +35,15 @@ internal object MinecraftTextAreaPainter {
         cursor: Int,
         preedit: MinecraftTextAreaPreedit?,
         focused: Boolean,
-        horizontalOffset: Int = 0,
         affinity: MinecraftTextCaretAffinity = MinecraftTextCaretAffinity.Downstream,
         underlines: MinecraftTextAreaUnderlines? = null,
+        viewport: MinecraftTextAreaViewportState,
     ) {
-        val verticalOffset =
-            settings.state.scrollState.metrics.offset
-                .toInt()
-        paintLines(scope, layout, settings.innerSize, horizontalOffset, verticalOffset)
+        val horizontalOffset = viewport.horizontalOffset
+        val verticalOffset = viewport.verticalCell
+        paintLines(scope, layout, viewport.innerSize, horizontalOffset, verticalOffset)
         if (focused && settings.enabled) {
-            val decoration = Decoration(scope, layout, settings.innerSize, horizontalOffset, verticalOffset, settings.appearance)
+            val decoration = Decoration(scope, layout, viewport.innerSize, horizontalOffset, verticalOffset, settings.appearance)
             decoration.preedit(underlines)
             decoration.caret(Math.addExact(cursor, preedit?.caretPosition ?: 0), affinity)
         }

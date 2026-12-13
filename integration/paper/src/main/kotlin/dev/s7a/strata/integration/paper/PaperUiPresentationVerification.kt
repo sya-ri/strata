@@ -2,6 +2,7 @@ package dev.s7a.strata.integration.paper
 
 import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Text
+import dev.s7a.strata.paper.Strata
 import dev.s7a.strata.paper.event.StrataUiClosedEvent
 import dev.s7a.strata.paper.event.StrataUiOpenedEvent
 import dev.s7a.strata.paper.event.StrataUiPresentationChangedEvent
@@ -37,7 +38,9 @@ internal class PaperUiPresentationVerification(
         plugin.server.pluginManager.registerEvents(this, plugin)
         val admission =
             runCatching {
-                repeat(2) { index -> sessions += UiDefinition("Strata HUD $index", presentation = UiPresentation.Hud) { Column { Text("HUD $index") } }.open(plugin, player) }
+                fun hud(index: Int) = UiDefinition("Strata HUD $index", presentation = UiPresentation.Hud) { Column { Text("HUD $index") } }
+                sessions += hud(0).open(plugin, player)
+                sessions += checkNotNull(Strata.openOrNull(plugin, player) { hud(1) }) { "The negotiated player rejected the optional HUD." }
                 check(sessions.all { it.presentation == null }) { "Opening must wait for native application." }
             }
         if (admission.isFailure) close()

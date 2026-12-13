@@ -24,7 +24,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Serializes Velocity declarations, state construction, and handlers on one dedicated UI thread.
  * API work is bounded independently of each player's bounded packet inbox; no action queue is silently coalesced.
- * Shutdown rejects new work, completes queued requests exceptionally, and releases the common host on its owner thread.
+ * Discovery and backend changes share one pending refresh per tracked player, with disconnection taking precedence.
+ * Shutdown rejects new work, completes queued requests with their admission failure and releases the common host on its owner thread.
  * An operation admitted before shutdown may finish; later commands and host ticks cannot start.
  */
 @Suppress("TooManyFunctions") // Keeps the worker, API queue, player lifetime, and terminal cleanup under one owner.
@@ -36,6 +37,7 @@ internal class VelocityScreenService(
     private val commands = ArrayBlockingQueue<Command<*>>(1024)
     private val executor = Executors.newSingleThreadScheduledExecutor { runnable -> Thread(runnable, "Strata Velocity UI").apply { isDaemon = true } }
     private val players = mutableMapOf<Player, ServerConnection?>()
+    private val changes = mutableMapOf<Player, ConnectionChange>()
     private val terminated = CompletableFuture<Unit>()
     private var stopping = false
     private val owner = executor.submit<Thread> { Thread.currentThread() }.get()
@@ -54,6 +56,7 @@ internal class VelocityScreenService(
             }.get()
     private val ticker =
         executor.scheduleWithFixedDelay({
+            drainConnectionChanges()
             for (index in 0 until 64) {
                 val command = commands.poll() ?: break
                 if (synchronized(lock) { stopping }) {
@@ -62,38 +65,20 @@ internal class VelocityScreenService(
                 }
                 command.run()
             }
+            drainConnectionChanges()
             if (synchronized(lock) { stopping.not() }) runCatching(host::tick).onFailure(report)
         }, 0, 50, TimeUnit.MILLISECONDS)
 
     /**
      * Records discovery even if it precedes the first backend's completed play connection.
      */
-    fun discover(player: Player): CompletableFuture<Unit> =
-        submit {
-            if (player.isActive) {
-                if (players.containsKey(player).not()) players[player] = null
-                joinReady(player)
-                discoverBackend(player)
-            }
-        }
+    fun discover(player: Player): CompletableFuture<Unit> = connectionChange(player, ConnectionEvent.Discovery)
 
     /**
      * Re-negotiates both routes after a backend switch and retires the previous native-container binding.
      * Velocity may discard plugin messages during the native transition, so its old sequence cannot be reused.
      */
-    fun connected(player: Player): CompletableFuture<Unit> =
-        submit {
-            if (player in players) {
-                val current = player.currentServer.orElse(null)
-                val previous = players[player]
-                if (previous != null && previous !== current) {
-                    host.containerChanged(player)
-                    players[player] = null
-                }
-                joinReady(player)
-                discoverBackend(player)
-            }
-        }
+    fun connected(player: Player): CompletableFuture<Unit> = connectionChange(player, ConnectionEvent.Connected)
 
     /**
      * Copies authenticated proxy-bound frames without executing declaration or handler code.
@@ -108,11 +93,7 @@ internal class VelocityScreenService(
     /**
      * Releases all player references, queued fragments, and authoritative state after disconnect.
      */
-    fun disconnect(player: Player): CompletableFuture<Unit> =
-        submit {
-            players.remove(player)
-            host.disconnect(player)
-        }
+    fun disconnect(player: Player): CompletableFuture<Unit> = connectionChange(player, ConnectionEvent.Disconnected)
 
     /**
      * Constructs the entire definition and its state on the UI owner thread.
@@ -142,9 +123,36 @@ internal class VelocityScreenService(
         }
 
     /**
+     * Defers definition construction until the worker has verified the owner and player negotiation.
+     */
+    fun openUiOrNull(
+        owner: Any,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): CompletableFuture<UiSession?> =
+        enqueue(rejected = { null }, operation = {
+            val negotiation = readyCapabilities(player) ?: return@enqueue null
+            if (proxy.pluginManager.fromInstance(owner).isEmpty) return@enqueue null
+            val candidate = definition()
+            if (proxy.pluginManager.fromInstance(owner).isEmpty || readyCapabilities(player) !== negotiation) return@enqueue null
+            host.openOrNull(owner, player, candidate)?.uiSession
+        })
+
+    /**
+     * Rejects a duplicate extension, an unloaded owner or unavailable worker without changing registrations.
+     */
+    fun tryRegister(
+        owner: Any,
+        type: ProjectionType,
+    ): CompletableFuture<Boolean> =
+        enqueue(rejected = { false }, operation = {
+            proxy.pluginManager.fromInstance(owner).isPresent && host.tryRegister(owner, type)
+        })
+
+    /**
      * Returns an immutable successful negotiation snapshot, or null when unavailable.
      */
-    fun capabilities(player: Player): CompletableFuture<RemoteCapabilities?> = submit { host.capabilities(player) }
+    fun capabilities(player: Player): CompletableFuture<RemoteCapabilities?> = submit { readyCapabilities(player) }
 
     /**
      * Applies a plugin's external event or asynchronous result to its owner-thread UI state.
@@ -182,45 +190,105 @@ internal class VelocityScreenService(
     /**
      * Completes after terminal owner-thread cleanup; safe to call repeatedly from shutdown events.
      */
-    @Suppress("TooGenericExceptionCaught") // Every owner cleanup failure must complete the shutdown future and stop the worker.
     fun close(): CompletableFuture<Unit> =
         synchronized(lock) {
             if (stopping) return@synchronized terminated
             stopping = true
             ticker.cancel(false)
+            val pending = changes.values.toList()
+            changes.clear()
             executor.execute {
-                try {
-                    while (true) {
-                        val command = commands.poll() ?: break
-                        command.fail(RemoteProtocolException(RemoteFailure.OwnerClosed, "Velocity screens have stopped."))
+                val result =
+                    runCatching {
+                        while (true) {
+                            val command = commands.poll() ?: break
+                            command.fail(RemoteProtocolException(RemoteFailure.OwnerClosed, "Velocity screens have stopped."))
+                        }
+                        host.close()
                     }
-                    host.close()
-                    players.clear()
-                    terminated.complete(Unit)
-                } catch (failure: Throwable) {
-                    terminated.completeExceptionally(failure)
-                } finally {
-                    executor.shutdown()
-                }
+                synchronized(lock) { players.clear() }
+                pending.forEach { result.fold(it.result::complete, it.result::completeExceptionally) }
+                result.fold(terminated::complete, terminated::completeExceptionally)
+                executor.shutdown()
             }
             terminated
         }
 
-    private fun joinReady(player: Player) {
-        val backend = player.currentServer.orElse(null) ?: return
-        if (players[player] == null) {
-            host.join(player)
-            host.enqueue(player, RemotePacket.encode(RemotePacket.Discovery))
+    // Lifecycle events must still retire the old inbox when consumers fill every API slot.
+    private fun connectionChange(
+        player: Player,
+        event: ConnectionEvent,
+    ): CompletableFuture<Unit> =
+        synchronized(lock) {
+            if (stopping) return terminated
+            if (event == ConnectionEvent.Discovery) players.putIfAbsent(player, null)
+            if (player !in players) return CompletableFuture.completedFuture(Unit)
+            val change = changes.getOrPut(player, ::ConnectionChange)
+            if (event == ConnectionEvent.Disconnected) change.disconnected = true
+            change.result
         }
-        players[player] = backend
+
+    private fun drainConnectionChanges() {
+        val batch =
+            synchronized(lock) {
+                if (stopping || changes.isEmpty()) return
+                changes.toMap().also { changes.clear() }
+            }
+        for ((player, change) in batch) {
+            runCatching { refreshConnection(player, change.disconnected) }
+                .fold(change.result::complete, change.result::completeExceptionally)
+        }
     }
 
-    private fun discoverBackend(player: Player) {
-        player.currentServer.ifPresent { backend ->
-            if (backend.sendPluginMessage(CHANNEL, RemotePacket.encode(RemotePacket.Discovery)).not()) {
-                throw RemoteProtocolException(RemoteFailure.Disconnected, "Backend discovery could not be delivered.")
-            }
+    private fun refreshConnection(
+        player: Player,
+        disconnected: Boolean,
+    ) {
+        if (disconnected || player.isActive.not()) {
+            synchronized(lock) { players.remove(player) }
+            host.disconnect(player)
+            return
         }
+        val previous =
+            synchronized(lock) {
+                // A notification may have been queued while the preceding batch retired this player.
+                if (player !in players) return
+                players[player]
+            }
+        val backend = player.currentServer.orElse(null)
+        if (previous != null && previous !== backend) {
+            host.containerChanged(player)
+            synchronized(lock) { players[player] = null }
+        }
+        if (backend == null) return
+        if (previous !== backend) {
+            host.join(player)
+            host.enqueue(player, RemotePacket.encode(RemotePacket.Discovery))
+            synchronized(lock) { players[player] = backend }
+        }
+        if (backend.sendPluginMessage(CHANNEL, RemotePacket.encode(RemotePacket.Discovery)).not()) {
+            throw RemoteProtocolException(RemoteFailure.Disconnected, "Backend discovery could not be delivered.")
+        }
+    }
+
+    private fun readyCapabilities(player: Player): RemoteCapabilities? {
+        val backend =
+            synchronized(lock) {
+                if (stopping || changes[player]?.disconnected == true) return null
+                players[player]
+            } ?: return null
+        return if (player.isActive && player.currentServer.orElse(null) === backend) host.capabilities(player) else null
+    }
+
+    private enum class ConnectionEvent {
+        Discovery,
+        Connected,
+        Disconnected,
+    }
+
+    private class ConnectionChange {
+        var disconnected = false
+        val result = CompletableFuture<Unit>()
     }
 
     private fun requireOwner(owner: Any) {
@@ -229,11 +297,20 @@ internal class VelocityScreenService(
 
     private fun <T> submit(operation: () -> T): CompletableFuture<T> = runCatching { enqueue(operation) }.getOrElse { CompletableFuture.failedFuture(it) }
 
-    private fun <T> enqueue(operation: () -> T): CompletableFuture<T> =
+    private fun <T> enqueue(
+        operation: () -> T,
+        rejected: (() -> T)? = null,
+    ): CompletableFuture<T> =
         synchronized(lock) {
-            if (stopping) throw RemoteProtocolException(RemoteFailure.OwnerClosed, "Velocity screens have stopped.")
-            val command = Command(operation)
-            if (commands.offer(command).not()) throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Velocity UI request queue is full.")
+            val command = Command(operation, rejected)
+            val failure =
+                when {
+                    stopping -> RemoteProtocolException(RemoteFailure.OwnerClosed, "Velocity screens have stopped.")
+                    commands.offer(command).not() -> RemoteProtocolException(RemoteFailure.ResourceLimit, "Velocity UI request queue is full.")
+                    else -> return@synchronized command.result
+                }
+            if (rejected == null) throw failure
+            command.fail(failure)
             command.result
         }
 
@@ -242,6 +319,7 @@ internal class VelocityScreenService(
      */
     private class Command<T>(
         private val operation: () -> T,
+        private val rejected: (() -> T)?,
     ) {
         val result = CompletableFuture<T>()
 
@@ -251,7 +329,7 @@ internal class VelocityScreenService(
         }
 
         fun fail(failure: Throwable) {
-            result.completeExceptionally(failure)
+            if (rejected == null) result.completeExceptionally(failure) else result.complete(rejected())
         }
     }
 

@@ -3,8 +3,6 @@ package dev.s7a.strata.runtime.web
 import dev.s7a.strata.runtime.semantics.SemanticsEntry
 import dev.s7a.strata.semantics.Semantics
 import dev.s7a.strata.semantics.SemanticsRole
-import dev.s7a.strata.text.TranslationFallback
-import dev.s7a.strata.text.UiText
 import org.w3c.dom.HTMLButtonElement
 import org.w3c.dom.HTMLElement
 
@@ -49,6 +47,7 @@ internal object WebSemanticsDom {
         element: HTMLElement,
         entry: SemanticsEntry?,
         proxy: Boolean,
+        resources: WebUiResources,
     ) {
         val attributes = listOf("role", "aria-label", "aria-valuetext", "aria-disabled", "aria-selected", "aria-pressed", "aria-checked", "aria-multiline", "aria-hidden", "data-strata-owner", "tabindex")
         attributes.forEach(element::removeAttribute)
@@ -57,8 +56,8 @@ internal object WebSemanticsDom {
         val value = entry.semantics
         element.setAttribute("data-strata-owner", owner.identity.toString())
         role(value.role)?.let { element.setAttribute("role", it) }
-        value.label?.let { element.setAttribute("aria-label", resolve(it)) }
-        value.value?.let { element.setAttribute("aria-valuetext", resolve(it)) }
+        value.label?.let { element.setAttribute("aria-label", resources.resolveText(it)) }
+        value.value?.let { element.setAttribute("aria-valuetext", resources.resolveText(it)) }
         element.setAttribute("aria-disabled", value.disabled.toString())
         if (owner.visibleBounds.width == 0 || owner.visibleBounds.height == 0) element.setAttribute("aria-hidden", "true")
         value.selected?.let { element.setAttribute(if (value.role == SemanticsRole.Button) "aria-pressed" else "aria-selected", it.toString()) }
@@ -89,32 +88,5 @@ internal object WebSemanticsDom {
             SemanticsRole.SelectionList -> "listbox"
             SemanticsRole.Text -> null
             else -> "group"
-        }
-
-    private fun resolve(text: UiText): String =
-        when (text) {
-            is UiText.Literal -> {
-                text.value
-            }
-
-            is UiText.Concatenated -> {
-                text.parts.joinToString("") { resolve(it) }
-            }
-
-            is UiText.WithFont -> {
-                resolve(text.text)
-            }
-
-            is UiText.Translated -> {
-                require(text.arguments.isEmpty()) { "Web semantic translations with arguments require a text resolver." }
-                when (val fallback = text.fallback) {
-                    TranslationFallback.UseKey -> text.key
-                    is TranslationFallback.Literal -> fallback.value
-                }
-            }
-
-            is UiText.Platform -> {
-                throw UnsupportedOperationException("Web platform semantics require a text resolver.")
-            }
         }
 }

@@ -78,11 +78,14 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ComponentStateSubscription;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public final fun previous ()Ljava/lang/Object;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public final fun setValue (Ljava/lang/Object;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public final fun trySetValue (Ljava/lang/Object;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public fun <init> (Ljava/util/Collection;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public fun <init> (Ljava/util/List;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public fun <init> (Ljava/util/List;Ljava/lang/Object;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState#public static final field Companion Ldev/s7a/strata/component/CycleButtonState$Companion;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState$Companion#public final class dev/s7a/strata/component/CycleButtonState$Companion {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState$Companion#public final fun createOrNull (Ljava/util/List;Ljava/lang/Object;)Ldev/s7a/strata/component/CycleButtonState;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/CycleButtonState$Companion#public static synthetic fun createOrNull$default (Ldev/s7a/strata/component/CycleButtonState$Companion;Ljava/util/List;Ljava/lang/Object;ILjava/lang/Object;)Ldev/s7a/strata/component/CycleButtonState;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/DragScrollOptions#public abstract interface class dev/s7a/strata/component/DragScrollOptions {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/DragScrollOptions#public static final field Companion Ldev/s7a/strata/component/DragScrollOptions$Companion;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/DragScrollOptions$Companion#public final class dev/s7a/strata/component/DragScrollOptions$Companion {
@@ -783,7 +786,9 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final class dev/s7a/strata/component/ScrollState {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun getDragScroll ()Ldev/s7a/strata/component/DragScrollOptions;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun getMetrics ()Ldev/s7a/strata/component/ScrollMetrics;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun metricsFor (Ldev/s7a/strata/component/ScrollStateObserver;)Ldev/s7a/strata/component/ScrollMetrics;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun observeViewport (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ScrollStateObserver;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun scrollBy (D)D
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun scrollBy (DLdev/s7a/strata/component/ScrollStateObserver;)D
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/ScrollState#public final fun scrollTo (D)D
@@ -813,6 +818,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun getSteps ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun getValue ()D
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/component/ComponentStateSubscription;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun setFraction (D)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public final fun setValue (D)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public fun <init> (DLkotlin/ranges/ClosedFloatingPointRange;I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/SliderState#public synthetic fun <init> (DLkotlin/ranges/ClosedFloatingPointRange;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -849,6 +855,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun getValue ()Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun setValue (Ljava/lang/String;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public final fun trySetValue (Ljava/lang/String;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public fun <init> (Ljava/lang/String;I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextAreaState#public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -878,6 +885,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun getValue ()Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun observe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun setValue (Ljava/lang/String;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public final fun trySetValue (Ljava/lang/String;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public fun <init> (Ljava/lang/String;I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/TextFieldState#public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1060,6 +1068,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public final fun jumpToIndex (I)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public final fun jumpToKey (Ljava/lang/Object;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public final fun refresh ()V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public final fun tryRefresh ()Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public fun <init> (Ldev/s7a/strata/component/ScrollState;Ljava/lang/Integer;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/component/VirtualListState#public synthetic fun <init> (Ldev/s7a/strata/component/ScrollState;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1214,6 +1223,8 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRect#public fun hashCode ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRect#public fun toString ()Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRect#public static synthetic fun copy$default (Ldev/s7a/strata/geometry/IntRect;IIIIILjava/lang/Object;)Ldev/s7a/strata/geometry/IntRect;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRectSamplingKt#public final class dev/s7a/strata/geometry/IntRectSamplingKt {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntRectSamplingKt#public static final synthetic fun toSamplingRectOrNull (Ldev/s7a/strata/geometry/IntRect;Z)Ldev/s7a/strata/geometry/FloatRect;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntSize#public final class dev/s7a/strata/geometry/IntSize {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntSize#public final fun component1 ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/geometry/IntSize#public final fun component2 ()I
@@ -1543,6 +1554,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActionExtensionsKt#public final class dev/s7a/strata/modifier/ActionExtensionsKt {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActionExtensionsKt#public static final fun actionDispatcher (Ldev/s7a/strata/modifier/Modifier;)Ldev/s7a/strata/action/ActionDispatcher;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActionExtensionsKt#public static final fun onAction (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActionExtensionsKt#public static final synthetic fun actionDispatcherFor (Ldev/s7a/strata/modifier/Modifier;Ljava/lang/Object;)Ldev/s7a/strata/action/ActionDispatcher;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActivationExtensionsKt#public final class dev/s7a/strata/modifier/ActivationExtensionsKt {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActivationExtensionsKt#public static final fun onActivate (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/state/StateSource;Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ActivationExtensionsKt#public static final fun onActivate (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/modifier/Modifier;
@@ -1551,9 +1563,9 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/BackgroundExtensionsKt#public static final fun background-RtejO-o (Ldev/s7a/strata/modifier/Modifier;I)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public final class dev/s7a/strata/modifier/ComponentActionExtensionsKt {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onCheckedChange (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onCycle (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onCycle (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/component/CycleButtonState;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onLeadingItemsRequested (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onSelectionChange (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onSelectionChange (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/component/SelectionListState;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onSliderChange (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/ComponentActionExtensionsKt#public static final fun onTrailingItemsRequested (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/DeclaredKeyboardInputExtensionsKt#public final class dev/s7a/strata/modifier/DeclaredKeyboardInputExtensionsKt {
@@ -1646,6 +1658,9 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/PointerInputExtensionsKt#public static final fun onRelease (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function3;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/PointerInputExtensionsKt#public static final fun onScroll (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/PointerInputExtensionsKt#public static final fun onScroll (Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function3;)Ldev/s7a/strata/modifier/Modifier;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/RemoteComponentActionExtensionsKt#public final class dev/s7a/strata/modifier/RemoteComponentActionExtensionsKt {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/RemoteComponentActionExtensionsKt#public static final synthetic fun onRemoteComponentAction (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Ljava/lang/Object;Lkotlin/reflect/KType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/RemoteComponentActionExtensionsKt#public static synthetic fun onRemoteComponentAction$default (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Ljava/lang/Object;Lkotlin/reflect/KType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/s7a/strata/modifier/Modifier;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/RootOverlayModifierElement#public abstract fun getContent ()Ldev/s7a/strata/element/Element;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/RootOverlayModifierElement#public abstract interface class dev/s7a/strata/modifier/RootOverlayModifierElement : dev/s7a/strata/modifier/ModifierElement {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/modifier/RootOverlayModifierElement$DefaultImpls#public final class dev/s7a/strata/modifier/RootOverlayModifierElement$DefaultImpls {
@@ -1782,9 +1797,11 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ModifierNode#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ModifierNode#public fun layout (Ldev/s7a/strata/layout/LayoutScope;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ModifierNode#public fun measure (Ldev/s7a/strata/layout/MeasureScope;Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/geometry/IntSize;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#protected final fun getAcceptsObservedChanges ()Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#protected final fun getUiSession ()Ldev/s7a/strata/ui/UiSession;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#protected final fun invalidate-Kf-UNOA (I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public abstract class dev/s7a/strata/node/Node {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public final fun beginCleanup ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public final fun bindRuntime (Ldev/s7a/strata/ui/UiSession;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public static synthetic fun bindRuntime$default (Ldev/s7a/strata/node/Node;Ldev/s7a/strata/ui/UiSession;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function0;
@@ -1797,12 +1814,20 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ParentDataModifierNode#public abstract fun getParentDataKey ()Ldev/s7a/strata/layout/ParentDataKey;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ParentDataModifierNode#public abstract fun parentData ()Ljava/lang/Object;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ParentDataModifierNode#public abstract interface class dev/s7a/strata/node/ParentDataModifierNode {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode#public abstract interface class dev/s7a/strata/node/PointerButtonFilterNode {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode#public fun acceptsPointerPress (Ldev/s7a/strata/input/PointerButton;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode#public fun acceptsPointerRelease (Ldev/s7a/strata/input/PointerButton;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls#public final class dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls#public static fun acceptsPointerPress (Ldev/s7a/strata/node/PointerButtonFilterNode;Ldev/s7a/strata/input/PointerButton;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls#public static fun acceptsPointerRelease (Ldev/s7a/strata/node/PointerButtonFilterNode;Ldev/s7a/strata/input/PointerButton;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public abstract fun onPointerCaptureCancelled (Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public abstract interface class dev/s7a/strata/node/PointerCaptureNode : dev/s7a/strata/node/PointerInputNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public fun onPointerCaptureAcquired (Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public final class dev/s7a/strata/node/PointerCaptureNode$DefaultImpls {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public static fun onPointerCaptureAcquired (Ldev/s7a/strata/node/PointerCaptureNode;Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public static fun onPointerGesture (Ldev/s7a/strata/node/PointerCaptureNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHitTestNode#public abstract fun acceptsPointer (Ldev/s7a/strata/geometry/IntOffset;Z)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHitTestNode#public abstract interface class dev/s7a/strata/node/PointerHitTestNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHoverNode#public abstract fun onPointerHover (Z)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHoverNode#public abstract interface class dev/s7a/strata/node/PointerHoverNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode#public abstract fun onPointerEvent (Ldev/s7a/strata/input/PointerEvent;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
@@ -2026,7 +2051,11 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public final class dev/s7a/strata/render/DrawImages {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static final fun createDrawImage (Ldev/s7a/strata/geometry/IntSize;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/render/DrawImage;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static final fun createDrawImage (Ldev/s7a/strata/geometry/IntSize;[I)Ldev/s7a/strata/render/DrawImage;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static final fun createDrawImageOrNull (Ldev/s7a/strata/geometry/IntSize;ILkotlin/jvm/functions/Function2;)Ldev/s7a/strata/render/DrawImage;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static final fun createDrawImageOrNull (Ldev/s7a/strata/geometry/IntSize;[II)Ldev/s7a/strata/render/DrawImage;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static final synthetic fun createOwnedDrawImage (Ldev/s7a/strata/geometry/IntSize;[I)Ldev/s7a/strata/render/DrawImage;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static synthetic fun createDrawImageOrNull$default (Ldev/s7a/strata/geometry/IntSize;ILkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/s7a/strata/render/DrawImage;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/DrawImages#public static synthetic fun createDrawImageOrNull$default (Ldev/s7a/strata/geometry/IntSize;[IIILjava/lang/Object;)Ldev/s7a/strata/render/DrawImage;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/PaintScope#public abstract fun blitImage (Ldev/s7a/strata/render/DrawImage;Ldev/s7a/strata/geometry/IntRect;Ldev/s7a/strata/geometry/IntRect;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/PaintScope#public abstract fun drawPlatform (Ldev/s7a/strata/render/PlatformDrawCommand;Ldev/s7a/strata/geometry/IntRect;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/render/PaintScope#public abstract fun fillRectangle-RtejO-o (Ldev/s7a/strata/geometry/IntRect;I)V
@@ -2075,7 +2104,10 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public fun equals (Ljava/lang/Object;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public fun hashCode ()I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public static final field Companion Ldev/s7a/strata/resource/ResourceId$Companion;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId#public static synthetic fun copy$default (Ldev/s7a/strata/resource/ResourceId;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/s7a/strata/resource/ResourceId;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId$Companion#public final class dev/s7a/strata/resource/ResourceId$Companion {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/ResourceId$Companion#public final fun createOrNull (Ljava/lang/String;Ljava/lang/String;)Ldev/s7a/strata/resource/ResourceId;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/UuidKt#public final class dev/s7a/strata/resource/UuidKt {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/resource/UuidKt#public static final fun parseUuid (Ljava/lang/String;)Ljava/util/UUID;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/runtime/FrameTime#public final class dev/s7a/strata/runtime/FrameTime {
@@ -2257,6 +2289,8 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ExecutionOwnerId#public static fun hashCode-impl (Ljava/lang/Object;)I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ExecutionOwnerId#public static fun toString-impl (Ljava/lang/Object;)Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/InternalStrataRuntimeApi#public abstract interface annotation class dev/s7a/strata/spi/InternalStrataRuntimeApi : java/lang/annotation/Annotation {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/InvalidUiDeclarationException#public final class dev/s7a/strata/spi/InvalidUiDeclarationException : java/lang/IllegalArgumentException {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/InvalidUiDeclarationException#public fun <init> (Ljava/lang/String;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/RuntimeExecutionOwner#public final class dev/s7a/strata/spi/RuntimeExecutionOwner {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/RuntimeExecutionOwner#public final fun run (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/RuntimeExecutionOwner#public fun <init> ()V
@@ -2282,6 +2316,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenter#public abstract interface class dev/s7a/strata/spi/UiPresenter {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final class dev/s7a/strata/spi/UiPresenters {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final fun install (Ldev/s7a/strata/spi/UiPresenter;)Ljava/lang/AutoCloseable;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final fun installOrNull (Ldev/s7a/strata/spi/UiPresenter;)Ljava/lang/AutoCloseable;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final fun present (Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/ui/UiSession;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public static final field INSTANCE Ldev/s7a/strata/spi/UiPresenters;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/state/DerivedStateSource#public abstract fun derive (Ljava/lang/Object;)Ljava/lang/Object;
@@ -2540,6 +2575,8 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun getVisibility ()Ldev/s7a/strata/ui/UiVisibilityPolicy;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun open ()Ldev/s7a/strata/ui/UiSession;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun transfer ()Ldev/s7a/strata/ui/UiDefinitionPayload;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun transferOrNull ()Ldev/s7a/strata/ui/UiDefinitionPayload;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun tryOpen ()Ldev/s7a/strata/ui/UiOpenResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public fun <init> (Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiInputPolicy;Ldev/s7a/strata/ui/UiVisibilityPolicy;IZLkotlin/jvm/functions/Function1;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public fun <init> (Ljava/lang/String;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiInputPolicy;Ldev/s7a/strata/ui/UiVisibilityPolicy;IZLkotlin/jvm/functions/Function1;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public fun close ()V
@@ -2613,6 +2650,31 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiInteractionMode#public static fun getEntries ()Lkotlin/enums/EnumEntries;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiInteractionMode#public static fun valueOf (Ljava/lang/String;)Ldev/s7a/strata/ui/UiInteractionMode;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiInteractionMode#public static fun values ()[Ldev/s7a/strata/ui/UiInteractionMode;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult#public abstract interface class dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public final class dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public static final field INSTANCE Ldev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final class dev/s7a/strata/ui/UiOpenResult$Opened : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final fun component1 ()Ldev/s7a/strata/ui/UiSession;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final fun copy (Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/ui/UiOpenResult$Opened;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final fun getSession ()Ldev/s7a/strata/ui/UiSession;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun <init> (Ldev/s7a/strata/ui/UiSession;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public static synthetic fun copy$default (Ldev/s7a/strata/ui/UiOpenResult$Opened;Ldev/s7a/strata/ui/UiSession;ILjava/lang/Object;)Ldev/s7a/strata/ui/UiOpenResult$Opened;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public final class dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public static final field INSTANCE Ldev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public final class dev/s7a/strata/ui/UiOpenResult$WrongOwner : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public static final field INSTANCE Ldev/s7a/strata/ui/UiOpenResult$WrongOwner;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOperationResult#public abstract interface class dev/s7a/strata/ui/UiOperationResult {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOperationResult$Accepted#public final class dev/s7a/strata/ui/UiOperationResult$Accepted : dev/s7a/strata/ui/UiOperationResult {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOperationResult$Accepted#public fun equals (Ljava/lang/Object;)Z
@@ -2798,12 +2860,14 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.<init>|<init>(kotlin.collections.Collection<1:0>;1:0;kotlin.Function1<1:0,kotlin.String>){}[0]#constructor <init>(kotlin.collections/Collection<#A>, #A, kotlin/Function1<#A, kotlin/String>)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.<init>|<init>(kotlin.collections.List<1:0>){}[0]#constructor <init>(kotlin.collections/List<#A>)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.<init>|<init>(kotlin.collections.List<1:0>;1:0){}[0]#constructor <init>(kotlin.collections/List<#A>, #A)
+:api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.Companion.createOrNull|createOrNull(kotlin.collections.List<0:0>;0:0?){0§<kotlin.Any>}[0]#final fun <#A2: kotlin/Any> createOrNull(kotlin.collections/List<#A2>, #A2? = ...): dev.s7a.strata.component/CycleButtonState<#A2>?
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.Companion.invoke|invoke(0:0;kotlin.Function1<0:0,kotlin.String>){0§<kotlin.Enum<0:0>>}[0]#final inline fun <#A2: reified kotlin/Enum<#A2>> invoke(#A2, noinline kotlin/Function1<#A2, kotlin/String> = ...): dev.s7a.strata.component/CycleButtonState<#A2>
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.Companion|null[0]#final object Companion {
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.format|format(1:0){}[0]#final fun format(#A): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.next|next(){}[0]#final fun next(): #A
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.observe|observe(kotlin.Function1<1:0,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<#A, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.previous|previous(){}[0]#final fun previous(): #A
+:api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.trySetValue|trySetValue(1:0){}[0]#final fun trySetValue(#A): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): #A
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.value.<set-value>|<set-value>(1:0){}[0]#final fun <set-value>(#A)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/CycleButtonState.values.<get-values>|<get-values>(){}[0]#final fun <get-values>(): kotlin.collections/List<#A>
@@ -3050,7 +3114,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.dragScroll.<get-dragScroll>|<get-dragScroll>(){}[0]#final fun <get-dragScroll>(): dev.s7a.strata.component/DragScrollOptions
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.dragScroll|{}dragScroll[0]#final val dragScroll
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.metrics.<get-metrics>|<get-metrics>(){}[0]#final fun <get-metrics>(): dev.s7a.strata.component/ScrollMetrics
+:api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.metricsFor|metricsFor(dev.s7a.strata.component.ScrollStateObserver){}[0]#final fun metricsFor(dev.s7a.strata.component/ScrollStateObserver): dev.s7a.strata.component/ScrollMetrics
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.metrics|{}metrics[0]#final val metrics
+:api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.observeViewport|observeViewport(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]#final fun observeViewport(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.observe|observe(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double){}[0]#final fun scrollBy(kotlin/Double): kotlin/Double
 :api@Web	:api@Web	klib:dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double;dev.s7a.strata.component.ScrollStateObserver){}[0]#final fun scrollBy(kotlin/Double, dev.s7a.strata.component/ScrollStateObserver): kotlin/Double
@@ -3083,6 +3149,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.observe|observe(kotlin.Function1<kotlin.Double,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<kotlin/Double, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.range.<get-range>|<get-range>(){}[0]#final fun <get-range>(): kotlin.ranges/ClosedFloatingPointRange<kotlin/Double>
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.range|{}range[0]#final val range
+:api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.setFraction|setFraction(kotlin.Double){}[0]#final fun setFraction(kotlin/Double)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.steps.<get-steps>|<get-steps>(){}[0]#final fun <get-steps>(): kotlin/Int
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.steps|{}steps[0]#final val steps
 :api@Web	:api@Web	klib:dev.s7a.strata.component/SliderState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): kotlin/Double
@@ -3155,6 +3222,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.scrollState.<get-scrollState>|<get-scrollState>(){}[0]#final fun <get-scrollState>(): dev.s7a.strata.component/ScrollState
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.scrollState|{}scrollState[0]#final val scrollState
+:api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.trySetValue|trySetValue(kotlin.String){}[0]#final fun trySetValue(kotlin/String): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.value.<set-value>|<set-value>(kotlin.String){}[0]#final fun <set-value>(kotlin/String)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextAreaState.value|{}value[0]#final var value
@@ -3193,6 +3261,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.maxLength.<get-maxLength>|<get-maxLength>(){}[0]#final fun <get-maxLength>(): kotlin/Int
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.maxLength|{}maxLength[0]#final val maxLength
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]#final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable
+:api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.trySetValue|trySetValue(kotlin.String){}[0]#final fun trySetValue(kotlin/String): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.value.<get-value>|<get-value>(){}[0]#final fun <get-value>(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.value.<set-value>|<set-value>(kotlin.String){}[0]#final fun <set-value>(kotlin/String)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/TextFieldState.value|{}value[0]#final var value
@@ -3370,6 +3439,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualListState.refresh|refresh(){}[0]#final fun refresh()
 :api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualListState.scrollState.<get-scrollState>|<get-scrollState>(){}[0]#final fun <get-scrollState>(): dev.s7a.strata.component/ScrollState
 :api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualListState.scrollState|{}scrollState[0]#final val scrollState
+:api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualListState.tryRefresh|tryRefresh(){}[0]#final fun tryRefresh(): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualListState|null[0]#final class <#A: kotlin/Any> dev.s7a.strata.component/VirtualListState {
 :api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualList|VirtualList@dev.s7a.strata.component.UiScope(dev.s7a.strata.state.StateSource<kotlin.collections.List<0:0>>;kotlin.Function1<0:0,0:1>;dev.s7a.strata.component.VirtualListState<0:1>;dev.s7a.strata.geometry.IntSize;kotlin.Int;kotlin.Int;dev.s7a.strata.state.StateSource<kotlin.Boolean>;dev.s7a.strata.state.StateSource<kotlin.Boolean>;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function2<dev.s7a.strata.component.UiScope,0:0,kotlin.Unit>){0§<kotlin.Any>;1§<kotlin.Any>}[0]#final fun <#A: kotlin/Any, #B: kotlin/Any> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/VirtualList(dev.s7a.strata.state/StateSource<kotlin.collections/List<#A>>, kotlin/Function1<#A, #B>, dev.s7a.strata.component/VirtualListState<#B>, dev.s7a.strata.geometry/IntSize, kotlin/Int, kotlin/Int = ..., dev.s7a.strata.state/StateSource<kotlin/Boolean>, dev.s7a.strata.state/StateSource<kotlin/Boolean>, dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function2<dev.s7a.strata.component/UiScope, #A, kotlin/Unit>)
 :api@Web	:api@Web	klib:dev.s7a.strata.component/VirtualList|VirtualList@dev.s7a.strata.component.UiScope(dev.s7a.strata.state.StateSource<kotlin.collections.List<0:0>>;kotlin.Function1<0:0,0:1>;dev.s7a.strata.component.VirtualListState<0:1>;dev.s7a.strata.geometry.IntSize;kotlin.Int;kotlin.Int;dev.s7a.strata.state.StateSource<kotlin.Boolean>;kotlin.Boolean;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function2<dev.s7a.strata.component.UiScope,0:0,kotlin.Unit>){0§<kotlin.Any>;1§<kotlin.Any>}[0]#final fun <#A: kotlin/Any, #B: kotlin/Any> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/VirtualList(dev.s7a.strata.state/StateSource<kotlin.collections/List<#A>>, kotlin/Function1<#A, #B>, dev.s7a.strata.component/VirtualListState<#B>, dev.s7a.strata.geometry/IntSize, kotlin/Int, kotlin/Int = ..., dev.s7a.strata.state/StateSource<kotlin/Boolean>, kotlin/Boolean = ..., dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function2<dev.s7a.strata.component/UiScope, #A, kotlin/Unit>)
@@ -3615,6 +3685,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.geometry/LongRect.width.<get-width>|<get-width>(){}[0]#final fun <get-width>(): kotlin/Long
 :api@Web	:api@Web	klib:dev.s7a.strata.geometry/LongRect.width|{}width[0]#final val width
 :api@Web	:api@Web	klib:dev.s7a.strata.geometry/LongRect|null[0]#final class dev.s7a.strata.geometry/LongRect {
+:api@Web	:api@Web	klib:dev.s7a.strata.geometry/toSamplingRectOrNull|toSamplingRectOrNull@dev.s7a.strata.geometry.IntRect(kotlin.Boolean){}[0]#final fun (dev.s7a.strata.geometry/IntRect).dev.s7a.strata.geometry/toSamplingRectOrNull(kotlin/Boolean): dev.s7a.strata.geometry/FloatRect?
 :api@Web	:api@Web	klib:dev.s7a.strata.input/FocusEvent.Gained|null[0]#enum entry Gained
 :api@Web	:api@Web	klib:dev.s7a.strata.input/FocusEvent.Lost|null[0]#enum entry Lost
 :api@Web	:api@Web	klib:dev.s7a.strata.input/FocusEvent.entries.<get-entries>|<get-entries>#static(){}[0]#final fun <get-entries>(): kotlin.enums/EnumEntries<dev.s7a.strata.input/FocusEvent>
@@ -3978,6 +4049,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/RootOverlayModifierElement.content.<get-content>|<get-content>(){}[0]#abstract fun <get-content>(): dev.s7a.strata.element/Element
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/RootOverlayModifierElement.content|{}content[0]#abstract val content
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/RootOverlayModifierElement|null[0]#abstract interface dev.s7a.strata.modifier/RootOverlayModifierElement : dev.s7a.strata.modifier/ModifierElement {
+:api@Web	:api@Web	klib:dev.s7a.strata.modifier/actionDispatcherFor|actionDispatcherFor@dev.s7a.strata.modifier.Modifier(kotlin.Any?){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/actionDispatcherFor(kotlin/Any?): dev.s7a.strata.action/ActionDispatcher
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/actionDispatcher|actionDispatcher@dev.s7a.strata.modifier.Modifier(){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/actionDispatcher(): dev.s7a.strata.action/ActionDispatcher
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/background|background@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.render.ArgbColor){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/background(dev.s7a.strata.render/ArgbColor): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/containerBackground|containerBackground@dev.s7a.strata.modifier.Modifier(kotlin.Int){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/containerBackground(kotlin/Int = ...): dev.s7a.strata.modifier/Modifier
@@ -4000,7 +4072,8 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onCharacterInput|onCharacterInput@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.input.InputResult;kotlin.Function2<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.TextInputEvent.Character,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCharacterInput(dev.s7a.strata.input/InputResult, kotlin/Function2<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/TextInputEvent.Character, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onCharacterInput|onCharacterInput@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.TextInputEvent.Character,dev.s7a.strata.input.InputResult>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCharacterInput(kotlin/Function2<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/TextInputEvent.Character, dev.s7a.strata.input/InputResult>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onCheckedChange|onCheckedChange@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,kotlin.Boolean,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCheckedChange(kotlin/Function2<dev.s7a.strata.ui/UiSession, kotlin/Boolean, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
-:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onCycle|onCycle@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCycle(kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
+:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onCycle|onCycle@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.component.CycleButtonState<0:0>;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCycle(dev.s7a.strata.component/CycleButtonState<#A>, kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
+:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onCycle|onCycle@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final inline fun <#A: reified kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCycle(noinline kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onDrag|onDrag@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.input.InputResult;dev.s7a.strata.input.PointerButton?;kotlin.Function3<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.PointerEvent.Drag,dev.s7a.strata.geometry.IntOffset,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onDrag(dev.s7a.strata.input/InputResult, dev.s7a.strata.input/PointerButton? = ..., kotlin/Function3<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/PointerEvent.Drag, dev.s7a.strata.geometry/IntOffset, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onDrag|onDrag@dev.s7a.strata.modifier.Modifier(kotlin.Function1<dev.s7a.strata.ui.UiSession,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onDrag(kotlin/Function1<dev.s7a.strata.ui/UiSession, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onDrag|onDrag@dev.s7a.strata.modifier.Modifier(kotlin.Function3<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.PointerEvent.Drag,dev.s7a.strata.geometry.IntOffset,dev.s7a.strata.input.InputResult>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onDrag(kotlin/Function3<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/PointerEvent.Drag, dev.s7a.strata.geometry/IntOffset, dev.s7a.strata.input/InputResult>): dev.s7a.strata.modifier/Modifier
@@ -4026,10 +4099,12 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onRelease|onRelease@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.input.InputResult;dev.s7a.strata.input.PointerButton?;kotlin.Function3<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.PointerEvent.Release,dev.s7a.strata.geometry.IntOffset,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onRelease(dev.s7a.strata.input/InputResult, dev.s7a.strata.input/PointerButton? = ..., kotlin/Function3<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/PointerEvent.Release, dev.s7a.strata.geometry/IntOffset, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onRelease|onRelease@dev.s7a.strata.modifier.Modifier(kotlin.Function1<dev.s7a.strata.ui.UiSession,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onRelease(kotlin/Function1<dev.s7a.strata.ui/UiSession, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onRelease|onRelease@dev.s7a.strata.modifier.Modifier(kotlin.Function3<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.PointerEvent.Release,dev.s7a.strata.geometry.IntOffset,dev.s7a.strata.input.InputResult>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onRelease(kotlin/Function3<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/PointerEvent.Release, dev.s7a.strata.geometry/IntOffset, dev.s7a.strata.input/InputResult>): dev.s7a.strata.modifier/Modifier
+:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onRemoteComponentAction|onRemoteComponentAction@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.action.ActionKey<in|0:0>;kotlin.Any?;kotlin.reflect.KType?;kotlin.Function1<kotlin.Any,kotlin.Boolean>?;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onRemoteComponentAction(dev.s7a.strata.action/ActionKey<in #A>, kotlin/Any? = ..., kotlin.reflect/KType? = ..., kotlin/Function1<kotlin/Any, kotlin/Boolean>? = ..., kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onScroll|onScroll@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.input.InputResult;kotlin.Function3<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.PointerEvent.Scroll,dev.s7a.strata.geometry.IntOffset,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onScroll(dev.s7a.strata.input/InputResult, kotlin/Function3<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/PointerEvent.Scroll, dev.s7a.strata.geometry/IntOffset, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onScroll|onScroll@dev.s7a.strata.modifier.Modifier(kotlin.Function1<dev.s7a.strata.ui.UiSession,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onScroll(kotlin/Function1<dev.s7a.strata.ui/UiSession, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onScroll|onScroll@dev.s7a.strata.modifier.Modifier(kotlin.Function3<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.PointerEvent.Scroll,dev.s7a.strata.geometry.IntOffset,dev.s7a.strata.input.InputResult>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onScroll(kotlin/Function3<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/PointerEvent.Scroll, dev.s7a.strata.geometry/IntOffset, dev.s7a.strata.input/InputResult>): dev.s7a.strata.modifier/Modifier
-:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onSelectionChange|onSelectionChange@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSelectionChange(kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
+:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onSelectionChange|onSelectionChange@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.component.SelectionListState<0:0>;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSelectionChange(dev.s7a.strata.component/SelectionListState<#A>, kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
+:api@Web	:api@Web	klib:dev.s7a.strata.modifier/onSelectionChange|onSelectionChange@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]#final inline fun <#A: reified kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSelectionChange(noinline kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onSliderChange|onSliderChange@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,kotlin.Double,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSliderChange(kotlin/Function2<dev.s7a.strata.ui/UiSession, kotlin/Double, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onTextInput|onTextInput@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.input.InputResult;kotlin.Function2<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.TextInputEvent,kotlin.Unit>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onTextInput(dev.s7a.strata.input/InputResult, kotlin/Function2<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/TextInputEvent, kotlin/Unit>): dev.s7a.strata.modifier/Modifier
 :api@Web	:api@Web	klib:dev.s7a.strata.modifier/onTextInput|onTextInput@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,dev.s7a.strata.input.TextInputEvent,dev.s7a.strata.input.InputResult>){}[0]#final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onTextInput(kotlin/Function2<dev.s7a.strata.ui/UiSession, dev.s7a.strata.input/TextInputEvent, dev.s7a.strata.input/InputResult>): dev.s7a.strata.modifier/Modifier
@@ -4147,6 +4222,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ModifierNode.measure|measure(dev.s7a.strata.layout.MeasureScope;dev.s7a.strata.geometry.Constraints){}[0]#open fun measure(dev.s7a.strata.layout/MeasureScope, dev.s7a.strata.geometry/Constraints): dev.s7a.strata.geometry/IntSize
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ModifierNode|null[0]#abstract class dev.s7a.strata.node/ModifierNode : dev.s7a.strata.node/LayoutNode, dev.s7a.strata.node/MeasureNode, dev.s7a.strata.node/Node {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.<init>|<init>(){}[0]#constructor <init>()
+:api@Web	:api@Web	klib:dev.s7a.strata.node/Node.acceptsObservedChanges.<get-acceptsObservedChanges>|<get-acceptsObservedChanges>(){}[0]#final fun <get-acceptsObservedChanges>(): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/Node.acceptsObservedChanges|{}acceptsObservedChanges[0]#final val acceptsObservedChanges
+:api@Web	:api@Web	klib:dev.s7a.strata.node/Node.beginCleanup|beginCleanup(){}[0]#final fun beginCleanup()
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.bindRuntime|bindRuntime(dev.s7a.strata.ui.UiSession?;kotlin.Function1<dev.s7a.strata.node.DirtyMask,kotlin.Unit>){}[0]#final fun bindRuntime(dev.s7a.strata.ui/UiSession? = ..., kotlin/Function1<dev.s7a.strata.node/DirtyMask, kotlin/Unit>): kotlin/Function0<kotlin/Unit>
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.invalidate|invalidate(dev.s7a.strata.node.DirtyMask){}[0]#final fun invalidate(dev.s7a.strata.node/DirtyMask)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.uiSession.<get-uiSession>|<get-uiSession>(){}[0]#final fun <get-uiSession>(): dev.s7a.strata.ui/UiSession
@@ -4163,9 +4241,14 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ParentDataModifierNode.parentDataKey|{}parentDataKey[0]#abstract val parentDataKey
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ParentDataModifierNode.parentData|parentData(){}[0]#abstract fun parentData(): #A
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ParentDataModifierNode|null[0]#abstract interface <#A: kotlin/Any> dev.s7a.strata.node/ParentDataModifierNode {
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerPress|acceptsPointerPress(dev.s7a.strata.input.PointerButton){}[0]#open fun acceptsPointerPress(dev.s7a.strata.input/PointerButton): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerRelease|acceptsPointerRelease(dev.s7a.strata.input.PointerButton){}[0]#open fun acceptsPointerRelease(dev.s7a.strata.input/PointerButton): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerButtonFilterNode|null[0]#abstract interface dev.s7a.strata.node/PointerButtonFilterNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureAcquired|onPointerCaptureAcquired(dev.s7a.strata.input.PointerButton){}[0]#open fun onPointerCaptureAcquired(dev.s7a.strata.input/PointerButton)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureCancelled|onPointerCaptureCancelled(dev.s7a.strata.input.PointerButton){}[0]#abstract fun onPointerCaptureCancelled(dev.s7a.strata.input/PointerButton)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode|null[0]#abstract interface dev.s7a.strata.node/PointerCaptureNode : dev.s7a.strata.node/PointerInputNode {
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHitTestNode.acceptsPointer|acceptsPointer(dev.s7a.strata.geometry.IntOffset;kotlin.Boolean){}[0]#abstract fun acceptsPointer(dev.s7a.strata.geometry/IntOffset, kotlin/Boolean): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHitTestNode|null[0]#abstract interface dev.s7a.strata.node/PointerHitTestNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHoverNode.onPointerHover|onPointerHover(kotlin.Boolean){}[0]#abstract fun onPointerHover(kotlin/Boolean)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHoverNode|null[0]#abstract interface dev.s7a.strata.node/PointerHoverNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerInputNode.onPointerEvent|onPointerEvent(dev.s7a.strata.input.PointerEvent;dev.s7a.strata.geometry.IntOffset){}[0]#abstract fun onPointerEvent(dev.s7a.strata.input/PointerEvent, dev.s7a.strata.geometry/IntOffset): dev.s7a.strata.input/InputResult
@@ -4411,10 +4494,14 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.render/SampledImageOrientation.valueOf|valueOf#static(kotlin.String){}[0]#final fun valueOf(kotlin/String): dev.s7a.strata.render/SampledImageOrientation
 :api@Web	:api@Web	klib:dev.s7a.strata.render/SampledImageOrientation.values|values#static(){}[0]#final fun values(): kotlin/Array<dev.s7a.strata.render/SampledImageOrientation>
 :api@Web	:api@Web	klib:dev.s7a.strata.render/SampledImageOrientation|null[0]#final enum class dev.s7a.strata.render/SampledImageOrientation : kotlin/Enum<dev.s7a.strata.render/SampledImageOrientation> {
+:api@Web	:api@Web	klib:dev.s7a.strata.render/createDrawImageOrNull|createDrawImageOrNull(dev.s7a.strata.geometry.IntSize;kotlin.Int;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Int>){}[0]#final fun dev.s7a.strata.render/createDrawImageOrNull(dev.s7a.strata.geometry/IntSize, kotlin/Int = ..., kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Int>): dev.s7a.strata.render/DrawImage?
+:api@Web	:api@Web	klib:dev.s7a.strata.render/createDrawImageOrNull|createDrawImageOrNull(dev.s7a.strata.geometry.IntSize;kotlin.IntArray;kotlin.Int){}[0]#final fun dev.s7a.strata.render/createDrawImageOrNull(dev.s7a.strata.geometry/IntSize, kotlin/IntArray, kotlin/Int = ...): dev.s7a.strata.render/DrawImage?
 :api@Web	:api@Web	klib:dev.s7a.strata.render/createDrawImage|createDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Int>){}[0]#final fun dev.s7a.strata.render/createDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Int>): dev.s7a.strata.render/DrawImage
 :api@Web	:api@Web	klib:dev.s7a.strata.render/createDrawImage|createDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.IntArray){}[0]#final fun dev.s7a.strata.render/createDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/IntArray): dev.s7a.strata.render/DrawImage
 :api@Web	:api@Web	klib:dev.s7a.strata.render/createOwnedDrawImage|createOwnedDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.IntArray){}[0]#final fun dev.s7a.strata.render/createOwnedDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/IntArray): dev.s7a.strata.render/DrawImage
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.<init>|<init>(kotlin.String;kotlin.String){}[0]#constructor <init>(kotlin/String, kotlin/String)
+:api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.Companion.createOrNull|createOrNull(kotlin.String;kotlin.String){}[0]#final fun createOrNull(kotlin/String, kotlin/String): dev.s7a.strata.resource/ResourceId?
+:api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.Companion|null[0]#final object Companion {
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.component1|component1(){}[0]#final fun component1(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.component2|component2(){}[0]#final fun component2(): kotlin/String
 :api@Web	:api@Web	klib:dev.s7a.strata.resource/ResourceId.copy|copy(kotlin.String;kotlin.String){}[0]#final fun copy(kotlin/String = ..., kotlin/String = ...): dev.s7a.strata.resource/ResourceId
@@ -4590,6 +4677,8 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/ExecutionOwnerId|null[0]#final value class dev.s7a.strata.spi/ExecutionOwnerId {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/InternalStrataRuntimeApi.<init>|<init>(){}[0]#constructor <init>()
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/InternalStrataRuntimeApi|null[0]#open annotation class dev.s7a.strata.spi/InternalStrataRuntimeApi : kotlin/Annotation {
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/InvalidUiDeclarationException.<init>|<init>(kotlin.String){}[0]#constructor <init>(kotlin/String)
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/InvalidUiDeclarationException|null[0]#final class dev.s7a.strata.spi/InvalidUiDeclarationException : kotlin/IllegalArgumentException {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/RuntimeExecutionOwner.<init>|<init>(){}[0]#constructor <init>()
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/RuntimeExecutionOwner.Companion.current|current(){}[0]#final fun current(): dev.s7a.strata.spi/ExecutionOwnerId
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/RuntimeExecutionOwner.Companion|null[0]#final object Companion {
@@ -4613,6 +4702,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier.type|{}type[0]#final val type
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier|null[0]#final class dev.s7a.strata.spi/TooltipModifier : dev.s7a.strata.modifier/RootOverlayModifierElement {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenter.present|present(dev.s7a.strata.ui.UiDefinition){}[0]#abstract fun present(dev.s7a.strata.ui/UiDefinition): dev.s7a.strata.ui/UiSession
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters.installOrNull|installOrNull(dev.s7a.strata.spi.UiPresenter){}[0]#final fun installOrNull(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable?
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters.install|install(dev.s7a.strata.spi.UiPresenter){}[0]#final fun install(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters.present|present(dev.s7a.strata.ui.UiDefinition){}[0]#final fun present(dev.s7a.strata.ui/UiDefinition): dev.s7a.strata.ui/UiSession
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters|null[0]#final object dev.s7a.strata.spi/UiPresenters {
@@ -4880,7 +4970,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.pausesGame|{}pausesGame[0]#final val pausesGame
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.presentation.<get-presentation>|<get-presentation>(){}[0]#final fun <get-presentation>(): dev.s7a.strata.ui/UiPresentation
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.presentation|{}presentation[0]#final val presentation
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.transferOrNull|transferOrNull(){}[0]#final fun transferOrNull(): dev.s7a.strata.ui/UiDefinitionPayload?
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.transfer|transfer(){}[0]#final fun transfer(): dev.s7a.strata.ui/UiDefinitionPayload
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.tryOpen|tryOpen(){}[0]#final fun tryOpen(): dev.s7a.strata.ui/UiOpenResult
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.visibility.<get-visibility>|<get-visibility>(){}[0]#final fun <get-visibility>(): dev.s7a.strata.ui/UiVisibilityPolicy
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.visibility|{}visibility[0]#final val visibility
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinitionPayload.category.<get-category>|<get-category>(){}[0]#final fun <get-category>(): dev.s7a.strata.ui/UiCategory?
@@ -4972,6 +5064,28 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiInteractionMode.valueOf|valueOf#static(kotlin.String){}[0]#final fun valueOf(kotlin/String): dev.s7a.strata.ui/UiInteractionMode
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiInteractionMode.values|values#static(){}[0]#final fun values(): kotlin/Array<dev.s7a.strata.ui/UiInteractionMode>
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiInteractionMode|null[0]#final enum class dev.s7a.strata.ui/UiInteractionMode : kotlin/Enum<dev.s7a.strata.ui/UiInteractionMode> {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable|null[0]#final object DefinitionUnavailable : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.<init>|<init>(dev.s7a.strata.ui.UiSession){}[0]#constructor <init>(dev.s7a.strata.ui/UiSession)
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.component1|component1(){}[0]#final fun component1(): dev.s7a.strata.ui/UiSession
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.copy|copy(dev.s7a.strata.ui.UiSession){}[0]#final fun copy(dev.s7a.strata.ui/UiSession = ...): dev.s7a.strata.ui/UiOpenResult.Opened
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.session.<get-session>|<get-session>(){}[0]#final fun <get-session>(): dev.s7a.strata.ui/UiSession
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.session|{}session[0]#final val session
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened|null[0]#final class Opened : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable|null[0]#final object RuntimeUnavailable : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner|null[0]#final object WrongOwner : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult|null[0]#sealed interface dev.s7a.strata.ui/UiOpenResult {
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOperationResult.Accepted.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOperationResult.Accepted.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOperationResult.Accepted.toString|toString(){}[0]#final fun toString(): kotlin/String
@@ -5614,12 +5728,19 @@
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public abstract fun open (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public abstract fun register (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)V
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public abstract interface class dev/s7a/strata/paper/PaperUiProvider {
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public fun openOrNull (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public fun tryRegister (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)Z
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider$DefaultImpls#public final class dev/s7a/strata/paper/PaperUiProvider$DefaultImpls {
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider$DefaultImpls#public static fun openOrNull (Ldev/s7a/strata/paper/PaperUiProvider;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider$DefaultImpls#public static fun tryRegister (Ldev/s7a/strata/paper/PaperUiProvider;Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)Z
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final class dev/s7a/strata/paper/Strata {
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun capabilities (Lorg/bukkit/entity/Player;)Ldev/s7a/strata/ui/UiClientCapabilities;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun execute (Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun install (Ldev/s7a/strata/paper/PaperUiProvider;)Ljava/lang/AutoCloseable;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun open (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun openOrNull (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun register (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)V
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun tryRegister (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)Z
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public static final field INSTANCE Ldev/s7a/strata/paper/Strata;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/UiDefinitionExtensionsKt#public final class dev/s7a/strata/paper/UiDefinitionExtensionsKt {
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/UiDefinitionExtensionsKt#public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;)Ldev/s7a/strata/ui/UiSession;
@@ -5687,8 +5808,10 @@
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun execute (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun install (Ldev/s7a/strata/velocity/VelocityUiProvider;)Ljava/lang/AutoCloseable;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun open (Ljava/lang/Object;Lcom/velocitypowered/api/proxy/Player;Lkotlin/jvm/functions/Function0;)Ljava/util/concurrent/CompletableFuture;
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun openOrNull (Ljava/lang/Object;Lcom/velocitypowered/api/proxy/Player;Lkotlin/jvm/functions/Function0;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun register (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun release (Ljava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public final fun tryRegister (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/Strata#public static final field INSTANCE Ldev/s7a/strata/velocity/Strata;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/UiDefinitionExtensionsKt#public final class dev/s7a/strata/velocity/UiDefinitionExtensionsKt {
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/UiDefinitionExtensionsKt#public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Ljava/lang/Object;Lcom/velocitypowered/api/proxy/Player;)Ljava/util/concurrent/CompletableFuture;
@@ -5698,6 +5821,11 @@
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider#public abstract fun register (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider#public abstract fun release (Ljava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider#public abstract interface class dev/s7a/strata/velocity/VelocityUiProvider {
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider#public fun openOrNull (Ljava/lang/Object;Lcom/velocitypowered/api/proxy/Player;Lkotlin/jvm/functions/Function0;)Ljava/util/concurrent/CompletableFuture;
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider#public fun tryRegister (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Ljava/util/concurrent/CompletableFuture;
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider$DefaultImpls#public final class dev/s7a/strata/velocity/VelocityUiProvider$DefaultImpls {
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider$DefaultImpls#public static fun openOrNull (Ldev/s7a/strata/velocity/VelocityUiProvider;Ljava/lang/Object;Lcom/velocitypowered/api/proxy/Player;Lkotlin/jvm/functions/Function0;)Ljava/util/concurrent/CompletableFuture;
+:velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/VelocityUiProvider$DefaultImpls#public static fun tryRegister (Ldev/s7a/strata/velocity/VelocityUiProvider;Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Ljava/util/concurrent/CompletableFuture;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/event/StrataClientDisconnectedEvent#public final class dev/s7a/strata/velocity/event/StrataClientDisconnectedEvent {
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/event/StrataClientDisconnectedEvent#public final fun getPlayer ()Lcom/velocitypowered/api/proxy/Player;
 :velocity-api@Velocity	:velocity-api@Velocity	jvm:dev/s7a/strata/velocity/event/StrataClientDisconnectedEvent#public final fun getReason ()Ldev/s7a/strata/ui/UiCloseReason;
@@ -5902,6 +6030,19 @@
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getElement ()Ldev/s7a/strata/modifier/ModifierElement;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getIdentity ()J
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getProjection ()Ldev/s7a/strata/projection/DeclarationProjection;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final class dev/s7a/strata/runtime/spi/RuntimePointerTarget {
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component1 ()J
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component2 ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component3 ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun copy (JZZ)Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun getAcceptsPress ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun getAcceptsRelease ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun getIdentity ()J
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun <init> (JZZ)V
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun equals (Ljava/lang/Object;)Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun hashCode ()I
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun toString ()Ljava/lang/String;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public static synthetic fun copy$default (Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;JZZILjava/lang/Object;)Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeTextInputFocus#public final class dev/s7a/strata/runtime/spi/RuntimeTextInputFocus {
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiControl#public final class dev/s7a/strata/runtime/spi/RuntimeUiControl {
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiControl#public final fun component1 ()J
@@ -5958,6 +6099,7 @@
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun frame (Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun frame (Ldev/s7a/strata/geometry/Constraints;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun getTextInputFocus ()Ldev/s7a/strata/runtime/spi/RuntimeTextInputFocus;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun pointerTargetsAt (Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun projectDeclarations (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun resetInputState ()V
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract interface class dev/s7a/strata/runtime/spi/RuntimeUiSession : java/lang/AutoCloseable {
@@ -6125,6 +6267,21 @@
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration.projection.<get-projection>|<get-projection>(){}[0]#final fun <get-projection>(): dev.s7a.strata.projection/DeclarationProjection<*>?
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration.projection|{}projection[0]#final val projection
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration|null[0]#final class dev.s7a.strata.runtime.spi/RuntimeDeclaration {
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.<init>|<init>(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]#constructor <init>(kotlin/Long, kotlin/Boolean, kotlin/Boolean)
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress.<get-acceptsPress>|<get-acceptsPress>(){}[0]#final fun <get-acceptsPress>(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress|{}acceptsPress[0]#final val acceptsPress
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsRelease.<get-acceptsRelease>|<get-acceptsRelease>(){}[0]#final fun <get-acceptsRelease>(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsRelease|{}acceptsRelease[0]#final val acceptsRelease
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.component1|component1(){}[0]#final fun component1(): kotlin/Long
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.component2|component2(){}[0]#final fun component2(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.component3|component3(){}[0]#final fun component3(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.copy|copy(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]#final fun copy(kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.s7a.strata.runtime.spi/RuntimePointerTarget
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.identity.<get-identity>|<get-identity>(){}[0]#final fun <get-identity>(): kotlin/Long
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.identity|{}identity[0]#final val identity
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.toString|toString(){}[0]#final fun toString(): kotlin/String
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget|null[0]#final class dev.s7a.strata.runtime.spi/RuntimePointerTarget {
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeTextInputFocus|null[0]#final class dev.s7a.strata.runtime.spi/RuntimeTextInputFocus
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiControl.<init>|<init>(kotlin.Long;dev.s7a.strata.ui.UiPresentation;dev.s7a.strata.ui.UiInputPolicy;dev.s7a.strata.ui.UiInteractionMode){}[0]#constructor <init>(kotlin/Long, dev.s7a.strata.ui/UiPresentation, dev.s7a.strata.ui/UiInputPolicy, dev.s7a.strata.ui/UiInteractionMode)
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiControl.component1|component1(){}[0]#final fun component1(): kotlin/Long
@@ -6189,6 +6346,7 @@
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.focusSemantics|focusSemantics(kotlin.Long){}[0]#abstract fun focusSemantics(kotlin/Long): dev.s7a.strata.input/InputResult
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints){}[0]#abstract fun frame(dev.s7a.strata.geometry/Constraints): dev.s7a.strata.runtime.spi/RuntimeUiFrame
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints;dev.s7a.strata.runtime.FrameTime){}[0]#abstract fun frame(dev.s7a.strata.geometry/Constraints, dev.s7a.strata.runtime/FrameTime): dev.s7a.strata.runtime.spi/RuntimeUiFrame
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.pointerTargetsAt|pointerTargetsAt(dev.s7a.strata.geometry.IntOffset){}[0]#abstract fun pointerTargetsAt(dev.s7a.strata.geometry/IntOffset): kotlin.collections/List<dev.s7a.strata.runtime.spi/RuntimePointerTarget>
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.projectDeclarations|projectDeclarations(kotlin.Function1<dev.s7a.strata.runtime.spi.RuntimeDeclaration,0:0>){0§<kotlin.Any?>}[0]#abstract fun <#A1: kotlin/Any?> projectDeclarations(kotlin/Function1<dev.s7a.strata.runtime.spi/RuntimeDeclaration, #A1>): #A1
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.resetInputState|resetInputState(){}[0]#abstract fun resetInputState()
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.textInputFocus.<get-textInputFocus>|<get-textInputFocus>(){}[0]#abstract fun <get-textInputFocus>(): dev.s7a.strata.runtime.spi/RuntimeTextInputFocus?
@@ -6773,6 +6931,7 @@
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteProtocolException#public fun <init> (Ldev/s7a/strata/runtime/remote/RemoteFailure;Ljava/lang/String;Ljava/lang/Throwable;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteProtocolException#public synthetic fun <init> (Ldev/s7a/strata/runtime/remote/RemoteFailure;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteRegistry#public final class dev/s7a/strata/runtime/remote/RemoteRegistry {
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteRegistry#public final fun canRegister (Ldev/s7a/strata/projection/ProjectionType;)Z
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteRegistry#public final fun element (Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ldev/s7a/strata/runtime/remote/RemotePreparationPhase;Lkotlin/jvm/functions/Function2;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteRegistry#public final fun getTypes ()Ljava/util/Set;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteRegistry#public final fun modifier (Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
@@ -6790,9 +6949,11 @@
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun join (Ljava/lang/Object;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun open (Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/screen/ScreenDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun open (Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun openOrNull (Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun ownerDisabled (Ljava/lang/Object;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun register (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun tick ()V
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public final fun tryRegister (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Z
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public fun <init> (Ldev/s7a/strata/runtime/remote/RemoteEndpoint;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public fun close ()V
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteScreenService#public synthetic fun <init> (Ldev/s7a/strata/runtime/remote/RemoteEndpoint;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -6844,7 +7005,9 @@
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final class dev/s7a/strata/runtime/remote/RemoteTextCodec {
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final fun decode (Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/text/UiText;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final fun encode (Ldev/s7a/strata/text/UiText;)Ldev/s7a/strata/projection/ProjectionValue;
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final fun encodeOrNull (Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;)Ldev/s7a/strata/projection/ProjectionValue;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public static final field INSTANCE Ldev/s7a/strata/runtime/remote/RemoteTextCodec;
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public static synthetic fun encodeOrNull$default (Ldev/s7a/strata/runtime/remote/RemoteTextCodec;Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;ILjava/lang/Object;)Ldev/s7a/strata/projection/ProjectionValue;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTree#public final class dev/s7a/strata/runtime/remote/RemoteTree {
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTree#public final fun getNodes ()Ljava/util/Map;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTree#public final fun getRoot ()J
@@ -6908,9 +7071,11 @@
 :runtime:velocity@Velocity	:runtime:velocity@Velocity	jvm:dev/s7a/strata/runtime/velocity/VelocityScreens#public final fun register (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Ljava/util/concurrent/CompletableFuture;
 :runtime:velocity@Velocity	:runtime:velocity@Velocity	jvm:dev/s7a/strata/runtime/velocity/VelocityScreens#public final fun release (Ljava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 :runtime:velocity@Velocity	:runtime:velocity@Velocity	jvm:dev/s7a/strata/runtime/velocity/VelocityScreens#public static final field INSTANCE Ldev/s7a/strata/runtime/velocity/VelocityScreens;
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont.Companion.loadOrNull|loadOrNull(kotlin.String;kotlin.String;kotlin.Int){}[0]#final suspend fun loadOrNull(kotlin/String, kotlin/String, kotlin/Int = ...): dev.s7a.strata.runtime.web/WebFont?
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont.Companion.load|load(kotlin.String;kotlin.String;kotlin.Int){}[0]#final suspend fun load(kotlin/String, kotlin/String, kotlin/Int = ...): dev.s7a.strata.runtime.web/WebFont
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont.Companion|null[0]#final object Companion {
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont.close|close(){}[0]#final fun close()
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont.measureOrNull|measureOrNull(kotlin.String){}[0]#final fun measureOrNull(kotlin/String): kotlin/Int?
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont.measure|measure(kotlin.String){}[0]#final fun measure(kotlin/String): kotlin/Int
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebFont|null[0]#final class dev.s7a.strata.runtime.web/WebFont : kotlin/AutoCloseable {
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebPlayerSkin.Failed.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
@@ -6948,8 +7113,11 @@
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebUiResources.defaultFont|{}defaultFont[0]#final val defaultFont
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebUiResources.skins.<get-skins>|<get-skins>(){}[0]#final fun <get-skins>(): kotlin/Function1<dev.s7a.strata.component/PlayerSkinSource, dev.s7a.strata.state/StateSource<dev.s7a.strata.runtime.web/WebPlayerSkin>>?
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebUiResources.skins|{}skins[0]#final val skins
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebUiResources.withTextResolver|withTextResolver(kotlin.Function1<dev.s7a.strata.text.UiText,kotlin.String?>){}[0]#final fun withTextResolver(kotlin/Function1<dev.s7a.strata.text/UiText, kotlin/String?>): dev.s7a.strata.runtime.web/WebUiResources
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/WebUiResources|null[0]#final class dev.s7a.strata.runtime.web/WebUiResources {
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/loadWebImageOrNull|loadWebImageOrNull(kotlin.String;kotlin.Int){}[0]#final suspend fun dev.s7a.strata.runtime.web/loadWebImageOrNull(kotlin/String, kotlin/Int = ...): dev.s7a.strata.render/DrawImage?
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/loadWebImage|loadWebImage(kotlin.String;kotlin.Int){}[0]#final suspend fun dev.s7a.strata.runtime.web/loadWebImage(kotlin/String, kotlin/Int = ...): dev.s7a.strata.render/DrawImage
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/mountWebOrNull|mountWebOrNull(dev.s7a.strata.ui.UiDefinition;org.w3c.dom.HTMLElement;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebUiResources;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/mountWebOrNull(dev.s7a.strata.ui/UiDefinition, org.w3c.dom/HTMLElement, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebUiResources = ..., dev.s7a.strata.runtime.web/WebTheme = ...): dev.s7a.strata.runtime.web/WebUiHost?
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/mountWeb|mountWeb(dev.s7a.strata.screen.ScreenDefinition;org.w3c.dom.HTMLElement;dev.s7a.strata.geometry.IntSize){}[0]#final fun dev.s7a.strata.runtime.web/mountWeb(dev.s7a.strata.screen/ScreenDefinition, org.w3c.dom/HTMLElement, dev.s7a.strata.geometry/IntSize): dev.s7a.strata.runtime.web/WebUiHost
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/mountWeb|mountWeb(dev.s7a.strata.screen.ScreenDefinition;org.w3c.dom.HTMLElement;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/mountWeb(dev.s7a.strata.screen/ScreenDefinition, org.w3c.dom/HTMLElement, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebTheme): dev.s7a.strata.runtime.web/WebUiHost
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/mountWeb|mountWeb(dev.s7a.strata.ui.UiDefinition;org.w3c.dom.HTMLElement;dev.s7a.strata.geometry.IntSize){}[0]#final fun dev.s7a.strata.runtime.web/mountWeb(dev.s7a.strata.ui/UiDefinition, org.w3c.dom/HTMLElement, dev.s7a.strata.geometry/IntSize): dev.s7a.strata.runtime.web/WebUiHost
@@ -6959,10 +7127,12 @@
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebDocument|renderWebDocument(dev.s7a.strata.screen.ScreenDefinition;dev.s7a.strata.geometry.IntSize;kotlin.String;kotlin.String;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/renderWebDocument(dev.s7a.strata.screen/ScreenDefinition, dev.s7a.strata.geometry/IntSize, kotlin/String, kotlin/String, dev.s7a.strata.runtime.web/WebTheme): kotlin/String
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebDocument|renderWebDocument(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;kotlin.String;kotlin.String){}[0]#final fun dev.s7a.strata.runtime.web/renderWebDocument(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, kotlin/String, kotlin/String): kotlin/String
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebDocument|renderWebDocument(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;kotlin.String;kotlin.String;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/renderWebDocument(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, kotlin/String, kotlin/String, dev.s7a.strata.runtime.web/WebTheme): kotlin/String
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebDocument|renderWebDocument(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;kotlin.String;kotlin.String;dev.s7a.strata.runtime.web.WebUiResources;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/renderWebDocument(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, kotlin/String, kotlin/String, dev.s7a.strata.runtime.web/WebUiResources, dev.s7a.strata.runtime.web/WebTheme = ...): kotlin/String
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.screen.ScreenDefinition;dev.s7a.strata.geometry.IntSize){}[0]#final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.screen/ScreenDefinition, dev.s7a.strata.geometry/IntSize): kotlin/String
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.screen.ScreenDefinition;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.screen/ScreenDefinition, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebTheme): kotlin/String
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize){}[0]#final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize): kotlin/String
 :runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebTheme): kotlin/String
+:runtime:web@Web	:runtime:web@Web	klib:dev.s7a.strata.runtime.web/renderWebHtml|renderWebHtml(dev.s7a.strata.ui.UiDefinition;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.runtime.web.WebUiResources;dev.s7a.strata.runtime.web.WebTheme){}[0]#final fun dev.s7a.strata.runtime.web/renderWebHtml(dev.s7a.strata.ui/UiDefinition, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.runtime.web/WebUiResources, dev.s7a.strata.runtime.web/WebTheme = ...): kotlin/String
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessFrame#public abstract fun getImage ()Ldev/s7a/strata/runtime/headless/HeadlessImage;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessFrame#public abstract fun getPixelScale ()I
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessFrame#public abstract fun getSemantics ()Ljava/util/List;
@@ -6979,25 +7149,34 @@
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public final class dev/s7a/strata/runtime/headless/HeadlessRendering {
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final fun rasterizeHeadless (Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final fun rasterizeHeadless (Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;I)Ldev/s7a/strata/runtime/headless/HeadlessImage;
+:runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final fun rasterizeHeadlessOrNull (Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;II)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final fun renderHeadless (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final fun renderHeadless (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;I)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
+:runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final fun renderHeadlessOrNull (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;II)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final synthetic fun rasterizeHeadlessInto (Ljava/util/List;Ldev/s7a/strata/geometry/IntRect;I[I)V
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final synthetic fun rasterizeHeadlessInto (Ljava/util/List;Ldev/s7a/strata/geometry/IntRect;I[ILdev/s7a/strata/runtime/headless/HeadlessRasterScratch;)V
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static final synthetic fun rasterizeHeadlessRegion (Ljava/util/List;Ldev/s7a/strata/geometry/IntRect;I)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun rasterizeHeadless$default (Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;IILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessImage;
+:runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun rasterizeHeadlessOrNull$default (Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;IIILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun renderHeadless$default (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;IILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
+:runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun renderHeadlessOrNull$default (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;IIILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun dispatchPointer (Ldev/s7a/strata/input/PointerEvent;)Ldev/s7a/strata/input/InputResult;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun drawCommand ()Ldev/s7a/strata/render/PlatformDrawCommand;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun observe (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding : java/lang/AutoCloseable {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public fun getAvailable ()Z
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls#public static fun getAvailable (Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;)Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract fun accepts (Ldev/s7a/strata/render/PlatformDrawCommand;)Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract fun render (Ljava/lang/Object;Ldev/s7a/strata/runtime/render/DrawCommand$Platform;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final fun render (Ljava/lang/Object;Ldev/s7a/strata/runtime/render/DrawCommand$Platform;)V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final fun supportedCommands (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final fun validate (Ljava/util/List;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public fun <init> (Ljava/util/List;)V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public static synthetic fun supportedCommands$default (Ldev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding#public abstract fun observe (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding#public abstract fun snapshot ()Ldev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding$Snapshot;
@@ -7029,6 +7208,7 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftRuntimeFactories#public static final fun createMinecraftUiHost (Ldev/s7a/strata/screen/ScreenDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Ldev/s7a/strata/runtime/minecraft/font/MinecraftFontBackendFactory;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiHost;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftRuntimeFactories#public static final fun createMinecraftUiHost (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/runtime/minecraft/font/MinecraftFontBackendFactory;Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiHost;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftRuntimeFactories#public static final fun createMinecraftUiProfile (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftRuntimeFactories#public static final fun createMinecraftUiProfileOrNull (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftRuntimeFactories#public static synthetic fun createMinecraftUiHost$default (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/runtime/minecraft/font/MinecraftFontBackendFactory;Ldev/s7a/strata/ui/UiSession;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiHost;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiHost#public abstract fun attach ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiHost#public abstract fun close ()V
@@ -7049,6 +7229,9 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public abstract fun playerSkin (Ldev/s7a/strata/component/PlayerSkinSource;)Ldev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public abstract fun refresh ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform : java/lang/AutoCloseable {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public fun translate (Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls#public static fun translate (Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiProfile#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiProfile {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiProfileBuilder#public abstract fun buttonDisabled (Ldev/s7a/strata/render/DrawImage;ILdev/s7a/strata/component/NineSliceCenterMode;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiProfileBuilder#public abstract fun buttonHighlighted (Ldev/s7a/strata/render/DrawImage;ILdev/s7a/strata/component/NineSliceCenterMode;)V
@@ -7094,6 +7277,9 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public abstract fun render (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasTarget;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/render/DrawImage;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture : java/lang/AutoCloseable {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public fun getFrameAvailable ()Z
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls#public static fun getFrameAvailable (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;)Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice#public final fun cancel (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice#public final fun closeAfterGuiDiscarded ()V
@@ -7129,13 +7315,16 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public abstract fun finish ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public fun drainRetirements ()V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public fun getMaximumTextureSize ()I
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls#public static fun drainRetirements (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls#public static fun getMaximumTextureSize (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)I
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract fun isSignalled ()Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence : java/lang/AutoCloseable {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final fun capture ()Ljava/util/List;
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final fun captureOrNull ()Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final fun getDrawCommands ()Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasProducer#public abstract fun capture ()Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasProducer#public abstract fun close ()V
@@ -7533,6 +7722,7 @@
 :runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20@Minecraft	:runtime:minecraft-fabric-1.20@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -7762,6 +7952,7 @@
 :runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20.1@Minecraft	:runtime:minecraft-fabric-1.20.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -7991,6 +8182,7 @@
 :runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20.2@Minecraft	:runtime:minecraft-fabric-1.20.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -8221,6 +8413,7 @@
 :runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20.3@Minecraft	:runtime:minecraft-fabric-1.20.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -8451,6 +8644,7 @@
 :runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20.4@Minecraft	:runtime:minecraft-fabric-1.20.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -8681,6 +8875,7 @@
 :runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20.5@Minecraft	:runtime:minecraft-fabric-1.20.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -8917,6 +9112,7 @@
 :runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.20.6@Minecraft	:runtime:minecraft-fabric-1.20.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -9153,6 +9349,7 @@
 :runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21@Minecraft	:runtime:minecraft-fabric-1.21@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -9389,6 +9586,7 @@
 :runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.1@Minecraft	:runtime:minecraft-fabric-1.21.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -9625,6 +9823,7 @@
 :runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.10@Minecraft	:runtime:minecraft-fabric-1.21.10@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -9866,6 +10065,7 @@
 :runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.11@Minecraft	:runtime:minecraft-fabric-1.21.11@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -10107,6 +10307,7 @@
 :runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.2@Minecraft	:runtime:minecraft-fabric-1.21.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -10343,6 +10544,7 @@
 :runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.3@Minecraft	:runtime:minecraft-fabric-1.21.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -10579,6 +10781,7 @@
 :runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.4@Minecraft	:runtime:minecraft-fabric-1.21.4@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -10815,6 +11018,7 @@
 :runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.5@Minecraft	:runtime:minecraft-fabric-1.21.5@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -11052,6 +11256,7 @@
 :runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.6@Minecraft	:runtime:minecraft-fabric-1.21.6@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -11293,6 +11498,7 @@
 :runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.7@Minecraft	:runtime:minecraft-fabric-1.21.7@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -11534,6 +11740,7 @@
 :runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.8@Minecraft	:runtime:minecraft-fabric-1.21.8@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -11775,6 +11982,7 @@
 :runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun close ()V
 :runtime:minecraft-fabric-1.21.9@Minecraft	:runtime:minecraft-fabric-1.21.9@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun method_16014 (DD)V
@@ -12016,6 +12224,7 @@
 :runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/client/gui/screens/Screen, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun added ()V
 :runtime:minecraft-fabric-26.1@Minecraft	:runtime:minecraft-fabric-26.1@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun charTyped (Lnet/minecraft/client/input/CharacterEvent;)Z
@@ -12258,6 +12467,7 @@
 :runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/client/gui/screens/Screen, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun added ()V
 :runtime:minecraft-fabric-26.2@Minecraft	:runtime:minecraft-fabric-26.2@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun charTyped (Lnet/minecraft/client/input/CharacterEvent;)Z
@@ -12506,6 +12716,7 @@
 :runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles#public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 :runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/client/gui/screens/Screen, java/lang/AutoCloseable {
 :runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrame ()Ljava/util/List;
+:runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 :runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public final synthetic fun resetInputFromNative ()V
 :runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun added ()V
 :runtime:minecraft-fabric-26.3@Minecraft	:runtime:minecraft-fabric-26.3@Minecraft	jvm:dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen#public fun charTyped (Lnet/minecraft/client/input/CharacterEvent;)Z

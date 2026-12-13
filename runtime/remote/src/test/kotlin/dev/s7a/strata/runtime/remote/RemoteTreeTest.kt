@@ -19,7 +19,10 @@ internal class RemoteTreeTest {
         val root = RemoteNode(RemoteDeclaration(1, type, ProjectionValue.Absent), listOf(modifier), emptyList(), mapOf(2L to 3L))
         val valid = RemoteTree(1, listOf(root, node(3)))
         assertEquals(2, valid.nodes.size)
-        assertThrows(IllegalArgumentException::class.java) { RemoteTree(1, listOf(root, node(3)), RemoteLimits(treeNodes = 1)) }
+        val unsupported = assertThrows(RemoteProtocolException::class.java) { RemoteRegistry().validateTypes(valid) }
+        assertEquals(RemoteFailure.UnsupportedType, unsupported.reason)
+        val oversized = assertThrows(RemoteProtocolException::class.java) { RemoteTree(1, listOf(root, node(3)), RemoteLimits(treeNodes = 1)) }
+        assertEquals(RemoteFailure.ResourceLimit, oversized.reason)
         assertThrows(IllegalArgumentException::class.java) { RemoteTree(1, listOf(root, node(3)), RemoteLimits(valueDepth = 1)) }
         assertThrows(IllegalArgumentException::class.java) { RemoteTree(1, listOf(root)) }
         assertThrows(IllegalArgumentException::class.java) { RemoteTree(1, listOf(root, node(3, listOf(1)))) }

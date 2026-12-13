@@ -9,6 +9,8 @@ import dev.s7a.strata.component.ScrollArea
 import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.Scrollbar
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.VirtualList
+import dev.s7a.strata.component.VirtualListState
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
@@ -35,6 +37,161 @@ import org.junit.jupiter.api.Test
  * Verifies independent profile-backed ScrollArea and Scrollbar components.
  */
 internal class MinecraftScrollTest {
+    @Test
+    fun theFirstFrameUsesTheRequestedOffsetRegardlessOfWhichAreaMeasuresFirst() {
+        for (longFirst in listOf(false, true)) {
+            val state = ScrollState(initialOffset = 75.0)
+            val screen =
+                ScreenDefinition("Initial shared position") {
+                    Row {
+                        for (long in listOf(longFirst, longFirst.not())) {
+                            ScrollArea(state, Modifier.size(100, 100)) {
+                                Spacer(Modifier.size(100, if (long) 200 else 110).background(contentColor))
+                            }
+                        }
+                    }
+                }
+            createMinecraftUiHost(screen, MinecraftProfileFixture.create()).use { host ->
+                host.attach()
+                val frame = host.frame(IntSize(200, 100))
+                assertEquals(75.0, state.metrics.offset)
+                val tops = frame.drawCommands.filterIsInstance<DrawCommand.FillRectangle>().map { it.bounds.top }
+                assertEquals(listOf(-73, -12), tops.sorted())
+            }
+        }
+    }
+
+    @Test
+    fun aListAndAnAreaKeepIndependentGeometryInEitherSiblingOrder() {
+        for (listFirst in listOf(false, true)) {
+            val state = VirtualListState<Int>()
+            val extent = mutableStateOf(80)
+            val items = mutableListOf<Int>()
+            val screen =
+                ScreenDefinition("Shared position") {
+                    Row {
+                        for (list in listOf(listFirst, listFirst.not())) {
+                            if (list) {
+                                VirtualList(
+                                    itemCount = 1,
+                                    itemAt = { it },
+                                    keyAt = { it },
+                                    state = state,
+                                    viewportSize = IntSize(30, 30),
+                                    rowHeight = 10,
+                                ) { item ->
+                                    items.add(item)
+                                    Spacer(Modifier.size(30, 10).background(ArgbColor(0xff223344.toInt())))
+                                }
+                            } else {
+                                ScrollArea(state.scrollState, Modifier.size(100, 100)) {
+                                    Spacer(Modifier.size(100, extent.value))
+                                }
+                            }
+                        }
+                    }
+                }
+            createMinecraftUiHost(screen, ScrollAssets().profile()).use { host ->
+                host.attach()
+                val viewport = IntSize(130, 100)
+                host.frame(viewport)
+                assertEquals(0.0, state.scrollState.metrics.maximumOffset)
+                extent.value = 200
+                host.frame(viewport)
+                assertEquals(104.0, state.scrollState.metrics.maximumOffset)
+                val before = items.size
+                state.scrollState.scrollTo(90.0)
+                val frame = host.frame(viewport)
+                assertEquals(
+                    0,
+                    frame.drawCommands
+                        .filterIsInstance<DrawCommand.FillRectangle>()
+                        .single()
+                        .bounds.top,
+                )
+                assertEquals(before, items.size)
+                assertEquals(90.0, state.scrollState.metrics.offset)
+            }
+        }
+    }
+
+    @Test
+    fun shortTracksSupportContentChangesAndDiscardOldDrags() {
+        val assets = ScrollAssets()
+        val state = mutableStateOf(ScrollState())
+        val extent = mutableStateOf(0)
+        val viewport = IntSize(106, 20)
+        val host =
+            createMinecraftUiHost(
+                ScreenDefinition("compact scrolling") {
+                    Row {
+                        ScrollArea(state.value, Modifier.size(100, 20)) {
+                            Spacer(Modifier.size(80, extent.value))
+                        }
+                        Scrollbar(state.value, Modifier.size(6, 20))
+                    }
+                },
+                assets.profile(),
+            )
+        host.use {
+            host.attach()
+            host.frame(viewport)
+            extent.value = 100
+            val frame = host.frame(viewport)
+            val thumb = frame.drawCommands.filterIsInstance<DrawCommand.BlitImage>().filter { it.image === assets.scrollbarThumb }
+            assertTrue(thumb.isNotEmpty())
+            assertEquals(16, thumb.sumOf { it.destination.height })
+            val start = IntOffset(102, 1)
+            val end = IntOffset(102, 19)
+            val press = PointerEvent.Press(start, PointerButton.Primary)
+            val drag = PointerEvent.Drag(end, PointerButton.Primary, 0.0, 18.0)
+            val release = PointerEvent.Release(end, PointerButton.Primary)
+            host.dispatchPointer(press)
+            extent.value = 0
+            host.frame(viewport)
+            host.dispatchPointer(drag)
+            extent.value = 100
+            host.frame(viewport)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(0.0, state.value.metrics.offset)
+            host.dispatchPointer(press)
+            state.value = ScrollState(8.0)
+            host.frame(viewport)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(8.0, state.value.metrics.offset)
+            host.dispatchPointer(press)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(84.0, state.value.metrics.offset)
+            host.frame(viewport)
+        }
+    }
+
+    @Test
+    fun nestedUnboundedAreaUsesContentAndOnlyTheOuterViewportScrolls() {
+        val outer = ScrollState()
+        val inner = ScrollState()
+        val host =
+            createMinecraftUiHost(
+                ScreenDefinition("nested scrolling") {
+                    ScrollArea(outer, Modifier.size(40, 20)) {
+                        ScrollArea(inner) { Spacer(Modifier.size(20, 54)) }
+                    }
+                },
+                MinecraftProfileFixture.create(),
+            )
+        host.use {
+            host.attach()
+            host.frame(IntSize(40, 20))
+            assertEquals(58, inner.metrics.viewportExtent)
+            assertFalse(inner.metrics.canScroll)
+            assertEquals(42.0, outer.scrollTo(100.0))
+            host.frame(IntSize(40, 20))
+        }
+    }
+
     @Test
     fun replacingTheStatePublishesGeometryBeforeFurtherInput() {
         val state = mutableStateOf(ScrollState(initialOffset = 18.0))
@@ -121,6 +278,33 @@ internal class MinecraftScrollTest {
             )
             host.close()
         }
+    }
+
+    @Test
+    fun extremeScrollSurfacesBoundTileExpansionAndOmitAnUnrepresentableFooter() {
+        val state = ScrollState()
+        val profile = MinecraftProfileFixture.create()
+        val size = IntSize(Int.MAX_VALUE, Int.MAX_VALUE)
+        createMinecraftUiHost(
+            ScreenDefinition("surface") { ScrollArea(state) { Spacer(Modifier.size(1, 1)) } },
+            profile,
+        ).use { host ->
+            host.attach()
+            val tiles = host.frame(size).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+            assertEquals(2, tiles.size)
+            assertEquals(IntRect(0, 0, size.width, size.height), tiles.first().destination)
+            assertEquals(IntRect(0, -2, size.width, 0), tiles.last().destination)
+        }
+        val origin = state.observeViewport {}
+        state.updateGeometry(100, 200, origin)
+        createMinecraftUiHost(ScreenDefinition("track") { Scrollbar(state) }, profile).use { host ->
+            host.attach()
+            val tiles = host.frame(IntSize(6, Int.MAX_VALUE)).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+            assertEquals(2, tiles.size)
+            assertEquals(IntRect(0, 0, 6, Int.MAX_VALUE), tiles.first().destination)
+            assertEquals(Int.MAX_VALUE / 2, tiles.last().destination.height)
+        }
+        origin.close()
     }
 
     @Test

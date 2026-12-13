@@ -1,5 +1,7 @@
 package dev.s7a.strata.text
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * Immutable line layout requested by a displayed text component.
  *
@@ -8,7 +10,9 @@ package dev.s7a.strata.text
  */
 public sealed interface TextLayout {
     /**
-     * Preserves the existing single-line text contract, including rejection of explicit line separators.
+     * Requests the natural size of one line and clips overflow within the allocated space.
+     * Additional space leaves the text at the start, and semantics retain the full label.
+     * Each explicit line separator displays as a space. Use [Multiline] to start a new line.
      */
     public data object SingleLine : TextLayout
 
@@ -32,8 +36,8 @@ public sealed interface TextLayout {
         public val lineSpacing: Int = 0,
     ) : TextLayout {
         init {
-            require(0 < maxLines) { "Text maximum line count must be positive." }
-            require(0 <= lineSpacing) { "Text line spacing must be non-negative." }
+            requireUiArgument(0 < maxLines, "Text maximum line count must be positive.")
+            requireUiArgument(0 <= lineSpacing, "Text line spacing must be non-negative.")
         }
     }
 }

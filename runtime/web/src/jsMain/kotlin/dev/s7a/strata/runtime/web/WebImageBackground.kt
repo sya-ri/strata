@@ -88,6 +88,12 @@ internal data class WebImageBackground(
             }
             val tileWidth = if (source.width == 1) target.width else source.width
             val tileHeight = if (source.height == 1) target.height else source.height
+            val columns = (target.width.toLong() + tileWidth - 1) / tileWidth
+            val rows = (target.height.toLong() + tileHeight - 1) / tileHeight
+            if (4_096 < columns * rows) {
+                scope.blitImage(element.image, source, target)
+                return
+            }
             var y = target.top
             while (y < target.bottom) {
                 val height = minOf(tileHeight, target.bottom - y)

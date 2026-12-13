@@ -100,7 +100,7 @@ internal class MinecraftTextAreaFixture(
 
     /**
      * Creates fresh immutable public-DSL inputs with a stable editor identity and no attached observer.
-     * The caller may reuse the same result after a previous tree releases the state's sole editor attachment.
+     * Each tree that uses this description attaches its own editor.
      */
     fun description(
         state: TextAreaState,

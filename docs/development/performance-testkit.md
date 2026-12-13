@@ -449,10 +449,11 @@ A single overflowing sample fails the whole interval; a truncated inventory is n
 
 The Web integration fixture runs `:integration:web:measureWebPerformance` through the kit's Playwright driver in Chromium, Firefox, and WebKit, for three independent repetitions and both themes.
 It retains the reactive six-phase fixture and also compiles the same 26 typed component definitions used by JMH and Fabric rather than maintaining another set of component samples.
-The compiled Web contract classifies every canonical definition exhaustively and exports its inventory during the normal site build.
-Before sampling, the actual themed host must mount and release every admitted definition and explicitly reject every unavailable definition without retaining DOM children.
+The normal site build exports all canonical definitions from the compiled Web inventory.
+Before sampling, the actual themed host must mount, resize and release each definition without retaining DOM children.
 Admitted canonical definitions register Initial, Idle, Resize and Release; the reactive fixture additionally measures real state updates and pointer activation.
-These canonical definitions do not exercise every overload or capability: for example, the shipped multiline Text definition is unavailable on Web while the reactive fixture measures supported single-line text.
+These definitions cover one scenario per component.
+A successful portable Slot does not demonstrate access to native inventory transactions.
 Supply a new evidence file explicitly; the kit rejects an existing path before launching a browser and uses exclusive file creation to prevent concurrent replacement.
 
 ```powershell

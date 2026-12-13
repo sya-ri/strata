@@ -228,7 +228,7 @@ internal class DrawImagePipelineTest {
         )
         overflowTree.measure(Constraints(maxWidth = 20, maxHeight = 20))
         overflowTree.layout()
-        assertThrows<ArithmeticException> { overflowTree.paint() }
+        assertEquals(emptyList<DrawCommand.BlitImage>(), overflowTree.paint().filterIsInstance<DrawCommand.BlitImage>())
         overflowTree.close()
     }
 

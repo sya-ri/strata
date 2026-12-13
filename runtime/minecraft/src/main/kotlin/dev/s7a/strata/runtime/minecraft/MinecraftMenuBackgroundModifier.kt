@@ -46,11 +46,14 @@ private object MinecraftMenuBackgroundModifier {
          * Emits row-major nearest-sampled tiles before the virtual child is painted.
          *
          * @param scope local modifier paint scope.
-         * @throws ArithmeticException when a final overflowing tile edge is not representable.
+         * Oversized tile grids use one fully contained stretch.
          */
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
-            checkFinalTileEdges(scope.size)
+            if (fitsMinecraftTileBudget(scope.size.width, scope.size.height, tile.width, tile.height).not()) {
+                scope.blitImage(image, source, IntRect(0, 0, scope.size.width, scope.size.height))
+                return
+            }
             var top = 0
             while (top < scope.size.height) {
                 var left = 0
@@ -81,13 +84,6 @@ private object MinecraftMenuBackgroundModifier {
             val changed = image != element.image
             image = element.image
             return if (changed) DirtyMask.of(DirtyPhase.Paint) else DirtyMask.None
-        }
-
-        private fun checkFinalTileEdges(size: IntSize) {
-            val finalLeft = Math.multiplyExact((size.width - 1) / tile.width, tile.width)
-            val finalTop = Math.multiplyExact((size.height - 1) / tile.height, tile.height)
-            Math.addExact(finalLeft, tile.width)
-            Math.addExact(finalTop, tile.height)
         }
     }
 

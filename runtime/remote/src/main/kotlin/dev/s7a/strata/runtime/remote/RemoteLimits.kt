@@ -29,6 +29,14 @@ public data class RemoteLimits(
     }
 
     /**
+     * End the wait at its exact deadline, on clock reversal or when the elapsed interval exceeds a signed Long.
+     */
+    internal fun expired(
+        started: Long,
+        nowMillis: Long,
+    ): Boolean = nowMillis < started || nowMillis - started !in 0L until assemblyMillis
+
+    /**
      * Returns limits no larger than either endpoint advertised.
      */
     public fun intersect(other: RemoteLimits): RemoteLimits =

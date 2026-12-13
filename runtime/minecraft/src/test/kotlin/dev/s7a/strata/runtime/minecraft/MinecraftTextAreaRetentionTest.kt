@@ -15,7 +15,6 @@ import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -25,7 +24,7 @@ import org.junit.jupiter.api.Test
 @OptIn(InternalStrataRuntimeApi::class)
 internal class MinecraftTextAreaRetentionTest {
     @Test
-    fun repeatedDescriptionAndFailedConcurrentAttachmentDoNotStealCurrentCallbacks() {
+    fun repeatedDescriptionsAndConcurrentViewsKeepCompositionLocal() {
         MinecraftTextAreaFixture(cacheEntries = 0).use { fixture ->
             val state = TextAreaState("日")
             val description = fixture.description(state)
@@ -38,7 +37,16 @@ internal class MinecraftTextAreaRetentionTest {
                 assertEquals(composed, fixture.frame(first))
                 assertEquals(calls, fixture.glyphCalls)
                 UiTree().use { competing ->
-                    assertThrows(IllegalStateException::class.java) { competing.update(description) }
+                    competing.update(description)
+                    fixture.frame(competing)
+                    assertEquals(
+                        UiText.Literal("日"),
+                        competing
+                            .semantics()
+                            .single()
+                            .semantics.value,
+                    )
+                    assertEquals(composed, fixture.frame(first))
                 }
                 assertEquals(composed, fixture.frame(first))
                 fixture.input(first, TextInputEvent.Character('한'.code))
@@ -71,7 +79,7 @@ internal class MinecraftTextAreaRetentionTest {
                 assertEquals(2, transferred.filterIsInstance<DrawCommand.SampledImage>().size)
                 assertEquals(1, transferred.filterIsInstance<DrawCommand.FillRectangle>().size)
                 first.observe {}.close()
-                assertThrows(IllegalStateException::class.java) { second.observe {} }
+                second.observe {}.close()
                 fixture.input(tree, TextInputEvent.Character('A'.code))
                 assertEquals("한A", second.value)
                 assertEquals("日", first.value)
@@ -88,18 +96,30 @@ internal class MinecraftTextAreaRetentionTest {
     }
 
     @Test
-    fun failedStateTransferReleasesTheOldEditorWithoutClosingAnotherStatesObserver() {
+    fun stateTransferReleasesTheOldEditorAndKeepsOtherObserversAlive() {
         MinecraftTextAreaFixture().use { fixture ->
             val first = TextAreaState("日")
             val occupied = TextAreaState("한")
-            occupied.observe {}.use {
+            val values = mutableListOf<String>()
+            occupied.observe { values.add(it) }.use {
                 UiTree().use { tree ->
                     tree.update(fixture.description(first))
                     fixture.frame(tree)
-                    assertThrows(IllegalStateException::class.java) { tree.update(fixture.description(occupied)) }
+                    tree.update(fixture.description(occupied))
+                    fixture.frame(tree)
+                    first.value = "B"
+                    occupied.value = "A"
+                    fixture.frame(tree)
+                    assertEquals(
+                        UiText.Literal("A"),
+                        tree
+                            .semantics()
+                            .single()
+                            .semantics.value,
+                    )
                 }
-                first.observe {}.close()
-                assertThrows(IllegalStateException::class.java) { occupied.observe {} }
+                occupied.value = "B"
+                assertEquals(listOf("A", "B"), values)
             }
             occupied.observe {}.close()
         }

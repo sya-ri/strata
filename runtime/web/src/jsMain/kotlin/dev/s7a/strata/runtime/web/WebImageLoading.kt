@@ -13,6 +13,15 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
+ * Decodes an optional image under the same policy as [loadWebImage].
+ * Invalid URLs, unreadable pixels and oversized images return null. Cancellation still propagates.
+ */
+public suspend fun loadWebImageOrNull(
+    url: String,
+    maxPixels: Int = 16_777_216,
+): DrawImage? = readWebResourceOrNull { loadWebImage(url, maxPixels) }
+
+/**
  * Decodes a browser-accessible image to immutable straight ARGB pixels before UI evaluation.
  * Anonymous CORS, CSP and same-origin cookie rules apply; unreadable or oversized images fail.
  * The transient image and canvas are released on success, failure or coroutine cancellation.
@@ -64,6 +73,8 @@ public suspend fun loadWebImage(
             if (continuation.isActive) continuation.resumeWithException(IllegalStateException("Web image could not be decoded under browser resource policy."))
         }
         continuation.invokeOnCancellation { release() }
-        if (continuation.isActive) image.src = url
+        if (continuation.isActive) {
+            runCatching { image.src = url }.onFailure { release() }.getOrThrow()
+        }
     }
 }

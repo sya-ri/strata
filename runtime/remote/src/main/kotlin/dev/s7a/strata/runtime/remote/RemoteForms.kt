@@ -53,9 +53,10 @@ internal object RemoteForms {
             val enabled = flag()
             control.specification(binding, ::CheckboxState, { state, context ->
                 require(context.children.isEmpty())
-                val modifier = context.modifier.onCheckedChange { context.states.flushEdits(context.actions) }
+                val commit = control.onChange(binding, context)
+                val modifier = context.modifier.onCheckedChange { commit() }
                 ComponentRuntimeBridge.current().checkbox(label, state, width, enabled, modifier, context.key)
-            })
+            }, enabled = enabled)
         }
     }
 
@@ -67,15 +68,16 @@ internal object RemoteForms {
             val minimum = real()
             val maximum = real()
             require(minimum < maximum)
-            val steps = int(0 until Int.MAX_VALUE)
+            val steps = int(0..Int.MAX_VALUE)
             require(real(binding.value) in minimum..maximum)
             val width = int(1..Int.MAX_VALUE)
             val enabled = flag()
             control.specification(binding, { SliderState(it, minimum..maximum, steps) }, { state, context ->
                 require(context.children.isEmpty())
-                val modifier = context.modifier.onSliderChange { context.states.flushEdits(context.actions) }
+                val commit = control.onChange(binding, context)
+                val modifier = context.modifier.onSliderChange { commit() }
                 ComponentRuntimeBridge.current().slider(label, state, width, enabled, modifier, context.key)
-            })
+            }, enabled = enabled)
         }
     }
 
@@ -93,9 +95,10 @@ internal object RemoteForms {
             val scrollEnabled = flag()
             control.specification(binding, { CycleButtonState(labels.indices.toList(), it) }, { state, context ->
                 require(context.children.isEmpty())
-                val modifier = context.modifier.onCycle<Int> { context.states.flushEdits(context.actions) }
+                val commit = control.onChange(binding, context)
+                val modifier = context.modifier.onCycle<Int> { commit() }
                 ComponentRuntimeBridge.current().cycleButton(state, labels, width, enabled, modifier, context.key, scrollEnabled)
-            })
+            }, enabled = enabled)
         }
     }
 
@@ -118,7 +121,7 @@ internal object RemoteForms {
                 } else {
                     runtime.textField(state, size, appearance, enabled, style, font, context.modifier, context.key)
                 }
-            })
+            }, enabled = enabled)
         }
     }
 
@@ -149,8 +152,8 @@ internal object RemoteForms {
                     runtime.textArea(state, viewport, appearance, enabled, style, font, wrap, spacing, context.modifier, context.key)
                 }
             }, { state, context ->
-                scroll.specification(position, { value -> state.scrollState.also { it.scrollTo(value) } }, { _, _ -> error("Scroll position has no standalone element.") }).prepare(context)
-            })
+                scroll.specification(position, { value -> state.scrollState.also { it.scrollTo(value) } }, { _, _ -> error("Scroll position has no standalone element.") }, enabled = enabled).prepare(context)
+            }, enabled = enabled)
         }
     }
 

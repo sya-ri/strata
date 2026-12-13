@@ -6,6 +6,7 @@ import dev.s7a.strata.component.ImageScale
 import dev.s7a.strata.component.ImageSource
 import dev.s7a.strata.component.NineSliceCenterMode
 import dev.s7a.strata.geometry.Insets
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlin.jvm.JvmName
@@ -19,9 +20,8 @@ import kotlin.jvm.JvmName
  * @receiver immutable modifier chain.
  * @param source immutable pixels or a resource resolved from the active runtime manager.
  * @param scale typed nearest-sampled destination mapping.
- * @return a new chain containing one active background-image node.
- * @throws IllegalArgumentException when the source image has an empty axis.
- * @throws ArithmeticException when tiled destination coordinates overflow.
+ * @return a chain with the background, or the original chain for a missing or empty image.
+ * Oversized tile grids use one stretched sample to bound command storage.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.imageBackground(
@@ -42,9 +42,9 @@ public fun Modifier.imageBackground(
  * @param source immutable pixels or a resource resolved from the active runtime manager.
  * @param border non-negative source border widths that leave a nonempty center on both axes.
  * @param centerMode typed mapping for expandable edges and the center.
- * @return a new chain containing one active nine-slice background node.
- * @throws IllegalArgumentException when the source image has an empty axis or the borders consume a source center.
- * @throws ArithmeticException when source validation, segment, or tiled destination arithmetic overflows.
+ * @return a chain with the background, or the original chain for a missing or empty image.
+ * Borders that consume the source center use a single stretched image.
+ * Oversized tiled segments stretch within their original borders.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.imageBackground(
@@ -62,26 +62,29 @@ public fun Modifier.imageBackground(
  * @receiver immutable modifier chain extended inside the active screen callback.
  * @return a new chain retaining the immutable menu asset in one active paint modifier.
  * @throws IllegalStateException when used from another thread or outside the callback.
- * @throws ArithmeticException when a final overflowing tile edge is not representable during paint.
+ * Oversized grids use one stretched sample instead of expanding all tiles.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.menuBackground(): Modifier = ComponentRuntimeBridge.current().menuBackground(this)
 
 /**
- * Sizes the modified component to a Minecraft 26.2 generic chest panel and paints its background before content.
+ * Requests a generic chest panel and paints its background before content.
  *
  * The natural size is 176 by `114 + rows * 18` logical pixels.
  * Paint emits the same upper and lower source regions from `generic_54.png` in the same order as `ContainerScreen.extractBackground`; the final logical row remains outside those two native blits.
- * This behavior is available only while a Minecraft screen-content callback is active on its owner thread.
+ * The child receives the constrained panel size. The background is cropped at its right and bottom edges when space is limited.
  *
  * @receiver immutable modifier chain extended inside the active screen callback.
  * @param rows chest row count from one through six.
  * @return a new chain retaining the immutable container asset and row policy in one active measure-and-paint modifier.
- * @throws IllegalArgumentException when [rows] is outside one through six or later constraints do not contain the exact natural size.
+ * @throws IllegalArgumentException when [rows] is outside one through six.
  * @throws ArithmeticException when checked size arithmetic overflows.
  * @throws IllegalStateException when used from another thread or outside the callback.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.containerBackground(
     rows: Int = 3,
-): Modifier = ComponentRuntimeBridge.current().containerBackground(this, rows)
+): Modifier {
+    requireUiArgument(rows in 1..6, "Container background rows must be from one through six.")
+    return ComponentRuntimeBridge.current().containerBackground(this, rows)
+}

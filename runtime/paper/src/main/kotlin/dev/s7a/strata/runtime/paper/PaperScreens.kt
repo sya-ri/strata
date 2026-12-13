@@ -68,6 +68,21 @@ public object PaperScreens {
     }
 
     /**
+     * Validates the native owner and handshake before invoking an optional UI factory.
+     */
+    internal fun openUiOrNull(
+        ownerPlugin: Plugin,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): RemoteScreenSession? {
+        val regionService = folia
+        if (regionService != null) return regionService.openOrNull(ownerPlugin, player, definition)
+        val active = service ?: return null
+        if (Bukkit.isPrimaryThread().not()) return null
+        return active.openPaperUiOrNull(ownerPlugin, player, definition = definition)
+    }
+
+    /**
      * Updates or reads caller-retained UI state under the player's owner from an existing entity-region callback.
      * This call is synchronous and does not schedule work; asynchronous callers must first use the player's scheduler.
      * Do not share owner-confined UI state between players or capture it from another physical thread.
@@ -111,6 +126,19 @@ public object PaperScreens {
         checkThread()
         require(ownerPlugin.isEnabled) { "The extension owner plugin must be enabled." }
         checkNotNull(service) { "The Strata plugin is not enabled." }.register(ownerPlugin, type)
+    }
+
+    /**
+     * Admits a unique extension on the current platform without changing existing negotiations.
+     */
+    internal fun tryRegister(
+        ownerPlugin: Plugin,
+        type: ProjectionType,
+    ): Boolean {
+        val regionService = folia
+        if (regionService != null) return regionService.tryRegister(ownerPlugin, type)
+        val active = service ?: return false
+        return Bukkit.isPrimaryThread() && ownerPlugin.isEnabled && active.tryRegister(ownerPlugin, type)
     }
 
     /**

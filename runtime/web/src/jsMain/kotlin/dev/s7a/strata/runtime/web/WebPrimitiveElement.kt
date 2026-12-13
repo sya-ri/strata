@@ -5,13 +5,16 @@ import dev.s7a.strata.element.ElementIdentity
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
+import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
 import dev.s7a.strata.node.FocusTargetNode
+import dev.s7a.strata.node.LayoutNode
 import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.PaintNode
@@ -34,7 +37,8 @@ internal class WebPrimitiveElement(
     val allocateIdentity: () -> Int,
     modifier: Modifier,
     key: ElementKey<*>?,
-) : Element(key?.let(ElementIdentity::Keyed) ?: ElementIdentity.Positional, TYPES.getValue(presentation.kind), modifier = modifier) {
+    indicator: Element? = null,
+) : Element(key?.let(ElementIdentity::Keyed) ?: ElementIdentity.Positional, TYPES.getValue(presentation.kind), children = listOfNotNull(indicator), modifier = modifier) {
     /**
      * Retains one DOM identity, updating immutable presentation and releasing text at disposal.
      */
@@ -42,6 +46,7 @@ internal class WebPrimitiveElement(
         initial: WebPrimitiveElement,
     ) : RetainedNode(),
         MeasureNode,
+        LayoutNode,
         PaintNode,
         SemanticsNode,
         FocusTargetNode,
@@ -61,7 +66,18 @@ internal class WebPrimitiveElement(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize = constraints.constrain(naturalSize)
+        ): IntSize {
+            val size = constraints.constrain(naturalSize)
+            if (scope.childCount == 1) scope.measureChild(0, Constraints(maxWidth = size.width, maxHeight = size.height))
+            return size
+        }
+
+        override fun layout(scope: LayoutScope) {
+            if (scope.childCount == 1) {
+                val indicator = scope.measuredChildSize(0)
+                scope.placeChild(0, IntOffset((scope.size.width - indicator.width) / 2, scope.size.height - indicator.height))
+            }
+        }
 
         override fun paint(scope: PaintScope) {
             val size = scope.size
@@ -75,8 +91,9 @@ internal class WebPrimitiveElement(
             scope.emit(
                 Semantics(
                     label = if (current.kind == WebPresentation.Kind.Progress) null else UiText.Literal(current.label),
-                    value = if (current.kind == WebPresentation.Kind.Progress) UiText.Literal(current.label) else null,
+                    value = current.progress?.let { UiText.Literal(current.label) },
                     role = current.kind.role,
+                    selected = current.selected,
                     disabled = current.enabled.not(),
                 ),
             )
@@ -99,7 +116,7 @@ internal class WebPrimitiveElement(
             var dirty = DirtyMask.None
             if (naturalSize != current.naturalSize) dirty += DirtyMask.of(DirtyPhase.Measure)
             if (previous != next) dirty += DirtyMask.of(DirtyPhase.Paint)
-            if (previous?.label != next.label || previous.enabled != next.enabled) dirty += DirtyMask.of(DirtyPhase.Semantics)
+            if (previous?.label != next.label || previous.enabled != next.enabled || previous.selected != next.selected) dirty += DirtyMask.of(DirtyPhase.Semantics)
             presentation = next
             naturalSize = current.naturalSize
             return dirty

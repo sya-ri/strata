@@ -10,10 +10,12 @@ import dev.s7a.strata.input.PointerGesture
 import dev.s7a.strata.input.TextInputEvent
 import dev.s7a.strata.runtime.platform.currentThread
 import dev.s7a.strata.runtime.spi.RuntimeDeclaration
+import dev.s7a.strata.runtime.spi.RuntimePointerTarget
 import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.runtime.spi.RuntimeUiFrame
 import dev.s7a.strata.runtime.spi.createRuntimeUiFrameWithOwnedSemantics
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.InvalidUiDeclarationException
 import dev.s7a.strata.state.StateObservation
 import dev.s7a.strata.state.StateSource
 import dev.s7a.strata.ui.UiCloseReason
@@ -64,7 +66,10 @@ internal class UiSession(
             },
             afterMutation = ::endStateMutation,
             invalidated = ::markDirty,
-            validateMutation = ::checkWritable,
+            validateMutation = {
+                // Terminal cancellation can still clear caller-owned state after session dependencies were released.
+                if (tree?.cancellingCapture != true) checkWritable()
+            },
         )
     private val bindings: MutableList<UiSessionBinding<*>> = ArrayList()
 
@@ -389,22 +394,12 @@ internal class UiSession(
      * @return the retained tree's input result, or [InputResult.Ignored] without a committed frame.
      * @throws Throwable when retained pointer dispatch fails.
      */
-    internal fun dispatchPointer(event: PointerEvent): InputResult {
-        beginOperation(SessionOperation.Input)
-        try {
-            check(currentState === UiSessionState.Attached) {
-                "A session can dispatch pointer input only while Attached."
-            }
-            if (frameAvailable.not()) {
-                return InputResult.Ignored
-            }
-            return runCatching {
-                inputTree().dispatchPointer(event)
-            }.getOrElse { failure -> fail(failure) }
-        } finally {
-            endOperation()
-        }
-    }
+    internal fun dispatchPointer(event: PointerEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchPointer(event) }
+
+    /**
+     * Resolves input candidates under the committed input boundary without acquiring focus or consuming a press.
+     */
+    internal fun pointerTargetsAt(position: IntOffset): List<RuntimePointerTarget> = withInputTree(emptyList()) { it.pointerTargetsAt(position) }
 
     /**
      * Dispatches one keyboard event through the most recently committed attached tree.
@@ -413,26 +408,23 @@ internal class UiSession(
      * @return focused input result, or [InputResult.Ignored] without a committed frame.
      * @throws Throwable when focused keyboard dispatch fails.
      */
-    internal fun dispatchKeyboard(event: KeyboardEvent): InputResult = dispatchFocusedInput { retainedTree -> retainedTree.dispatchKeyboard(event) }
+    internal fun dispatchKeyboard(event: KeyboardEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchKeyboard(event) }
 
     /**
      * Dispatches recognized navigation against the committed tree under ordinary input failure ownership.
      */
-    internal fun dispatchPointerGesture(gesture: PointerGesture): InputResult = dispatchFocusedInput { it.dispatchPointerGesture(gesture) }
+    internal fun dispatchPointerGesture(gesture: PointerGesture): InputResult = withInputTree(InputResult.Ignored) { it.dispatchPointerGesture(gesture) }
 
     /**
      * Synchronizes a native semantic focus target under the ordinary committed-input contract.
      */
-    internal fun focusSemantics(identity: Long): InputResult = dispatchFocusedInput { it.focusSemantics(identity) }
+    internal fun focusSemantics(identity: Long): InputResult = withInputTree(InputResult.Ignored) { it.focusSemantics(identity) }
 
     /**
      * Synchronizes native focus against committed geometry without application pointer actions.
      */
     internal fun focusAt(position: IntOffset) {
-        dispatchFocusedInput {
-            it.focusAt(position)
-            InputResult.Consumed
-        }
+        withInputTree(Unit) { it.focusAt(position) }
     }
 
     /**
@@ -442,13 +434,13 @@ internal class UiSession(
      * @return focused input result, or [InputResult.Ignored] without a committed frame.
      * @throws Throwable when focused text dispatch fails.
      */
-    internal fun dispatchTextInput(event: TextInputEvent): InputResult = dispatchFocusedInput { retainedTree -> retainedTree.dispatchTextInput(event) }
+    internal fun dispatchTextInput(event: TextInputEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchTextInput(event) }
 
     /**
      * Cancels captured pointer input and clears hover and focus without detaching this session.
      *
      * The execution owner may invoke this for window blur or an explicit native input reset while attached.
-     * It is a no-op before a successful frame, preserves the committed frame and retained node ownership, and does not permit session-state mutation from cleanup callbacks.
+     * It is a no-op before a successful frame, preserves the committed frame and retained node ownership, and permits pending state changes only from the capture cancellation event.
      *
      * @throws IllegalStateException when called from another execution owner, reentrantly, or while the session is not attached.
      * @throws Throwable when input cleanup fails; the exact primary failure is preserved while remaining cleanup is attempted and the session fails.
@@ -468,18 +460,15 @@ internal class UiSession(
         }
     }
 
-    private fun dispatchFocusedInput(dispatch: (UiTree) -> InputResult): InputResult {
+    private inline fun <T> withInputTree(
+        beforeFrame: T,
+        dispatch: (UiTree) -> T,
+    ): T {
         beginOperation(SessionOperation.Input)
         try {
-            check(currentState === UiSessionState.Attached) {
-                "A session can dispatch focused input only while Attached."
-            }
-            if (frameAvailable.not()) {
-                return InputResult.Ignored
-            }
-            return runCatching {
-                dispatch(inputTree())
-            }.getOrElse { failure -> fail(failure) }
+            check(currentState === UiSessionState.Attached) { "A session can dispatch input only while Attached." }
+            if (frameAvailable.not()) return beforeFrame
+            return runCatching { dispatch(inputTree()) }.getOrElse { failure -> fail(failure) }
         } finally {
             endOperation()
         }
@@ -554,12 +543,19 @@ internal class UiSession(
         evaluatingContent = true
         val description =
             try {
-                stateObservation.evaluate(checkNotNull(retainedContent) { "Session content has already been released." })
+                val content = checkNotNull(retainedContent) { "Session content has already been released." }
+                stateObservation.evaluate {
+                    try {
+                        content()
+                    } catch (_: InvalidUiDeclarationException) {
+                        null
+                    }
+                }
             } finally {
                 evaluatingContent = false
             }
         dirty = false
-        retainedTree.update(description)
+        retainedTree.updateContent(description)
         frameAvailable = false
     }
 
@@ -604,7 +600,7 @@ internal class UiSession(
         check(establishingBinding.not()) { "State access is not allowed during binding establishment." }
         check(evaluatingContent.not()) { "State mutation is not allowed during content evaluation." }
         val operation = operationKind
-        check(operation == null || operation === SessionOperation.Input || operation === SessionOperation.TaskFailure) {
+        check(operation == null || operation === SessionOperation.Input || operation === SessionOperation.TaskFailure || tree?.cancellingCapture == true) {
             "State mutation is not allowed during a session operation."
         }
         checkGenerationForStateAccess()
@@ -665,13 +661,13 @@ internal class UiSession(
         val ownedBindings = bindings.toList()
         bindings.clear()
         val retainedTree = tree
-        tree = null
         ownedBindings.forEach { binding ->
             closeBinding(binding, failures)
         }
         if (retainedTree != null) {
             failures.capture { retainedTree.close() }
         }
+        tree = null
         return failures.first
     }
 

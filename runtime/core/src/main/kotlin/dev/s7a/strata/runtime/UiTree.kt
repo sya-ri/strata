@@ -1,5 +1,7 @@
 package dev.s7a.strata.runtime
 
+import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
@@ -14,6 +16,7 @@ import dev.s7a.strata.node.StateObserverNode
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.runtime.semantics.SemanticsEntry
 import dev.s7a.strata.runtime.spi.RuntimeDeclaration
+import dev.s7a.strata.runtime.spi.RuntimePointerTarget
 import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateObservation
@@ -57,6 +60,12 @@ public class UiTree(
         Pipeline(ownerGuard, dirtyTracker) { retained, constraints ->
             reconciler.refreshConstrainedChildren(retained, constraints, validator)
         }
+
+    /**
+     * Identifies the capture cancellation event within a larger layout or lifecycle operation.
+     */
+    internal val cancellingCapture: Boolean get() = pipeline.cancellingCapture
+
     private val observedSources = ObservedSourceRegistry()
     private val lifecycle =
         LifecycleManager(registry, ownerGuard, dirtyTracker, callbackSession) { entry ->
@@ -272,12 +281,35 @@ public class UiTree(
      * It is also thrown when the operation re-enters an active operation or the tree is not active.
      */
     public fun update(description: Element) {
+        replace(description, recover = false)
+    }
+
+    /**
+     * A screen keeps its last admitted description on structural rejection, or starts with an inert root.
+     * Extension failures after admission follow the ordinary poison and cleanup path.
+     */
+    internal fun updateContent(description: Element?) {
+        if (description == null && root != null) return
+        replace(description ?: evaluateComponentTree { Spacer() }, recover = true)
+    }
+
+    private fun replace(
+        description: Element,
+        recover: Boolean,
+    ) {
         beginOperation()
         try {
-            validator.validate(description)
+            val rejection = validator.rejection(description)
+            val admitted =
+                when {
+                    rejection == null -> description
+                    recover.not() -> throw rejection
+                    root != null -> return
+                    else -> evaluateComponentTree { Spacer() }
+                }
             runCatching {
                 observedSources.beginOperation()
-                val nextRoot = reconciler.reconcileRoot(root, description)
+                val nextRoot = reconciler.reconcileRoot(root, admitted)
                 root = nextRoot
                 reconciler.markInstalled(nextRoot)
                 lifecycle.attachPending(nextRoot)
@@ -388,6 +420,18 @@ public class UiTree(
             val retainedRoot = root ?: return@pipelineOperation InputResult.Ignored
             pipeline.requirePlacedRoot(retainedRoot)
             pipeline.dispatch(retainedRoot, event)
+        }
+
+    /**
+     * Identifies input candidates without letting a deferred native gesture retain a node or callback.
+     */
+    internal fun pointerTargetsAt(position: IntOffset): List<RuntimePointerTarget> =
+        pipelineOperation {
+            val retainedRoot = root ?: return@pipelineOperation emptyList()
+            pipeline.requirePlacedRoot(retainedRoot)
+            pipeline.pointerTargetsAt(retainedRoot, position).snapshotMap { hit ->
+                RuntimePointerTarget(declarationId(hit.entry), hit.acceptsPress, hit.acceptsRelease)
+            }
         }
 
     /**

@@ -23,6 +23,7 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.actionDispatcher
+import dev.s7a.strata.modifier.actionDispatcherFor
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
@@ -38,6 +39,7 @@ import dev.s7a.strata.spi.TooltipModifier
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
+import java.io.IOException
 
 /**
  * Owns profile construction, host-lifetime resource-image resolution, retained evaluation, and dynamically scoped component dispatch.
@@ -45,6 +47,10 @@ import dev.s7a.strata.text.UiText
 @OptIn(InternalStrataRuntimeApi::class)
 @Suppress("TooManyFunctions") // These operations share one profile/context ownership boundary.
 internal object MinecraftProfileImplementation {
+    private val unavailableImage = createDrawImage(IntSize.Zero, intArrayOf())
+
+    private fun DrawImage.hasCenter(border: Insets): Boolean = border.left + border.right < size.width && border.top + border.bottom < size.height
+
     /**
      * Creates one complete immutable profile through a callback-lifetime builder.
      *
@@ -54,8 +60,27 @@ internal object MinecraftProfileImplementation {
      * @throws Throwable when [content] fails; the exact callback failure escapes unchanged.
      */
     @JvmSynthetic
-    fun create(content: MinecraftUiProfileBuilder.() -> Unit): MinecraftUiProfile {
-        val builder = Builder()
+    fun create(content: MinecraftUiProfileBuilder.() -> Unit): MinecraftUiProfile = build(Any(), content)
+
+    /**
+     * Recognizes only this builder's validation failures, even when content creates another profile.
+     */
+    @JvmSynthetic
+    fun createOrNull(content: MinecraftUiProfileBuilder.() -> Unit): MinecraftUiProfile? {
+        val token = Any()
+        return try {
+            build(token, content)
+        } catch (failure: InvalidProfile) {
+            if (failure.token !== token) throw failure
+            null
+        }
+    }
+
+    private fun build(
+        token: Any,
+        content: MinecraftUiProfileBuilder.() -> Unit,
+    ): MinecraftUiProfile {
+        val builder = Builder(token)
         return try {
             builder.content()
             builder.snapshot()
@@ -112,6 +137,7 @@ internal object MinecraftProfileImplementation {
      *
      * @param profile immutable profile produced by this runtime.
      * @param backend optional backend factory required by resource-font profiles.
+     * @param translate optional owner-thread client translation lookup, released with the host.
      * @return independently owned text service.
      * @throws IllegalArgumentException when a resource-font profile has no backend factory.
      * @throws Throwable when native backend initialization fails.
@@ -120,11 +146,17 @@ internal object MinecraftProfileImplementation {
     fun createTextRenderer(
         profile: MinecraftUiProfile,
         backend: MinecraftFontBackendFactory?,
+        translate: ((UiText.Translated) -> String?)? = null,
     ): MinecraftTextRenderer =
         when (profile) {
             is ProfileSnapshot -> {
                 val fonts = profile.fonts
-                if (fonts == null) MinecraftTextRenderer.legacy(profile.glyphSnapshot()) else MinecraftTextRenderer.fonts(MinecraftFontEngine(fonts, requireNotNull(backend) { "Resource fonts require a CPU font backend factory." }))
+                if (fonts == null) {
+                    MinecraftTextRenderer.legacy(profile.glyphSnapshot(), translate)
+                } else {
+                    val factory = requireNotNull(backend) { "Resource fonts require a CPU font backend factory." }
+                    MinecraftTextRenderer.fonts(MinecraftFontEngine(fonts, factory), translate)
+                }
             }
         }
 
@@ -157,8 +189,27 @@ internal object MinecraftProfileImplementation {
         evaluator.releaseResources()
     }
 
+    private class InvalidProfile(
+        val token: Any,
+        message: String,
+    ) : IllegalArgumentException(message)
+
     @Suppress("TooManyFunctions")
-    private class Builder : MinecraftUiProfileBuilder {
+    private class Builder(
+        private val token: Any,
+    ) : MinecraftUiProfileBuilder {
+        private inline fun validateAsset(
+            valid: Boolean,
+            message: () -> String,
+        ) {
+            if (valid.not()) throw InvalidProfile(token, message())
+        }
+
+        private inline fun <T : Any> requireAsset(
+            asset: T?,
+            message: () -> String,
+        ): T = asset ?: throw InvalidProfile(token, message())
+
         private val ownerThread = Thread.currentThread()
         private val menuSize = IntSize(16, 16)
         private val containerSize = IntSize(256, 256)
@@ -220,14 +271,14 @@ internal object MinecraftProfileImplementation {
 
         override fun fonts(snapshot: MinecraftFontSnapshot) {
             checkUsable()
-            require(fonts == null && glyphs.isEmpty()) { "Resource fonts and compatibility glyph declarations cannot be mixed or repeated." }
+            validateAsset(fonts == null && glyphs.isEmpty()) { "Resource fonts and compatibility glyph declarations cannot be mixed or repeated." }
             fonts = snapshot
         }
 
         override fun menuBackground(image: DrawImage) {
             checkUsable()
-            require(menu == null) { "Menu background was already declared." }
-            require(image.size == menuSize) {
+            validateAsset(menu == null) { "Menu background was already declared." }
+            validateAsset(image.size == menuSize) {
                 "Menu background must be 16 by 16 pixels."
             }
             menu = image
@@ -235,32 +286,32 @@ internal object MinecraftProfileImplementation {
 
         override fun loadingIndicator(image: DrawImage) {
             checkUsable()
-            require(loadingIndicator == null) { "LoadingIndicator sprite was already declared." }
-            require(image.size == loadingIndicatorSize) { "LoadingIndicator sprite must be 5 by 6 pixels." }
+            validateAsset(loadingIndicator == null) { "LoadingIndicator sprite was already declared." }
+            validateAsset(image.size == loadingIndicatorSize) { "LoadingIndicator sprite must be 5 by 6 pixels." }
             loadingIndicator = image
         }
 
         override fun progressBarBorder(image: DrawImage) {
             checkUsable()
-            require(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
-            require(progressBarBorder == null) { "ProgressBar border sprite was already declared." }
-            require(image.size == progressBarBorderSize) { "ProgressBar border sprite must be 12 by 12 pixels." }
+            validateAsset(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
+            validateAsset(progressBarBorder == null) { "ProgressBar border sprite was already declared." }
+            validateAsset(image.size == progressBarBorderSize) { "ProgressBar border sprite must be 12 by 12 pixels." }
             progressBarBorder = image
         }
 
         override fun progressBarFill(image: DrawImage) {
             checkUsable()
-            require(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
-            require(progressBarFill == null) { "ProgressBar fill sprite was already declared." }
-            require(image.size == progressBarFillSize) { "ProgressBar fill sprite must be 6 by 6 pixels." }
+            validateAsset(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
+            validateAsset(progressBarFill == null) { "ProgressBar fill sprite was already declared." }
+            validateAsset(image.size == progressBarFillSize) { "ProgressBar fill sprite must be 6 by 6 pixels." }
             progressBarFill = image
         }
 
         override fun progressBarFull(image: DrawImage) {
             checkUsable()
-            require(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
-            require(progressBarFull == null) { "Completed ProgressBar fill sprite was already declared." }
-            require(image.size == progressBarFillSize) { "Completed ProgressBar fill sprite must be 6 by 6 pixels." }
+            validateAsset(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
+            validateAsset(progressBarFull == null) { "Completed ProgressBar fill sprite was already declared." }
+            validateAsset(image.size == progressBarFillSize) { "Completed ProgressBar fill sprite must be 6 by 6 pixels." }
             progressBarFull = image
         }
 
@@ -269,28 +320,28 @@ internal object MinecraftProfileImplementation {
             fill: DrawImage,
         ) {
             checkUsable()
-            require(progressBarBorder == null && progressBarFill == null && progressBarFull == null) {
+            validateAsset(progressBarBorder == null && progressBarFill == null && progressBarFull == null) {
                 "Bundle ProgressBar sprites were already declared."
             }
-            require(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
-            require(0 < background.size.width && 0 < background.size.height) { "Horizontal ProgressBar sprites must be nonempty." }
-            require(background.size == fill.size) { "Horizontal ProgressBar sprites must have equal sizes." }
+            validateAsset(horizontalProgressBar == null) { "Horizontal ProgressBar sprites were already declared." }
+            validateAsset(0 < background.size.width && 0 < background.size.height) { "Horizontal ProgressBar sprites must be nonempty." }
+            validateAsset(background.size == fill.size) { "Horizontal ProgressBar sprites must have equal sizes." }
             horizontalProgressBar = MinecraftProgressBarStyle.Horizontal(background, fill)
         }
 
         override fun tooltipBackground(image: DrawImage) {
             checkUsable()
-            require(legacyTooltip == null) { "Legacy tooltip colors were already declared." }
-            require(tooltipBackground == null) { "Tooltip background sprite was already declared." }
-            require(image.size == tooltipSpriteSize) { "Tooltip background sprite must be 100 by 100 pixels." }
+            validateAsset(legacyTooltip == null) { "Legacy tooltip colors were already declared." }
+            validateAsset(tooltipBackground == null) { "Tooltip background sprite was already declared." }
+            validateAsset(image.size == tooltipSpriteSize) { "Tooltip background sprite must be 100 by 100 pixels." }
             tooltipBackground = image
         }
 
         override fun tooltipFrame(image: DrawImage) {
             checkUsable()
-            require(legacyTooltip == null) { "Legacy tooltip colors were already declared." }
-            require(tooltipFrame == null) { "Tooltip frame sprite was already declared." }
-            require(image.size == tooltipSpriteSize) { "Tooltip frame sprite must be 100 by 100 pixels." }
+            validateAsset(legacyTooltip == null) { "Legacy tooltip colors were already declared." }
+            validateAsset(tooltipFrame == null) { "Tooltip frame sprite was already declared." }
+            validateAsset(image.size == tooltipSpriteSize) { "Tooltip frame sprite must be 100 by 100 pixels." }
             tooltipFrame = image
         }
 
@@ -300,92 +351,92 @@ internal object MinecraftProfileImplementation {
             borderBottom: ArgbColor,
         ) {
             checkUsable()
-            require(tooltipBackground == null && tooltipFrame == null) { "Tooltip sprites were already declared." }
-            require(legacyTooltip == null) { "Legacy tooltip colors were already declared." }
+            validateAsset(tooltipBackground == null && tooltipFrame == null) { "Tooltip sprites were already declared." }
+            validateAsset(legacyTooltip == null) { "Legacy tooltip colors were already declared." }
             legacyTooltip = MinecraftTooltipStyle.Legacy(backgroundColor, borderTop, borderBottom)
         }
 
         override fun containerBackground(image: DrawImage) {
             checkUsable()
-            require(containerBackground == null) { "Container background was already declared." }
-            require(image.size == containerSize) { "Container background must be 256 by 256 pixels." }
+            validateAsset(containerBackground == null) { "Container background was already declared." }
+            validateAsset(image.size == containerSize) { "Container background must be 256 by 256 pixels." }
             containerBackground = image
         }
 
         override fun slotHighlightBack(image: DrawImage) {
             checkUsable()
-            require(slotHighlightBack == null) { "Slot back highlight was already declared." }
-            require(image.size == slotHighlightSize) { "Slot highlights must be 24 by 24 pixels." }
+            validateAsset(slotHighlightBack == null) { "Slot back highlight was already declared." }
+            validateAsset(image.size == slotHighlightSize) { "Slot highlights must be 24 by 24 pixels." }
             slotHighlightBack = image
         }
 
         override fun slotHighlightFront(image: DrawImage) {
             checkUsable()
-            require(slotHighlightFront == null) { "Slot front highlight was already declared." }
-            require(image.size == slotHighlightSize) { "Slot highlights must be 24 by 24 pixels." }
+            validateAsset(slotHighlightFront == null) { "Slot front highlight was already declared." }
+            validateAsset(image.size == slotHighlightSize) { "Slot highlights must be 24 by 24 pixels." }
             slotHighlightFront = image
         }
 
         override fun listBackground(image: DrawImage) {
             checkUsable()
-            require(listBackground == null) { "List background was already declared." }
-            require(image.size == menuSize) { "List background must be 16 by 16 pixels." }
+            validateAsset(listBackground == null) { "List background was already declared." }
+            validateAsset(image.size == menuSize) { "List background must be 16 by 16 pixels." }
             listBackground = image
         }
 
         override fun listHeaderSeparator(image: DrawImage) {
             checkUsable()
-            require(listHeaderSeparator == null) { "List header separator was already declared." }
-            require(image.size == listSeparatorSize) { "List header separator must be 32 by 2 pixels." }
+            validateAsset(listHeaderSeparator == null) { "List header separator was already declared." }
+            validateAsset(image.size == listSeparatorSize) { "List header separator must be 32 by 2 pixels." }
             listHeaderSeparator = image
         }
 
         override fun listFooterSeparator(image: DrawImage) {
             checkUsable()
-            require(listFooterSeparator == null) { "List footer separator was already declared." }
-            require(image.size == listSeparatorSize) { "List footer separator must be 32 by 2 pixels." }
+            validateAsset(listFooterSeparator == null) { "List footer separator was already declared." }
+            validateAsset(image.size == listSeparatorSize) { "List footer separator must be 32 by 2 pixels." }
             listFooterSeparator = image
         }
 
         override fun scrollbarBackground(image: DrawImage) {
             checkUsable()
-            require(scrollbarBackground == null) { "Scrollbar background was already declared." }
-            require(image.size == scrollbarSize) { "Scrollbar background must be 6 by 32 pixels." }
+            validateAsset(scrollbarBackground == null) { "Scrollbar background was already declared." }
+            validateAsset(image.size == scrollbarSize) { "Scrollbar background must be 6 by 32 pixels." }
             scrollbarBackground = image
         }
 
         override fun scrollbarThumb(image: DrawImage) {
             checkUsable()
-            require(scrollbarThumb == null) { "Scrollbar thumb was already declared." }
-            require(image.size == scrollbarSize) { "Scrollbar thumb must be 6 by 32 pixels." }
+            validateAsset(scrollbarThumb == null) { "Scrollbar thumb was already declared." }
+            validateAsset(image.size == scrollbarSize) { "Scrollbar thumb must be 6 by 32 pixels." }
             scrollbarThumb = image
         }
 
         override fun checkbox(image: DrawImage) {
             checkUsable()
-            require(checkbox == null) { "Checkbox sprite was already declared." }
-            require(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
+            validateAsset(checkbox == null) { "Checkbox sprite was already declared." }
+            validateAsset(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
             checkbox = image
         }
 
         override fun checkboxHighlighted(image: DrawImage) {
             checkUsable()
-            require(checkboxHighlighted == null) { "Highlighted Checkbox sprite was already declared." }
-            require(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
+            validateAsset(checkboxHighlighted == null) { "Highlighted Checkbox sprite was already declared." }
+            validateAsset(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
             checkboxHighlighted = image
         }
 
         override fun checkboxSelected(image: DrawImage) {
             checkUsable()
-            require(checkboxSelected == null) { "Selected Checkbox sprite was already declared." }
-            require(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
+            validateAsset(checkboxSelected == null) { "Selected Checkbox sprite was already declared." }
+            validateAsset(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
             checkboxSelected = image
         }
 
         override fun checkboxSelectedHighlighted(image: DrawImage) {
             checkUsable()
-            require(checkboxSelectedHighlighted == null) { "Selected highlighted Checkbox sprite was already declared." }
-            require(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
+            validateAsset(checkboxSelectedHighlighted == null) { "Selected highlighted Checkbox sprite was already declared." }
+            validateAsset(image.size == checkboxSize) { "Checkbox sprites must be 20 by 20 pixels." }
             checkboxSelectedHighlighted = image
         }
 
@@ -399,7 +450,7 @@ internal object MinecraftProfileImplementation {
             centerMode: NineSliceCenterMode,
         ) {
             checkUsable()
-            require(slider == null) { "Slider sprite was already declared." }
+            validateAsset(slider == null) { "Slider sprite was already declared." }
             slider = createHorizontalWidgetSprite(image, border, centerMode, "Slider")
         }
 
@@ -413,35 +464,35 @@ internal object MinecraftProfileImplementation {
             centerMode: NineSliceCenterMode,
         ) {
             checkUsable()
-            require(sliderHighlighted == null) { "Highlighted Slider sprite was already declared." }
+            validateAsset(sliderHighlighted == null) { "Highlighted Slider sprite was already declared." }
             sliderHighlighted = createHorizontalWidgetSprite(image, border, centerMode, "Highlighted Slider")
         }
 
         override fun sliderHandle(image: DrawImage) {
             checkUsable()
-            require(sliderHandle == null) { "Slider handle sprite was already declared." }
-            require(image.size == sliderHandleSize) { "Slider handle sprites must be 8 by 20 pixels." }
+            validateAsset(sliderHandle == null) { "Slider handle sprite was already declared." }
+            validateAsset(image.size == sliderHandleSize) { "Slider handle sprites must be 8 by 20 pixels." }
             sliderHandle = image
         }
 
         override fun sliderHandleHighlighted(image: DrawImage) {
             checkUsable()
-            require(sliderHandleHighlighted == null) { "Highlighted Slider handle sprite was already declared." }
-            require(image.size == sliderHandleSize) { "Slider handle sprites must be 8 by 20 pixels." }
+            validateAsset(sliderHandleHighlighted == null) { "Highlighted Slider handle sprite was already declared." }
+            validateAsset(image.size == sliderHandleSize) { "Slider handle sprites must be 8 by 20 pixels." }
             sliderHandleHighlighted = image
         }
 
         override fun textFieldNormal(image: DrawImage) {
             checkUsable()
-            require(normalTextField == null) { "Normal TextField sprite was already declared." }
-            require(image.size == buttonSize) { "TextField sprites must be 200 by 20 pixels." }
+            validateAsset(normalTextField == null) { "Normal TextField sprite was already declared." }
+            validateAsset(image.size == buttonSize) { "TextField sprites must be 200 by 20 pixels." }
             normalTextField = image
         }
 
         override fun textFieldHighlighted(image: DrawImage) {
             checkUsable()
-            require(highlightedTextField == null) { "Highlighted TextField sprite was already declared." }
-            require(image.size == buttonSize) { "TextField sprites must be 200 by 20 pixels." }
+            validateAsset(highlightedTextField == null) { "Highlighted TextField sprite was already declared." }
+            validateAsset(image.size == buttonSize) { "TextField sprites must be 200 by 20 pixels." }
             highlightedTextField = image
         }
 
@@ -450,12 +501,12 @@ internal object MinecraftProfileImplementation {
             mask: DrawImage,
         ) {
             checkUsable()
-            require(fonts == null) { "Resource fonts and compatibility glyph declarations cannot be mixed." }
-            require(codePoint in glyphRange) {
+            validateAsset(fonts == null) { "Resource fonts and compatibility glyph declarations cannot be mixed." }
+            validateAsset(codePoint in glyphRange) {
                 "Glyph code point must be U+0021 through U+007E."
             }
-            require((codePoint in glyphs).not()) { "Glyph code point was already declared." }
-            require(mask.size == glyphSize) {
+            validateAsset((codePoint in glyphs).not()) { "Glyph code point was already declared." }
+            validateAsset(mask.size == glyphSize) {
                 "Glyph mask must be 8 by 8 pixels."
             }
             glyphs[codePoint] = createGlyph(mask)
@@ -467,7 +518,7 @@ internal object MinecraftProfileImplementation {
             centerMode: NineSliceCenterMode,
         ) {
             checkUsable()
-            require(normalButton == null) { "Normal Button sprite was already declared." }
+            validateAsset(normalButton == null) { "Normal Button sprite was already declared." }
             normalButton = createHorizontalWidgetSprite(image, border, centerMode, "Normal Button")
         }
 
@@ -477,7 +528,7 @@ internal object MinecraftProfileImplementation {
             centerMode: NineSliceCenterMode,
         ) {
             checkUsable()
-            require(highlightedButton == null) { "Highlighted Button sprite was already declared." }
+            validateAsset(highlightedButton == null) { "Highlighted Button sprite was already declared." }
             highlightedButton = createHorizontalWidgetSprite(image, border, centerMode, "Highlighted Button")
         }
 
@@ -487,46 +538,46 @@ internal object MinecraftProfileImplementation {
             centerMode: NineSliceCenterMode,
         ) {
             checkUsable()
-            require(disabledButton == null) { "Disabled Button sprite was already declared." }
+            validateAsset(disabledButton == null) { "Disabled Button sprite was already declared." }
             disabledButton = createHorizontalWidgetSprite(image, border, centerMode, "Disabled Button")
         }
 
         fun snapshot(): ProfileSnapshot {
             checkUsable()
             if (fonts == null) {
-                require(glyphs.size == glyphRange.count()) { "Every U+0021 through U+007E glyph must be declared." }
+                validateAsset(glyphs.size == glyphRange.count()) { "Every U+0021 through U+007E glyph must be declared." }
                 for (codePoint in glyphRange) {
-                    require(codePoint in glyphs) { "Every U+0021 through U+007E glyph must be declared." }
+                    validateAsset(codePoint in glyphs) { "Every U+0021 through U+007E glyph must be declared." }
                 }
             }
             return ProfileSnapshot.create(
-                menuBackground = requireNotNull(menu) { "Menu background must be declared." },
-                containerBackground = requireNotNull(containerBackground) { "Container background must be declared." },
-                slotHighlightBack = requireNotNull(slotHighlightBack) { "Slot back highlight must be declared." },
-                slotHighlightFront = requireNotNull(slotHighlightFront) { "Slot front highlight must be declared." },
-                listBackground = requireNotNull(listBackground) { "List background must be declared." },
-                listHeaderSeparator = requireNotNull(listHeaderSeparator) { "List header separator must be declared." },
-                listFooterSeparator = requireNotNull(listFooterSeparator) { "List footer separator must be declared." },
-                scrollbarBackground = requireNotNull(scrollbarBackground) { "Scrollbar background must be declared." },
-                scrollbarThumb = requireNotNull(scrollbarThumb) { "Scrollbar thumb must be declared." },
-                checkbox = requireNotNull(checkbox) { "Checkbox sprite must be declared." },
-                checkboxHighlighted = requireNotNull(checkboxHighlighted) { "Highlighted Checkbox sprite must be declared." },
-                checkboxSelected = requireNotNull(checkboxSelected) { "Selected Checkbox sprite must be declared." },
-                checkboxSelectedHighlighted = requireNotNull(checkboxSelectedHighlighted) { "Selected highlighted Checkbox sprite must be declared." },
-                slider = requireNotNull(slider) { "Slider sprite must be declared." },
-                sliderHighlighted = requireNotNull(sliderHighlighted) { "Highlighted Slider sprite must be declared." },
-                sliderHandle = requireNotNull(sliderHandle) { "Slider handle sprite must be declared." },
-                sliderHandleHighlighted = requireNotNull(sliderHandleHighlighted) { "Highlighted Slider handle sprite must be declared." },
-                loadingIndicator = requireNotNull(loadingIndicator) { "LoadingIndicator sprite must be declared." },
+                menuBackground = requireAsset(menu) { "Menu background must be declared." },
+                containerBackground = requireAsset(containerBackground) { "Container background must be declared." },
+                slotHighlightBack = requireAsset(slotHighlightBack) { "Slot back highlight must be declared." },
+                slotHighlightFront = requireAsset(slotHighlightFront) { "Slot front highlight must be declared." },
+                listBackground = requireAsset(listBackground) { "List background must be declared." },
+                listHeaderSeparator = requireAsset(listHeaderSeparator) { "List header separator must be declared." },
+                listFooterSeparator = requireAsset(listFooterSeparator) { "List footer separator must be declared." },
+                scrollbarBackground = requireAsset(scrollbarBackground) { "Scrollbar background must be declared." },
+                scrollbarThumb = requireAsset(scrollbarThumb) { "Scrollbar thumb must be declared." },
+                checkbox = requireAsset(checkbox) { "Checkbox sprite must be declared." },
+                checkboxHighlighted = requireAsset(checkboxHighlighted) { "Highlighted Checkbox sprite must be declared." },
+                checkboxSelected = requireAsset(checkboxSelected) { "Selected Checkbox sprite must be declared." },
+                checkboxSelectedHighlighted = requireAsset(checkboxSelectedHighlighted) { "Selected highlighted Checkbox sprite must be declared." },
+                slider = requireAsset(slider) { "Slider sprite must be declared." },
+                sliderHighlighted = requireAsset(sliderHighlighted) { "Highlighted Slider sprite must be declared." },
+                sliderHandle = requireAsset(sliderHandle) { "Slider handle sprite must be declared." },
+                sliderHandleHighlighted = requireAsset(sliderHandleHighlighted) { "Highlighted Slider handle sprite must be declared." },
+                loadingIndicator = requireAsset(loadingIndicator) { "LoadingIndicator sprite must be declared." },
                 progressBarStyle = createProgressBarStyle(),
                 tooltipStyle = createTooltipStyle(),
-                normalTextField = requireNotNull(normalTextField) { "Normal TextField sprite must be declared." },
-                highlightedTextField = requireNotNull(highlightedTextField) { "Highlighted TextField sprite must be declared." },
+                normalTextField = requireAsset(normalTextField) { "Normal TextField sprite must be declared." },
+                highlightedTextField = requireAsset(highlightedTextField) { "Highlighted TextField sprite must be declared." },
                 glyphs = glyphs,
                 fonts = fonts,
-                normalButton = requireNotNull(normalButton) { "Normal Button sprite must be declared." },
-                highlightedButton = requireNotNull(highlightedButton) { "Highlighted Button sprite must be declared." },
-                disabledButton = requireNotNull(disabledButton) { "Disabled Button sprite must be declared." },
+                normalButton = requireAsset(normalButton) { "Normal Button sprite must be declared." },
+                highlightedButton = requireAsset(highlightedButton) { "Highlighted Button sprite must be declared." },
+                disabledButton = requireAsset(disabledButton) { "Disabled Button sprite must be declared." },
             )
         }
 
@@ -612,7 +663,7 @@ internal object MinecraftProfileImplementation {
                     }
 
                     else -> {
-                        throw IllegalArgumentException("Glyph masks must contain only transparent white or opaque white pixels.")
+                        throw InvalidProfile(token, "Glyph masks must contain only transparent white or opaque white pixels.")
                     }
                 }
             }
@@ -632,28 +683,28 @@ internal object MinecraftProfileImplementation {
 
         private fun createProgressBarStyle(): MinecraftProgressBarStyle {
             horizontalProgressBar?.let { style ->
-                require(progressBarBorder == null && progressBarFill == null && progressBarFull == null) {
+                validateAsset(progressBarBorder == null && progressBarFill == null && progressBarFull == null) {
                     "A profile cannot mix horizontal and bundle ProgressBar sprites."
                 }
                 return style
             }
             return MinecraftProgressBarStyle.Bundle(
-                requireNotNull(progressBarBorder) { "ProgressBar border sprite must be declared." },
-                requireNotNull(progressBarFill) { "ProgressBar fill sprite must be declared." },
-                requireNotNull(progressBarFull) { "Completed ProgressBar fill sprite must be declared." },
+                requireAsset(progressBarBorder) { "ProgressBar border sprite must be declared." },
+                requireAsset(progressBarFill) { "ProgressBar fill sprite must be declared." },
+                requireAsset(progressBarFull) { "Completed ProgressBar fill sprite must be declared." },
             )
         }
 
         private fun createTooltipStyle(): MinecraftTooltipStyle {
             legacyTooltip?.let { style ->
-                require(tooltipBackground == null && tooltipFrame == null) {
+                validateAsset(tooltipBackground == null && tooltipFrame == null) {
                     "A profile cannot mix legacy tooltip colors and tooltip sprites."
                 }
                 return style
             }
             return MinecraftTooltipStyle.Sprites(
-                requireNotNull(tooltipBackground) { "Tooltip background sprite must be declared." },
-                requireNotNull(tooltipFrame) { "Tooltip frame sprite must be declared." },
+                requireAsset(tooltipBackground) { "Tooltip background sprite must be declared." },
+                requireAsset(tooltipFrame) { "Tooltip frame sprite must be declared." },
             )
         }
 
@@ -663,11 +714,11 @@ internal object MinecraftProfileImplementation {
             centerMode: NineSliceCenterMode,
             label: String,
         ): MinecraftButtonSpriteSnapshot {
-            require(image.size == buttonSize) {
+            validateAsset(image.size == buttonSize) {
                 "$label sprites must be 200 by 20 pixels."
             }
-            require(0 < border) { "$label sprite border must be positive." }
-            require(border < buttonSize.width / 2) {
+            validateAsset(0 < border) { "$label sprite border must be positive." }
+            validateAsset(border < buttonSize.width / 2) {
                 "$label sprite borders must leave a nonempty source center."
             }
             return MinecraftButtonSpriteSnapshot.create(image, border, centerMode)
@@ -857,7 +908,7 @@ internal object MinecraftProfileImplementation {
         ): Modifier =
             tooltip(
                 modifier,
-                createMinecraftTextElement(requireTextRenderer().create(text, TextStyle.Normal), Modifier, null, constrainToViewport = true),
+                createMinecraftTextElement(requireTextRenderer().create(text, TextStyle.Normal), Modifier, null, clipOverhang = true),
                 decorated,
                 delayMillis,
             )
@@ -878,7 +929,7 @@ internal object MinecraftProfileImplementation {
             key: ElementKey<*>?,
         ): Element {
             val currentProfile = requireProfile()
-            require(24 < width) { "Minecraft Checkbox width must leave room for its box and label." }
+            require(0 < width) { "Minecraft Checkbox width must be positive." }
             val normalText = requireTextRenderer().create(label, TextStyle.Normal)
             val inactiveText = requireTextRenderer().create(label, TextStyle.Inactive)
             return createMinecraftCheckboxElement(
@@ -908,7 +959,7 @@ internal object MinecraftProfileImplementation {
             scrollEnabled: Boolean,
         ): Element {
             val currentProfile = requireProfile()
-            require(width in 1..200) { "Minecraft CycleButton width must be positive and no larger than 200." }
+            require(0 < width) { "Minecraft CycleButton width must be positive." }
             require(labels.size == state.values.size) { "CycleButton labels must match its values." }
             val runs =
                 labels.map { label ->
@@ -923,7 +974,7 @@ internal object MinecraftProfileImplementation {
                 runs,
                 width,
                 enabled,
-                modifier.actionDispatcher(),
+                modifier.actionDispatcherFor(state),
                 modifier,
                 key,
                 scrollEnabled,
@@ -939,7 +990,7 @@ internal object MinecraftProfileImplementation {
             key: ElementKey<*>?,
         ): Element {
             val currentProfile = requireProfile()
-            require(width in 9..200) { "Minecraft Slider width must be greater than 8 and no larger than 200." }
+            require(0 < width) { "Minecraft Slider width must be positive." }
             val normalText = requireTextRenderer().create(label, TextStyle.Normal)
             val inactiveText = requireTextRenderer().create(label, TextStyle.Inactive)
             return createMinecraftSliderElement(
@@ -974,12 +1025,7 @@ internal object MinecraftProfileImplementation {
             key: ElementKey<*>?,
         ): Element {
             val currentProfile = requireProfile()
-            val currentPlatform =
-                if (binding == null) {
-                    null
-                } else {
-                    checkNotNull(platform) { "Bound inventory Slots require a versioned Minecraft platform host." }
-                }
+            val currentPlatform = if (binding == null) null else platform
             return createMinecraftSlotElement(
                 currentProfile.slotHighlightBack,
                 currentProfile.slotHighlightFront,
@@ -1024,7 +1070,7 @@ internal object MinecraftProfileImplementation {
             key: ElementKey<*>?,
         ): Element {
             val currentProfile = requireProfile()
-            require(width in 1..200) { "Minecraft Button width must be positive and no larger than 200." }
+            require(0 < width) { "Minecraft Button width must be positive." }
             val normalText = requireTextRenderer().create(label, TextStyle.Normal)
             val inactiveText = requireTextRenderer().create(label, TextStyle.Inactive)
             return createMinecraftPointerButtonElement(
@@ -1201,15 +1247,22 @@ internal object MinecraftProfileImplementation {
                 }
 
                 is TextInputAppearance.Custom -> {
-                    MinecraftTextInputAppearance(
-                        resolveImage(appearance.normal),
-                        resolveImage(appearance.focused),
-                        resolveImage(appearance.disabled),
-                        appearance.border,
-                        appearance.caretColor,
-                        appearance.compositionUnderlineColor,
-                        legacyAppendCaret = false,
-                    )
+                    val normal = resolveImage(appearance.normal)
+                    val focused = resolveImage(appearance.focused)
+                    val disabled = resolveImage(appearance.disabled)
+                    if (normal.hasCenter(appearance.border) && focused.hasCenter(appearance.border) && disabled.hasCenter(appearance.border)) {
+                        MinecraftTextInputAppearance(
+                            normal,
+                            focused,
+                            disabled,
+                            appearance.border,
+                            appearance.caretColor,
+                            appearance.compositionUnderlineColor,
+                            legacyAppendCaret = false,
+                        )
+                    } else {
+                        MinecraftTextInputAppearance(currentProfile.normalTextField, currentProfile.highlightedTextField)
+                    }
                 }
             }
 
@@ -1224,7 +1277,7 @@ internal object MinecraftProfileImplementation {
             key: ElementKey<*>?,
         ): Element {
             val currentProfile = requireProfile()
-            require(width in 1..200) { "Minecraft Tab width must be positive and no larger than 200." }
+            require(0 < width) { "Minecraft Tab width must be positive." }
             val normalText = requireTextRenderer().create(label, TextStyle.Normal)
             val inactiveText = requireTextRenderer().create(label, TextStyle.Inactive)
             return createMinecraftTabElement(
@@ -1311,9 +1364,8 @@ internal object MinecraftProfileImplementation {
                 is PlayerSkinSource.Name,
                 is PlayerSkinSource.Uuid,
                 -> {
-                    val currentPlatform = checkNotNull(platform) { "Player skin lookups require a versioned Minecraft platform host." }
                     createMinecraftAsyncPlayerHeadElement(
-                        currentPlatform,
+                        platform,
                         source,
                         size,
                         showHat,
@@ -1329,14 +1381,24 @@ internal object MinecraftProfileImplementation {
             modifier: Modifier,
             source: ImageSource,
             scale: ImageScale,
-        ): Modifier = modifier.then(createMinecraftImageBackgroundModifier(resolveImage(source), scale))
+        ): Modifier {
+            val image = resolveImage(source)
+            return if (image.hasCenter(Insets.Zero)) modifier.then(createMinecraftImageBackgroundModifier(image, scale)) else modifier
+        }
 
         override fun imageBackground(
             modifier: Modifier,
             source: ImageSource,
             border: Insets,
             centerMode: NineSliceCenterMode,
-        ): Modifier = modifier.then(createMinecraftNineSliceImageBackgroundModifier(resolveImage(source), border, centerMode))
+        ): Modifier {
+            val image = resolveImage(source)
+            return when {
+                image.hasCenter(Insets.Zero).not() -> modifier
+                image.hasCenter(border) -> modifier.then(createMinecraftNineSliceImageBackgroundModifier(image, border, centerMode))
+                else -> modifier.then(createMinecraftImageBackgroundModifier(image, ImageScale.Stretch))
+            }
+        }
 
         private fun resolveImage(source: ImageSource): DrawImage =
             when (source) {
@@ -1346,8 +1408,7 @@ internal object MinecraftProfileImplementation {
 
                 is ImageSource.Resource -> {
                     requireProfile()
-                    val currentPlatform = checkNotNull(platform) { "Resource images require a versioned Minecraft platform host." }
-                    requireResourceImages().resolve(source.id, currentPlatform)
+                    platform?.let { requireResourceImages().resolve(source.id, it) } ?: unavailableImage
                 }
             }
 
@@ -1407,7 +1468,15 @@ internal object MinecraftProfileImplementation {
             checkOwner()
             check(closed.not()) { "Minecraft resource image resolution is closed." }
             images[id]?.let { return it }
-            val resolved = platform.image(id)
+            val resolved =
+                try {
+                    platform.image(id)
+                } catch (_: IllegalArgumentException) {
+                    return unavailableImage
+                } catch (_: IOException) {
+                    return unavailableImage
+                }
+            if (resolved.hasCenter(Insets.Zero).not()) return unavailableImage
             if (images.size < MAX_RESOURCE_IMAGE_IDS) {
                 admittedByteCount(resolved)?.let { byteCount ->
                     images[id] = resolved

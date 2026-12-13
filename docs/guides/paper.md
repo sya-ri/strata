@@ -23,6 +23,14 @@ Keep that state outside the definition's DSL callback so reevaluation preserves 
 The factory runs synchronously on the caller's region inside the player's UI execution owner.
 The extension `definition.open(ownerPlugin, player)` remains available when captured state already belongs to that owner; import `dev.s7a.strata.paper.open`.
 The returned `UiSession` exposes `presentation`, `status`, `switch(...)`, input controls, and `close()`.
+For an optional opening, `Strata.openOrNull(ownerPlugin, player) { ... }` returns null if the runtime, owner, player connection or definition is unavailable.
+It skips the factory outside the primary thread or owning region and before negotiation.
+It runs the factory on the player owner, and a factory exception still propagates.
+If the plugin is disabled or the client disconnects while the factory runs, the opening returns null and leaves the definition available.
+Inspect the returned session status for failures after transfer.
+Use `Strata.tryRegister(ownerPlugin, type)` for an optional extension.
+It returns false when the owner cannot register or the schema is already reserved.
+
 Choose `presentation = UiPresentation.Hud` on the definition to open an overlay.
 Remote presentation is initially null and changes after the client applies it; unsupported declarations produce a terminal reason.
 

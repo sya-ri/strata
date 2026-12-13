@@ -67,7 +67,7 @@ public class RemoteImageCodec(
 
     private fun encodePixels(image: DrawImage): ProjectionValue {
         val area = image.size.width.toLong() * image.size.height.toLong()
-        require(area <= maximumBytes / Int.SIZE_BYTES) { "Image exceeds its byte bound." }
+        requireRemoteCapacity(area <= maximumBytes / Int.SIZE_BYTES, "Image exceeds its byte bound.")
         val bytes = ByteBuffer.allocate(area.toInt() * Int.SIZE_BYTES)
         bytes.asIntBuffer().put(image.copyArgb())
         return ProjectionValue.Sequence(

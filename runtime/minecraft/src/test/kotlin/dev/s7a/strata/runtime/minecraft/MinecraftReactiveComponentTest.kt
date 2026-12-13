@@ -19,6 +19,8 @@ import dev.s7a.strata.input.TextInputEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.initialFocus
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.size
+import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.map
@@ -35,6 +37,49 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class MinecraftReactiveComponentTest {
+    @Test
+    fun changingTextKeepsTheFullLabelInAnExactSlotAndReleasesTheClipOnResize() {
+        val text = ReactiveTestSource("A")
+        val definition = ScreenDefinition("Constrained text") { Text(text, modifier = Modifier.size(100, 16)) }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            val small = IntSize(18, 12)
+            assertEquals(
+                small,
+                host
+                    .frame(small)
+                    .semantics
+                    .single()
+                    .bounds.size,
+            )
+            val label = "Longer label"
+            text.publish(label)
+            val clipped = host.frame(small)
+            assertEquals(
+                UiText.Literal(label),
+                clipped.semantics
+                    .single()
+                    .semantics.label,
+            )
+            assertEquals(
+                small,
+                clipped.drawCommands
+                    .filterIsInstance<DrawCommand.PushClip>()
+                    .single()
+                    .bounds.size,
+            )
+            assertSame(clipped, host.frame(small))
+            val expanded = host.frame(IntSize(120, 40))
+            assertEquals(
+                IntSize(120, 40),
+                expanded.semantics
+                    .single()
+                    .bounds.size,
+            )
+            assertEquals(emptyList<DrawCommand.PushClip>(), expanded.drawCommands.filterIsInstance<DrawCommand.PushClip>())
+        }
+    }
+
     @Test
     fun progressChangesPaintAndPreservesAncestorGeometry() {
         val progress = ReactiveTestSource(0.25)

@@ -204,6 +204,21 @@ public final class dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier {
 	public final fun getProjection ()Ldev/s7a/strata/projection/DeclarationProjection;
 }
 
+public final class dev/s7a/strata/runtime/spi/RuntimePointerTarget {
+	public fun <init> (JZZ)V
+	public final fun component1 ()J
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (JZZ)Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;JZZILjava/lang/Object;)Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAcceptsPress ()Z
+	public final fun getAcceptsRelease ()Z
+	public final fun getIdentity ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/s7a/strata/runtime/spi/RuntimeTextInputFocus {
 }
 
@@ -271,6 +286,7 @@ public abstract interface class dev/s7a/strata/runtime/spi/RuntimeUiSession : ja
 	public abstract fun frame (Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 	public abstract fun frame (Ldev/s7a/strata/geometry/Constraints;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 	public abstract fun getTextInputFocus ()Ldev/s7a/strata/runtime/spi/RuntimeTextInputFocus;
+	public abstract fun pointerTargetsAt (Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 	public abstract fun projectDeclarations (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public abstract fun resetInputState ()V
 }

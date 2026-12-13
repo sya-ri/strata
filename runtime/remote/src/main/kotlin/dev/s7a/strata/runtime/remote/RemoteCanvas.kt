@@ -26,7 +26,8 @@ public object RemoteCanvas {
     /**
      * Describes a server Canvas rendered by an already installed client extension.
      * The immutable property value and encoder remain server-owned; only encoded properties and the destination size transfer.
-     * Rendering this source in a local host is unsupported and fails explicitly.
+     * Local hosts reserve the destination without painting or invoking the server encoder.
+     * A remote peer must advertise the exact renderer schema before the server projects any properties.
      */
     public fun <P : Any> source(
         type: ProjectionType,
@@ -42,7 +43,7 @@ public object RemoteCanvas {
                         RemoteProperties.record(RemoteProperties.encode(destinationSize), encode(value))
                     }
 
-                override fun paint(scope: PaintScope): Unit = throw UnsupportedOperationException("Remote Canvas sources require their registered client renderer.")
+                override fun paint(scope: PaintScope) = Unit
 
                 override fun close() {
                     current = null

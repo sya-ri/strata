@@ -14,13 +14,14 @@ import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.UiTree
 import dev.s7a.strata.runtime.headless.rasterizeHeadless
+import dev.s7a.strata.runtime.headless.rasterizeHeadlessRegion
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -116,21 +117,53 @@ internal class MinecraftPlayerHeadTest {
     }
 
     @Test
-    fun sourceSizeLogicalSizeAndConstraintsAreValidated() {
+    fun extremeAspectRatiosKeepTheCenteredRegionRepresentableAndRecover() {
+        for (extent in listOf(1, 8)) {
+            val wide = IntSize(2_000_000_000, extent)
+            val tall = IntSize(extent, 2_000_000_000)
+            legacyHost(testSkin(), showHat = true, size = 8).use { host ->
+                host.attach()
+                for (size in listOf(wide, tall)) {
+                    val frame = host.frame(size)
+                    val left = (size.width - extent) / 2
+                    val top = (size.height - extent) / 2
+                    val center = IntRect(left, top, left + extent, top + extent)
+                    val image = rasterizeHeadlessRegion(frame.drawCommands, center, 1)
+                    assertEquals(0xFF7F0080.toInt(), image.argbAt(0, 0))
+                    assertEquals(0xFF7F0080.toInt(), image.argbAt(extent - 1, extent - 1))
+                }
+                assertEquals(2, host.frame(IntSize(8, 8)).drawCommands.size)
+            }
+        }
+    }
+
+    @Test
+    fun invalidPixelsUseTheFallbackAndTheAllocationBoundsTheFilteredSize() {
         val wrongSkin = createDrawImage(IntSize(63, 64), IntArray(63 * 64))
         scaledHost(wrongSkin, showHat = true, scale = PlayerHeadScale(3)).use { wrongSource ->
-            assertThrows(IllegalArgumentException::class.java) { wrongSource.attach() }
+            wrongSource.attach()
+            assertTrue(wrongSource.frame(IntSize(24, 24)).drawCommands.isEmpty())
         }
         legacyHost(testSkin(), showHat = true, size = 0).use { wrongSize ->
-            assertThrows(IllegalArgumentException::class.java) { wrongSize.attach() }
+            wrongSize.attach()
+            val rejected = wrongSize.frame(IntSize(24, 24))
+            assertTrue(rejected.drawCommands.isEmpty())
+            assertTrue(rejected.semantics.isEmpty())
         }
-        legacyHost(testSkin(), showHat = true, size = 1025).use { oversizedFiltered ->
-            assertThrows(IllegalArgumentException::class.java) { oversizedFiltered.attach() }
+        val skin = testSkin()
+        legacyHost(skin, showHat = true, size = 1025).use { oversizedFiltered ->
+            oversizedFiltered.attach()
+            val frame = oversizedFiltered.frame(IntSize(1025, 1025))
+            val layers = frame.drawCommands.filterIsInstance<DrawCommand.SampledImage>()
+            assertEquals(2, layers.size)
+            assertTrue(layers.all { it.image === skin })
         }
 
         scaledHost(testSkin(), showHat = true, scale = PlayerHeadScale(3)).use { host ->
             host.attach()
-            assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(23, 24)) }
+            val face = host.frame(IntSize(23, 27)).drawCommands.first() as DrawCommand.SampledImage
+            assertEquals(IntSize(23, 23), face.image.size)
+            assertEquals(FloatRect(0f, 2f, 23f, 25f), face.destination)
         }
     }
 

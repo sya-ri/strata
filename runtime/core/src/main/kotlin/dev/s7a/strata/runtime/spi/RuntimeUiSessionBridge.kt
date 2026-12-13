@@ -68,6 +68,8 @@ private class RuntimeUiSessionBridge(
 
     override fun dispatchPointer(event: PointerEvent): InputResult = session.dispatchPointer(event)
 
+    override fun pointerTargetsAt(position: IntOffset): List<RuntimePointerTarget> = session.pointerTargetsAt(position)
+
     override fun dispatchPointerGesture(gesture: PointerGesture): InputResult = session.dispatchPointerGesture(gesture)
 
     override fun focusAt(position: IntOffset): Unit = session.focusAt(position)

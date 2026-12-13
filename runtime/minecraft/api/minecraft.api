@@ -2,7 +2,12 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftInvent
 	public abstract fun close ()V
 	public abstract fun dispatchPointer (Ldev/s7a/strata/input/PointerEvent;)Ldev/s7a/strata/input/InputResult;
 	public abstract fun drawCommand ()Ldev/s7a/strata/render/PlatformDrawCommand;
+	public fun getAvailable ()Z
 	public abstract fun observe (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls {
+	public static fun getAvailable (Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;)Z
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer {
@@ -13,6 +18,8 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftPlatfo
 public final class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands {
 	public fun <init> (Ljava/util/List;)V
 	public final fun render (Ljava/lang/Object;Ldev/s7a/strata/runtime/render/DrawCommand$Platform;)V
+	public final fun supportedCommands (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Ljava/util/List;
+	public static synthetic fun supportedCommands$default (Ldev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/util/List;
 	public final fun validate (Ljava/util/List;)V
 }
 
@@ -58,6 +65,7 @@ public final class dev/s7a/strata/runtime/minecraft/MinecraftRuntimeFactories {
 	public static final fun createMinecraftUiHost (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/runtime/minecraft/font/MinecraftFontBackendFactory;Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiHost;
 	public static synthetic fun createMinecraftUiHost$default (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/runtime/minecraft/font/MinecraftFontBackendFactory;Ldev/s7a/strata/ui/UiSession;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiHost;
 	public static final fun createMinecraftUiProfile (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
+	public static final fun createMinecraftUiProfileOrNull (Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiHost : java/lang/AutoCloseable {
@@ -81,6 +89,11 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiPlat
 	public abstract fun inventorySlot (Ldev/s7a/strata/component/SlotBinding;)Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;
 	public abstract fun playerSkin (Ldev/s7a/strata/component/PlayerSkinSource;)Ldev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding;
 	public abstract fun refresh ()V
+	public fun translate (Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls {
+	public static fun translate (Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiProfile {
@@ -133,7 +146,12 @@ public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasAllocatio
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture : java/lang/AutoCloseable {
 	public abstract fun close ()V
+	public fun getFrameAvailable ()Z
 	public abstract fun render (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasTarget;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/render/DrawImage;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls {
+	public static fun getFrameAvailable (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;)Z
 }
 
 public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice {
@@ -175,10 +193,12 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCa
 	public fun drainRetirements ()V
 	public abstract fun fence ()Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence;
 	public abstract fun finish ()V
+	public fun getMaximumTextureSize ()I
 }
 
 public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls {
 	public static fun drainRetirements (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)V
+	public static fun getMaximumTextureSize (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)I
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence : java/lang/AutoCloseable {
@@ -188,6 +208,7 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCa
 
 public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation {
 	public final fun capture ()Ljava/util/List;
+	public final fun captureOrNull ()Ljava/util/List;
 	public final fun getDrawCommands ()Ljava/util/List;
 }
 

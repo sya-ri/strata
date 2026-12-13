@@ -44,16 +44,14 @@ internal object MinecraftTextLineBreaker {
         maxHeight: Int = Int.MAX_VALUE,
     ): MinecraftTextLayout {
         require(0 <= maxWidth && 0 <= maxHeight) { "Text layout dimensions must be non-negative." }
-        val step = Math.addExact(9, policy.lineSpacing)
         val advances = measure(content, renderer)
         val ranges = breakLines(content.value, advances, renderer, maxWidth, policy.wrap)
-        val heightLines =
-            when (maxHeight) {
-                Int.MAX_VALUE -> Int.MAX_VALUE
-                0 -> 0
-                else -> 1 + (maxHeight - 1) / step
-            }
-        val count = minOf(ranges.size, policy.maxLines, heightLines)
+        val requestedStep = (9L + policy.lineSpacing).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        // Keep every caret addressable even when the requested gaps cannot fit the document coordinate space.
+        val lastLine = maxOf(1, minOf(ranges.size, policy.maxLines) - 1)
+        val step = if (logicalOrder) minOf(requestedStep, (Int.MAX_VALUE - 9) / lastLine) else requestedStep
+        val heightLines = if (maxHeight == 0) 0 else 1 + (maxHeight - 1) / step
+        val count = minOf(ranges.size, policy.maxLines, heightLines, 1 + (Int.MAX_VALUE - 9) / step)
         var truncated = count < ranges.size
         val lines = ArrayList<MinecraftTextLine>(count)
         for (index in 0 until count) {

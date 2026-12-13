@@ -66,7 +66,7 @@ internal class PanZoomStateTest {
         assertThrows(IllegalArgumentException::class.java) { state.zoomBy(0.0) }
         assertThrows(IllegalArgumentException::class.java) { state.zoomTo(Double.NaN) }
         val unattached = PanZoomState(initialCenter = DoubleOffset(Double.MAX_VALUE, 0.0))
-        assertThrows(IllegalArgumentException::class.java) { unattached.panBy(DoubleOffset(Double.MAX_VALUE, 0.0)) }
+        assertEquals(DoubleOffset(Double.MAX_VALUE, 0.0), unattached.panBy(DoubleOffset(Double.MAX_VALUE, 0.0)))
 
         observer.close()
     }
@@ -92,7 +92,7 @@ internal class PanZoomStateTest {
     }
 
     @Test
-    fun resetFailureRetainsMetricsAndTheExplicitCenterRequest() {
+    fun resetWithAnUnderflowingScaleStillCentersTheViewport() {
         val state =
             PanZoomState(
                 initialCenter = DoubleOffset(700.0, 250.0),
@@ -100,13 +100,11 @@ internal class PanZoomStateTest {
             )
         val observer = state.observe { _ -> }
         state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, observer)
-        val before = state.metrics
-
-        assertThrows(IllegalArgumentException::class.java) { state.reset() }
-
-        assertEquals(before, state.metrics)
+        val reset = state.reset()
+        assertEquals(Double.MIN_VALUE, reset.scale)
+        assertOffset(DoubleOffset(500.0, 250.0), reset.center)
         state.updateGeometry(LongRect(0L, 0L, 1200L, 500L), VIEWPORT, PanZoomFit.Cover, observer)
-        assertOffset(DoubleOffset(700.0, 250.0), state.metrics.center)
+        assertOffset(DoubleOffset(600.0, 250.0), state.metrics.center)
         observer.close()
     }
 
@@ -129,7 +127,7 @@ internal class PanZoomStateTest {
     }
 
     @Test
-    fun geometryOwnerSuppressesFeedbackAndMustReleaseBeforeAnotherViewportPublishes() {
+    fun firstMeasuredViewportSuppliesReferenceGeometryUntilReleased() {
         val state = PanZoomState()
         val firstChanges = ArrayList<PanZoomMetrics>()
         val secondChanges = ArrayList<PanZoomMetrics>()
@@ -139,18 +137,18 @@ internal class PanZoomStateTest {
         state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Contain, first)
         assertTrue(firstChanges.isEmpty())
         assertEquals(1, secondChanges.size)
-        assertThrows(IllegalStateException::class.java) {
-            state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
-        }
-
+        state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
+        assertEquals(PanZoomFit.Contain, state.metrics.fit)
+        assertEquals(0.4, state.forViewport(BOUNDS, VIEWPORT, PanZoomFit.Cover).scale, EPSILON)
         state.zoomTo(2.0)
         assertEquals(1, firstChanges.size)
         assertEquals(2, secondChanges.size)
 
         first.close()
         first.close()
-        state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
         assertEquals(PanZoomFit.Cover, state.metrics.fit)
+        assertEquals(0.8, state.metrics.scale, EPSILON)
+        assertEquals(3, secondChanges.size)
         second.close()
         assertThrows(IllegalStateException::class.java) {
             state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
@@ -160,21 +158,19 @@ internal class PanZoomStateTest {
     @Test
     fun observerCannotPublishAStaleNestedTransformToLaterObservers() {
         val state = PanZoomState(maximumZoom = 4.0)
-        val writeFailure = AtomicReference<Throwable?>()
         val observed = ArrayList<Pair<Double, Double>>()
         val first =
             state.observe { metrics ->
                 if (metrics.zoom == 2.0) {
-                    writeFailure.set(runCatching { state.zoomTo(3.0) }.exceptionOrNull())
+                    state.zoomTo(3.0)
                 }
             }
         val second = state.observe { metrics -> observed += metrics.zoom to state.metrics.zoom }
 
         state.zoomTo(2.0)
 
-        assertTrue(writeFailure.get() is IllegalStateException)
-        assertEquals(listOf(2.0 to 2.0), observed)
-        assertEquals(2.0, state.metrics.zoom, EPSILON)
+        assertEquals(listOf(3.0 to 3.0), observed)
+        assertEquals(3.0, state.metrics.zoom, EPSILON)
         first.close()
         second.close()
     }

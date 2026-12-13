@@ -1,12 +1,15 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * Bounds one retained tiled-image attachment's current tile working set.
  *
  * The component reserves one entry and the level's complete RGBA8 byte cost before subscribing, even while a tile is empty.
  * The working set contains only tiles intersecting the visible rectangle plus [TiledImageCachePolicy.overscanTiles], together with visible coarser fallback tiles; it retains no offscreen history beyond that margin.
  * If the preferred level cannot fit, the component selects a coarser level before changing subscriptions.
- * If even the coarsest visible set cannot fit, layout fails before partially installing that set.
+ * The effective entry limit is at most 65,536 simultaneous observations.
+ * If the coarsest level cannot fit without overscan, the viewport releases its tiles and stays transparent until a plan fits.
  *
  * @property maxEntries positive maximum number of simultaneous tile observations.
  * @property maxBytes positive maximum reserved straight-RGBA8 byte cost of simultaneous observations.
@@ -19,9 +22,9 @@ public data class TiledImageCachePolicy(
     public val overscanTiles: Int = 1,
 ) {
     init {
-        require(0 < maxEntries) { "Tiled image cache entries must be positive." }
-        require(0 < maxBytes) { "Tiled image cache bytes must be positive." }
-        require(0 <= overscanTiles) { "Tiled image overscan must be non-negative." }
+        requireUiArgument(0 < maxEntries, "Tiled image cache entries must be positive.")
+        requireUiArgument(0 < maxBytes, "Tiled image cache bytes must be positive.")
+        requireUiArgument(0 <= overscanTiles, "Tiled image overscan must be non-negative.")
     }
 
     /**

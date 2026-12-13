@@ -113,7 +113,7 @@ internal class ScopeFailureTest {
     }
 
     @Test
-    fun accumulatedPlacementOverflowPoisonsAndCleans() {
+    fun outOfRangePlacementDoesNotPoisonOrPrematurelyCleanTheTree() {
         val probe = ScopeFailureProbe()
         val tree = UiTree()
         tree.update(
@@ -124,9 +124,11 @@ internal class ScopeFailureTest {
         )
         tree.measure(Constraints.fixed(1, 1))
 
-        assertThrows(ArithmeticException::class.java) { tree.layout() }
+        tree.layout()
 
-        assertEquals(TreeState.Poisoned, tree.state)
+        assertEquals(TreeState.Active, tree.state)
+        assertEquals(2, probe.events.size)
+        tree.close()
         val events =
             listOf(
                 ScopeFailureEvent.Attach(ScopeFailureNodeId.Root),

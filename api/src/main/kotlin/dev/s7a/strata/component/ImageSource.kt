@@ -8,6 +8,9 @@ import dev.s7a.strata.resource.ResourceId
  *
  * Pixel sources retain an immutable snapshot directly.
  * Resource sources retain only an identifier and are resolved through the active runtime resource manager during screen evaluation, preserving resource-pack replacement.
+ * A missing, unreadable or empty source paints no image or background in the Minecraft and Web runtimes.
+ * The image keeps its requested layout size. With no explicit extent or source region, a missing image has zero natural size.
+ * A later declaration can supply usable pixels without replacing the screen.
  */
 public sealed interface ImageSource {
     /**

@@ -14,7 +14,6 @@ import dev.s7a.strata.runtime.spi.RuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
-import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLTextAreaElement
 import org.w3c.dom.Node
 import org.w3c.dom.events.CompositionEvent
@@ -38,17 +37,27 @@ internal class WebInputEvents(
     private val listeners = LinkedHashMap<WebDomEvent, EventListener>()
     private val originalTabIndex = root.getAttribute("tabindex")
     private val originalTouchAction = root.style.getPropertyValue("touch-action")
-    private var pressed: PointerButton? = null
-    private var previous: IntOffset? = null
+    private val touchPriority = root.style.getPropertyPriority("touch-action")
+    private var started = false
+    private var pressed: Press? = null
+    private var spaceHandled = false
     private val blur = EventListener { transaction { reset() } }
+    private val outsideRelease =
+        EventListener { event ->
+            // An unconsumed press does not take capture and may end over an unrelated element.
+            val held = pressed ?: return@EventListener
+            val mouse = event as? MouseEvent ?: return@EventListener
+            if (held.id == (event.asDynamic().pointerId as? Int) && held.button == mouse.pointerButton()) pressed = null
+        }
     private val windowFocus =
         EventListener {
+            val target = root.ownerDocument?.activeElement as? HTMLElement ?: return@EventListener
+            if (root.contains(target).not()) return@EventListener
             transaction {
-                val target = root.ownerDocument?.activeElement as? HTMLElement
-                val identity = target?.getAttribute("data-strata-owner")?.toLongOrNull()
+                val identity = target.getAttribute("data-strata-owner")?.toLongOrNull()
                 if (identity != null) {
                     session.focusSemantics(identity)
-                } else if (target?.hasAttribute("data-strata-editor") == true) {
+                } else if (target.hasAttribute("data-strata-editor")) {
                     focusEditor(target)
                 }
             }
@@ -64,13 +73,15 @@ internal class WebInputEvents(
      * Installs only after initial markup has been validated and painted.
      */
     fun start() {
+        started = true
         root.tabIndex = -1
         root.style.setProperty("touch-action", "none")
         listen(WebDomEvent.PointerDown, ::pointer)
         listen(WebDomEvent.PointerMove, ::pointer)
+        listen(WebDomEvent.PointerLeave, ::pointer)
         listen(WebDomEvent.PointerUp, ::pointer)
-        listen(WebDomEvent.PointerCancel, { reset() })
-        listen(WebDomEvent.LostCapture, { if (pressed != null) reset() })
+        listen(WebDomEvent.PointerCancel, ::cancelPointer)
+        listen(WebDomEvent.LostCapture, ::cancelPointer)
         listen(WebDomEvent.Wheel, ::wheel)
         listen(WebDomEvent.KeyDown, ::keyboard)
         listen(WebDomEvent.KeyUp, ::keyboard)
@@ -84,6 +95,7 @@ internal class WebInputEvents(
         listen(WebDomEvent.FocusOut, { reset() })
         listen(WebDomEvent.Scroll, ::scroll, capture = true)
         window.addEventListener("blur", blur)
+        window.addEventListener(WebDomEvent.PointerUp.nativeName, outsideRelease)
         window.addEventListener("focus", windowFocus)
     }
 
@@ -91,11 +103,15 @@ internal class WebInputEvents(
         listeners.forEach { (type, listener) -> root.removeEventListener(type.nativeName, listener, type == WebDomEvent.Scroll) }
         listeners.clear()
         window.removeEventListener("blur", blur)
+        window.removeEventListener(WebDomEvent.PointerUp.nativeName, outsideRelease)
         window.removeEventListener("focus", windowFocus)
-        if (originalTabIndex == null) root.removeAttribute("tabindex") else root.setAttribute("tabindex", originalTabIndex)
-        root.style.setProperty("touch-action", originalTouchAction)
-        pressed = null
-        previous = null
+        if (started) {
+            started = false
+            if (originalTabIndex == null) root.removeAttribute("tabindex") else root.setAttribute("tabindex", originalTabIndex)
+            root.style.setProperty("touch-action", originalTouchAction, touchPriority)
+        }
+        releasePointer()
+        spaceHandled = false
         runtime = null
         touch.close()
     }
@@ -104,10 +120,17 @@ internal class WebInputEvents(
      * Captures native editor geometry after layout has completed, outside retained frame phases.
      */
     fun synchronizeEditors() {
+        val editors = runtime?.editors?.values ?: return
+        if (editors.none { it.state is WebEditorState.Area }) return
+        val visible = mutableMapOf<WebEditorElement.Node, HTMLTextAreaElement>()
         val elements = root.querySelectorAll("textarea[data-strata-editor]")
         for (index in 0 until elements.length) {
             val area = elements.item(index) as? HTMLTextAreaElement ?: continue
-            if (area.isConnected) node(area)?.let { node -> session.dispatchAction { node.scroll(area.scrollTop, area.clientHeight, area.scrollHeight) } }
+            if (area.isConnected) node(area)?.let { visible[it] = area }
+        }
+        session.dispatchAction {
+            editors.forEach { it.bindViewport(it in visible) }
+            visible.forEach { (node, area) -> node.synchronize(area, nativeInput = false) }
         }
     }
 
@@ -138,50 +161,77 @@ internal class WebInputEvents(
 
     private fun pointer(event: Event) {
         val mouse = event as? MouseEvent ?: return
+        val held = pressed
+        val id = event.asDynamic().pointerId as? Int
+        if (held != null && held.id != id) return
         val at = position(mouse)
         if (editor(event) == null && touch.handle(event, at)) return
-        val button =
-            when (val code = mouse.button.toInt()) {
-                0 -> PointerButton.Primary
-                1 -> PointerButton.Middle
-                2 -> PointerButton.Secondary
-                else -> PointerButton.Auxiliary(maxOf(0, code))
-            }
-        val translated =
-            when (WebDomEvent.decode(event.type)) {
-                WebDomEvent.PointerDown -> {
-                    pressed = button
-                    previous = at
-                    if (editor(event) == null) root.focus()
-                    PointerEvent.Press(at, button)
-                }
+        if (touch.active) return
+        val translated = mouse.translatePointer(id, at) ?: return
+        deliverPointer(event, translated, id)
+    }
 
-                WebDomEvent.PointerUp -> {
-                    pressed = null
-                    previous = null
-                    PointerEvent.Release(at, button)
-                }
-
-                else -> {
-                    val last = previous
-                    previous = at
-                    val held = pressed
-                    if (last != null && held != null) PointerEvent.Drag(at, held, (at.x - last.x).toDouble(), (at.y - last.y).toDouble()) else PointerEvent.Move(at)
-                }
-            }
-        deliverPointer(event, translated)
+    private fun MouseEvent.translatePointer(
+        id: Int?,
+        at: IntOffset,
+    ): PointerEvent? {
+        val held = pressed
+        val type = WebDomEvent.decode(this.type)
+        if (type == WebDomEvent.PointerMove || type == WebDomEvent.PointerLeave) return held?.drag(at) ?: PointerEvent.Move(at)
+        val button = pointerButton()
+        if (held != null && held.button != button) return null
+        if (type == WebDomEvent.PointerUp) {
+            pressed = null
+            return PointerEvent.Release(at, button)
+        }
+        pressed = Press(id, button, at)
+        if (editor(this) == null) root.focus()
+        return PointerEvent.Press(at, button)
     }
 
     private fun deliverPointer(
         event: Event,
         translated: PointerEvent,
+        id: Int?,
     ) {
         val result = session.dispatchPointer(translated)
         if (result != InputResult.Consumed || editor(event) != null) return
         event.preventDefault()
-        if (WebDomEvent.decode(event.type) == WebDomEvent.PointerDown) {
-            val pointerId = event.asDynamic().pointerId
-            if (pointerId != null) root.asDynamic().setPointerCapture(pointerId)
+        if (translated !is PointerEvent.Press) return
+        if (id != null && event.isTrusted && root.isConnected) {
+            root.asDynamic().setPointerCapture(id)
+        }
+    }
+
+    private fun MouseEvent.pointerButton(): PointerButton =
+        when (val code = button.toInt()) {
+            0 -> PointerButton.Primary
+            1 -> PointerButton.Middle
+            2 -> PointerButton.Secondary
+            else -> PointerButton.Auxiliary(maxOf(0, code))
+        }
+
+    private fun cancelPointer(event: Event) {
+        val id = event.asDynamic().pointerId as? Int
+        val held = pressed
+        if (held != null && held.id == id) reset() else touch.cancel(id)
+    }
+
+    private fun releasePointer() {
+        val id = pressed?.id
+        pressed = null
+        if (id != null && root.asDynamic().hasPointerCapture(id) as Boolean) root.asDynamic().releasePointerCapture(id)
+    }
+
+    private class Press(
+        val id: Int?,
+        val button: PointerButton,
+        private var previous: IntOffset,
+    ) {
+        fun drag(at: IntOffset): PointerEvent.Drag {
+            val last = previous
+            previous = at
+            return PointerEvent.Drag(at, button, at.x.toDouble() - last.x, at.y.toDouble() - last.y)
         }
     }
 
@@ -194,16 +244,25 @@ internal class WebInputEvents(
                 2 -> root.clientHeight / 9.0
                 else -> 1.0 / 9.0
             }
-        if (session.dispatchPointer(PointerEvent.Scroll(position(wheel), wheel.deltaX * unit, wheel.deltaY * unit)) == InputResult.Consumed) event.preventDefault()
+        if (wheel.deltaX.isFinite().not() || wheel.deltaY.isFinite().not()) return
+        val dx = (wheel.deltaX * unit).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+        val dy = (wheel.deltaY * unit).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+        if (session.dispatchPointer(PointerEvent.Scroll(position(wheel), dx, dy)) == InputResult.Consumed) event.preventDefault()
     }
 
     private fun keyboard(event: Event) {
         val key = event as? DomKey ?: return
-        if (key.isComposing || editor(event)?.hasAttribute("data-strata-composing") == true) return
         val code = WebKeyCodes.decode(key.code)
+        val down = WebDomEvent.decode(event.type) == WebDomEvent.KeyDown
+        val handledRelease = code == KeyCode.Space && down.not() && spaceHandled
+        if (code == KeyCode.Space) spaceHandled = false
+        if (key.isComposing || editor(event)?.hasAttribute("data-strata-composing") == true) return
         val modifiers = KeyboardModifiers(key.shiftKey, key.ctrlKey, key.altKey, key.metaKey)
-        val translated = if (WebDomEvent.decode(event.type) == WebDomEvent.KeyDown) KeyboardEvent.Press(code, 0, modifiers) else KeyboardEvent.Release(code, 0, modifiers)
-        if (session.dispatchKeyboard(translated) == InputResult.Consumed) event.preventDefault()
+        val translated = if (down) KeyboardEvent.Press(code, 0, modifiers) else KeyboardEvent.Release(code, 0, modifiers)
+        val consumed = session.dispatchKeyboard(translated) == InputResult.Consumed
+        if (code == KeyCode.Space && down) spaceHandled = consumed
+        // A tap can leave the native button active. Space release would then synthesize a second click.
+        if (consumed || handledRelease) event.preventDefault()
     }
 
     private fun focus(event: Event) {
@@ -248,6 +307,10 @@ internal class WebInputEvents(
         val target = editor(event) ?: return
         target.removeAttribute("data-strata-beforeinput")
         if (target.hasAttribute("data-strata-composing")) return
+        if (editable(target).not()) {
+            event.preventDefault()
+            return
+        }
         val text = event.asDynamic().data as? String ?: return
         if (committedWebText("", text).any { session.dispatchTextInput(it) == InputResult.Consumed }) {
             event.preventDefault()
@@ -261,13 +324,9 @@ internal class WebInputEvents(
         if (target.hasAttribute("data-strata-composing")) return
         val node = node(target) ?: return
         val before = node.state.value
-        val value =
-            when (target) {
-                is HTMLInputElement -> target.value
-                is HTMLTextAreaElement -> target.value
-                else -> return
-            }
-        session.dispatchAction { node.state.commit(value) }
+        val enabled = editable(target)
+        session.dispatchAction { node.state.commit(target, enabled) }
+        if (enabled.not()) return
         val after = node.state.value
         if (target.hasAttribute("data-strata-beforeinput").not()) committedWebText(before, after).forEach(session::dispatchTextInput)
         target.removeAttribute("data-strata-beforeinput")
@@ -276,6 +335,10 @@ internal class WebInputEvents(
 
     private fun composition(event: Event) {
         val target = editor(event) ?: return
+        if (editable(target).not()) {
+            input(event)
+            return
+        }
         if (WebDomEvent.decode(event.type) == WebDomEvent.CompositionEnd) {
             target.removeAttribute("data-strata-composing")
             input(event)
@@ -290,16 +353,18 @@ internal class WebInputEvents(
     private fun scroll(event: Event) {
         val target = editor(event) as? HTMLTextAreaElement ?: return
         val node = node(target) ?: return
-        session.dispatchAction { node.scroll(target.scrollTop, target.clientHeight, target.scrollHeight) }
+        session.dispatchAction { node.synchronize(target, nativeInput = true) }
     }
+
+    private fun editable(target: HTMLElement): Boolean = node(target)?.acceptsFocus == true && target.asDynamic().inert != true
 
     private fun editor(event: Event): HTMLElement? = (event.target as? HTMLElement)?.takeIf { it.hasAttribute("data-strata-editor") }
 
     private fun node(element: HTMLElement): WebEditorElement.Node? = element.getAttribute("data-strata-editor")?.toIntOrNull()?.let { runtime?.editors?.get(it) }
 
     private fun reset() {
-        pressed = null
-        previous = null
+        releasePointer()
+        spaceHandled = false
         touch.close()
         session.resetInputState()
     }

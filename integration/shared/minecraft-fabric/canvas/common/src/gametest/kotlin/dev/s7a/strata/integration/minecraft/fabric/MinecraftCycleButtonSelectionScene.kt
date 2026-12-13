@@ -190,8 +190,7 @@ internal class MinecraftCycleButtonSelectionScene(
         check(events == expected) { "Native $case notifications differ: $events, expected $expected" }
         check(actionValues == expected.filter { it.first == Event.Action }.map { it.second })
         val semantics = frame.semantics.single().semantics
-        val semanticValue = if (case == MinecraftCycleButtonSelectionCase.EarlierObserverFailure) 1023 else case.expectedValue
-        val expectedLabel = label(values[semanticValue], case == MinecraftCycleButtonSelectionCase.StateAndLabelReplacement)
+        val expectedLabel = label(values[case.expectedValue], case == MinecraftCycleButtonSelectionCase.StateAndLabelReplacement)
         check(semantics.role == SemanticsRole.CycleButton)
         check(semantics.label == expectedLabel && semantics.value == expectedLabel)
         check(semantics.disabled == enabled.not())
@@ -211,7 +210,7 @@ internal class MinecraftCycleButtonSelectionScene(
             MinecraftCycleButtonSelectionCase.DetachedMutationReattach,
             -> listOf(Event.Observer to 0)
 
-            MinecraftCycleButtonSelectionCase.LaterObserverReentry -> listOf(Event.Observer to 0, Event.LaterObserver to 0, Event.Observer to 1, Event.LaterObserver to 1, Event.Action to 0)
+            MinecraftCycleButtonSelectionCase.LaterObserverReentry -> listOf(Event.Observer to 0, Event.LaterObserver to 0, Event.Observer to 1, Event.Action to 0)
 
             MinecraftCycleButtonSelectionCase.ActionReentry -> listOf(Event.Observer to 0, Event.Action to 0, Event.Observer to 1)
 

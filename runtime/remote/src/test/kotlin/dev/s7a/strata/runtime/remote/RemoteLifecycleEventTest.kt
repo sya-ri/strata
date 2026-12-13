@@ -2,10 +2,17 @@
 
 package dev.s7a.strata.runtime.remote
 
+import dev.s7a.strata.component.Canvas
+import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.size
 import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.RuntimeExecutionOwner
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.PlatformText
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.ui.UiCategory
@@ -14,6 +21,7 @@ import dev.s7a.strata.ui.UiDefinition
 import dev.s7a.strata.ui.UiPresentation
 import dev.s7a.strata.ui.UiSessionStatus
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -28,7 +36,7 @@ import org.junit.jupiter.params.provider.EnumSource
 internal class RemoteLifecycleEventTest {
     @Test
     fun acknowledgementsEmitOnlyAppliedChangesAndDisconnectClosesEveryOwnerFirst() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val other = Any()
             val category = UiCategory(ResourceId("example", "map"))
@@ -74,8 +82,109 @@ internal class RemoteLifecycleEventTest {
     }
 
     @Test
+    fun anOverBudgetUpdateClosesOnlyItsSourceAndNeverPublishesAnOversizedFrame() {
+        RemoteLifecycleHost(RemotePacket.limits.copy(treeNodes = 3)).use { fixture ->
+            val size = mutableStateOf(1)
+            val count = mutableStateOf(1)
+            val hud = fixture.service.open(Any(), Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer(Modifier.size(size.value, 1)) })
+            val screen = fixture.service.open(Any(), Unit, UiDefinition { Column { repeat(count.value) { Spacer() } } })
+            val initial = fixture.drain().filterIsInstance<RemoteMessage.Snapshot>()
+            assertEquals(3, initial.sumOf { it.tree.nodes.size })
+            initial.forEach { fixture.send(RemoteMessage.ControlApplied(it.session, checkNotNull(it.control).sequence)) }
+
+            count.value = 2
+            assertEquals(listOf(RemoteMessage.Close(screen.identity, RemoteFailure.ResourceLimit)), fixture.drain())
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), screen.status)
+            assertEquals(UiSessionStatus.Closed(UiCloseReason.ResourceLimit), screen.uiSession.status)
+            assertEquals(listOf(screen.identity), fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().map { it.identity })
+            assertEquals(RemoteSessionStatus.Open, hud.status)
+            size.value = 2
+            val update = fixture.drain().single() as RemoteMessage.Update
+            assertEquals(hud.identity, update.session)
+            assertEquals(2L, update.revision)
+            val replacement = fixture.service.open(Any(), Unit, UiDefinition { Column { Spacer() } })
+            assertEquals(replacement.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            screen.close()
+            assertEquals(1, fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().size)
+        }
+    }
+
+    @Test
+    fun aFullQueueCanRejectAnUnannouncedOpeningWithoutDroppingAnotherOwnersHud() {
+        val limits = RemotePacket.limits.copy(treeNodes = 8, collectionEntries = 256, valueEntries = 4096, messageBytes = 4096, frameBytes = 4096, pendingBytes = 4096)
+
+        fun hud(title: String) = UiDefinition(title, presentation = UiPresentation.Hud) { Spacer() }
+        val padding =
+            RemoteLifecycleHost(limits).use { fixture ->
+                fixture.service.open(Any(), Unit, hud("x"))
+                val snapshot = fixture.drain().single() as RemoteMessage.Snapshot
+                val message = RemoteMessageCodec(limits).encode(snapshot)
+                val frames = mutableListOf<ByteArray>()
+                RemoteFraming(limits).use { it.send(message, frames::add) }
+                limits.pendingBytes - frames.single().size
+            }
+        RemoteLifecycleHost(limits).use { fixture ->
+            val visible = fixture.service.open(Any(), Unit, hud("x".repeat(padding + 1)))
+            val rejected = fixture.service.open(Any(), Unit, UiDefinition { Spacer() })
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), rejected.status)
+            assertEquals(listOf(rejected.identity), fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().map { it.identity })
+            assertEquals(RemoteSessionStatus.Open, visible.status)
+            assertEquals(visible.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            val retry = fixture.service.open(Any(), Unit, UiDefinition { Spacer() })
+            assertEquals(RemoteSessionStatus.Open, retry.status)
+            assertEquals(retry.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+        }
+
+        // An already published screen cannot omit its close: its peer would keep accepting native input.
+        RemoteLifecycleHost(limits).use { fixture ->
+            val width = mutableStateOf(1)
+            val announced = fixture.service.open(Any(), Unit, UiDefinition { Spacer(Modifier.size(width.value, 1)) })
+            assertEquals(announced.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            fixture.service.open(Any(), Unit, hud("x".repeat(padding + 1)))
+            width.value = 2
+            val failure = assertThrows(RemoteProtocolException::class.java) { fixture.drain() }
+            assertEquals(RemoteFailure.ResourceLimit, failure.reason)
+            assertNull(fixture.service.capabilities(Unit))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), announced.status)
+        }
+    }
+
+    @Test
+    fun oversizedOrUnsupportedOpeningsLeaveAnUnrelatedQueuedHudAvailable() {
+        val limits = RemotePacket.limits.copy(treeNodes = 3, valueEntries = 4096, messageBytes = 4096, frameBytes = 256, collectionEntries = 256, pendingBytes = 4096)
+        RemoteLifecycleHost(limits).use { fixture ->
+            val owner = Any()
+            val hud = fixture.service.open(owner, Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer() })
+            val excessive = fixture.service.open(owner, Unit, UiDefinition { Column { repeat(3) { Spacer() } } })
+            val oversized = fixture.service.open(owner, Unit, UiDefinition(title = UiText.Literal("x".repeat(4096))) { Spacer() })
+            val type = ProjectionType(ResourceId("example", "missing_renderer"))
+            val canvas =
+                fixture.service.open(
+                    owner,
+                    Unit,
+                    UiDefinition {
+                        Canvas(RemoteCanvas.source(type, Unit) { error("Unsupported renderer must not encode.") }, IntSize(8, 8))
+                    },
+                )
+            val messages = fixture.drain()
+            assertEquals(hud.identity, messages.filterIsInstance<RemoteMessage.Snapshot>().single().session)
+            assertEquals(
+                listOf(
+                    RemoteMessage.Close(excessive.identity, RemoteFailure.ResourceLimit),
+                    RemoteMessage.Close(oversized.identity, RemoteFailure.ResourceLimit),
+                    RemoteMessage.Close(canvas.identity, RemoteFailure.UnsupportedType),
+                ),
+                messages.filterIsInstance<RemoteMessage.Close>(),
+            )
+            assertEquals(RemoteSessionStatus.Open, hud.status)
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.UnsupportedType), canvas.status)
+            assertEquals(3, fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().size)
+        }
+    }
+
+    @Test
     fun listenersCanCloseAndReplaceWithoutRevivingTheOldSession() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             var replacement: RemoteScreenSession? = null
             fixture.listener = { event ->
@@ -113,6 +222,80 @@ internal class RemoteLifecycleEventTest {
             assertTrue(original.uiSession.status is UiSessionStatus.Closed)
             assertEquals(65, notifications)
             assertEquals(RemoteFailure.ResourceLimit, (failures.single() as RemoteProtocolException).reason)
+        }
+    }
+
+    @Test
+    fun optionalAdmissionPreservesOwnershipAndTheLiveScreenOnUnavailableTitles() {
+        val owner = Any()
+        val type = ProjectionType(ResourceId("test", "extra"))
+        val definition = UiDefinition { Spacer() }
+        RemoteScreenService<Unit, Any>(RemoteEndpoint.Server, { _, _ -> }, { throw it }).use { service ->
+            assertNull(service.openOrNull(owner, Unit, definition))
+            assertTrue(service.tryRegister(owner, type))
+            assertFalse(service.tryRegister(Any(), type))
+            service.close()
+            assertNull(service.openOrNull(owner, Unit, definition))
+            assertFalse(service.tryRegister(owner, type))
+        }
+        RemoteLifecycleHost().use { fixture ->
+            val screen = checkNotNull(fixture.service.openOrNull(owner, Unit, definition))
+            assertNull(fixture.service.openOrNull(owner, Unit, definition))
+            assertEquals(screen.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            val unavailable = UiDefinition(title = UiText.Platform(object : PlatformText {})) { error("Rejected title evaluated.") }
+            val failed = checkNotNull(fixture.service.openOrNull(owner, Unit, unavailable))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.UnsupportedType), failed.status)
+            val malformed = UiDefinition(title = UiText.Literal("\uD800")) { error("Malformed title evaluated.") }
+            val invalid = checkNotNull(fixture.service.openOrNull(owner, Unit, malformed))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.InvalidMessage), invalid.status)
+            assertEquals(RemoteSessionStatus.Open, screen.status)
+            assertTrue(fixture.drain().isEmpty())
+            assertEquals(listOf(failed.identity, invalid.identity), fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().map { it.identity })
+        }
+    }
+
+    @Test
+    fun optionalOwnerAndIdentityRejectionDoNotConsumeDefinitions() {
+        val owner = Any()
+        val extension = ProjectionType(ResourceId("test", "owner"))
+        val definition = UiDefinition { Spacer() }
+        RemoteLifecycleHost().use { fixture ->
+            RuntimeExecutionOwner().run {
+                assertNull(fixture.service.openOrNull(owner, Unit, definition))
+                assertFalse(fixture.service.tryRegister(owner, extension))
+            }
+            assertTrue(fixture.service.tryRegister(owner, extension))
+            fixture.service.javaClass.getDeclaredField("nextSession").apply {
+                isAccessible = true
+                setLong(fixture.service, Long.MAX_VALUE)
+            }
+            assertNull(fixture.service.openOrNull(owner, Unit, definition))
+            assertTrue(fixture.drain().isEmpty())
+        }
+        RemoteLifecycleHost().use { fresh ->
+            assertEquals(RemoteSessionStatus.Open, fresh.service.openOrNull(owner, Unit, definition)?.status)
+        }
+    }
+
+    @Test
+    fun optionalReentrantOpeningsStopBeforeConsumingTheExcessDefinition() {
+        RemoteLifecycleHost(RemotePacket.limits.copy(hudSessions = 0)).use { fixture ->
+            var events = 0
+            var rejected: UiDefinition? = null
+            val owner = Any()
+            fixture.listener = { event ->
+                if (event is RemoteLifecycleEvent.Closed) {
+                    events++
+                    val next = UiDefinition(presentation = UiPresentation.Hud) { Spacer() }
+                    if (fixture.service.openOrNull(owner, Unit, next) == null) rejected = next
+                }
+            }
+            fixture.service.open(owner, Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer() })
+            assertEquals(65, events)
+            fixture.listener = {}
+            RemoteLifecycleHost().use { fresh ->
+                assertEquals(RemoteSessionStatus.Open, fresh.service.openOrNull(owner, Unit, checkNotNull(rejected))?.status)
+            }
         }
     }
 
@@ -159,7 +342,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun serviceCloseRejectsAdmissionBeforeTerminalListenersRun() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val definition = UiDefinition { Spacer() }
             val extension = ProjectionType(ResourceId("example", "terminal"), 1)
@@ -181,7 +364,7 @@ internal class RemoteLifecycleEventTest {
             assertEquals(2, terminalEvents)
             assertTrue(handle.uiSession.status is UiSessionStatus.Closed)
             assertNull(fixture.service.capabilities(Unit))
-            Host().use { replacement ->
+            RemoteLifecycleHost().use { replacement ->
                 assertEquals(RemoteSessionStatus.Open, replacement.service.open(owner, Unit, definition).status)
             }
         }
@@ -189,7 +372,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun closingFromAReplacedConnectionListenerDoesNotInstallANewPeer() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             fixture.listener = { event ->
                 if (event is RemoteLifecycleEvent.Disconnected) fixture.service.close()
             }
@@ -203,7 +386,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun joiningAfterAQueuedServiceCloseDoesNotReviveTheConnection() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             fixture.listener = { event ->
                 if (event is RemoteLifecycleEvent.Opened) {
                     fixture.service.close()
@@ -224,7 +407,7 @@ internal class RemoteLifecycleEventTest {
     @ParameterizedTest
     @EnumSource(Retirement::class)
     fun retiringAConnectionFromAReplacedScreenListenerDoesNotEvaluateTheNextDefinition(retirement: Retirement) {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
             fixture.drain()
@@ -259,26 +442,8 @@ internal class RemoteLifecycleEventTest {
     }
 
     @Test
-    fun openingAScreenFromAReplacementListenerKeepsOneForeground() {
-        Host().use { fixture ->
-            val owner = Any()
-            val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
-            var newer: RemoteScreenSession? = null
-            fixture.listener = { event ->
-                if (event is RemoteLifecycleEvent.Closed && event.identity == first.identity) {
-                    newer = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
-                }
-            }
-            val pending = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
-            val latest = checkNotNull(newer)
-            assertEquals(1, listOf(pending, latest).count { it.status == RemoteSessionStatus.Open })
-            assertEquals(listOf(RemoteFailure.Replaced), listOf(pending, latest).mapNotNull { (it.status as? RemoteSessionStatus.Closed)?.reason })
-        }
-    }
-
-    @Test
     fun aNewerScreenOpenedDuringHudPromotionWinsTheForeground() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
             val hud = fixture.service.open(owner, Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer() })
@@ -301,7 +466,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun aReentrantHudOpenRespectsCapacityUntilPromotionIsSent() {
-        Host(RemotePacket.limits.copy(hudSessions = 1)).use { fixture ->
+        RemoteLifecycleHost(RemotePacket.limits.copy(hudSessions = 1)).use { fixture ->
             assertEquals(1, checkNotNull(fixture.service.capabilities(Unit)).limits.hudSessions)
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
@@ -330,7 +495,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun anUnsupportedQueuedTitleClosesItsPendingHandleBeforeReporting() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
             var queued: RemoteScreenSession? = null
@@ -360,7 +525,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun anUnsupportedQueuedTitleDoesNotStrandAnAlreadyQueuedServiceClose() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
             fixture.listener = { event ->
@@ -377,7 +542,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun aFailedOpeningKeepsItsPrimaryFailureWhenTheCloseListenerAlsoFails() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
             val cleanupFailure = IllegalStateException("Close listener failed.")
@@ -402,7 +567,7 @@ internal class RemoteLifecycleEventTest {
 
     @Test
     fun aReporterFailureDoesNotStrandAnAlreadyQueuedServiceClose() {
-        Host().use { fixture ->
+        RemoteLifecycleHost().use { fixture ->
             val owner = Any()
             val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
             val failure = IllegalStateException("Definition failed.")
@@ -427,7 +592,7 @@ internal class RemoteLifecycleEventTest {
             { it.disconnect(Unit) },
             { it.join(Unit) },
         ).forEach { retire ->
-            Host().use { fixture ->
+            RemoteLifecycleHost().use { fixture ->
                 fixture.listener = { event ->
                     if (event is RemoteLifecycleEvent.Opened) retire(fixture.service)
                 }
@@ -445,62 +610,4 @@ internal class RemoteLifecycleEventTest {
      * Independent ways a close listener retires its authenticated connection.
      */
     enum class Retirement { Service, Disconnect, Reconnect }
-
-    /**
-     * Authenticated packet route with explicit native-application acknowledgements.
-     */
-    private class Host(
-        limits: RemoteLimits = RemotePacket.limits,
-    ) : AutoCloseable {
-        val events = mutableListOf<RemoteLifecycleEvent<Any>>()
-        var listener: (RemoteLifecycleEvent<Any>) -> Unit = {}
-        val outgoing = ArrayDeque<ByteArray>()
-        private val incoming = ArrayDeque<ByteArray>()
-        val service =
-            RemoteScreenService<Unit, Any>(RemoteEndpoint.Server, { _, bytes -> outgoing.addLast(bytes) }, { throw it }, notify = { _, event ->
-                events += event
-                listener(event)
-            })
-        private val address: RemoteAddress
-        private var sequence = 1L
-        private val client =
-            RemoteConnection(RemoteRegistry().also(RemoteBuiltins::register).types, limits) {
-                incoming.addLast(RemotePacket.encode(RemotePacket.Frame(address, sequence++, it)))
-            }
-
-        init {
-            service.join(Unit)
-            service.enqueue(Unit, RemotePacket.encode(RemotePacket.Discovery))
-            service.tick()
-            val greeting = RemotePacket.decode(outgoing.removeFirst()) as RemotePacket.Frame
-            address = greeting.address
-            client.receive(greeting.bytes, 0)
-            client.flush()
-            while (incoming.isNotEmpty()) service.enqueue(Unit, incoming.removeFirst())
-            service.tick()
-        }
-
-        fun drain(): List<RemoteMessage> {
-            service.tick()
-            return buildList {
-                while (outgoing.isNotEmpty()) {
-                    val packet = RemotePacket.decode(outgoing.removeFirst()) as RemotePacket.Frame
-                    client.receive(packet.bytes, 0)?.let(::add)
-                }
-            }
-        }
-
-        fun send(message: RemoteMessage) {
-            client.send(message)
-            client.flush()
-            while (incoming.isNotEmpty()) service.enqueue(Unit, incoming.removeFirst())
-            service.tick()
-        }
-
-        override fun close() {
-            listener = {}
-            service.close()
-            client.close()
-        }
-    }
 }

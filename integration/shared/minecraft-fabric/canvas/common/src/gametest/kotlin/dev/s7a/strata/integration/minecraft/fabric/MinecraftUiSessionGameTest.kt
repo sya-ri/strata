@@ -3,6 +3,9 @@
 package dev.s7a.strata.integration.minecraft.fabric
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.s7a.strata.component.Canvas
+import dev.s7a.strata.component.CanvasBinding
+import dev.s7a.strata.component.CanvasSource
 import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.geometry.IntOffset
@@ -12,6 +15,7 @@ import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.ArgbColor
+import dev.s7a.strata.render.PaintScope
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.minecraft.fabric.FabricUiInput
 import dev.s7a.strata.runtime.minecraft.fabric.FabricUiSessions
@@ -101,7 +105,7 @@ internal object MinecraftUiSessionGameTest {
             { context.onClient { Minecraft.getInstance().options.pauseOnLostFocus = pauseOnLostFocus } },
         )
         result.getOrThrow()
-        Files.writeString(context.outputDirectory.resolve("strata-ui-sessions.txt"), "checked=hud-pixels,draw-order,category,hide,close,f1,exclusive-interaction,hud-pointer-owner,hud-input-owner,event-switch,event-close,retained-host,remapped-movement,native-player-movement,native-attack,permission-release,focus-release,toggle-release,held-movement,multiple-held-bindings,held-release,no-click-replay,no-owner-transfer,editor-release,failed-open-release,world-exit-release\n")
+        Files.writeString(context.outputDirectory.resolve("strata-ui-sessions.txt"), "checked=hud-pixels,failed-hud-release,draw-order,category,hide,close,f1,exclusive-interaction,hud-pointer-owner,hud-input-owner,event-switch,event-close,retained-host,remapped-movement,native-player-movement,native-attack,permission-release,focus-release,toggle-release,held-movement,multiple-held-bindings,held-release,no-click-replay,no-owner-transfer,editor-release,failed-open-release,world-exit-release\n")
     }
 
     private fun verifyHud(
@@ -136,6 +140,7 @@ internal object MinecraftUiSessionGameTest {
                 "Expected two HUDs and one retained evaluation: evaluations=$evaluations, hud=${hud.status}, above=${above.status}, visible=${FabricUiSessions.visibleHuds().size}, screen=${context.currentScreen()}"
             }
         }
+        verifyFailedHud(context, sessions, hud, above)
         context.waitTicks(3)
         val pixels = ImageIO.read(context.takeScreenshot("strata-ui-huds", IntSize(640, 480)).toFile())
         check(pixels.getRGB(4, 4) == 0xFF0000FF.toInt()) { "Later HUD must render above the earlier HUD through the native HUD hook." }
@@ -157,6 +162,41 @@ internal object MinecraftUiSessionGameTest {
         }
         verifyHudInteraction(context, hud, above)
         verifyVisibility(context, sessions, category, hud, above)
+    }
+
+    private fun verifyFailedHud(
+        context: MinecraftCanvasTestContext,
+        sessions: MutableList<UiSession>,
+        hud: UiSession,
+        above: UiSession,
+    ) {
+        var releases = 0
+        val failed =
+            context.onClient {
+                val source =
+                    CanvasSource {
+                        object : CanvasBinding {
+                            override fun paint(scope: PaintScope) {
+                                error("Expected failure from the HUD isolation test.")
+                            }
+
+                            override fun close() {
+                                releases++
+                            }
+                        }
+                    }
+                UiDefinition(presentation = UiPresentation.Hud, hudOrder = -1) {
+                    Canvas(source, IntSize(5, 5))
+                }.open().also(sessions::add)
+            }
+        context.waitFor { failed.status is UiSessionStatus.Closed }
+        context.onClient {
+            check(failed.status == UiSessionStatus.Closed(UiCloseReason.Failed))
+            check(FabricUiSessions.nativeScreen(failed) == null)
+            failed.close()
+            check(releases == 1)
+            check(FabricUiSessions.visibleHuds() == listOf(FabricUiSessions.nativeScreen(hud), FabricUiSessions.nativeScreen(above)))
+        }
     }
 
     private fun verifyHudInteraction(

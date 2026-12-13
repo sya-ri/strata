@@ -48,12 +48,33 @@ internal class WebSkinSourceTest {
         assertEquals("Loading", root.textContent)
         host.render(IntSize(100, 50))
         assertEquals(2, root.querySelectorAll("canvas").length)
+        source.publish(WebPlayerSkin.Ready(createDrawImage(IntSize.Zero, intArrayOf())))
+        host.render(IntSize(100, 50))
+        assertEquals("Failed", root.textContent)
+        source.publish(WebPlayerSkin.Ready(skin))
+        host.render(IntSize(100, 50))
+        assertEquals(2, root.querySelectorAll("canvas").length)
         source.publish(WebPlayerSkin.Failed)
         host.render(IntSize(100, 50))
         assertEquals("Failed", root.textContent)
         host.close()
         assertEquals(0, source.subscribers)
         assertFalse(root.hasChildNodes())
+    }
+
+    @Test
+    fun missingSkinResolverShowsTheFailureSlot() {
+        val root = document.createElement("div") as HTMLElement
+        val host =
+            mountWeb(
+                UiDefinition {
+                    PlayerHead(PlayerSkinSource.CurrentPlayer, PlayerHeadScale(1), failureContent = { Text("Unavailable") })
+                },
+                root,
+                IntSize(50, 50),
+            )
+        assertEquals("Unavailable", root.textContent)
+        host.close()
     }
 
     private class Source : StateSource<WebPlayerSkin> {

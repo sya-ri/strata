@@ -8,6 +8,7 @@ import dev.s7a.strata.node.ChildTransform
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.Node
 import dev.s7a.strata.node.ParentDataDelegateNode
+import dev.s7a.strata.node.PointerHitTestNode
 import dev.s7a.strata.semantics.Semantics
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
@@ -22,7 +23,7 @@ internal sealed class RetainedEntry(
     val node: Node,
 ) {
     /**
-     * Tree-local declaration identity, assigned only when a remote projection first visits this entry.
+     * Tree-local identity assigned on first use by a remote projection or a deferred pointer hit.
      */
     var declarationId: Long = 0L
 
@@ -113,6 +114,20 @@ internal sealed class RetainedEntry(
      * Accumulated continuous transform from this entry's local coordinates into root coordinates.
      */
     var localToTree: TreeTransform = TreeTransform.Identity
+
+    /**
+     * Tests the entire placed rectangle, including portions that can clip children but ignore input.
+     */
+    fun containsBounds(position: IntOffset): Boolean = localToTree.contains(measuredSize, position)
+
+    /**
+     * Applies any node-specific restriction only to this entry's own pointer target.
+     */
+    fun hitsPointer(position: IntOffset): Boolean {
+        if (containsBounds(position).not()) return false
+        val target = node as? PointerHitTestNode ?: return true
+        return target.acceptsPointer(localToTree.localPosition(position), localToTree.integerTranslation)
+    }
 
     /**
      * Accumulated tree-coordinate bounds.

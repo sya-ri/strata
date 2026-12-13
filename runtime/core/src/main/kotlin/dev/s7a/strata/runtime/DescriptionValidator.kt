@@ -18,47 +18,67 @@ internal class DescriptionValidator {
      * @param root the proposed root description.
      */
     fun validate(root: Element) {
-        val active = identitySet<Element>()
-        visit(root, active)
+        rejection(root)?.let { throw it }
     }
 
     /**
-     * Validates one dynamically produced direct-sibling set and every descendant before reconciliation.
-     *
-     * @param children complete proposed direct-child descriptions.
+     * Returns only structural admission errors. Failures from extension hooks and key operations still propagate.
+     */
+    fun rejection(root: Element): IllegalArgumentException? = visit(root, identitySet(), 0)
+
+    /**
+     * Validates one dynamically produced sibling set before reconciliation.
      */
     fun validateChildren(children: List<Element>) {
-        val active = identitySet<Element>()
+        checkChildren(children, identitySet(), 0)?.let { throw it }
+    }
+
+    /**
+     * Accounts for already installed ancestors, including virtual modifier ancestry and overlay owners.
+     */
+    fun acceptsChildren(
+        children: List<Element>,
+        parentDepth: Int,
+    ): Boolean = checkChildren(children, identitySet(), parentDepth) == null
+
+    private fun checkChildren(
+        children: List<Element>,
+        active: MutableSet<Element>,
+        parentDepth: Int,
+    ): IllegalArgumentException? {
         var keys: HashSet<ElementKey<*>>? = null
-        children.forEach { child ->
+        for (child in children) {
             val identity = child.identity
             if (identity is ElementIdentity.Keyed) {
                 val siblingKeys = keys ?: HashSet<ElementKey<*>>().also { keys = it }
-                require(siblingKeys.add(identity.key)) { "Duplicate direct-sibling key: ${identity.key}." }
+                if (siblingKeys.add(identity.key).not()) return IllegalArgumentException("Duplicate direct-sibling key: ${identity.key}.")
             }
-            visit(child, active)
+            visit(child, active, parentDepth)?.let { return it }
         }
+        return null
     }
 
     private fun visit(
         element: Element,
         active: MutableSet<Element>,
-    ) {
-        require(active.add(element)) { "An element description contains a cycle." }
+        parentDepth: Int,
+    ): IllegalArgumentException? {
+        if (active.add(element).not()) return IllegalArgumentException("An element description contains a cycle.")
         element.type.validateErased(element)
-        element.modifier.elements().forEach { modifier ->
+        val modifiers = element.modifier.elements()
+        if (MAX_DEPTH - parentDepth <= modifiers.size) return IllegalArgumentException("A UI path exceeds $MAX_DEPTH elements and modifiers.")
+        modifiers.forEachIndexed { index, modifier ->
             modifier.type.validateErased(modifier)
-            (modifier as? RootOverlayModifierElement)?.let { visit(it.content, active) }
-        }
-        var keys: HashSet<ElementKey<*>>? = null
-        element.children.forEach { child ->
-            val identity = child.identity
-            if (identity is ElementIdentity.Keyed) {
-                val siblingKeys = keys ?: HashSet<ElementKey<*>>().also { keys = it }
-                require(siblingKeys.add(identity.key)) { "Duplicate direct-sibling key: ${identity.key}." }
+            if (modifier is RootOverlayModifierElement) {
+                visit(modifier.content, active, parentDepth + index + 1)?.let { return it }
             }
-            visit(child, active)
         }
+        val rejection = checkChildren(element.children, active, parentDepth + modifiers.size + 1)
         active.remove(element)
+        return rejection
+    }
+
+    private companion object {
+        const val MAX_DEPTH = 256
     }
 }

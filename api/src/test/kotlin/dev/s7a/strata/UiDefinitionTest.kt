@@ -9,6 +9,7 @@ import dev.s7a.strata.spi.UiPresenters
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.ui.UiCategory
 import dev.s7a.strata.ui.UiDefinition
+import dev.s7a.strata.ui.UiOpenResult
 import dev.s7a.strata.ui.UiPresentation
 import dev.s7a.strata.ui.UiScreenKind
 import dev.s7a.strata.ui.UiVisibility
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 /**
  * Definition ownership and category precedence without a loaded platform.
@@ -37,6 +40,17 @@ internal class UiDefinitionTest {
         discarded.close()
         discarded.close()
         assertThrows(ScreenDefinitionUnavailableException::class.java) { discarded.transfer() }
+    }
+
+    @Test
+    fun wrongThreadCannotConsumeTheLocalDefinition() {
+        UiPresenters.install { error("presenter must run only on its owner") }.use {
+            val definition = UiDefinition {}
+            val opening = FutureTask { definition.tryOpen() }
+            Thread(opening).start()
+            assertEquals(UiOpenResult.WrongOwner, opening.get(5, TimeUnit.SECONDS))
+            assertEquals(UiPresentation.Screen, definition.transfer().presentation)
+        }
     }
 
     @Test

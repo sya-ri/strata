@@ -27,7 +27,7 @@ public class RemoteConnection(
     private val pending = ArrayDeque<Transfer>()
     private var queuedBytes = 0
     private var queuedFrames = 0
-    private var firstTickMillis: Long? = null
+    private var negotiationStarted: Long? = null
 
     public var capabilities: RemoteCapabilities? = null
         private set
@@ -39,7 +39,7 @@ public class RemoteConnection(
         checkOwner()
         check(greeted.not()) { "Remote greeting was already sent." }
         greeted = true
-        guarded { write(RemoteMessage.Hello(PROTOCOL_VERSION, limits, supported)) }
+        guarded { enqueue(RemoteMessage.Hello(PROTOCOL_VERSION, limits, supported)) }
     }
 
     /**
@@ -52,6 +52,8 @@ public class RemoteConnection(
     ): RemoteMessage? {
         checkOwner()
         check(outgoing != null) { "Remote connection is closed." }
+        // A greeting can arrive before the next host tick and must not revive an expired negotiation.
+        if (capabilities == null) tick(nowMillis)
         return guarded {
             val assembled = framing.receive(bytes, nowMillis) ?: return@guarded null
             val message = codec.decode(assembled)
@@ -74,7 +76,7 @@ public class RemoteConnection(
         check(capabilities != null) { "Remote negotiation is incomplete." }
         require((message is RemoteMessage.Hello).not()) { "Use start to send a greeting." }
         if (message is RemoteMessage.Close) discardSession(message.session)
-        guarded { write(message) }
+        guarded { enqueue(message) }
     }
 
     /**
@@ -84,8 +86,9 @@ public class RemoteConnection(
         checkOwner()
         guarded {
             framing.expire(nowMillis)
-            val started = firstTickMillis ?: nowMillis.also { firstTickMillis = it }
-            if (capabilities == null && limits.assemblyMillis < nowMillis - started) {
+            if (capabilities != null) return@guarded
+            val started = negotiationStarted ?: nowMillis.also { negotiationStarted = it }
+            if (limits.expired(started, nowMillis)) {
                 throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote negotiation exceeded its deadline.")
             }
         }
@@ -150,7 +153,7 @@ public class RemoteConnection(
         pending.clear()
         queuedBytes = 0
         queuedFrames = 0
-        firstTickMillis = null
+        negotiationStarted = null
         framing.close()
     }
 
@@ -167,20 +170,30 @@ public class RemoteConnection(
         capabilities = RemoteCapabilities(negotiated, supported.intersect(hello.types))
     }
 
-    private fun write(message: RemoteMessage) {
+    /**
+     * Stages one complete message before publishing its frames.
+     * Server declarations use this boundary to retire a rejected session without discarding unrelated queues.
+     * Other messages go through [start] or [send] so transport failures remain terminal.
+     */
+    internal fun enqueue(message: RemoteMessage) {
+        checkOwner()
+        check(capabilities != null || message is RemoteMessage.Hello) { "Remote negotiation is incomplete." }
         check(sending.not()) { "Remote transport writes cannot reenter." }
         check(outgoing != null) { "Remote connection is closed." }
         val activeLimits = capabilities?.limits ?: limits
         val frames = ArrayDeque<ByteArray>()
+        var totalBytes = queuedBytes
         framing.send(codec.encode(message)) { frame ->
-            if (activeLimits.pendingBytes - queuedBytes < frame.size || activeLimits.collectionEntries <= queuedFrames) {
-                throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Remote send queue is full.")
-            }
+            requireRemoteCapacity(
+                frame.size <= activeLimits.pendingBytes - totalBytes && frames.size < activeLimits.collectionEntries - queuedFrames,
+                "Remote send queue is full.",
+            )
             frames.addLast(frame)
-            queuedBytes += frame.size
-            queuedFrames++
+            totalBytes += frame.size
         }
         pending.addLast(Transfer(message.session, frames))
+        queuedBytes = totalBytes
+        queuedFrames += frames.size
     }
 
     /**

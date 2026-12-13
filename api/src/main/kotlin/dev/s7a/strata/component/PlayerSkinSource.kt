@@ -1,5 +1,6 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.Uuid as KotlinUuid
 
@@ -33,7 +34,7 @@ public sealed interface PlayerSkinSource {
         public val value: String,
     ) : PlayerSkinSource {
         init {
-            require(value.isNotBlank()) { "Player skin name must not be blank." }
+            requireUiArgument(value.isNotBlank(), "Player skin name must not be blank.")
         }
     }
 

@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.world.item.Items
@@ -39,8 +40,11 @@ internal object PaperRemoteGameTest {
         verifyPaper(context, run)
         System.getProperty("strata.velocity.run")?.let { verifyProxy(context, it) }
         onClient(context) { minecraft ->
+            val connection = checkNotNull(minecraft.connection).connection
+            check(connection.isConnected) { "The remote client disconnected before the final screen closed." }
             (MinecraftClientScreenAccess.currentScreen(minecraft) as? FabricMinecraftScreen)?.onClose()
-            minecraft.disconnectWithSavingScreen()
+            minecraft.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE)
+            check(connection.isConnected.not()) { "The remote transport survived the client disconnect." }
             MinecraftClientScreenAccess.setScreen(minecraft, TitleScreen())
         }
         context.waitTicks(5)

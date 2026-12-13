@@ -25,7 +25,6 @@ import dev.s7a.strata.state.StateSubscription
 import dev.s7a.strata.text.UiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -125,6 +124,88 @@ internal class AdaptiveVirtualListTest {
     }
 
     @Test
+    fun aShorterRowKeepsTheLastVisiblePixelOfTheSameKey() {
+        val state = VirtualListState<Int>()
+
+        fun rows(height: Int) =
+            evaluateComponentTree {
+                VirtualList(10, { it }, { it }, state, rowHeight = height) { item ->
+                    Spacer(Modifier.size(20, height).semantics(Semantics(label = UiText.Literal("Row $item"))))
+                }
+            }
+        UiTree().use { tree ->
+            fun frame() {
+                tree.measure(Constraints.fixed(20, 36))
+                tree.layout()
+            }
+            tree.update(rows(20))
+            frame()
+            state.scrollState.scrollTo(59.0)
+            frame()
+            tree.update(rows(6))
+            frame()
+            assertEquals(17.0, state.scrollState.metrics.offset)
+            val first = tree.semantics().first { 0 < it.bounds.bottom }
+            assertEquals(UiText.Literal("Row 2"), first.semantics.label)
+            assertEquals(1, first.bounds.bottom)
+        }
+    }
+
+    @Test
+    fun simultaneousSourceAndViewportChangesUseTheNewVisibilityRange() {
+        val state = VirtualListState<Int>()
+
+        fun rows(count: Int) =
+            evaluateComponentTree {
+                VirtualList(count, { it }, { it }, state, rowHeight = 10) { Spacer() }
+            }
+        UiTree().use { tree ->
+            fun frame(height: Int) {
+                tree.measure(Constraints.fixed(20, height))
+                tree.layout()
+            }
+            tree.update(rows(20))
+            frame(80)
+            state.scrollState.scrollTo(55.5)
+            frame(80)
+            tree.update(rows(10))
+            frame(20)
+            assertEquals(55.5, state.scrollState.metrics.offset)
+            tree.update(rows(20))
+            assertTrue(state.jumpToIndex(15))
+            frame(20)
+            assertEquals(150.0, state.scrollState.metrics.offset)
+            frame(80)
+            tree.update(rows(10))
+            assertTrue(state.jumpToKey(7))
+            frame(20)
+            assertEquals(70.0, state.scrollState.metrics.offset)
+            frame(80)
+            tree.update(rows(10))
+            assertTrue(state.jumpToIndex(2))
+            frame(20)
+            assertEquals(20.0, state.scrollState.metrics.offset)
+        }
+    }
+
+    @Test
+    fun aRefreshPreservesTheKeyWhenTheViewportAlsoShrinks() {
+        val state = VirtualListState<Int>()
+        var count = 20
+        UiTree().use { tree ->
+            tree.update(evaluateComponentTree { VirtualList({ count }, { it }, { it }, state, rowHeight = 10) { Spacer() } })
+            tree.measure(Constraints.fixed(20, 80))
+            tree.layout()
+            state.scrollState.scrollTo(55.5)
+            count = 10
+            assertTrue(state.tryRefresh())
+            tree.measure(Constraints.fixed(20, 20))
+            tree.layout()
+            assertEquals(55.5, state.scrollState.metrics.offset)
+        }
+    }
+
+    @Test
     fun zeroAllocationBuildsNoRowsAndCanGrowAgain() {
         val state = VirtualListState<Int>()
         var constructed = 0
@@ -187,26 +268,22 @@ internal class AdaptiveVirtualListTest {
     }
 
     @Test
-    fun unboundedAxesAndDeclarationOnlyProjectionFailExplicitly() {
-        for (constraints in listOf(Constraints(maxWidth = 80), Constraints(maxHeight = 20))) {
-            val tree = UiTree()
+    fun automaticListsWrapWidthAndUseOneRowWithoutAHeightLimit() {
+        val state = VirtualListState<Int>()
+        UiTree().use { tree ->
             tree.update(
                 evaluateComponentTree {
-                    VirtualList(items = listOf(1), keyOf = { it }, state = VirtualListState(), rowHeight = 10) { Spacer() }
+                    VirtualList(items = listOf(1, 2, 3), keyOf = { it }, state = state, rowHeight = 10) { Spacer(Modifier.size(23, 44)) }
                 },
             )
-            val failure = assertFailsWith<IllegalArgumentException> { tree.measure(constraints) }
-            assertTrue(failure.message.orEmpty().contains("bounded width and height"))
-            tree.close()
+            assertEquals(IntSize(80, 10), tree.measure(Constraints(maxWidth = 80)))
+            tree.layout()
+            assertEquals(10, state.scrollState.metrics.viewportExtent)
+            assertEquals(IntSize(23, 20), tree.measure(Constraints(maxHeight = 20)))
+            tree.layout()
+            assertEquals(IntSize(35, 30), tree.measure(Constraints(minWidth = 35, minHeight = 30)))
+            tree.layout()
+            assertEquals(30, state.scrollState.metrics.viewportExtent)
         }
-        val tree = UiTree()
-        tree.update(
-            evaluateComponentTree {
-                VirtualList(items = listOf(1), keyOf = { it }, state = VirtualListState(), rowHeight = 10) { Spacer() }
-            },
-        )
-        val failure = assertFailsWith<IllegalArgumentException> { tree.projectDeclarations {} }
-        assertTrue(failure.message.orEmpty().contains("remote declarations must specify viewportSize"))
-        tree.close()
     }
 }

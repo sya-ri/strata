@@ -7,6 +7,8 @@ import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
+import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.resource.ResourceId
@@ -17,6 +19,7 @@ import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.text.withFont
 import kotlin.jvm.JvmName
+import dev.s7a.strata.modifier.size as preferredSize
 
 /**
  * Emits one determinate Minecraft-profile progress bar.
@@ -37,7 +40,8 @@ public fun UiScope.ProgressBar(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(progress.isFinite()) { "Progress must be finite." }
+    requireUiArgument(progress.isFinite(), "Progress must be finite.")
+    requireUiArgument(0 < size.width && 0 < size.height, "ProgressBar size must be positive.")
     element(ComponentRuntimeBridge.current().progressBar(progress.coerceIn(0.0, 1.0), size, modifier, key))
 }
 
@@ -58,6 +62,7 @@ public fun UiScope.LoadingIndicator(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "LoadingIndicator size must be positive.")
     element(ComponentRuntimeBridge.current().loadingIndicator(size, modifier, key))
 }
 
@@ -69,7 +74,7 @@ public fun UiScope.LoadingIndicator(
  * @receiver active owner-thread screen scope.
  * @param label unresolved visible and semantic label.
  * @param state caller-owned selected state.
- * @param width maximum fixed logical width including the 20-pixel box and four-pixel gap.
+ * @param width preferred positive width including the 20-pixel box and four-pixel gap.
  * @param enabled whether input and enabled semantics are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -84,6 +89,7 @@ public fun UiScope.Checkbox(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Checkbox width must be positive.")
     element(ComponentRuntimeBridge.current().checkbox(label, state, width, enabled, modifier, key))
 }
 
@@ -98,7 +104,7 @@ public fun UiScope.Checkbox(
  * @param T immutable option type.
  * @receiver active owner-thread screen scope.
  * @param state caller-owned finite option state.
- * @param width fixed logical button width from 1 to 200 pixels in the Minecraft profile.
+ * @param width preferred positive button width.
  * @param enabled whether input and enabled appearance are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -120,7 +126,7 @@ public fun <T : Any> UiScope.CycleButton(
  * Emits a [CycleButton] with explicit wheel navigation policy while preserving pointer and keyboard activation.
  *
  * @param state caller-owned finite option state.
- * @param width fixed logical button width.
+ * @param width preferred positive button width.
  * @param enabled whether input and enabled appearance are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -138,6 +144,7 @@ public fun <T : Any> UiScope.CycleButton(
     label: (T) -> UiText = { value -> UiText.Literal(state.formatKnownMember(value)) },
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "CycleButton width must be positive.")
     val labels = state.values.map(label)
     element(ComponentRuntimeBridge.current().cycleButton(state, labels, width, enabled, modifier, key, scrollEnabled))
 }
@@ -150,7 +157,7 @@ public fun <T : Any> UiScope.CycleButton(
  * @receiver active owner-thread screen scope.
  * @param label unresolved visible and semantic label.
  * @param state caller-owned numeric state.
- * @param width fixed logical track width from 1 to 200 pixels in the Minecraft profile.
+ * @param width preferred positive track width.
  * @param enabled whether input and enabled appearance are active.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
@@ -165,6 +172,7 @@ public fun UiScope.Slider(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Slider width must be positive.")
     element(ComponentRuntimeBridge.current().slider(label, state, width, enabled, modifier, key))
 }
 
@@ -204,10 +212,10 @@ public fun UiScope.Checkbox(
  *
  * @receiver active owner-thread screen scope.
  * @param source platform-neutral pixel or resource source.
- * @param size optional exact logical destination size.
+ * @param size optional preferred logical destination size.
  * @param modifier active behavior applied to the image.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the resolved image or requested destination is invalid.
+ * @see ImageSource
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -226,11 +234,11 @@ public fun UiScope.Image(
  *
  * @receiver active owner-thread screen scope.
  * @param source platform-neutral pixel or resource source.
- * @param sourceRegion nonempty half-open source rectangle contained by the resolved image.
- * @param size exact positive logical destination size, defaulting to the source-region size.
+ * @param sourceRegion half-open source rectangle. Empty or out-of-bounds regions paint no pixels.
+ * @param size preferred logical destination size, defaulting to the source-region size.
  * @param modifier active behavior applied to the image.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the source region or destination is invalid.
+ * @see ImageSource
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -246,11 +254,14 @@ public fun UiScope.Image(
 }
 
 /**
- * Emits one square layered player head at a pixel-perfect integer scale.
+ * Requests one square layered player head at a pixel-perfect integer scale.
  *
+ * The largest square inside the allocation is centered, with nearest sampling at integer scales.
+ * Missing lookups and images outside the normalized 64 by 64 extent use [failureContent] or an empty allocation.
  * Pixel sources render immediately.
  * Lookup sources are resolved asynchronously by the active runtime, publish only at a frame boundary, and ignore completions from superseded sources.
  * [loadingContent] and [failureContent] each emit zero or one root and are displayed only for their matching state.
+ * Multiple roots omit the corresponding presentation.
  *
  * @receiver active owner-thread screen scope.
  * @param source immutable pixels or a platform-neutral profile lookup.
@@ -260,7 +271,6 @@ public fun UiScope.Image(
  * @param key optional stable sibling identity.
  * @param loadingContent optional zero-or-one-root loading presentation.
  * @param failureContent optional zero-or-one-root failure presentation.
- * @throws IllegalArgumentException when pixels or state callback cardinality is invalid.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.PlayerHead(
@@ -278,7 +288,7 @@ public fun UiScope.PlayerHead(
 /**
  * Emits one square layered player head at an arbitrary logical size.
  *
- * Sizes divisible by eight retain nearest-neighbor texel scaling.
+ * Allocated sizes divisible by eight or larger than 1,024 pixels retain nearest-neighbor sampling.
  * Other sizes use bilinear interpolation within each face or hat region so atlas pixels outside that region cannot bleed into the result.
  * Pixel sources render immediately, while lookup sources and fallback content follow the same lifecycle as the typed-scale overload.
  *
@@ -290,11 +300,11 @@ public fun UiScope.PlayerHead(
  * @param key optional stable sibling identity.
  * @param loadingContent optional zero-or-one-root loading presentation.
  * @param failureContent optional zero-or-one-root failure presentation.
- * @throws IllegalArgumentException when pixels, [size], state callback cardinality, or a non-divisible size above 1,024 is invalid.
+ * @throws IllegalArgumentException when [size] is not positive.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @Deprecated(
-    message = "Use the PlayerHeadScale overload for pixel-perfect integer scaling. Arbitrary sizes remain supported here and use bilinear interpolation when size is not divisible by eight. Scheduled for removal in 1.0.0.",
+    message = "Use the PlayerHeadScale overload for pixel-perfect integer scaling. Arbitrary sizes use bounded filtering. Scheduled for removal in 1.0.0.",
 )
 public fun UiScope.PlayerHead(
     source: PlayerSkinSource = PlayerSkinSource.CurrentPlayer,
@@ -322,8 +332,15 @@ private fun UiScope.emitPlayerHead(
     failureContent: (UiScope.() -> Unit)?,
 ) {
     checkUsable()
+    requireUiArgument(0 < size, "PlayerHead size must be positive.")
     val loading = loadingContent?.let(::buildOptionalComponentTree)
     val failure = failureContent?.let(::buildOptionalComponentTree)
+    if (source is PlayerSkinSource.Pixels && source.skin.size != IntSize(64, 64)) {
+        Stack(modifier.preferredSize(size, size), key, Alignment.Center) {
+            if (failure != null) element(failure)
+        }
+        return
+    }
     element(ComponentRuntimeBridge.current().playerHead(source, size, showHat, loading, failure, modifier, key))
 }
 
@@ -331,7 +348,8 @@ private fun UiScope.emitPlayerHead(
  * Emits one 18 by 18 inventory slot with an optional item root or synchronized binding.
  *
  * A bound slot observes authoritative menu storage before each frame and delegates pointer transactions through the runtime protocol.
- * An unbound slot may contain zero or one caller-defined 16 by 16 item root.
+ * [content] is evaluated only while [bind] is null. Its item shrinks with the allocation.
+ * Native items need an 18 by 18 slot and a platform host. Without either, native drawing and inventory input are inactive.
  *
  * @receiver active owner-thread screen scope.
  * @param bind optional immutable synchronized inventory locator.
@@ -339,7 +357,7 @@ private fun UiScope.emitPlayerHead(
  * @param modifier active behavior applied before built-in inventory handling.
  * @param key optional stable sibling identity.
  * @param content optional zero-or-one-root unbound item presentation.
- * @throws IllegalArgumentException when binding and content conflict, callback cardinality is invalid, or a binding cannot be resolved.
+ * Multiple item roots leave the slot empty.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -351,20 +369,19 @@ public fun UiScope.Slot(
     content: (UiScope.() -> Unit)? = null,
 ) {
     checkUsable()
-    require(bind == null || content == null) { "A bound Slot cannot also declare an item root." }
-    val item = content?.let(::buildOptionalComponentTree)
+    val item = if (bind == null) content?.let(::buildOptionalComponentTree) else null
     element(ComponentRuntimeBridge.current().slot(bind, highlightable, item, modifier, key))
 }
 
 /**
  * Emits one single-line profile-backed text component.
+ * [TextLayout.SingleLine] controls clipping and the display of line separators.
  *
  * @receiver active owner-thread screen scope.
  * @param text unresolved text retained for drawing and semantics.
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -384,7 +401,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -408,7 +424,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -430,7 +445,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -455,7 +469,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active layout and behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the active profile cannot render [text] or the requested layout is incompatible with its constraints.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support the requested layout.
  */
@@ -497,7 +510,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active layout and behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the active profile cannot render [text] or the requested layout is incompatible with its constraints.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support the requested layout.
  */
@@ -556,12 +568,12 @@ public fun UiScope.TextField(
  *
  * @receiver active owner-thread screen scope.
  * @param state owner-thread text value observed by the retained field.
- * @param size exact logical field extent.
+ * @param size preferred positive logical field extent.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed glyph style.
  * @param modifier active behavior applied to the field.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [size] cannot contain the field or later constraints exclude it.
+ * @throws IllegalArgumentException when [size] is empty.
  * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -574,6 +586,7 @@ public fun UiScope.TextField(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "TextField size must be positive.")
     element(ComponentRuntimeBridge.current().textField(state, size, enabled, textStyle, modifier, key))
 }
 
@@ -608,13 +621,13 @@ public fun UiScope.TextField(
  *
  * @receiver active owner-thread screen scope.
  * @param state caller-owned text value observed by the retained field.
- * @param size exact logical field extent.
+ * @param size preferred positive logical field extent.
  * @param font structural identifier of the font definition.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
  * @param modifier active behavior applied to the field.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [size] cannot contain the field or later constraints exclude it.
+ * @throws IllegalArgumentException when [size] is empty.
  * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -628,6 +641,7 @@ public fun UiScope.TextField(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "TextField size must be positive.")
     element(ComponentRuntimeBridge.current().textField(state, size, enabled, textStyle, font, modifier, key))
 }
 
@@ -638,20 +652,20 @@ public fun UiScope.TextField(
  * Soft wrapping does not insert line breaks into [state], and delivered IME preedit remains presentation until committed input arrives.
  * An external [Scrollbar] may share [TextAreaState.scrollState]; the editor does not add its own scrollbar.
  * This component does not add selection, clipboard commands, or grapheme-cluster editing.
- * Description creation does not claim [state]; the retained editor claims its sole text subscription on attachment.
- * The immutable description can be reused after detachment, but simultaneous attachment with the same state is rejected.
+ * Editors sharing [state] observe the same committed text and scroll position.
+ * Each attachment owns its cursor, focus and pending composition.
  *
  * @receiver active owner-thread screen scope.
- * @param state caller-owned text and scroll position observed by one retained editor.
- * @param viewport exact outer size or requested count of visible text rows.
+ * @param state caller-owned text and scroll position.
+ * @param viewport preferred outer size or requested count of visible text rows.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
  * @param wrap presentation-only wrapping policy.
  * @param lineSpacing non-negative additional logical pixels between adjacent lines.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [lineSpacing] is negative or the requested viewport cannot contain the editor.
- * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active; retained attachment also throws when [state] is already attached to another retained editor.
+ * @throws IllegalArgumentException when [lineSpacing] is negative.
+ * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support multiline editing.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -666,7 +680,7 @@ public fun UiScope.TextArea(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 <= lineSpacing) { "Text area line spacing must be non-negative." }
+    requireUiArgument(0 <= lineSpacing, "Text area line spacing must be non-negative.")
     element(ComponentRuntimeBridge.current().textArea(state, viewport, enabled, textStyle, wrap, lineSpacing, modifier, key))
 }
 
@@ -675,12 +689,12 @@ public fun UiScope.TextArea(
  *
  * The selected font supplies layout, drawing, cursor, and scroll metrics from the runtime's pinned resource state.
  * Text, IME, scrolling, scalar editing, and ownership follow the default-font [TextArea] contract.
- * Description creation does not claim [state]; the retained editor claims its sole text subscription on attachment.
- * The immutable description can be reused after detachment, but simultaneous attachment with the same state is rejected.
+ * Editors sharing [state] observe the same committed text and scroll position.
+ * Each attachment owns its cursor, focus and pending composition.
  *
  * @receiver active owner-thread screen scope.
- * @param state caller-owned text and scroll position observed by one retained editor.
- * @param viewport exact outer size or requested count of visible text rows.
+ * @param state caller-owned text and scroll position.
+ * @param viewport preferred outer size or requested count of visible text rows.
  * @param font structural identifier of the font definition.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
@@ -688,8 +702,8 @@ public fun UiScope.TextArea(
  * @param lineSpacing non-negative additional logical pixels between adjacent lines.
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when [lineSpacing] is negative or the requested viewport cannot contain the editor.
- * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active; retained attachment also throws when [state] is already attached to another retained editor.
+ * @throws IllegalArgumentException when [lineSpacing] is negative.
+ * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support multiline editing with explicit font selection.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -705,7 +719,7 @@ public fun UiScope.TextArea(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 <= lineSpacing) { "Text area line spacing must be non-negative." }
+    requireUiArgument(0 <= lineSpacing, "Text area line spacing must be non-negative.")
     element(ComponentRuntimeBridge.current().textArea(state, viewport, enabled, textStyle, font, wrap, lineSpacing, modifier, key))
 }
 
@@ -721,7 +735,7 @@ public fun UiScope.TextArea(
  * @param enabled whether enabled appearance and semantics are used.
  * @param modifier active behavior including caller-owned focus, activation, and pointer actions.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the label does not fit or [width] is incompatible with the profile.
+ * @throws IllegalArgumentException when [width] is not positive.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -733,6 +747,7 @@ public fun UiScope.Button(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Button width must be positive.")
     element(ComponentRuntimeBridge.current().button(label, width, enabled, modifier, key))
 }
 
@@ -747,7 +762,7 @@ public fun UiScope.Button(
  * @param enabled whether enabled appearance and semantics are used.
  * @param modifier active behavior including caller-owned focus, activation, and pointer actions.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the label does not fit or [width] is incompatible with the profile.
+ * @throws IllegalArgumentException when [width] is not positive.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Button(
@@ -771,10 +786,9 @@ public fun UiScope.Button(
  * @param selected externally owned selected state.
  * @param width requested logical width.
  * @param enabled whether enabled appearance, hover, and semantics are used.
- * @param indicator selected-state presentation.
+ * @param indicator selected-state presentation. A custom indicator is omitted unless it emits exactly one root.
  * @param modifier active behavior including caller-owned focus, activation, and pointer actions.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when a custom indicator does not emit exactly one root.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -788,9 +802,10 @@ public fun UiScope.Tab(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Tab width must be positive.")
     val customIndicator =
         if (selected && indicator is TabSelectionIndicator.Custom) {
-            buildComponentTree(indicator.content)
+            buildOptionalComponentTree(indicator.content)
         } else {
             null
         }
@@ -814,6 +829,7 @@ public fun UiScope.Tab(
 
 /**
  * Emits one profile-backed scroll viewport containing exactly one root.
+ * Each bounded axis fills its allocation and each unbounded axis follows the measured content including the vertical inset.
  * Primary content presses become taps on release or scrolling after the vertical drag threshold.
  * Dragging continues outside the viewport, and explicitly timed frames advance decelerating momentum after release.
  * Configure dragging and inertia through [ScrollState.dragScroll]; wheel input and independent scrollbars are unaffected.
@@ -835,7 +851,7 @@ public fun UiScope.ScrollArea(
     content: UiScope.() -> Unit,
 ) {
     checkUsable()
-    require(0 < scrollRate) { "Scroll rate must be positive." }
+    requireUiArgument(0 < scrollRate, "Scroll rate must be positive.")
     val child = buildComponentTree(content)
     element(ComponentRuntimeBridge.current().scrollArea(state, child, scrollRate, modifier, key))
 }
@@ -845,7 +861,8 @@ public fun UiScope.ScrollArea(
  *
  * The scrollbar may be omitted or placed anywhere in the surrounding layout without changing its linked [ScrollArea].
  * Primary track presses reposition the thumb; captured thumb drags continue outside the scrollbar bounds until release.
- * Its height must be bounded by its parent or modifier.
+ * On an unbounded vertical axis it requests 40 logical pixels.
+ * Shorter tracks keep thumb travel while at least two pixels are available, and a geometry change ends a drag.
  *
  * @receiver active owner-thread screen scope.
  * @param state caller-owned state shared with one scroll area.
@@ -867,11 +884,7 @@ private fun buildOptionalComponentTree(content: UiScope.() -> Unit): Element? {
     val scope = UiScope.createRoot()
     return try {
         scope.content()
-        when (scope.borrowChildElements().size) {
-            0 -> null
-            1 -> scope.rootElement()
-            else -> throw IllegalArgumentException("An optional component callback may emit at most one root element.")
-        }
+        scope.borrowChildElements().singleOrNull()
     } finally {
         scope.close()
     }

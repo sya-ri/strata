@@ -50,10 +50,11 @@ internal class RemotePreparedTree(
             RemotePreparationPhase.entries.forEach { phase ->
                 decoded.forEach { (identity, node) ->
                     budget.visit()
-                    if (node.component.phase == phase) node.component.prepare(RemotePreparationContext(identity, states))
+                    val inOverlay = identity in tree.overlayNodes
+                    if (node.component.phase == phase) node.component.prepare(RemotePreparationContext(identity, states, inOverlay))
                     node.modifiers.zip(tree.nodes.getValue(identity).modifiers).forEach { (factory, declaration) ->
                         budget.visit()
-                        if (factory.phase == phase) factory.prepare(RemotePreparationContext(declaration.identity, states))
+                        if (factory.phase == phase) factory.prepare(RemotePreparationContext(declaration.identity, states, inOverlay))
                     }
                 }
             }

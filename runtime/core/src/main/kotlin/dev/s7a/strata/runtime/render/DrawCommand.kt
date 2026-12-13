@@ -124,7 +124,7 @@ public sealed interface DrawCommand {
      *
      * Core retains [DrawCommand.Platform.command] by reference and does not interpret, copy, or clip it.
      * A matching backend executes it in list order while applying the active [PushClip] stack.
-     * Other backends must reject the payload before producing partial output.
+     * Other backends preflight unsupported payloads and can omit them from live output or reject exact capture.
      *
      * @property command immutable platform-owned payload.
      * @property bounds nonempty half-open tree-coordinate bounds.

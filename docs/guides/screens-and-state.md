@@ -9,12 +9,20 @@ A definition retains its optional narration title, presentation, category, input
 Omitting `title` uses Strata's translatable generic narration name; it never adds a visible title element.
 `presentation` defaults to `UiPresentation.Screen`, and `pausesGame` defaults to `false` and applies only to Screen presentation.
 The callback emits exactly one root, usually a layout container.
+If a changing declaration emits an invalid number of roots, repeats a sibling key or rejects a [built-in argument](authoring-checks.md#invalidcomponentargument), the screen keeps its last admitted tree and actions.
+Before the first valid declaration, the screen is empty.
+These checks happen before updating retained nodes.
 The runtime supplies the active resource profile; application code needs no Minecraft context or separate root builder.
 
 Create a new definition for each opening.
 The local `open()` is synchronous and does not switch threads.
 If the runtime is missing or rejects the calling thread, the caller may retry or close the definition.
+Use `tryOpen()` for a typed local admission result.
+`UiOpenResult.RuntimeUnavailable` and `WrongOwner` permit a retry on the presenter's installation owner.
+`DefinitionUnavailable` means another attempt or a close has consumed this definition.
+`Opened.session` carries the same lifecycle and controls as the result of `open()`.
 Once ownership transfers, the runtime handles cleanup, including opening failures.
+Exceptions from platform and application callbacks during opening still propagate.
 Closing an untransferred definition releases its captures; after opening, call the returned `UiSession.close()` to end the UI.
 Paper uses the same definition and handle through the `paper-api` extension `definition.open(plugin, player)`; the plugin owns cleanup on disable.
 Do not retain the callback's `UiScope` beyond that invocation.
@@ -44,10 +52,14 @@ UiDefinition(presentation = UiPresentation.Hud) {
 The receiver belongs to the node delivering the event, including when one modifier is reused across UIs.
 The [compiled HUD example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyHud.kt) combines these callbacks with category rules and retained application state.
 Controls requested in an event apply after event handling returns.
+`UiRejection.Capacity` means the controller cannot accept another transition in this event or allocate a sequence number.
+It leaves any previously accepted request in place.
 Repeated close is safe; close supersedes pending switches and a closed handle cannot reopen.
 `presentation` is the last applied native presentation, initially `null`, and retains its last value after close.
 For remote UIs it changes only after client application acknowledgement; that acknowledgement does not prove pixels were displayed.
 `status` reports opening, ready, a pending switch, or a typed terminal reason.
+After Fabric acknowledges a local presentation, a failing host callback can terminate that session with `UiCloseReason.Failed`.
+The adapter logs the original exception after cleanup and keeps unrelated HUDs active.
 An immediate unsupported request returns `UiOperationResult.Rejected`; asynchronous rejection is available through `UiSessionStatus.Ready.rejection`.
 
 ## Categorize screens and place HUDs
@@ -116,7 +128,7 @@ For external publishers, use `StateSource` and the queued observation paths belo
 | `TextFieldState`, `TextAreaState` | Keep committed text and editing ownership. |
 | `ScrollState` | Link a `ScrollArea` to an independently placed `Scrollbar`. |
 | `TextAreaState.scrollState` | Add an external scrollbar to an editor. |
-| `PanZoomState` | Control one [tiled-image viewport](tiled-images.md) and its observing controls. |
+| `PanZoomState` | Share a center and zoom across [tiled-image viewports](tiled-images.md) and observing controls. |
 
 Minecraft `CycleButton` enables wheel navigation by default.
 Pass `scrollEnabled = false` to keep pointer and keyboard activation while allowing wheel input to reach an enclosing scroll container.
@@ -125,9 +137,26 @@ A press waits for release before activating the same item; vertical motion at th
 Horizontal movement beyond the same threshold cancels an ordinary tap, while horizontal controls such as Slider take over a horizontal drag and yield a vertical drag to the viewport.
 Dragging continues outside the clip, and explicitly timed frames continue a released flick with exponential deceleration until it reaches a boundary or stops.
 A new press, wheel input, keyboard navigation, input reset, scroll-state replacement, removal, or session detachment stops momentum; touching a moving viewport stops it without activating the touched item.
+If a viewport collapses to zero width or height, its pending tap, drag and inertia end.
+Restoring the viewport or replacing its state requires a new press to start scrolling again.
 An independent `Scrollbar` supports track clicks and captures thumb drags, including movement outside its bounds.
+Changing the content extent, viewport height, track height or linked state ends the drag.
+Tracks shorter than two pixels cannot move the thumb.
+An unbounded track requests 40 logical pixels, and an unbounded `ScrollArea` axis follows the content.
+Give a nested area an explicit height to scroll it independently.
+
+Use a separate `ScrollState` for each independent pane.
+Views that share a state follow the same logical offset, clamped to each pane's own range.
+A linked scrollbar reflects the longest live range, with the first measured pane winning ties.
+A short pane stays at its end while a longer pane scrolls farther.
+A position requested before the first measurement applies to all panes already attached, regardless of measurement order.
+When the last measured pane leaves, the scrollbar becomes inactive and the position is kept for the next attachment.
 
 Configure primary-pointer dragging through the immutable sealed `DragScrollOptions` policy when constructing `ScrollState`.
+A scrollable region defers a tap until release.
+If scrolling or a layout change puts another target under the initial press, the pending tap or horizontal slider drag is cancelled.
+The runtime compares all overlapping input candidates in dispatch order because a foreground observer can let the press through to the row beneath it.
+An overlay that listens only for hover, movement or other mouse buttons leaves the primary drag with the underlying list or slider.
 The existing `ScrollState()` and `ScrollState(initialOffset)` calls retain their defaults: dragging and inertia enabled, a four-local-pixel drag threshold, and an exponential decay rate of 9 per second.
 Larger decay rates stop sooner; the threshold and decay rate must be finite and positive.
 `Disabled` has no threshold or inertia fields; `Enabled` owns a threshold and an `Inertia.Disabled` or `Inertia.Enabled` policy.
@@ -174,7 +203,7 @@ Direct inputs preserve the component's modifiers and compatible editing/focus/sc
 
 `Observe(source) { value -> ... }` is one layout child whose callback emits zero or one root.
 Use an inner Row or Column for multiple children; apply parent weight and alignment to Observe itself.
-An empty region has zero natural size, subject to its constraints.
+A callback with zero or multiple roots produces an empty region with zero natural size, subject to its constraints.
 Keep editable state outside its callback and never retain the callback scope or mutate sources there.
 Typed overloads accept up to 22 sources in declaration order.
 Local state reads inside an Observe callback belong to that region, allowing it to refresh without reevaluating a clean root.
@@ -194,11 +223,16 @@ Use `onPress` for pointer-specific behavior; see [modifiers](modifiers.md) for f
 ## Connect Minecraft resources
 
 Use `ResourceId` for resource-pack content without retaining mapped Minecraft objects.
+For names received from a configuration file or another service, `ResourceId.createOrNull(namespace, path)` lets you choose a fallback when the identifier is invalid.
+A valid identifier does not guarantee that the resource exists.
 `Image` can display a complete asset or a source rectangle at an independent destination size.
 The first admitted resource-image resolution is fixed for the host lifetime; create a new host to pick up replacement pixels reliably.
 
 `PlayerHead` uses a detached skin snapshot, including the optional hat layer.
 Live `Slot` bindings use `Slots.playerInventory`, `Slots.container`, or raw-index `Slots.activeMenu` and delegate transactions to the active server menu.
+An unavailable player, missing index or ambiguous menu location leaves the slot empty and inactive.
+Fabric retries during refresh, and the slot becomes interactive when a unique target is available.
+A changed menu generation retires the affected session before it can transact with the new container.
 Hovering a populated bound Slot in the active Minecraft screen displays the complete vanilla item tooltip, including native item-provided content, advanced-tooltip settings and screen-edge positioning.
 The native carried-item policy still applies, and `highlightable` controls the Slot highlight independently of its item tooltip.
 Unbound Slots have no native item tooltip; use `Modifier.tooltip` for caller-defined text or component content.

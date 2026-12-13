@@ -147,9 +147,25 @@ internal class FabricMinecraftFrameLayerTest {
         val inner = DrawCommand.PushClip(IntRect(1, 1, 8, 8))
         val layers = partitionFabricMinecraftFrame(listOf(outer, inner, platform, DrawCommand.PopClip, DrawCommand.PopClip), IntSize(10, 10))
         assertEquals(IntRect(1, 1, 8, 8), (layers.single() as FabricMinecraftFrameLayer.Platform).clip)
-        assertThrows(IllegalArgumentException::class.java) {
-            partitionFabricMinecraftFrame(listOf(outer, platform, DrawCommand.PopClip), IntSize(10, 10))
+        val commands = listOf(outer, platform, DrawCommand.PopClip)
+        val single = partitionFabricMinecraftFrame(commands, IntSize(10, 10), scale = 1)
+        assertEquals(IntRect(0, 0, 8, 8), (single.single() as FabricMinecraftFrameLayer.Platform).clip)
+        for (scale in 2..4) {
+            val scaled = partitionFabricMinecraftFrame(commands, IntSize(10, 10), scale)
+            assertEquals(IntRect(1, 1, 8, 8), (scaled.single() as FabricMinecraftFrameLayer.Platform).clip)
         }
+    }
+
+    @Test
+    fun narrowOpaqueIntersectionNeverLeaksOrBreaksSurroundingLayers() {
+        val platform = DrawCommand.Platform(TestPlatform, IntRect(0, 0, 10, 10))
+        val first = DrawCommand.FillRectangle(IntRect(0, 0, 2, 2), ArgbColor(-1))
+        val last = DrawCommand.FillRectangle(IntRect(4, 4, 6, 6), ArgbColor(-2))
+        val clip = DrawCommand.PushFractionalClip(FloatRect(1.25f, 1.25f, 1.75f, 1.75f))
+        val commands = listOf(first, clip, platform, DrawCommand.PopClip, last)
+        val layers = partitionFabricMinecraftFrame(commands, IntSize(10, 10), scale = 4)
+        val portable = layers.single() as FabricMinecraftFrameLayer.Portable
+        assertEquals(listOf(first, clip, DrawCommand.PopClip, last), portable.commands)
     }
 
     @Test

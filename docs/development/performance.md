@@ -50,11 +50,13 @@ Reviewers should compare runs made on the same controlled host and investigate s
 
 ### Standard component notification membership
 
-The shared observable implementation for Checkbox, Slider and CycleButton lazily retains one derived ordered callback snapshot under its construction execution owner.
-The authoritative registration set remains unchanged; every successful admission or removal immediately clears the snapshot, including last release.
-The bound is one list of current callbacks, while a synchronous publication retains its selected list locally until it unwinds.
-Selection happens after the value update and its declarative invalidations, so callback-time mutations affect later or nested writes without changing the current publication's membership or value.
-Callback failures still stop delivery after committing the value.
+Component state, scrolling and pan-and-zoom use the same ordered subscription registry under their construction execution owner.
+One lazy snapshot holds only current subscription tokens and is cleared on every admission or removal, including last release.
+A publication selects membership after declarative invalidations and looks up each live callback immediately before delivery.
+Removing a subscription takes effect immediately, while registration, including re-registration of the same function, takes effect on the next independent publication.
+Synchronous feedback coalesces to the latest committed value and restarts delivery to readers, excluding every writer for the remainder of that publication.
+This bounds restarts by the original subscription count.
+Independent observers are attempted before rethrowing the first callback failure with later failures suppressed.
 No value, callback result or historical plan is cached.
 Common publication controls preserve order, mutation, reentry, normalization and failure behavior; JVM storage controls verify warm identity and immediate release without garbage-collection timing.
 Stable changed writes can avoid repeated membership copies; equal/unobserved writes, first admission, churn and completed-frame operations require separate measurements before claiming an improvement.
@@ -539,15 +541,18 @@ The concrete Fabric bridge decodes a detached snapshot on every platform resolut
 
 ### Tiled-image working-set cache
 
-Each retained TiledImage attachment keys its derived presentation state by source identity and TiledImageTileId.
-The source identity fixes bounds, level geometry, and revision meaning; replacing it invalidates the complete working set before any replacement subscription opens.
+Each retained TiledImage attachment keys its derived presentation state by source identity, bounds, level geometry and TiledImageTileId.
+Changing the source identity or declared geometry invalidates the complete working set before any replacement subscription opens.
 Pan, zoom, viewport, fit, and cache-policy changes replace only tile placement and the required identifier set, while a stable identifier retains its observation and committed immutable DrawImage.
 Independently positioned overlays do not participate in this key and cannot invalidate tile observations or images.
 
 The attachment reserves both one entry and the level's full straight-RGBA8 byte cost before subscribing.
 Its current set contains the selected level's visible tiles plus its configured overscan margin and only visible tiles from every coarser fallback level.
 The configured entry and byte maxima include empty, initializing, committed, pending, and frame-captured tile states.
-If the preferred set does not fit, planning tries coarser selected levels without mutating the current subscriptions; failure of the coarsest set occurs before partial installation.
+The absolute per-attachment ceiling of 65,536 observations also bounds small tiles with caller-supplied large budgets.
+If the preferred set does not fit, planning tries coarser selected levels, then the coarsest level with no margin, before replacing any subscriptions.
+An unaffordable visible set releases the entire window.
+A tile with unexpected dimensions commits as empty at its published revision.
 Panning replaces tiles beyond the current margin instead of retaining visited map regions.
 
 Planning, subscription establishment, reconciliation, and release run on the retained tree's owner thread.
@@ -607,8 +612,9 @@ The 26.2 and 26.3 Vulkan Canvas resize gates keep the native surface fixed while
 ### Player-head filtered-image cache
 
 Each retained `PlayerHead` node keeps at most the current bilinearly resampled face and hat pair, keyed by source `DrawImage` identity and requested logical size.
-Sizes divisible by eight bypass this cache and paint the original 8 by 8 skin regions with nearest sampling, while other accepted sizes clamp every bilinear sample to its face or hat region.
-A filtered layer is limited to 1,024 by 1,024 pixels, bounding the two derived straight-ARGB snapshots below 8 MiB; larger integer-scale heads still reuse the original skin without derived storage.
+Allocated sizes divisible by eight or larger than 1,024 pixels bypass this cache and paint the original 8 by 8 skin regions with nearest sampling, while other accepted sizes clamp every bilinear sample to its face or hat region.
+A filtered layer is limited to 1,024 by 1,024 pixels, bounding the two derived straight-ARGB snapshots below 8 MiB.
+Switching to direct sampling or an empty viewport releases both layers.
 Skin or size replacement, asynchronous snapshot replacement, detachment, and disposal release the cached pair.
 Deterministic runtime tests cover the nearest path, region-clamped bilinear pixels, premultiplied alpha behavior, stable derived-image reuse, invalid-size rejection, and synchronous and asynchronous ownership.
 
@@ -758,7 +764,11 @@ The retained remote corpus measures this path separately for idle projection, on
 
 `RemoteClientStates` owns an ordered list of its current editable entries under the same execution owner as the authoritative entry map.
 Each list item is the existing entry record, keyed by its remote identity and trusted state type; distinct keys sharing one value retain distinct callbacks.
-Admission adds an editable record once, retirement removes obsolete membership before release callbacks, and terminal close clears membership before releasing values.
+Each update counts distinct identity and type pairs in the next declaration, including reused entries.
+Preparation holds at most one previous and one incoming collection, each independently bounded by the negotiated entry limit.
+Fresh entries join the polling order only after retirement succeeds.
+A failed update releases unpublished entries, and terminal close clears current and staged ownership before invoking releases.
+Existing values may have been updated in place, so a failed preparation still terminates the affected client session.
 The list is bounded by current admitted entries and the negotiated collection limit; it caches capability membership, never authoritative values or edit results.
 If retirement throws, membership is rebuilt from the remaining authoritative entries in their original admission order before the same primary failure is rethrown.
 Every current editable value is still polled, and recursive polling, owner isolation, irreversible terminal close and callback failure semantics remain unchanged.
@@ -868,7 +878,9 @@ Parent-first dynamic callbacks reconcile their children before selecting the nex
 Attachment completion prunes temporary participant paths bottom-up, and cleanup clears every summary before input-release, detach or dispose callbacks, including failed reconciliation and terminal failure.
 Unplaced branches remain excluded through the ordinary live placement checks, while applicable parent measurement/layout and dense participant enumeration still perform their required work.
 
-Common JVM/JavaScript tests cover broad and deep trees, absent/sparse/dense participants, list identity reuse, dynamic insertion/removal, modifier replacement, order, mutable focus acceptance, initial-focus uniqueness, callback invalidation, exact primary failures, independent owners, source cutoff, full updates, bounded current-child retention and terminal release.
+For dynamically materialized children, the current child list identity and the owner's effective path length together determine whether structural validation can be reused.
+The retained owner records a single depth alongside that list, replaces both on reconciliation and retains no previous depth history.
+Common JVM/JavaScript tests cover broad and deep trees, absent/sparse/dense participants, list identity reuse, dynamic insertion/removal, modifier replacement, order, mutable focus acceptance, initial-focus ordering, callback invalidation, exact primary failures, independent owners, source cutoff, full updates, bounded current-child retention and terminal release.
 Timing and allocation acceptance use the same frozen generated fixture and shared performance collector on both runtime revisions; removed visits do not establish a latency or frame-rate percentage.
 
 `OverlayRenderingBenchmark` separates retained command generation from full headless source-over composition with one changing opaque lower layer and 1, 16, or 64 immutable translucent foregrounds.

@@ -17,10 +17,12 @@ import kotlin.math.floor
  *
  * @property scale finite positive local-to-root scale.
  * @property offset finite root-coordinate position of the local origin.
+ * @property projected false when composition has lost its scale or origin and this subtree has no drawable area.
  */
 internal data class TreeTransform(
     val scale: Double,
     val offset: DoubleOffset,
+    private val projected: Boolean = true,
 ) {
     init {
         require(scale.isFinite() && 0.0 < scale) { "Tree transform scale must be finite and positive." }
@@ -35,20 +37,20 @@ internal data class TreeTransform(
      * @param placement ordinary child placement in this entry's local coordinates.
      * @param child transform from child-local coordinates relative to that placement.
      * @return accumulated child-local to root transform.
-     * @throws IllegalArgumentException when composed arithmetic is not finite and positive.
+     * Composition outside the numeric domain collapses this branch until a new placement is supplied.
      */
     fun descend(
         placement: IntOffset,
         child: ChildTransform,
-    ): TreeTransform =
-        TreeTransform(
-            scale = scale * child.scale,
-            offset =
-                DoubleOffset(
-                    offset.x + scale * (placement.x.toDouble() + child.offset.x),
-                    offset.y + scale * (placement.y.toDouble() + child.offset.y),
-                ),
-        )
+    ): TreeTransform {
+        if (projected.not()) return this
+        val nextScale = scale * child.scale
+        val x = mapX(placement.x.toDouble() + child.offset.x)
+        val y = mapY(placement.y.toDouble() + child.offset.y)
+        if (nextScale <= 0.0 || nextScale.isFinite().not()) return Collapsed
+        if (x.isFinite().not() || y.isFinite().not()) return Collapsed
+        return TreeTransform(nextScale, DoubleOffset(x, y))
+    }
 
     /**
      * Projects one local integer rectangle to an enclosing root-coordinate rectangle.
@@ -56,35 +58,27 @@ internal data class TreeTransform(
      * Nonempty axes round outward. Empty axes remain empty at the floored transformed edge.
      *
      * @param local local half-open rectangle.
-     * @return checked enclosing root-coordinate rectangle.
-     * @throws IllegalArgumentException when floating-point geometry cannot represent a nonempty projected extent.
-     * @throws ArithmeticException when a projected edge is outside the Int coordinate range.
+     * @return enclosing rectangle saturated at the representable coordinate limits.
      */
     fun enclosing(local: IntRect): IntRect {
         val leftValue = mapX(local.left.toDouble())
         val topValue = mapY(local.top.toDouble())
         val rightValue = mapX(local.right.toDouble())
         val bottomValue = mapY(local.bottom.toDouble())
-        require(local.width == 0 || leftValue < rightValue) {
-            "Transformed horizontal bounds extent must be representable as a Double."
-        }
-        require(local.height == 0 || topValue < bottomValue) {
-            "Transformed vertical bounds extent must be representable as a Double."
-        }
-        val left = checkedFloor(leftValue)
-        val top = checkedFloor(topValue)
-        val right = if (local.width == 0) left else checkedCeil(rightValue)
-        val bottom = if (local.height == 0) top else checkedCeil(bottomValue)
-        return IntRect(left, top, right, bottom)
+        if (projected.not()) return IntRect(0, 0, 0, 0)
+        val left = floor(leftValue).toInt()
+        val top = floor(topValue).toInt()
+        val right = if (leftValue < rightValue) ceil(rightValue).toInt() else left
+        val bottom = if (topValue < bottomValue) ceil(bottomValue).toInt() else top
+        // Preserve all representable non-negative viewport coordinates when the full span exceeds Int.
+        return IntRect(boundedStart(left, right), boundedStart(top, bottom), right, bottom)
     }
 
     /**
      * Projects one local measured size to enclosing root-coordinate bounds.
      *
      * @param size non-negative local measured size.
-     * @return checked root-coordinate bounds.
-     * @throws IllegalArgumentException when floating-point geometry cannot represent a nonempty projected extent.
-     * @throws ArithmeticException when a projected edge is outside the Int coordinate range.
+     * @return enclosing root-coordinate bounds.
      */
     fun enclosing(size: IntSize): IntRect = enclosing(IntRect(0, 0, size.width, size.height))
 
@@ -93,7 +87,6 @@ internal data class TreeTransform(
      *
      * @param local local half-open rectangle.
      * @return finite fractional root-coordinate rectangle.
-     * @throws IllegalArgumentException when floating-point geometry cannot represent a projected extent.
      */
     fun mapFractional(local: IntRect): FloatRect =
         floatRect(
@@ -101,8 +94,7 @@ internal data class TreeTransform(
             mapY(local.top.toDouble()),
             mapX(local.right.toDouble()),
             mapY(local.bottom.toDouble()),
-            horizontalNonempty = 0 < local.width,
-            verticalNonempty = 0 < local.height,
+            integerSource = true,
         )
 
     /**
@@ -110,7 +102,6 @@ internal data class TreeTransform(
      *
      * @param local local half-open rectangle.
      * @return finite fractional root-coordinate rectangle.
-     * @throws IllegalArgumentException when floating-point geometry cannot represent a projected extent.
      */
     fun mapFractional(local: FloatRect): FloatRect =
         floatRect(
@@ -118,8 +109,6 @@ internal data class TreeTransform(
             mapY(local.top.toDouble()),
             mapX(local.right.toDouble()),
             mapY(local.bottom.toDouble()),
-            horizontalNonempty = 0f < local.width,
-            verticalNonempty = 0f < local.height,
         )
 
     /**
@@ -133,6 +122,8 @@ internal data class TreeTransform(
         size: IntSize,
         position: IntOffset,
     ): Boolean {
+        if (projected.not() || position.x == Int.MAX_VALUE || position.y == Int.MAX_VALUE) return false
+        if (mapX(size.width.toDouble()) <= offset.x || mapY(size.height.toDouble()) <= offset.y) return false
         val localX = (position.x.toDouble() - offset.x) / scale
         val localY = (position.y.toDouble() - offset.y) / scale
         return 0.0 <= localX && localX < size.width.toDouble() && 0.0 <= localY && localY < size.height.toDouble()
@@ -141,28 +132,22 @@ internal data class TreeTransform(
     /**
      * Inverse-maps one root-coordinate pointer position and floors it to the containing local logical cell.
      *
-     * The result is intentionally not clamped so captured pointer delivery preserves out-of-bounds coordinates.
+     * Capture preserves out-of-bounds coordinates up to the nearest representable integer endpoint.
      *
      * @param position root-coordinate pointer position.
      * @return floored local logical position.
-     * @throws ArithmeticException when an inverse-mapped coordinate is outside the Int range.
      */
     fun localPosition(position: IntOffset): IntOffset =
         IntOffset(
-            checkedFloor((position.x.toDouble() - offset.x) / scale),
-            checkedFloor((position.y.toDouble() - offset.y) / scale),
+            floor((position.x.toDouble() - offset.x) / scale).toInt(),
+            floor((position.y.toDouble() - offset.y) / scale).toInt(),
         )
 
     /**
-     * Returns the exact integer translation represented by this transform when no scaling or fractional translation is active.
-     *
-     * @return integer translation, or null when portable command conversion is required.
-     * @throws ArithmeticException when an integral translation is outside the Int range.
+     * Whether the transform preserves integer edges within the root coordinate domain.
      */
-    fun integerTranslationOrNull(): IntOffset? {
-        if (scale != 1.0 || offset.x != floor(offset.x) || offset.y != floor(offset.y)) return null
-        return IntOffset(checkedIntegral(offset.x), checkedIntegral(offset.y))
-    }
+    val integerTranslation: Boolean
+        get() = projected && scale == 1.0 && offset.x.toInt().toDouble() == offset.x && offset.y.toInt().toDouble() == offset.y
 
     private fun mapX(value: Double): Double = offset.x + scale * value
 
@@ -173,29 +158,17 @@ internal data class TreeTransform(
         top: Double,
         right: Double,
         bottom: Double,
-        horizontalNonempty: Boolean,
-        verticalNonempty: Boolean,
+        integerSource: Boolean = false,
     ): FloatRect {
-        require(horizontalNonempty.not() || left < right) {
-            "Transformed horizontal drawing extent must be representable as a Double."
+        if (integerSource && (outsideCoordinates(left, right) || outsideCoordinates(top, bottom))) return FloatRect(0f, 0f, 0f, 0f)
+        val x = left.toFloat()
+        val y = top.toFloat()
+        val endX = right.toFloat()
+        val endY = bottom.toFloat()
+        if (projected.not() || (endX - x).isFinite().not() || (endY - y).isFinite().not()) {
+            return FloatRect(0f, 0f, 0f, 0f)
         }
-        require(verticalNonempty.not() || top < bottom) {
-            "Transformed vertical drawing extent must be representable as a Double."
-        }
-        val result =
-            FloatRect(
-                checkedFloat(left),
-                checkedFloat(top),
-                checkedFloat(right),
-                checkedFloat(bottom),
-            )
-        require(horizontalNonempty.not() || result.left < result.right) {
-            "Transformed horizontal drawing extent must be representable as a Float."
-        }
-        require(verticalNonempty.not() || result.top < result.bottom) {
-            "Transformed vertical drawing extent must be representable as a Float."
-        }
-        return result
+        return FloatRect(x, y, endX, endY)
     }
 
     /**
@@ -206,22 +179,16 @@ internal data class TreeTransform(
          * Root transform that preserves logical coordinates.
          */
         val Identity: TreeTransform = TreeTransform(1.0, DoubleOffset.Zero)
+        private val Collapsed = TreeTransform(1.0, DoubleOffset.Zero, projected = false)
     }
 }
 
-private fun checkedFloat(value: Double): Float {
-    val converted = value.toFloat()
-    require(converted.isFinite()) { "Transformed drawing coordinate must be representable as a Float." }
-    return converted
-}
+private fun outsideCoordinates(
+    start: Double,
+    end: Double,
+): Boolean = Int.MAX_VALUE.toDouble() <= start || end <= Int.MIN_VALUE.toDouble()
 
-private fun checkedFloor(value: Double): Int = checkedIntegral(floor(value))
-
-private fun checkedCeil(value: Double): Int = checkedIntegral(ceil(value))
-
-private fun checkedIntegral(value: Double): Int {
-    if (value < Int.MIN_VALUE.toDouble() || Int.MAX_VALUE.toDouble() < value) {
-        throw ArithmeticException("Transformed coordinate exceeds the Int range.")
-    }
-    return value.toInt()
-}
+private fun boundedStart(
+    start: Int,
+    end: Int,
+): Int = maxOf(start.toLong(), end.toLong() - Int.MAX_VALUE).toInt()

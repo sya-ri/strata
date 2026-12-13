@@ -56,7 +56,6 @@ import dev.s7a.strata.state.StateSubscription
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
@@ -241,11 +240,11 @@ internal class ExternalMinecraftUiHostIntegrationTest {
             ScreenDefinition("external synchronized slot") {
                 Slot(bind = Slots.playerInventory(0))
             }.let { definition -> createMinecraftUiHost(definition, profile()) }
-        val failure = assertThrows(IllegalStateException::class.java) { synchronizedSlotHost.attach() }
-        assertEquals(
-            "Bound inventory Slots require a versioned Minecraft platform host.",
-            failure.message,
-        )
+        synchronizedSlotHost.attach()
+        val viewport = IntSize(18, 18)
+        assertEquals(viewport, synchronizedSlotHost.frame(viewport).size)
+        assertEquals(InputResult.Ignored, synchronizedSlotHost.dispatchPointer(PointerEvent.Press(IntOffset(1, 1), PointerButton.Primary)))
+        assertEquals(emptyList<DrawCommand>(), synchronizedSlotHost.frame(viewport).drawCommands)
         synchronizedSlotHost.close()
     }
 

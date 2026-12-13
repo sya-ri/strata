@@ -14,6 +14,13 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 @InternalStrataRuntimeApi
 public interface MinecraftInventorySlotBinding : AutoCloseable {
     /**
+     * Whether this binding resolved a unique target at its last refresh.
+     * An unavailable slot has no item, highlights or native input. The observer also receives availability changes.
+     */
+    public val available: Boolean
+        get() = true
+
+    /**
      * Returns the current immutable item draw payload, or null for an empty slot.
      *
      * @return a platform snapshot safe to retain in one completed frame.
@@ -26,7 +33,7 @@ public interface MinecraftInventorySlotBinding : AutoCloseable {
      *
      * The callback runs synchronously on the owner thread from [MinecraftUiPlatform.refresh] and may invalidate the retained node.
      *
-     * @param observer callback invoked only when the item snapshot changes.
+     * @param observer callback invoked when the item snapshot or target availability changes.
      * @return idempotent owner-thread subscription release.
      * @throws IllegalStateException when called from another thread, after platform close, or while another observer is active.
      */

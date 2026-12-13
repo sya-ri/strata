@@ -17,6 +17,28 @@ import org.junit.jupiter.api.Test
  */
 internal class RemoteClientStateLifecycleTest {
     @Test
+    fun primitiveExtensionKeysMatchTheirBoxedValuesAndReleaseOnlyRetiredTokens() {
+        val count = RemoteStateKey(Int::class)
+        val enabled = RemoteStateKey(Boolean::class)
+        val retired = mutableListOf<Any>()
+        val observed = mutableListOf<Any>()
+        RemoteClientStates(RemoteLimits()).use { states ->
+            states.update {
+                states.prepare(1, count, { 1234 }, observed::add, retired::add)
+                states.prepare(1, enabled, { true }, observed::add, retired::add)
+            }
+            assertEquals(1234, states.get(1, count))
+            assertEquals(true, states.get(1, enabled))
+            states.update {
+                states.prepare(1, count, { error("Recreated an existing value") }, observed::add)
+            }
+            assertEquals(listOf<Any>(1234, true, 1234), observed)
+            assertEquals(listOf<Any>(true), retired)
+        }
+        assertEquals(listOf<Any>(true, 1234), retired)
+    }
+
+    @Test
     fun recursionDoesNotRepollAndFailureRestoresTheFlushGuard() {
         var polls = 0
         var sequence = 0L
@@ -51,7 +73,7 @@ internal class RemoteClientStateLifecycleTest {
     }
 
     @Test
-    fun caughtRetirementFailureKeepsRemainingEditorsInOriginalOrder() {
+    fun retirementFailureDiscardsUnpublishedEditorsAndKeepsSurvivorsInOriginalOrder() {
         val states = RemoteClientStates(RemoteLimits())
         val failure = IllegalStateException("first retirement failed")
         val polls = mutableListOf<Int>()
@@ -77,11 +99,11 @@ internal class RemoteClientStateLifecycleTest {
                     }
                 },
             )
-            assertEquals(listOf(1), releases)
+            assertEquals(listOf(1, 4), releases)
             states.flushEdits(NO_ACTIONS)
-            assertEquals(listOf(2, 2, 4), polls)
+            assertEquals(listOf(2, 2), polls)
         }
-        assertEquals(listOf(1, 2, 3, 5, 4), releases)
+        assertEquals(listOf(1, 4, 2, 3, 5), releases)
         assertThrows(IllegalStateException::class.java) { states.flushEdits(NO_ACTIONS) }
     }
 

@@ -129,7 +129,11 @@ internal object InventorySlotSynchronizationGameTest {
             player.inventoryMenu.broadcastChanges()
         }
         test.waitForPlayerItem(test.playerInventoryIndex, Items.DIRT)
-        showBoundScreen(test, profile, Slots.playerInventory(test.playerInventoryIndex))
+        showBoundScreen(test, profile, Slots.playerInventory(test.playerInventoryIndex), Slots.activeMenu(Int.MAX_VALUE))
+        test.clickSlot(containerSlotPointer, available = false)
+        test.waitForServer { player ->
+            test.stackMatches(player.inventory.getItem(test.playerInventoryIndex), Items.DIRT) && player.inventoryMenu.carried.isEmpty
+        }
         test.client.takeScreenshot(
             "strata-inventory-slot-fabric",
             output,

@@ -31,6 +31,8 @@ import java.util.OptionalInt
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal object FabricNativeCanvasDriver : NativeCanvasDriver {
+    override val maximumTextureSize: Int get() = fabricMinecraftMaximumTextureSize()
+
     private val topLeftPipeline = pipeline(MinecraftCanvasTextureOrigin.TopLeft)
     private val bottomLeftPipeline = pipeline(MinecraftCanvasTextureOrigin.BottomLeft)
 
@@ -68,7 +70,7 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
      * @param lease stable external texture, extent, and orientation borrowed through capture completion.
      * @param target device-owned destination protected by its existing lifetime permit.
      * @param retain capture-owned resource receiver invoked before each temporary resource is used by GPU work.
-     * @throws IllegalArgumentException when source extent, format, or native sampling capabilities are unsupported.
+     * @return false before drawing when the leased source or capture pipeline is unavailable.
      * @throws Throwable when pipeline preparation or sampling fails; the device still fences issued capture work.
      */
     @JvmSynthetic
@@ -76,23 +78,16 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
         lease: MinecraftCanvasTextureLease,
         target: FabricNativeCanvasTarget,
         retain: (AutoCloseable) -> Unit,
-    ) {
+    ): Boolean {
         RenderSystem.assertOnRenderThread()
         val texture = lease.texture
-        require(texture.isClosed.not()) { "A Canvas source texture must remain open for its entire lease." }
-        require(texture.depthOrLayers == 1) { "Canvas accepts only ordinary two-dimensional images." }
-        require((texture.usage() and GpuTexture.USAGE_TEXTURE_BINDING) != 0) { "A Canvas texture must support texture binding." }
-        require(texture.format == TextureFormat.RGBA8) { "Canvas accepts only RGBA8 straight-alpha color textures." }
-        requireFabricMinecraftCanvasExtent(lease.size)
-        require(texture.getWidth(0) == lease.size.width && texture.getHeight(0) == lease.size.height) {
-            "A Canvas lease extent must match native mip level zero."
-        }
+        if (texture.isClosed || texture.format != TextureFormat.RGBA8) return false
+        if (texture.depthOrLayers != 1 || (texture.usage() and GpuTexture.USAGE_TEXTURE_BINDING) == 0) return false
+        if (texture.getWidth(0) != lease.size.width || texture.getHeight(0) != lease.size.height) return false
         val origin = lease.origin
         val pipeline = if (origin == MinecraftCanvasTextureOrigin.TopLeft) topLeftPipeline else bottomLeftPipeline
         val device = RenderSystem.getDevice()
-        check(device.precompilePipeline(pipeline) { _, stage -> shader(stage, origin) }.isValid) {
-            "Canvas capture pipeline compilation failed."
-        }
+        if (device.precompilePipeline(pipeline) { _, stage -> shader(stage, origin) }.isValid.not()) return false
         val sourceView = device.createTextureView(texture, 0, 1)
         retain(sourceView)
         val vertexBuffer = device.createBuffer({ "Strata Canvas fullscreen triangle" }, GpuBuffer.USAGE_VERTEX, 1)
@@ -109,6 +104,7 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
                 pass.bindTexture("InSampler", sourceView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
                 pass.draw(0, 3)
             }
+        return true
     }
 
     /**

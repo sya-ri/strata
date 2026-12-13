@@ -32,7 +32,7 @@ public class RemotePacketStream(
     public fun send(bytes: ByteArray) {
         checkOwner()
         require(bytes.size in 17..RemotePacket.limits.frameBytes) { "Invalid routed fragment length." }
-        check(nextOutgoing < Long.MAX_VALUE) { "Remote packet identity space is exhausted." }
+        requireRemoteCapacity(nextOutgoing < Long.MAX_VALUE, "Remote packet identity space is exhausted.")
         checkNotNull(outgoing) { "Remote packet stream is closed." }(RemotePacket.encode(RemotePacket.Frame(address, nextOutgoing++, bytes)))
     }
 
@@ -141,7 +141,7 @@ public class RemotePacketStream(
 
     private fun expire(nowMillis: Long) {
         val started = gapSince ?: return
-        if (nowMillis < started || limits.assemblyMillis <= nowMillis - started) throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote packet sequence gap timed out.")
+        if (limits.expired(started, nowMillis)) throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote packet sequence gap timed out.")
     }
 
     /**

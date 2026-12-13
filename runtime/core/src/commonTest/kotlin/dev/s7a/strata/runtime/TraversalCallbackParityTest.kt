@@ -112,7 +112,7 @@ internal class TraversalCallbackParityTest {
     }
 
     @Test
-    fun focusAcceptanceInitialUniquenessAndUnplacedBranchesAreSampledAfterEveryLayout() {
+    fun focusAcceptanceAndUnplacedBranchesAreSampledAfterEveryLayout() {
         val fixture = TraversalTestFixture()
         val tree = UiTree()
         val first = fixture.element(1, Kind.Focus, initial = true)
@@ -131,12 +131,25 @@ internal class TraversalCallbackParityTest {
             assertEquals(InputResult.Consumed, tree.dispatchKeyboard(KeyboardEvent.Press(KeyCode.Tab, 0)))
             assertEquals(1, fixture.events.count { it == Event(Phase.FocusGained, 1) })
         }
-        val ambiguous = UiTree()
-        ambiguous.update(fixture.element(0, children = listOf(first, fixture.element(2, Kind.Focus, initial = true))))
-        ambiguous.measure(Constraints.fixed(20, 20))
-        assertFailsWith<IllegalStateException> { ambiguous.layout() }
-        assertEquals(TreeState.Poisoned, ambiguous.state)
-        ambiguous.close()
+    }
+
+    @Test
+    fun multipleInitialRequestsRespectPlacementOrderAndRetainedFocus() {
+        val fixture = TraversalTestFixture()
+        val first = fixture.element(1, Kind.Focus, initial = true)
+        val second = fixture.element(2, Kind.Focus, initial = true)
+        UiTree().use { tree ->
+            tree.update(fixture.element(0, children = listOf(first, second)))
+            frame(tree)
+            assertEquals(listOf(1), fixture.events.filter { it.phase == Phase.FocusGained }.map { it.id })
+            assertEquals(InputResult.Consumed, tree.dispatchKeyboard(KeyboardEvent.Press(KeyCode.Tab, 0)))
+            frame(tree)
+            assertEquals(listOf(1, 2), fixture.events.filter { it.phase == Phase.FocusGained }.map { it.id })
+            tree.clearInputState()
+            tree.update(fixture.element(0, children = listOf(first, second), unplacedChild = 0))
+            frame(tree)
+            assertEquals(listOf(1, 2, 2), fixture.events.filter { it.phase == Phase.FocusGained }.map { it.id })
+        }
     }
 
     @Test

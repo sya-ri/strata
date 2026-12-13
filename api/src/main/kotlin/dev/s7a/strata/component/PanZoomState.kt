@@ -10,12 +10,13 @@ import dev.s7a.strata.internal.platform.currentOwner
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
- * Caller-owned mutable transform shared by one viewport and independent navigation controls.
+ * Caller-owned mutable transform shared by viewports and independent navigation controls.
  *
  * Center coordinates use the content coordinate space, and zoom is a multiplier over the viewport's [PanZoomFit] scale.
- * One live retained observer may own viewport geometry, while additional observers may read transform changes without publishing geometry.
+ * The first measured live viewport supplies the reference geometry. Other views apply the shared center and zoom to their own bounds and fit.
+ * With no live viewport, position and zoom survive while coordinate conversion returns to the identity transform.
  * Reads, writes, observation, geometry publication, and observer release are confined to the construction execution owner.
- * Observer callbacks may read state and release observers, but synchronous state writes are rejected so every observer sees a publication that still matches [PanZoomState.metrics].
+ * Observer feedback coalesces to the latest metrics, excluding writers for the rest of the current notification.
  * If an observer fails, the committed metrics remain current, every other still-live observer is attempted, and the first failure escapes with later failures suppressed.
  * The state owns no retained nodes or rendering resources.
  *
@@ -25,7 +26,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * @property maximumZoom positive finite maximum zoom multiplier.
  * @throws IllegalArgumentException when zoom limits or initial values are invalid.
  */
-@Suppress("TooManyFunctions", "TooGenericExceptionCaught") // Navigation, coordinate conversion, observation, and viewport geometry form one transform owner; observer callbacks may throw any throwable.
+@Suppress("TooManyFunctions") // Navigation, coordinate conversion, observation, and viewport geometry form one transform owner.
 public class PanZoomState(
     initialCenter: DoubleOffset? = null,
     initialZoom: Double = 1.0,
@@ -33,11 +34,10 @@ public class PanZoomState(
     public val maximumZoom: Double = 64.0,
 ) {
     private val owner = currentOwner()
-    private val observers: MutableMap<Any, (PanZoomMetrics) -> Unit> = LinkedHashMap()
-    private var geometryOwner: Any? = null
+    private val observers = ComponentObservers<PanZoomMetrics>()
+    private val viewports = linkedMapOf<Any, PanZoomMetrics>()
     private var centerRequested: Boolean = initialCenter != null
     private var currentMetrics: PanZoomMetrics
-    private var notifyingObservers: Boolean = false
 
     init {
         require(minimumZoom.isFinite() && 0.0 < minimumZoom) { "Minimum zoom must be finite and positive." }
@@ -71,13 +71,21 @@ public class PanZoomState(
      *
      * @param delta finite content-coordinate displacement.
      * @return the resulting clamped center.
-     * @throws IllegalArgumentException when arithmetic produces a non-finite coordinate.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * Displacements that overflow a finite coordinate saturate at the corresponding finite endpoint.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
-    public fun panBy(delta: DoubleOffset): DoubleOffset {
-        checkOwner()
-        return centerOn(currentMetrics.center + delta)
+    public fun panBy(delta: DoubleOffset): DoubleOffset = panFrom(metrics, delta)
+
+    /**
+     * Applies a content-space drag relative to the receiving view's visible center.
+     */
+    internal fun panFrom(
+        view: PanZoomMetrics,
+        delta: DoubleOffset,
+    ): DoubleOffset {
+        val center = view.center
+        return centerOn(DoubleOffset((center.x + delta.x).saturated(), (center.y + delta.y).saturated()))
     }
 
     /**
@@ -85,12 +93,11 @@ public class PanZoomState(
      *
      * @param position requested finite content coordinate.
      * @return the resulting clamped center.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun centerOn(position: DoubleOffset): DoubleOffset {
         checkOwner()
-        checkWritable()
         centerRequested = true
         val next = withCenter(currentMetrics, position)
         publish(next, origin = null)
@@ -107,8 +114,8 @@ public class PanZoomState(
      * @param factor positive finite zoom multiplier.
      * @param anchor optional finite viewport-local coordinate to keep over the same content coordinate.
      * @return the resulting clamped zoom multiplier.
-     * @throws IllegalArgumentException when `factor` is not finite and positive or the resolved transform cannot remain finite and positive.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalArgumentException when `factor` is not finite and positive.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun zoomBy(
@@ -136,19 +143,35 @@ public class PanZoomState(
      * @param zoom requested positive finite zoom multiplier.
      * @param anchor optional finite viewport-local coordinate to keep over the same content coordinate.
      * @return the resulting clamped zoom multiplier.
-     * @throws IllegalArgumentException when `zoom` is not finite and positive or the resolved transform or anchor arithmetic cannot remain finite and positive.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalArgumentException when `zoom` is not finite and positive.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun zoomTo(
         zoom: Double,
         anchor: DoubleOffset? = null,
+    ): Double = zoomFrom(metrics, zoom, anchor)
+
+    /**
+     * Keeps the anchor in the receiving view's coordinate space before applying the reference viewport's bounds.
+     */
+    internal fun zoomFrom(
+        view: PanZoomMetrics,
+        zoom: Double,
+        anchor: DoubleOffset?,
     ): Double {
         checkOwner()
-        checkWritable()
         require(zoom.isFinite() && 0.0 < zoom) { "Zoom must be finite and positive." }
         val nextZoom = zoom.coerceIn(minimumZoom, maximumZoom)
-        val next = withZoom(currentMetrics, nextZoom, anchor)
+        val reference = currentMetrics
+        if (nextZoom == reference.zoom) return reference.zoom
+        val local = withZoom(view, nextZoom, anchor)
+        val next =
+            if (view === reference) {
+                local
+            } else {
+                buildMetrics(local.center, nextZoom, reference.contentBounds, reference.viewportSize, reference.fit)
+            }
         publish(next, origin = null)
         return next.zoom
     }
@@ -159,13 +182,11 @@ public class PanZoomState(
      * Before geometry is known, reset forgets an explicit center so the first viewport publication supplies it.
      *
      * @return the resulting metrics snapshot.
-     * @throws IllegalArgumentException when the minimum zoom cannot resolve to a finite positive scale for known geometry.
-     * @throws IllegalStateException when called from another execution owner or synchronously from an observer callback.
+     * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
     public fun reset(): PanZoomMetrics {
         checkOwner()
-        checkWritable()
         val next =
             if (currentMetrics.geometryKnown) {
                 buildMetrics(
@@ -188,12 +209,12 @@ public class PanZoomState(
      *
      * @param position finite viewport-local coordinate.
      * @return the corresponding finite content coordinate.
-     * @throws IllegalStateException when geometry is not known or the caller uses another execution owner.
-     * @throws IllegalArgumentException when conversion produces a non-finite coordinate.
+     * Before geometry is known this is the identity transform. Overflow saturates to the nearest finite coordinate.
+     * @throws IllegalStateException when the caller uses another execution owner.
      */
     public fun localToContent(position: DoubleOffset): DoubleOffset {
         checkOwner()
-        check(currentMetrics.geometryKnown) { "Pan-and-zoom geometry is not known." }
+        if (currentMetrics.geometryKnown.not()) return position
         return localToContent(position, currentMetrics)
     }
 
@@ -202,16 +223,26 @@ public class PanZoomState(
      *
      * @param position finite content coordinate.
      * @return the corresponding finite viewport-local coordinate.
-     * @throws IllegalStateException when geometry is not known or the caller uses another execution owner.
-     * @throws IllegalArgumentException when conversion produces a non-finite coordinate.
+     * Before geometry is known this is the identity transform. Overflow saturates to the nearest finite coordinate.
+     * @throws IllegalStateException when the caller uses another execution owner.
      */
     public fun contentToLocal(position: DoubleOffset): DoubleOffset {
         checkOwner()
-        check(currentMetrics.geometryKnown) { "Pan-and-zoom geometry is not known." }
-        val viewportCenter = viewportCenter(currentMetrics.viewportSize)
+        if (currentMetrics.geometryKnown.not()) return position
+        return contentToLocal(position, currentMetrics)
+    }
+
+    /**
+     * Converts an overlay anchor using the owning viewport's fit and allocation.
+     */
+    internal fun contentToLocal(
+        position: DoubleOffset,
+        metrics: PanZoomMetrics,
+    ): DoubleOffset {
+        val viewportCenter = viewportCenter(metrics.viewportSize)
         return DoubleOffset(
-            (position.x - currentMetrics.center.x) * currentMetrics.scale + viewportCenter.x,
-            (position.y - currentMetrics.center.y) * currentMetrics.scale + viewportCenter.y,
+            ((position.x - metrics.center.x) * metrics.scale + viewportCenter.x).saturated(),
+            ((position.y - metrics.center.y) * metrics.scale + viewportCenter.y).saturated(),
         )
     }
 
@@ -219,25 +250,23 @@ public class PanZoomState(
      * Registers one privileged owner-confined observer without immediately invoking it.
      *
      * The returned handle is the identity required for geometry publication and must be closed by its retained owner.
-     * Closing the current geometry owner permits another viewport to attach while retaining the last metrics snapshot.
+     * Closing the reference viewport promotes the next measured view. With no views the last snapshot is retained.
      * This runtime extension contract is opt-in and may evolve between minor releases.
      *
-     * @param callback owner-confined invalidation callback receiving each published metrics snapshot except geometry feedback from its own [updateGeometry] call; it may read state and release observers but must not write state synchronously.
+     * @param callback owner-confined invalidation callback receiving each published metrics snapshot except geometry feedback from its own [updateGeometry] call.
      * @return privileged observer identity owned by the caller until closed.
      * @throws IllegalStateException when called from another execution owner.
      */
     @InternalStrataRuntimeApi
     public fun observe(callback: (PanZoomMetrics) -> Unit): PanZoomStateObserver {
         checkOwner()
-        val token = Any()
-        observers[token] = callback
+        val token = observers.add(callback)
         return PanZoomStateObserver(
             token = token,
             release = {
                 checkOwner()
-                val removedCallback = checkNotNull(observers.remove(token)) { "Pan-and-zoom observer was already released." }
-                check(removedCallback === callback) { "Pan-and-zoom observer callback identity changed." }
-                if (geometryOwner === token) geometryOwner = null
+                observers.remove(token)
+                releaseGeometry(token)
             },
         )
     }
@@ -245,7 +274,7 @@ public class PanZoomState(
     /**
      * Publishes positive content and viewport geometry from one privileged retained viewport.
      *
-     * One observer may own geometry at a time, and feedback to that origin is suppressed because its active measure already observes the new snapshot.
+     * The first measured live viewport supplies reference geometry. Feedback to that origin is suppressed during its own measurement.
      * A source or size replacement may update geometry through the same observer.
      * This runtime extension contract is opt-in and may evolve between minor releases.
      *
@@ -253,8 +282,8 @@ public class PanZoomState(
      * @param viewportSize positive logical viewport size.
      * @param fit base scale policy.
      * @param origin live observer that owns this geometry.
-     * @throws IllegalArgumentException when geometry is empty, its bound edges or axis midpoints are not exactly representable, or it cannot produce a finite positive transform.
-     * @throws IllegalStateException when the observer is released, another viewport owns geometry, the caller uses another execution owner, or an observer callback synchronously writes state.
+     * @throws IllegalArgumentException when geometry is empty or its bound edges or axis midpoints are not exactly representable.
+     * @throws IllegalStateException when the observer is released or the caller uses another execution owner.
      * @throws Throwable when a different state observer fails after the new geometry is committed.
      */
     @InternalStrataRuntimeApi
@@ -265,18 +294,61 @@ public class PanZoomState(
         origin: PanZoomStateObserver,
     ) {
         checkOwner()
-        checkWritable()
-        check(observers.containsKey(origin.token)) { "Pan-and-zoom geometry requires a live observer." }
-        val existingOwner = geometryOwner
-        check(existingOwner == null || existingOwner === origin.token) { "Pan-and-zoom state already belongs to another viewport." }
+        check(origin.token in observers) { "Pan-and-zoom geometry requires a live observer." }
         require(0L < contentBounds.width && 0L < contentBounds.height) { "Pan-and-zoom content bounds must be positive." }
         require(0 < viewportSize.width && 0 < viewportSize.height) { "Pan-and-zoom viewport size must be positive." }
         validateDoubleBounds(contentBounds)
         val requestedCenter = if (centerRequested) currentMetrics.center else contentCenter(contentBounds)
         val next = buildMetrics(requestedCenter, currentMetrics.zoom, contentBounds, viewportSize, fit)
-        geometryOwner = origin.token
+        viewports[origin.token] = next
         centerRequested = true
-        publish(next, origin.token)
+        if (viewports.keys.first() === origin.token) publish(next, origin.token)
+    }
+
+    /**
+     * Uses local coordinates for a matching live view. Independent controls use the reference transform.
+     */
+    internal fun forInput(
+        bounds: LongRect,
+        size: IntSize,
+        fit: PanZoomFit,
+    ): PanZoomMetrics {
+        checkOwner()
+        if (viewports.size < 2) return currentMetrics
+        val measured = viewports.values.any { it.contentBounds == bounds && it.viewportSize == size && it.fit == fit }
+        return if (measured) forViewport(bounds, size, fit) else currentMetrics
+    }
+
+    /**
+     * Resolves the shared navigation position within one measured view's local geometry.
+     */
+    internal fun forViewport(
+        bounds: LongRect,
+        size: IntSize,
+        fit: PanZoomFit,
+    ): PanZoomMetrics {
+        checkOwner()
+        val shared = currentMetrics
+        if (shared.contentBounds == bounds && shared.viewportSize == size && shared.fit == fit) return shared
+        return buildMetrics(shared.center, shared.zoom, bounds, size, fit)
+    }
+
+    /**
+     * Withdraws a collapsed view without dropping its subscription or the last navigation position.
+     */
+    @OptIn(InternalStrataRuntimeApi::class)
+    internal fun collapse(origin: PanZoomStateObserver) {
+        checkOwner()
+        releaseGeometry(origin.token)
+    }
+
+    private fun releaseGeometry(token: Any) {
+        val reference = viewports.keys.firstOrNull() === token
+        if (viewports.remove(token) == null || reference.not()) return
+        val next =
+            viewports.values.firstOrNull()?.let { forViewport(it.contentBounds, it.viewportSize, it.fit) }
+                ?: PanZoomMetrics(center = currentMetrics.center, zoom = currentMetrics.zoom)
+        publish(next, origin = null)
     }
 
     private fun withCenter(
@@ -295,16 +367,18 @@ public class PanZoomState(
         anchor: DoubleOffset?,
     ): PanZoomMetrics {
         if (metrics.geometryKnown.not()) return metrics.copy(zoom = zoom)
+        if (zoom == metrics.zoom) return metrics
         val anchoredCenter =
             if (anchor == null) {
                 metrics.center
             } else {
                 val anchorContent = localToContent(anchor, metrics)
                 val nextScale = resolveScale(metrics.contentBounds, metrics.viewportSize, metrics.fit, zoom)
+                if (nextScale == metrics.scale) return metrics.copy(zoom = zoom)
                 val localCenter = viewportCenter(metrics.viewportSize)
                 DoubleOffset(
-                    anchorContent.x - (anchor.x - localCenter.x) / nextScale,
-                    anchorContent.y - (anchor.y - localCenter.y) / nextScale,
+                    (anchorContent.x - (anchor.x - localCenter.x) / nextScale).saturated(),
+                    (anchorContent.y - (anchor.y - localCenter.y) / nextScale).saturated(),
                 )
             }
         return buildMetrics(anchoredCenter, zoom, metrics.contentBounds, metrics.viewportSize, metrics.fit)
@@ -335,40 +409,7 @@ public class PanZoomState(
     ) {
         if (next == currentMetrics) return
         currentMetrics = next
-        notifyingObservers = true
-        var failure: Throwable? = null
-        try {
-            observers.toList().forEach { (token, callback) ->
-                failure = combineObserverFailure(failure, notifyObserver(token, callback, next, origin))
-            }
-        } finally {
-            notifyingObservers = false
-        }
-        failure?.let { throw it }
-    }
-
-    private fun notifyObserver(
-        token: Any,
-        callback: (PanZoomMetrics) -> Unit,
-        next: PanZoomMetrics,
-        origin: Any?,
-    ): Throwable? {
-        if (token === origin || observers[token] !== callback) return null
-        return runCatching { callback(next) }.exceptionOrNull()
-    }
-
-    private fun combineObserverFailure(
-        previous: Throwable?,
-        next: Throwable?,
-    ): Throwable? {
-        if (next == null) return previous
-        if (previous == null) return next
-        if (previous !== next) previous.addSuppressed(next)
-        return previous
-    }
-
-    private fun checkWritable() {
-        check(notifyingObservers.not()) { "Pan-and-zoom state cannot be written synchronously from an observer callback." }
+        observers.publish(next, origin)
     }
 
     private fun checkOwner() {
@@ -393,7 +434,9 @@ public class PanZoomState(
                 }
             }
             val halfVisible = visibleExtent / 2.0
-            return requested.coerceIn(minimumDouble + halfVisible, maximumDouble - halfVisible)
+            val first = minimumDouble + halfVisible
+            val last = maximumDouble - halfVisible
+            return if (last < first) checkNotNull(exactDoubleMidpointOrNull(minimum, maximum)) else requested.coerceIn(first, last)
         }
 
         fun clampCenter(
@@ -415,8 +458,8 @@ public class PanZoomState(
         ): DoubleOffset {
             val localCenter = viewportCenter(metrics.viewportSize)
             return DoubleOffset(
-                metrics.center.x + (position.x - localCenter.x) / metrics.scale,
-                metrics.center.y + (position.y - localCenter.y) / metrics.scale,
+                (metrics.center.x + (position.x - localCenter.x) / metrics.scale).saturated(),
+                (metrics.center.y + (position.y - localCenter.y) / metrics.scale).saturated(),
             )
         }
 
@@ -433,10 +476,10 @@ public class PanZoomState(
                     PanZoomFit.Contain -> minOf(horizontal, vertical)
                     PanZoomFit.Cover -> maxOf(horizontal, vertical)
                 }
-            val resolved = base * zoom
-            require(resolved.isFinite() && 0.0 < resolved) { "Pan-and-zoom geometry must resolve to a finite positive scale." }
-            return resolved
+            return (base * zoom).coerceIn(Double.MIN_VALUE, Double.MAX_VALUE)
         }
+
+        fun Double.saturated(): Double = coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
 
         fun validateDoubleBounds(bounds: LongRect) {
             require(bounds.hasExactlyRepresentableDoubleEdges() && bounds.exactDoubleCenterOrNull() != null) {

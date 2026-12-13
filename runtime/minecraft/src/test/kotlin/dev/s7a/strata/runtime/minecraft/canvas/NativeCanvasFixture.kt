@@ -107,6 +107,7 @@ internal class NativeCanvasFixture : AutoCloseable {
      * Deterministic device implementation whose probes never wait or imply one another's completion.
      */
     internal class Driver : NativeCanvasDriver {
+        override var maximumTextureSize: Int = Int.MAX_VALUE
         val targets: MutableList<Target> = ArrayList()
         val fences: MutableList<Fence> = ArrayList()
         var allocationAttempts: Int = 0
@@ -266,6 +267,11 @@ internal class NativeCanvasFixture : AutoCloseable {
          * Deliberately invalid snapshot extent.
          */
         WrongExtent,
+
+        /**
+         * A leased source turned out to be unsuitable for native sampling.
+         */
+        Declined,
     }
 
     /**
@@ -278,6 +284,7 @@ internal class NativeCanvasFixture : AutoCloseable {
         private val closeFailure: Throwable?,
         private val onRender: (() -> Unit)?,
     ) : NativeCanvasCapture {
+        override val frameAvailable: Boolean get() = snapshotMode != SnapshotMode.Declined
         val logicalSizes: MutableList<IntSize> = ArrayList()
         val frameTimes: MutableList<FrameTime> = ArrayList()
         val renderedTargets: MutableList<NativeCanvasTarget> = ArrayList()
@@ -296,7 +303,7 @@ internal class NativeCanvasFixture : AutoCloseable {
             val size =
                 when (snapshotMode) {
                     SnapshotMode.Matching -> target.size
-                    SnapshotMode.Missing -> return null
+                    SnapshotMode.Missing, SnapshotMode.Declined -> return null
                     SnapshotMode.WrongExtent -> IntSize(target.size.width + 1, target.size.height)
                 }
             return createDrawImage(size, IntArray(size.width * size.height) { color })

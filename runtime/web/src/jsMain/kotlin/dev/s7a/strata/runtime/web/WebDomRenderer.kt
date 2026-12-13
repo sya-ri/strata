@@ -37,6 +37,11 @@ internal class WebDomRenderer(
     private var initialized = false
     private var stylesheet: HTMLElement? = null
     private val originalTheme = root.getAttribute("data-strata-theme-root")
+    private val hadStyle = root.hasAttribute("style")
+    private val originalLayout =
+        listOf("position", "width", "height").associateWith { property ->
+            root.style.getPropertyValue(property) to root.style.getPropertyPriority(property)
+        }
 
     /**
      * Applies one detached frame in paint order, preserving matching native element identity across reordering.
@@ -54,6 +59,7 @@ internal class WebDomRenderer(
         root.style.width = "${frame.size.width}px"
         root.style.height = "${frame.size.height}px"
         root.setAttribute("data-strata-theme-root", theme.token)
+        val budget = ImageBudget(entries)
         var cursor = root.firstChild
         entries.forEach { entry ->
             val previous = nodes[entry.identity]
@@ -66,8 +72,8 @@ internal class WebDomRenderer(
             element.setAttribute("data-strata-node", entry.identity)
             owned.add(element)
             element.setAttribute("data-strata-theme", theme.token)
-            update(element, entry, frame.size)
-            WebSemanticsDom.update(element, entry.semantic, entry.proxy)
+            update(element, entry, frame.size, budget)
+            WebSemanticsDom.update(element, entry.semantic, entry.proxy, checkNotNull(resources))
             applyInputPolicy(element, entry)
             element.style.zIndex = entry.order.toString()
             val activeEditor = entry.editor != null && (root.ownerDocument?.activeElement === element || element.hasAttribute("data-strata-composing"))
@@ -95,7 +101,7 @@ internal class WebDomRenderer(
     ) {
         val displayOnly = entry.presentation?.displayOnly == true || entry.editor?.displayOnly == true
         element.asDynamic().inert = displayOnly
-        element.style.setProperty("overflow", if (displayOnly) "hidden" else "")
+        element.style.setProperty("overflow", if (displayOnly || entry.presentation != null || element is HTMLButtonElement) "hidden" else "")
         if (displayOnly) {
             element.tabIndex = -1
             element.style.setProperty("pointer-events", "none")
@@ -112,6 +118,9 @@ internal class WebDomRenderer(
         stylesheet = null
         resources = null
         if (initialized) {
+            originalLayout.forEach { (property, value) -> root.style.setProperty(property, value.first, value.second) }
+            // Reading the attribute first makes deferred inline style mutations visible to removal.
+            if (hadStyle.not() && root.style.length == 0 && root.hasAttribute("style")) root.removeAttribute("style")
             if (originalTheme == null) root.removeAttribute("data-strata-theme-root") else root.setAttribute("data-strata-theme-root", originalTheme)
         }
     }
@@ -125,49 +134,47 @@ internal class WebDomRenderer(
         element.parentNode?.removeChild(element)
     }
 
+    /**
+     * Identifies only rejected initial markup, before the renderer takes ownership of any supplied children.
+     */
+    internal class HydrationMismatch(
+        message: String,
+    ) : IllegalStateException(message)
+
+    private inline fun checkMarkup(
+        matches: Boolean,
+        message: () -> String,
+    ) {
+        if (matches.not()) throw HydrationMismatch(message())
+    }
+
     @Suppress("CyclomaticComplexMethod") // Validate every native kind before mutating generated markup.
     private fun adoptInitialDom(entries: List<Entry>) {
-        check(originalTheme == null || originalTheme == theme.token) { "Initial web root does not match the requested theme." }
+        checkMarkup(originalTheme == null || originalTheme == theme.token) { "Initial web root does not match the requested theme." }
         if (root.hasChildNodes().not()) return
         val initial = (0 until root.childNodes.length).map { index -> checkNotNull(root.childNodes.item(index)) }
         val elements = initial.filterIsInstance<HTMLElement>()
-        check(initial.all { it is HTMLElement || (it is Text && it.data.isBlank()) }) {
+        checkMarkup(initial.all { it is HTMLElement || (it is Text && it.data.isBlank()) }) {
             "Initial web HTML contains unexpected text outside retained elements."
         }
-        check(elements.size == entries.size) { "Initial web HTML does not match the screen's element count." }
+        checkMarkup(elements.size == entries.size) { "Initial web HTML does not match the screen's element count." }
         val adopted = LinkedHashMap<String, HTMLElement>()
         entries.zip(elements).forEach { (entry, element) ->
-            check((element.getAttribute("data-strata-theme") ?: WebTheme.Native.token) == theme.token) {
+            checkMarkup((element.getAttribute("data-strata-theme") ?: WebTheme.Native.token) == theme.token) {
                 "Initial web HTML does not match the requested theme."
             }
-            check((0 until element.childNodes.length).all { element.childNodes.item(it) is Text }) {
+            checkMarkup((0 until element.childNodes.length).all { element.childNodes.item(it) is Text }) {
                 "Initial web HTML contains unexpected nested markup inside a retained element."
             }
-            check(element.getAttribute("data-strata-node") == entry.identity && element.tagName.lowercase() == entry.tag) {
+            checkMarkup(element.getAttribute("data-strata-node") == entry.identity && element.tagName.lowercase() == entry.tag) {
                 "Initial web HTML does not match the screen's retained identities and element kinds."
             }
-            check(entry.editor != null || element.textContent == entry.presentation?.label.orEmpty()) {
+            checkMarkup(entry.editor != null || element.textContent == entry.presentation?.displayLabel.orEmpty()) {
                 "Initial web HTML does not match the screen's initial text; the screen factory must be deterministic."
             }
-            if (element is HTMLButtonElement) {
-                val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
-                check(element.disabled == disabled) {
-                    "Initial web HTML does not match the screen's initial enabled state."
-                }
-            }
-            if (element is HTMLProgressElement) {
-                check(element.max == 1.0 && element.value == entry.presentation?.progress && element.hasAttribute("value")) {
-                    "Initial web HTML does not match the screen's initial progress."
-                }
-            }
+            checkInitialControl(element, entry)
             if (entry.editor != null) {
-                val value =
-                    when (element) {
-                        is HTMLInputElement -> element.value
-                        is HTMLTextAreaElement -> element.value
-                        else -> error("Initial editor has the wrong DOM type.")
-                    }
-                check(value == entry.editor.value) { "Initial web editor value does not match." }
+                checkMarkup(editors.matches(element, entry.editor)) { "Initial web editor settings or value do not match." }
             }
             adopted[entry.identity] = element
         }
@@ -176,10 +183,47 @@ internal class WebDomRenderer(
         owned.addAll(adopted.values)
     }
 
+    private fun checkInitialControl(
+        element: HTMLElement,
+        entry: Entry,
+    ) {
+        if (element is HTMLButtonElement) {
+            val value = entry.semantic?.semantics
+            val slider = entry.presentation?.slider
+            checkMarkup(element.getAttribute("aria-checked") == value?.checked?.toString()) {
+                "Initial web HTML does not match the checked state."
+            }
+            if (entry.presentation?.kind == WebPresentation.Kind.Tab) {
+                checkMarkup(element.getAttribute("aria-selected") == value?.selected?.toString()) {
+                    "Initial web HTML does not match the tab selection."
+                }
+            }
+            if (slider != null) {
+                checkMarkup(
+                    element.getAttribute("aria-valuenow") == slider.value.toString() &&
+                        element.getAttribute("aria-valuemin") == slider.minimum.toString() &&
+                        element.getAttribute("aria-valuemax") == slider.maximum.toString(),
+                ) { "Initial web HTML does not match the slider." }
+            }
+            val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
+            checkMarkup(element.disabled == disabled) {
+                "Initial web HTML does not match the screen's initial enabled state."
+            }
+        }
+        if (element is HTMLProgressElement) {
+            val progress = entry.presentation?.progress
+            val value = if (element.hasAttribute("value")) element.value else null
+            checkMarkup(element.max == 1.0 && value == progress) {
+                "Initial web HTML does not match the screen's initial progress."
+            }
+        }
+    }
+
     private fun update(
         element: HTMLElement,
         entry: Entry,
         viewport: IntSize,
+        imageBudget: ImageBudget,
     ) {
         val bounds = entry.bounds
         val style = element.style
@@ -208,10 +252,10 @@ internal class WebDomRenderer(
         style.backgroundColor = entry.background
         val presentation = entry.presentation
         if (presentation?.font != null) style.font = presentation.font
-        style.lineHeight = presentation?.lineHeight?.let { "${it}px" }.orEmpty()
+        style.lineHeight = presentation?.lineHeight?.let { "${it.toLong() + presentation.lineSpacing}px" }.orEmpty()
         val image = entry.image
         if (image != null) {
-            paintImage(element as HTMLCanvasElement, image, viewport, entry.clip)
+            imageBudget.paint(element as HTMLCanvasElement, image, viewport, entry.clip)
             return
         }
         if (entry.editor != null) {
@@ -219,15 +263,23 @@ internal class WebDomRenderer(
             return
         }
         textStyle(element, presentation)
-        style.setProperty("pointer-events", if (presentation?.kind == WebPresentation.Kind.Button) "auto" else "none")
-        if (element.textContent != presentation?.label.orEmpty()) element.textContent = presentation?.label.orEmpty()
+        style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
+        if (element.textContent != presentation?.displayLabel.orEmpty()) element.textContent = presentation?.displayLabel.orEmpty()
         if (element is HTMLButtonElement) {
+            presentation?.slider?.let { slider ->
+                element.setAttribute("aria-valuemin", slider.minimum.toString())
+                element.setAttribute("aria-valuemax", slider.maximum.toString())
+                element.setAttribute("aria-valuenow", slider.value.toString())
+                style.setProperty("--strata-position", "${slider.fraction * 100.0}%")
+            }
             element.type = "button"
+            style.textDecoration = if (presentation?.underlined == true) "underline" else ""
             element.disabled = entry.semantic?.semantics?.disabled ?: (presentation?.enabled != true)
         }
         if (element is HTMLProgressElement) {
             element.max = 1.0
-            element.value = checkNotNull(presentation?.progress)
+            val progress = presentation?.progress
+            if (progress == null) element.removeAttribute("value") else element.value = progress
         }
     }
 
@@ -258,7 +310,7 @@ internal class WebDomRenderer(
                 }
 
                 is DrawCommand.Platform -> {
-                    entries.add(nativeEntry(command, clips.lastOrNull()))
+                    nativeEntry(command, clips.lastOrNull())?.let(entries::add)
                 }
 
                 is DrawCommand.BlitImage -> {
@@ -270,7 +322,7 @@ internal class WebDomRenderer(
                 }
 
                 is DrawCommand.SampledImage -> {
-                    entries.add(Entry("d$index", "canvas", enclosing(command.destination), clips.lastOrNull(), "", null, image = command))
+                    entries.add(Entry("d$index", "canvas", enclosing(command.destination, frame.size), clips.lastOrNull(), "", null, image = command))
                 }
             }
             if (count < entries.size) entries[entries.lastIndex] = entries.last().copy(order = index.toLong() * 2 + 1)
@@ -334,17 +386,26 @@ internal class WebDomRenderer(
 
     private fun floating(bounds: IntRect): FloatRect = FloatRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
 
-    private fun enclosing(bounds: FloatRect): IntRect = IntRect(floor(bounds.left).toInt(), floor(bounds.top).toInt(), ceil(bounds.right).toInt(), ceil(bounds.bottom).toInt())
+    private fun enclosing(
+        bounds: FloatRect,
+        viewport: IntSize,
+    ): IntRect =
+        IntRect(
+            floor(bounds.left).toInt().coerceIn(0, viewport.width),
+            floor(bounds.top).toInt().coerceIn(0, viewport.height),
+            ceil(bounds.right).toInt().coerceIn(0, viewport.width),
+            ceil(bounds.bottom).toInt().coerceIn(0, viewport.height),
+        )
 
     private fun nativeEntry(
         command: DrawCommand.Platform,
         clip: FloatRect?,
-    ): Entry {
+    ): Entry? {
         val scaled = command.command as? WebScaledPresentation
         return when (val presentation = scaled?.presentation ?: command.command) {
             is WebPresentation -> Entry("n${presentation.identity}", presentation.kind.tag, command.bounds, clip, "", presentation, scaled = scaled)
             is WebEditorPresentation -> Entry("n${presentation.identity}", if (presentation.multiline) "textarea" else "input", command.bounds, clip, "", null, presentation, scaled = scaled)
-            else -> throw UnsupportedOperationException("The web renderer does not recognize this platform payload.")
+            else -> null
         }
     }
 
@@ -360,15 +421,30 @@ internal class WebDomRenderer(
         return "inset(${(visible.top - bounds.top) / sy}px ${maxOf(0f, bounds.right - visible.right) / sx}px ${maxOf(0f, bounds.bottom - visible.bottom) / sy}px ${(visible.left - bounds.left) / sx}px)"
     }
 
-    private fun paintImage(
-        canvas: HTMLCanvasElement,
-        image: DrawCommand,
-        viewport: IntSize,
-        clip: FloatRect?,
+    /**
+     * Divides the remaining frame budget between unpainted images and recycles unused shares after clipping.
+     */
+    private class ImageBudget(
+        entries: List<Entry>,
     ) {
-        canvas.style.setProperty("pointer-events", "none")
-        canvas.style.setProperty("clip-path", "none")
-        WebImageRasterizer.draw(canvas, image, viewport, clip)
+        private var pixels = WebImageRasterizer.FRAME_PIXELS
+        private var images = entries.count { it.image != null }
+
+        /**
+         * Charges only the backing bitmap retained by the element.
+         */
+        fun paint(
+            canvas: HTMLCanvasElement,
+            image: DrawCommand,
+            viewport: IntSize,
+            clip: FloatRect?,
+        ) {
+            canvas.style.setProperty("pointer-events", "none")
+            canvas.style.setProperty("clip-path", "none")
+            WebImageRasterizer.draw(canvas, image, viewport, clip, pixels / images)
+            pixels -= canvas.width * canvas.height
+            images--
+        }
     }
 
     private fun textStyle(
@@ -377,6 +453,14 @@ internal class WebDomRenderer(
     ) {
         val style = element.style
         if (presentation?.kind == WebPresentation.Kind.Text) {
+            // CSS splits leading above and below each line. Remove the first half-gap without changing the retained text node.
+            if (0 < presentation.lineSpacing) {
+                element.setAttribute("data-strata-spaced", "")
+                style.setProperty("--strata-leading", "${-presentation.lineSpacing / 2.0}px")
+            } else {
+                element.removeAttribute("data-strata-spaced")
+                style.removeProperty("--strata-leading")
+            }
             val foreground = if (presentation.enabled) presentation.style.color else presentation.style.disabledColor ?: presentation.style.color
             style.color = cssColor(foreground.value)
             style.textShadow =

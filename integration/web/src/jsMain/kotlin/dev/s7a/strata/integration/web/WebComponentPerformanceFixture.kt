@@ -21,7 +21,6 @@ internal class WebComponentPerformanceFixture(
     private val phase: PerformancePhase,
 ) {
     init {
-        WebComponentPerformanceContract.requireAvailable(component)
         require(phase in WebComponentPerformanceContract.phases)
     }
 

@@ -32,15 +32,20 @@ internal class FabricNativeCanvasTextureProducer(
         private val lease: MinecraftCanvasTextureLease,
     ) : NativeCanvasCapture {
         private val retained: MutableList<AutoCloseable> = ArrayList()
+        override var frameAvailable: Boolean = false
+            private set
 
         override fun render(
             target: NativeCanvasTarget,
             logicalSize: IntSize,
             frameTime: FrameTime,
         ): DrawImage? {
-            val snapshot = normalizeCanvasSnapshot(lease.snapshot, lease.size, target.size, lease.origin)
-            FabricNativeCanvasDriver.copy(lease, target as FabricNativeCanvasTarget, retained::add)
-            return snapshot
+            val size = lease.size
+            if (supportsCanvasExtent(size).not()) return null
+            val snapshot = lease.snapshot
+            if (snapshot != null && snapshot.size != size) return null
+            frameAvailable = FabricNativeCanvasDriver.copy(lease, target as FabricNativeCanvasTarget, retained::add)
+            return if (frameAvailable) normalizeCanvasSnapshot(snapshot, size, target.size, lease.origin) else null
         }
 
         override fun close() {

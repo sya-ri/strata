@@ -6,14 +6,20 @@ import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
 
 /**
+ * Maximum layer width and height before switching to direct sampling.
+ */
+internal const val MAX_FILTERED_HEAD_EXTENT: Int = 1024
+
+/**
  * Resamples an arbitrary-size head region with exact premultiplied bilinear weights.
- * The result belongs to the current description; no historical skin or image cache is retained.
+ * The result belongs to the current draw command. The caller uses direct sampling above [MAX_FILTERED_HEAD_EXTENT].
  */
 internal fun sampleWebHeadRegion(
     image: DrawImage,
     source: IntRect,
     size: Int,
 ): DrawImage {
+    require(size in 1..MAX_FILTERED_HEAD_EXTENT)
     val denominator = size.toLong() * 2
     val lower = IntArray(size)
     val upper = IntArray(size)

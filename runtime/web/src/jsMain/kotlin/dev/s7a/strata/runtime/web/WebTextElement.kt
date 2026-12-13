@@ -23,8 +23,6 @@ import dev.s7a.strata.semantics.SemanticsRole
 import dev.s7a.strata.semantics.SemanticsScope
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.TextLayout
-import dev.s7a.strata.text.TextOverflow
-import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
 import kotlinx.browser.document
 import org.w3c.dom.CanvasRenderingContext2D
@@ -57,7 +55,6 @@ internal class WebTextElement(
         private val identity = element.runtime.allocateIdentity()
         private var visible = ""
 
-        @Suppress("CyclomaticComplexMethod") // Scalar wrapping and truncation implement the explicit multiline policy.
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
@@ -67,49 +64,31 @@ internal class WebTextElement(
             context.font = element.font
 
             fun width(text: String): Int = ceil(context.measureText(text).width).toInt()
-            val lines = ArrayList<String>()
-            val normalized = element.text.replace("\r\n", "\n").replace(Regex("[\r\u000B\u000C\u0085\u2028\u2029]"), "\n")
-            for (paragraph in normalized.split('\n')) {
-                if (element.layout.wrap == TextWrap.None || paragraph.isEmpty()) {
-                    lines.add(paragraph)
-                    continue
-                }
-                var line = ""
-                var index = 0
-                while (index < paragraph.length) {
-                    val length = if (paragraph[index].isHighSurrogate() && index + 1 < paragraph.length) 2 else 1
-                    val scalar = paragraph.substring(index, index + length)
-                    if (line.isNotEmpty() && constraints.maxWidth < width(line + scalar)) {
-                        val boundary = if (element.layout.wrap == TextWrap.Word) line.indexOfLast { it == ' ' || it == '\t' } else -1
-                        if (0 <= boundary) {
-                            lines.add(line.substring(0, boundary))
-                            line = line.substring(boundary + 1)
-                        } else {
-                            lines.add(line)
-                            line = ""
-                        }
-                    }
-                    line += scalar
-                    index += length
-                }
-                lines.add(line)
-            }
             val spacing = element.layout.lineSpacing
-            val stride = element.lineHeight + spacing
-            val count = minOf(lines.size, element.layout.maxLines, ((constraints.maxHeight.toLong() + spacing) / stride).toInt())
-            val shown = lines.take(count).toMutableList()
-            if (shown.isNotEmpty() && count < lines.size && element.layout.overflow == TextOverflow.Ellipsis) {
-                var last = shown.last()
-                while (last.isNotEmpty() && constraints.maxWidth < width("$last…")) last = last.dropLast(if (last.last().isLowSurrogate()) 2 else 1)
-                shown[shown.lastIndex] = if (width("…") <= constraints.maxWidth) "$last…" else last
-            }
+            val stride = element.lineHeight.toLong() + spacing
+            val capacity = if (constraints.maxHeight == 0) 0 else 1 + (constraints.maxHeight - 1) / stride
+            val count = minOf(element.layout.maxLines.toLong(), capacity)
+            val shown = WebTextLines(element.layout, constraints.maxWidth, ::width).visible(element.text, count.toInt())
             visible = shown.joinToString("\n")
-            return constraints.constrain(IntSize(shown.maxOfOrNull(::width) ?: 0, maxOf(0, count * stride - spacing)))
+            val height = (shown.size * stride - spacing).coerceIn(0L, Int.MAX_VALUE.toLong())
+            return constraints.constrain(IntSize(shown.maxOfOrNull(::width) ?: 0, height.toInt()))
         }
 
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
-            scope.drawPlatform(WebPresentation(identity, WebPresentation.Kind.Text, visible, true, element.style, font = element.font, lineHeight = element.lineHeight + element.layout.lineSpacing), IntRect(0, 0, scope.size.width, scope.size.height))
+            val spacing = if ('\n' in visible) element.layout.lineSpacing else 0
+            val label =
+                WebPresentation(
+                    identity,
+                    WebPresentation.Kind.Text,
+                    visible,
+                    true,
+                    element.style,
+                    font = element.font,
+                    lineHeight = element.lineHeight,
+                    lineSpacing = spacing,
+                )
+            scope.drawPlatform(label, IntRect(0, 0, scope.size.width, scope.size.height))
         }
 
         override fun semantics(scope: SemanticsScope) {

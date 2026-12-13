@@ -32,7 +32,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -66,15 +65,23 @@ internal class MinecraftContainerSlotTest {
     }
 
     @Test
-    fun containerRowsAndExactConstraintsAreValidated() {
+    fun containerRowsAreValidatedAndBothPanelRegionsCropWithoutStretching() {
         listOf(0, 7).forEach { rows ->
             val host = host { evaluateComponentTree { Stack(modifier = Modifier.containerBackground(rows)) {} } }
-            assertThrows(IllegalArgumentException::class.java) { host.attach() }
+            host.attach()
+            val rejected = host.frame(IntSize(176, 100))
+            assertTrue(rejected.drawCommands.isEmpty())
+            assertTrue(rejected.semantics.isEmpty())
             host.close()
         }
         val host = host { evaluateComponentTree { Stack(modifier = Modifier.containerBackground(3)) {} } }
         host.attach()
-        assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(175, 168)) }
+        val cropped = host.frame(IntSize(175, 76)).drawCommands.filterIsInstance<DrawCommand.BlitImage>()
+        assertEquals(IntRect(0, 0, 175, 71), cropped.first().source)
+        assertEquals(IntRect(0, 126, 175, 131), cropped.last().source)
+        assertEquals(IntRect(0, 71, 175, 76), cropped.last().destination)
+        val short = host.frame(IntSize(6, 10)).drawCommands.single() as DrawCommand.BlitImage
+        assertEquals(IntRect(0, 0, 6, 10), short.destination)
         host.close()
     }
 
@@ -92,6 +99,31 @@ internal class MinecraftContainerSlotTest {
         assertEquals(DirtyMask.None, first.type.updateErased(first, equal, node))
         assertEquals(DirtyMask.of(DirtyPhase.Paint), first.type.updateErased(equal, imageChanged, node))
         assertEquals(DirtyMask.of(DirtyPhase.Measure), first.type.updateErased(imageChanged, rowsChanged, node))
+    }
+
+    @Test
+    fun ambiguousItemLeavesOnlyTheSlotAndItsHoverBehavior() {
+        val host =
+            host {
+                evaluateComponentTree {
+                    Slot {
+                        Text("first")
+                        Text("second")
+                    }
+                }
+            }
+        host.attach()
+        assertTrue(host.frame(IntSize(18, 18)).drawCommands.isEmpty())
+        host.dispatchPointer(PointerEvent.Move(IntOffset(5, 5)))
+        assertEquals(
+            2,
+            host
+                .frame(IntSize(18, 18))
+                .drawCommands
+                .filterIsInstance<DrawCommand.BlitImage>()
+                .size,
+        )
+        host.close()
     }
 
     @Test
@@ -144,6 +176,8 @@ internal class MinecraftContainerSlotTest {
         val rendered = rasterizeHeadless(hovered.drawCommands, IntSize(18, 18))
         assertEquals(0xFF303030.toInt(), rendered.argbAt(0, 0))
         assertEquals(itemColor.value, rendered.argbAt(1, 1))
+        val small = host.frame(IntSize(5, 10))
+        assertEquals(listOf(DrawCommand.FillRectangle(IntRect(1, 1, 4, 9), itemColor)), small.drawCommands)
         host.close()
     }
 

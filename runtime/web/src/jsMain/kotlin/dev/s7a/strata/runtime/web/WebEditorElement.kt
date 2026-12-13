@@ -27,6 +27,7 @@ import dev.s7a.strata.semantics.SemanticsRole
 import dev.s7a.strata.semantics.SemanticsScope
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
+import org.w3c.dom.HTMLTextAreaElement
 import dev.s7a.strata.node.Node as RetainedNode
 
 /**
@@ -46,7 +47,7 @@ internal class WebEditorElement(
     key: ElementKey<*>?,
 ) : Element(key?.let(ElementIdentity::Keyed) ?: ElementIdentity.Positional, if (state is WebEditorState.Area) AREA else FIELD, modifier = modifier) {
     /**
-     * Owns identity, focus and the exclusive observer until terminal release.
+     * Owns identity, focus and its text observer until terminal release.
      */
     internal class Node(
         initial: WebEditorElement,
@@ -56,10 +57,12 @@ internal class WebEditorElement(
         FocusTargetNode,
         SemanticsNode,
         LifecycleNode {
-        val identity: Int = initial.runtime.allocateIdentity()
+        var identity: Int = initial.runtime.allocateIdentity()
+            private set
         private var element: WebEditorElement? = initial
         private var subscription: AutoCloseable? = null
         private var scrollObserver: ScrollStateObserver? = null
+        private var nativeOffset: Double? = null
         private var focused = false
 
         /**
@@ -91,7 +94,6 @@ internal class WebEditorElement(
                     current.font,
                     current.wrap,
                     current.lineSpacing,
-                    state.scroll?.metrics?.offset ?: 0.0,
                 ),
                 IntRect(0, 0, scope.size.width, scope.size.height),
             )
@@ -115,8 +117,7 @@ internal class WebEditorElement(
             checkNotNull(element).runtime.editors.remove(identity)
             subscription?.close()
             subscription = null
-            scrollObserver?.close()
-            scrollObserver = null
+            bindViewport(false)
         }
 
         override fun dispose() {
@@ -124,7 +125,7 @@ internal class WebEditorElement(
         }
 
         /**
-         * Reconciles appearance and state without replacing the native editing node.
+         * Retains native composition only while the same document is attached.
          */
         fun update(current: WebEditorElement): DirtyMask {
             val previous = checkNotNull(element)
@@ -133,34 +134,57 @@ internal class WebEditorElement(
                     is WebEditorState.Field -> (current.state as? WebEditorState.Field)?.state === before.state
                     is WebEditorState.Area -> (current.state as? WebEditorState.Area)?.state === before.state
                 }
-            element = current
-            if (sameState.not()) {
-                subscription?.close()
-                scrollObserver?.close()
-                observe()
+            if (sameState) {
+                element = current
+            } else {
+                // A late compositionend from the old DOM node must never write to the replacement document.
+                detach()
+                element = current
+                identity = current.runtime.allocateIdentity()
+                attach()
             }
             return DirtyMask.of(DirtyPhase.Measure, DirtyPhase.Paint, DirtyPhase.Semantics)
         }
 
         private fun observe() {
-            subscription = state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
-            scrollObserver = state.scroll?.observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            subscription = state.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+            bindViewport(true)
         }
 
         /**
-         * Publishes native scroll geometry outside declarative frame phases.
+         * Register all attached views before the first measurement and release ranges absent from the DOM.
          */
-        fun scroll(
-            offset: Double,
-            viewport: Int,
-            content: Int,
+        fun bindViewport(active: Boolean) {
+            if (active.not()) {
+                scrollObserver?.close()
+                scrollObserver = null
+                nativeOffset = null
+            } else if (scrollObserver == null) {
+                scrollObserver = state.scroll?.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            }
+        }
+
+        /**
+         * Apply the local position after insertion, when the browser has actual scroll geometry.
+         * Only a changed native offset signals movement; layout rounding and delayed scroll events are echoes.
+         */
+        fun synchronize(
+            area: HTMLTextAreaElement,
+            nativeInput: Boolean,
         ) {
             val scroll = state.scroll ?: return
-            val observer = checkNotNull(scrollObserver)
-            val previous = scroll.metrics
-            scroll.updateGeometry(viewport, content, observer)
-            scroll.scrollTo(offset, observer)
-            if (scroll.metrics != previous) invalidate(DirtyMask.of(DirtyPhase.Paint))
+            val observer = scrollObserver ?: return
+            val previous = scroll.metricsFor(observer)
+            scroll.updateGeometry(area.clientHeight, area.scrollHeight, observer)
+            if (nativeInput) {
+                val offset = area.scrollTop
+                if (offset != nativeOffset && offset.isFinite()) scroll.scrollTo(offset.coerceAtLeast(0.0), observer)
+            } else if (area.hasAttribute("data-strata-composing").not()) {
+                val target = scroll.metricsFor(observer).offset
+                if (target != area.scrollTop) area.scrollTop = target
+            }
+            nativeOffset = area.scrollTop
+            if (scroll.metricsFor(observer) != previous) invalidate(DirtyMask.of(DirtyPhase.Paint))
         }
     }
 

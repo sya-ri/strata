@@ -1,6 +1,7 @@
 package dev.s7a.strata.runtime.web
 
 import dev.s7a.strata.component.Image
+import dev.s7a.strata.component.ImageScale
 import dev.s7a.strata.component.ImageSource
 import dev.s7a.strata.component.PlayerHead
 import dev.s7a.strata.component.PlayerHeadScale
@@ -8,12 +9,17 @@ import dev.s7a.strata.component.PlayerSkinSource
 import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.geometry.FloatRect
+import dev.s7a.strata.geometry.Insets
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.imageBackground
+import dev.s7a.strata.modifier.scaleToFit
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.SampledImageOrientation
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.resource.ResourceId
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -25,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 
 /**
  * Verifies actual canvas pixels for prepared resources and normalized face/hat layers.
@@ -57,18 +64,32 @@ internal class WebImageTest {
     fun presentationFailureReleasesNewNodesAllocatedBeforeTheFailure() {
         val image = createDrawImage(IntSize(1, 1), intArrayOf(-1))
         val root = document.createElement("div") as HTMLElement
-        assertFailsWith<IllegalArgumentException> {
-            mountWeb(
-                UiDefinition {
-                    Stack {
-                        Text("Allocated before failure")
-                        Image(ImageSource.Pixels(image), IntSize(10000, 10000))
-                    }
-                },
-                root,
-                IntSize(10000, 10000),
-            )
+        val failure = IllegalStateException("DOM insertion failed")
+        val insert = root.asDynamic().insertBefore
+        var allocated: HTMLCanvasElement? = null
+        root.asDynamic().insertBefore = { element: HTMLElement, cursor: HTMLElement? ->
+            if (element is HTMLCanvasElement) {
+                allocated = element
+                throw failure
+            }
+            insert.call(root, element, cursor)
         }
+        val thrown =
+            assertFailsWith<IllegalStateException> {
+                mountWeb(
+                    UiDefinition {
+                        Stack {
+                            Text("Allocated before failure")
+                            Image(ImageSource.Pixels(image), IntSize(10, 10))
+                        }
+                    },
+                    root,
+                    IntSize(10, 10),
+                )
+            }
+        assertSame(failure, thrown)
+        assertEquals(0, allocated?.width)
+        assertEquals(0, allocated?.height)
         assertFalse(root.hasChildNodes())
     }
 
@@ -90,6 +111,59 @@ internal class WebImageTest {
     }
 
     @Test
+    fun absentRegionsAndUnpreparedResourcesAreTransparentUntilUsable() {
+        val missing = ImageSource.Resource(ResourceId("test", "not_registered"))
+        val source = ImageSource.Pixels(createDrawImage(IntSize(1, 1), intArrayOf(-1)))
+        val region = mutableStateOf(IntRect(1, 0, 2, 1))
+        val viewport = IntSize(4, 4)
+        val root = document.createElement("div") as HTMLElement
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Stack(modifier = Modifier.imageBackground(source, Insets.all(1))) {
+                        Image(missing, viewport, Modifier.imageBackground(missing))
+                        Image(source, region.value, viewport)
+                    }
+                },
+                root,
+                viewport,
+            )
+        try {
+            assertEquals(1, root.querySelectorAll("canvas").length)
+            assertEquals("4px", (root.querySelector("canvas") as HTMLCanvasElement).style.width)
+            region.value = IntRect(0, 0, 1, 1)
+            host.render(viewport)
+            assertEquals(2, root.querySelectorAll("canvas").length)
+            region.value = IntRect(0, 0, 0, 0)
+            host.render(viewport)
+            assertEquals(1, root.querySelectorAll("canvas").length)
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
+    fun tinyTilesInsideAnExtremeLogicalSurfaceUseOneBoundedCanvas() {
+        val image = ImageSource.Pixels(createDrawImage(IntSize(2, 2), IntArray(4) { -1 }))
+        val root = document.createElement("div") as HTMLElement
+        val size = IntSize(16, 16)
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Stack(modifier = Modifier.scaleToFit(IntSize(100_000, 100_000)).imageBackground(image, ImageScale.Tile)) {}
+                },
+                root,
+                size,
+            )
+        try {
+            assertEquals(1, root.querySelectorAll("canvas").length)
+            assertEquals("16px", (root.querySelector("canvas") as HTMLCanvasElement).style.width)
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
     fun preparedResourceUsesSourcePixelsAndReleasesOwnedCanvases() {
         val id = ResourceId("test", "image.png")
         val image = createDrawImage(IntSize(2, 1), intArrayOf(0xffff0000.toInt(), 0xff00ff00.toInt()))
@@ -107,6 +181,23 @@ internal class WebImageTest {
         assertFalse(root.hasChildNodes())
         assertEquals(0, canvas.width)
         assertEquals(0, canvas.height)
+    }
+
+    @Suppress("DEPRECATION")
+    @Test
+    fun oversizedHeadOnlyFiltersTheAllocatedSquare() {
+        val skin = createDrawImage(IntSize(64, 64), IntArray(4096) { -1 })
+        val root = document.createElement("div") as HTMLElement
+        val host =
+            mountWeb(
+                UiDefinition { PlayerHead(PlayerSkinSource.Pixels(skin), size = 46341, showHat = false) },
+                root,
+                IntSize(23, 17),
+            )
+        val face = root.querySelector("canvas") as HTMLCanvasElement
+        assertEquals(face.width, face.height)
+        assertEquals("17px", face.style.width)
+        host.close()
     }
 
     @Test

@@ -28,6 +28,12 @@ Direct-child `weight` and `align` are available only in the parent scope that co
 
 ## Constraints and natural size
 
+Buttons, tabs, checkboxes, cycle buttons and sliders request a positive width and a height of 20 logical pixels.
+They follow the allocated width, clip short surfaces, and use the allocated bounds for input.
+On tracks wider than the source sprite, the center stretches between the original borders.
+Labels keep their full semantic text when only the leading glyphs fit.
+A slider with at most eight pixels of width uses a one-pixel handle. At one pixel there is no pointer travel, but keyboard navigation is still available.
+
 Rows and columns sum child extents and gaps along their main axis, taking the largest child extent across it.
 Stacks take the largest width and height; grids share the largest measured width per column and height per row.
 Empty containers report a constrained zero size.
@@ -35,7 +41,10 @@ Use `fillMaxWidth`, `fillMaxHeight`, or `fillMaxSize` when natural size is insuf
 
 Containers respect incoming constraints but do not clip overflowing paint or input.
 Use a scrolling or clipping viewport when overflow must be hidden.
-Invalid child sizes and arithmetic overflow fail rather than silently wrapping geometry.
+Rows, columns, grids, wrapping rows and padding accumulate extents using wide arithmetic.
+Sizes and placements stop at the largest representable logical coordinate before parent constraints apply.
+Content past that edge cannot wrap back into the viewport.
+Direct construction of geometry values still checks their invariants, and custom nodes must respect the constraints they receive.
 
 ## FlowRow wrapping
 
@@ -54,17 +63,38 @@ FlowRow does not shrink fixed-size children, clip excess rows, or support weight
 ## Weight allocation
 
 In a bounded Row or Column, `weight` divides the space remaining after fixed children and gaps.
+With an unbounded main axis, children use intrinsic size instead of proportional allocation.
 Weights must be positive and finite.
 `fill = true` gives the child an exact slot; `fill = false` lets it use less without redistributing the unused space.
 Integer rounding leaves the final weighted child the remainder.
 Very small relative weights can receive zero pixels; weights do not guarantee a minimum size.
 
 Omit `viewportSize` from `VirtualList` to use the bounded width and height allocated by its parent.
+Multiple lists sharing one `VirtualListState` follow a common logical scroll position.
+A jump uses the first attached view that can resolve it.
+Use `tryRefresh()` to check that each attached model provided a valid count and anchor index.
+An invalid revision keeps the previous selection and allows an identical select or clear request after the data is corrected.
 For a list below a header or search field, put it directly in a bounded Column with `Modifier.weight(1f)`; the Column measures fixed siblings and spacing before assigning the remaining height.
 The list resolves its viewport before constructing visible rows, retains its state through resize, and constructs no rows when either allocated extent is zero.
-Both axes must be bounded; an unbounded axis fails explicitly rather than constructing an unbounded list.
-The explicit `viewportSize` overload retains its exact-size contract and must be used by declaration-only remote hosts, which do not perform local layout.
-With an unbounded main axis, children use intrinsic size instead of proportional allocation.
+Each row reserves the viewport width and the configured row height.
+When rows or their height change, the list restores the previous first visible key within the new viewport limits.
+If the old offset no longer fits inside a shorter row, the last pixel of that row remains visible where possible.
+Its child can use a smaller natural size, or `Modifier.fillMaxSize()` to occupy the full row.
+Use `Observe` for an independently changing row region.
+If the row factory reads external presentation state directly, call `refresh()` after a change to rebuild rows in the current window.
+With no width limit, the list takes the width of the widest measured row.
+With no height limit, it requests one row.
+An explicit `viewportSize` supplies preferred dimensions for `VirtualList` and `SelectionList`.
+The parent can shrink or expand the allocation.
+Declaration-only remote hosts project a one-row window at the available width by default.
+Supply an explicit viewport for a larger remote window.
+The client can clip it further or leave additional space beyond the projected rows.
+Page sources longer than `Int.MAX_VALUE / rowHeight` rows because only that prefix fits the logical scroll range.
+The default key lookup scans only this prefix.
+For large sources, provide an indexed `indexOfKey` to avoid a linear scan.
+A list shows no rows when the window would require more than 4,096 rows including overscan, or when a lookup encounters missing data or duplicate keys.
+Use a smaller viewport or call `refresh()` after correcting the data.
+Errors from row content still propagate to the UI owner.
 
 ## Arrangement and alignment
 
@@ -97,7 +127,7 @@ The sizing modifier chooses exact child constraints during measurement, so chang
 Keep this composition at the screen root; inside another container, the breakpoint uses that container's available size.
 The example requires bounded dimensions and accepts zero-size viewports.
 Its `ClipChildrenNode` clips descendant paint and pointer input to the same measured panel bounds.
-Clipping does not relax a fixed-size component's measurement contract: a Text or control whose required size is outside the supplied constraints still fails measurement.
+Text and controls accept the allocated size and clip labels that do not fit.
 Choose a [text overflow policy](text.md#multiline-display) for bounded text, or give overflowing content an appropriate scrolling viewport; a vertical `ScrollArea` with a linked `Scrollbar` permits vertical overflow while retaining a bounded width.
 
 Minecraft's Fabric screen adapter passes the current scaled Screen width and height to the host, which supplies fixed root constraints in those logical units.

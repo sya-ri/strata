@@ -4,6 +4,7 @@ package dev.s7a.strata.velocity
 
 import com.velocitypowered.api.proxy.Player
 import dev.s7a.strata.projection.ProjectionType
+import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiClientCapabilities
 import dev.s7a.strata.ui.UiDefinition
@@ -50,10 +51,13 @@ internal class StrataTest {
                     return CompletableFuture.completedFuture(Unit)
                 }
             }
+        val type = ProjectionType(ResourceId("example", "optional"))
+        assertEquals(false, Strata.tryRegister(owner, type).join())
         val first = Strata.install(provider)
         first.close()
         Strata.install(provider).use {
             first.close()
+            assertEquals(false, Strata.tryRegister(owner, type).join())
             assertEquals(42, Strata.execute(owner) { 42 }.join())
             assertThrows(IllegalStateException::class.java) { Strata.install(provider) }
             Strata.release(owner).join()

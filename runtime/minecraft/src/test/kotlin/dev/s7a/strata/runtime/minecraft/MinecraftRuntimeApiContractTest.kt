@@ -41,6 +41,7 @@ internal class MinecraftRuntimeApiContractTest {
                 "createMinecraftUiHost",
                 "createMinecraftUiHost",
                 "createMinecraftUiProfile",
+                "createMinecraftUiProfileOrNull",
             ),
             methods.map { method -> method.name }.sorted(),
         )
@@ -74,7 +75,7 @@ internal class MinecraftRuntimeApiContractTest {
                 .map { method -> method.name }
                 .toSet()
 
-        assertEquals(setOf("inventorySlot", "image", "playerSkin", "refresh", "close"), methods)
+        assertEquals(setOf("inventorySlot", "image", "playerSkin", "refresh", "close", "translate"), methods)
     }
 
     @Test

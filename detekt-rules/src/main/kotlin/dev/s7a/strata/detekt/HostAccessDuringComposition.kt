@@ -6,7 +6,6 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.s7a.strata.detekt.CompositionCalls.identity
-import dev.s7a.strata.detekt.CompositionCalls.matchesIdentity
 import dev.s7a.strata.detekt.CompositionContext.isEvaluated
 import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.name.FqName
@@ -28,8 +27,22 @@ internal class HostAccessDuringComposition(
         val forbidden =
             analyze(expression) {
                 val call = identity(expression) ?: return@analyze false
-                isEvaluated(expression) && (call.startsWith("dev.s7a.strata.runtime.") || matchesIdentity(expression, FqName("dev.s7a.strata.ui.UiDefinition.open")))
+                isEvaluated(expression) && (call.startsWith("dev.s7a.strata.runtime.") || FqName(call) in OPENING_CALLS)
             }
         if (forbidden) report(Finding(Entity.from(expression), "Move opening and concrete runtime access to an integration boundary or deferred event."))
+    }
+
+    private companion object {
+        val OPENING_CALLS =
+            setOf(
+                FqName("dev.s7a.strata.ui.UiDefinition.open"),
+                FqName("dev.s7a.strata.ui.UiDefinition.tryOpen"),
+                FqName("dev.s7a.strata.paper.Strata.open"),
+                FqName("dev.s7a.strata.paper.Strata.openOrNull"),
+                FqName("dev.s7a.strata.velocity.Strata.open"),
+                FqName("dev.s7a.strata.velocity.Strata.openOrNull"),
+                FqName("dev.s7a.strata.paper.open"),
+                FqName("dev.s7a.strata.velocity.open"),
+            )
     }
 }

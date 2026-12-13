@@ -19,6 +19,7 @@ import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -562,7 +563,10 @@ internal class NativeCanvasDeviceTest {
                     fixture.device.prepare(listOf(DrawCommand.PushClip(IntRect(0, 0, 2, 2))) + valid, FrameTime(1L), 1)
                 }
                 assertThrows(IllegalArgumentException::class.java) { fixture.device.prepare(valid, FrameTime(1L), 0) }
-                assertThrows(ArithmeticException::class.java) { fixture.device.prepare(valid, FrameTime(1L), Int.MAX_VALUE) }
+                val oversized = fixture.device.prepare(valid, FrameTime(1L), Int.MAX_VALUE)
+                assertTrue(oversized.drawCommands.isEmpty())
+                assertNull(oversized.captureOrNull())
+                fixture.device.cancel(oversized)
                 assertTrue(fixture.driver.targets.isEmpty())
                 assertEquals(0, fixture.producers.single().captureCalls)
                 val presentation = fixture.prepare(tree)

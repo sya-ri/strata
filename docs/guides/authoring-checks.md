@@ -44,9 +44,15 @@ strata:
     active: true
   InvalidRootCount:
     active: true
+  DuplicateSiblingKey:
+    active: true
+  InvalidComponentArgument:
+    active: true
+  IncompatibleComponentAction:
+    active: true
 ```
 
-All nine rules require type analysis with `strata-api` and the application's dependencies on the analysis classpath.
+All rules require type analysis with `strata-api` and the application's dependencies on the analysis classpath.
 Use a JVM source-set task such as `detektMain`; an untyped syntax-only run does not verify these rules.
 Point Detekt at that configuration and include the type-aware task in the project's verification gate:
 
@@ -77,6 +83,9 @@ Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gra
 | `SubscriptionDuringComposition` | A declaration acquires a manual subscription during reevaluation. |
 | `HostAccessDuringComposition` | A declaration opens a UI or invokes a concrete runtime during evaluation. |
 | `InvalidRootCount` | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
+| `DuplicateSiblingKey` | Two direct children of a standard layout have the same constant element key. |
+| `IncompatibleComponentAction` | A typed handler cannot receive the choice or row key emitted by its component. |
+| `InvalidComponentArgument` | A resolved constant violates an argument or constructor precondition. |
 
 The examples below omit imports for readability.
 Their valid and invalid forms are compiled against the public API and checked with the plugin during publication verification.
@@ -375,6 +384,102 @@ fun groupedRoot() = UiDefinition {
 The rule reports empty definitions and excessive roots only when the block consists entirely of known standard component calls.
 It leaves blocks containing unknown helpers, declarations, or control flow for review.
 A clean report therefore does not prove root cardinality in every possible component tree.
+
+## DuplicateSiblingKey
+
+A key identifies a single child among its direct siblings, even when the components have different types.
+
+<!-- checked-example: invalid -->
+
+```kotlin
+fun UiScope.duplicateChildKeys() {
+    Row {
+        Text("Current", key = ElementKey("value"))
+        Button("Change", key = ElementKey("value"))
+    }
+}
+```
+
+Assign each child its own stable key.
+A different parent can reuse the same keys.
+
+<!-- checked-example: valid -->
+
+```kotlin
+fun UiScope.distinctChildKeys() {
+    Row {
+        Text("Current", key = ElementKey("value"))
+        Button("Change", key = ElementKey("change"))
+    }
+}
+```
+
+The check compares constant `ElementKey` values in direct, unconditional calls under Row, Column, Stack, Grid and FlowRow.
+It leaves conditional content, custom helpers and dynamic values to the runtime's sibling validation.
+
+## IncompatibleComponentAction
+
+`CycleButton` emits an option value and `SelectionList` emits the stable key of a row.
+The type parameter on a standalone handler can differ from the state type.
+
+<!-- checked-example: invalid -->
+
+```kotlin
+fun UiScope.wrongChoice(state: CycleButtonState<Int>) {
+    CycleButton(state, modifier = Modifier.onCycle<String> { println(it.length) })
+}
+```
+
+Bind the handler to the state to infer the option type and preserve it through generic helpers.
+
+<!-- checked-example: valid -->
+
+```kotlin
+fun UiScope.typedChoice(state: CycleButtonState<Int>) {
+    CycleButton(state, modifier = Modifier.onCycle(state) { println(it) })
+}
+```
+
+The rule checks direct chains, appended modifiers and immutable local aliases.
+It reports a mismatch only when every handler in the chain is known to reject the value.
+An unresolved branch, a custom wrapper or a matching `onAction` can supply another handler.
+For a parameterized type such as `List<String>`, use the state overload because runtime checks cannot verify its erased argument.
+See [typed component actions](modifiers.md#typed-component-actions) for dispatch and upgrade behavior.
+
+## InvalidComponentArgument
+
+The declared width of a button must be positive.
+
+<!-- checked-example: invalid -->
+
+```kotlin
+fun UiScope.zeroWidthButton() {
+    Button("Apply", width = 0)
+}
+```
+
+Give the button a positive preferred width.
+A parent can still allocate a narrower or empty viewport.
+
+<!-- checked-example: valid -->
+
+```kotlin
+fun UiScope.compactButton() {
+    Button("Apply", width = 24)
+}
+```
+
+This check covers constant dimensions, ranges, layout spacing, scroll and zoom parameters, slot indices, delays, list geometry and simple literal cycle options.
+For example, `SliderState(0.0, 1.0..1.0)` has no travel and `PanZoomState(minimumZoom = 2.0)` excludes the default initial zoom.
+The rule uses zoom defaults only for omitted arguments and checks slider endpoints only for the standard Kotlin range operator.
+It also checks known resource names and paths, blank translation keys and initial editor text, including UTF-16 limits after line break normalization.
+For input supplied later, use `ResourceId.createOrNull` or the editor's `trySetValue` to handle a rejected value explicitly.
+When an argument such as a control width, row height, spacing or tooltip delay becomes invalid at runtime, a screen keeps its last accepted declaration and actions.
+An initial rejected declaration has no interactive content.
+A subsequent valid update can replace it.
+The [session contract](../development/ui-sessions.md) explains how observed regions and list rows handle rejected declarations.
+A constrained single-line label is valid and clips to its allocation.
+The rule never infers glyph widths from character counts or treats shared editor and list states as ownership errors.
 
 ## Scope of the checks
 

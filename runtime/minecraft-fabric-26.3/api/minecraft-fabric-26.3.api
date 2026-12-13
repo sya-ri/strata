@@ -44,6 +44,7 @@ public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfil
 public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/client/gui/screens/Screen, java/lang/AutoCloseable {
 	public fun added ()V
 	public final fun captureCanvasFrame ()Ljava/util/List;
+	public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 	public fun charTyped (Lnet/minecraft/client/input/CharacterEvent;)Z
 	public fun close ()V
 	public fun extractBackground (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V

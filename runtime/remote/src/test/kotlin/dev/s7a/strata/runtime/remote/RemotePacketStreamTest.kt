@@ -57,6 +57,16 @@ internal class RemotePacketStreamTest {
     }
 
     @Test
+    fun elapsedTimeBeyondTheSignedClockRangeStillExpiresMissingPackets() {
+        val address = RemoteAddress(RemoteEndpoint.Proxy)
+        RemotePacketStream(address, RemotePacket.limits) {}.use { stream ->
+            stream.offer(RemotePacket.Frame(address, 2, ByteArray(17)), Long.MIN_VALUE)
+            val failure = assertThrows(RemoteProtocolException::class.java) { stream.drain(1L) { error("Expired gap") } }
+            assertEquals(RemoteFailure.TimedOut, failure.reason)
+        }
+    }
+
+    @Test
     fun negotiatedBoundsRejectQueuedOversizeAndCannotBeRelaxed() {
         val address = RemoteAddress(RemoteEndpoint.Proxy)
         val small = RemotePacket.limits.copy(frameBytes = 64)

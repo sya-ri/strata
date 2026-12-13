@@ -453,8 +453,7 @@ public class FabricMinecraftScreen private constructor(
         } catch (cleanup: Throwable) {
             FabricMinecraftFailures.addSuppressed(failure, cleanup)
         }
-        if (FabricRemoteScreens.fail(this, failure)) return true
-        throw failure
+        return FabricRemoteScreens.fail(this, failure) || FabricUiSessions.reportFailedSession(controls, failure)
     }
 
     /**
@@ -468,6 +467,18 @@ public class FabricMinecraftScreen private constructor(
     public fun captureCanvasFrame(): List<DrawCommand> {
         requireClientThread()
         return canvasPresentation.capture()
+    }
+
+    /**
+     * Returns a complete [captureCanvasFrame] result or null before presentation, after removal,
+     * or while any requested native generation lacks an exact CPU snapshot.
+     * Polling never prepares another frame or performs GPU readback.
+     *
+     * @throws IllegalStateException outside the client thread.
+     */
+    public fun captureCanvasFrameOrNull(): List<DrawCommand>? {
+        requireClientThread()
+        return canvasPresentation.captureOrNull()
     }
 
     /**

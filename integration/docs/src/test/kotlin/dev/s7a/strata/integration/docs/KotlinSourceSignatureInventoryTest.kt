@@ -84,6 +84,7 @@ internal class KotlinSourceSignatureInventoryTest {
         assertEquals(
             listOf(
                 "companion object",
+                "fun <T : Any> createOrNull(values: List<T>, initialValue: T? = null): CycleButtonState<T>?",
                 "inline operator fun <reified E : Enum<E>> invoke(initialValue: E, noinline toString: (E) -> String = { value -> value.name }): CycleButtonState<E>",
             ),
             signaturesByOwner(source.stateAndBindings.getValue("CycleButtonState")).getValue("CycleButtonState.Companion"),

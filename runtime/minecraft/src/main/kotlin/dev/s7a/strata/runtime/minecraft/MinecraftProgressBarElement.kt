@@ -53,11 +53,11 @@ internal class MinecraftProgressBarElement private constructor(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "ProgressBar cannot have children." }
-            require(constraints.isSatisfiedBy(size)) { "ProgressBar constraints must contain its requested size." }
-            return size
+            return constraints.constrain(size)
         }
 
         override fun paint(scope: PaintScope) {
+            if (scope.size.width == 0 || scope.size.height == 0) return
             style.paint(scope, progress)
         }
 

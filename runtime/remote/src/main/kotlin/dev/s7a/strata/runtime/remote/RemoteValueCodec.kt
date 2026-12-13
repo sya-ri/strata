@@ -32,7 +32,7 @@ public class RemoteValueCodec(
      * Decodes exactly one value; truncated data, trailing bytes, and unknown tags are rejected.
      */
     public fun decode(bytes: ByteArray): ProjectionValue {
-        require(bytes.size <= limits.messageBytes) { "Remote message exceeds its byte limit." }
+        requireRemoteCapacity(bytes.size <= limits.messageBytes, "Remote message exceeds its byte limit.")
         return try {
             val input = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
             val budget = RemoteWorkBudget(limits)
@@ -54,7 +54,7 @@ public class RemoteValueCodec(
         budget: RemoteWorkBudget,
     ) {
         budget.visit()
-        require(depth < limits.valueDepth) { "Remote value nesting exceeds its limit." }
+        requireRemoteCapacity(depth < limits.valueDepth, "Remote value nesting exceeds its limit.")
         when (value) {
             ProjectionValue.Absent -> {
                 output.writeByte(Tag.Absent.code)
@@ -76,7 +76,7 @@ public class RemoteValueCodec(
             }
 
             is ProjectionValue.Text -> {
-                require(value.value.length <= limits.messageBytes) { "Remote text exceeds its limit." }
+                requireRemoteCapacity(value.value.length <= limits.messageBytes, "Remote text exceeds its limit.")
                 output.writeByte(Tag.Text.code)
                 if (value.value.all { it.code < 128 }) {
                     output.writeAscii(value.value)
@@ -86,13 +86,13 @@ public class RemoteValueCodec(
             }
 
             is ProjectionValue.Bytes -> {
-                require(value.size <= limits.messageBytes) { "Remote bytes exceed their limit." }
+                requireRemoteCapacity(value.size <= limits.messageBytes, "Remote bytes exceed their limit.")
                 output.writeByte(Tag.Bytes.code)
                 writeBytes(output, value.toByteArray())
             }
 
             is ProjectionValue.Sequence -> {
-                require(value.values.size <= limits.collectionEntries) { "Remote collection exceeds its limit." }
+                requireRemoteCapacity(value.values.size <= limits.collectionEntries, "Remote collection exceeds its limit.")
                 output.writeByte(Tag.Sequence.code)
                 output.writeInt(value.values.size)
                 value.values.forEach { write(output, it, depth + 1, budget) }
@@ -106,7 +106,7 @@ public class RemoteValueCodec(
         budget: RemoteWorkBudget,
     ): ProjectionValue {
         budget.visit()
-        require(depth < limits.valueDepth) { "Remote value nesting exceeds its limit." }
+        requireRemoteCapacity(depth < limits.valueDepth, "Remote value nesting exceeds its limit.")
         val code = input.get().toInt() and 255
         return when (requireNotNull(Tag.entries.find { it.code == code }) { "Unknown remote value tag." }) {
             Tag.Absent -> {
@@ -149,7 +149,7 @@ public class RemoteValueCodec(
         output: DataOutputStream,
         value: ByteArray,
     ) {
-        require(value.size <= limits.messageBytes) { "Remote byte sequence exceeds its limit." }
+        requireRemoteCapacity(value.size <= limits.messageBytes, "Remote byte sequence exceeds its limit.")
         output.writeInt(value.size)
         output.write(value)
     }
@@ -202,7 +202,7 @@ public class RemoteValueCodec(
          * This buffer belongs exclusively to one encode invocation and is copied before being returned.
          */
         fun appendAscii(value: String) {
-            require(value.length <= limit - count) { "Remote message exceeds its byte limit." }
+            requireRemoteCapacity(value.length <= limit - count, "Remote message exceeds its byte limit.")
             val end = count + value.length
             reserve(end)
             for (index in value.indices) buf[count + index] = value[index].code.toByte()
@@ -210,7 +210,7 @@ public class RemoteValueCodec(
         }
 
         override fun write(value: Int) {
-            require(count < limit) { "Remote message exceeds its byte limit." }
+            requireRemoteCapacity(count < limit, "Remote message exceeds its byte limit.")
             reserve(count + 1)
             buf[count] = value.toByte()
             count += 1
@@ -221,7 +221,7 @@ public class RemoteValueCodec(
             offset: Int,
             length: Int,
         ) {
-            require(length <= limit - count) { "Remote message exceeds its byte limit." }
+            requireRemoteCapacity(length <= limit - count, "Remote message exceeds its byte limit.")
             Objects.checkFromIndexSize(offset, length, bytes.size)
             reserve(count + length)
             bytes.copyInto(buf, count, offset, offset + length)

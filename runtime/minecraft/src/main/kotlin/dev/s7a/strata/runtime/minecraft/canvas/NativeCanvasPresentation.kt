@@ -44,21 +44,25 @@ public class NativeCanvasPresentation internal constructor(
      * @return a detached read-only portable list preserving drawing order, destinations, and clips.
      * @throws IllegalStateException when any requested Canvas lacks a committed generation or any platform command lacks an exact matching snapshot.
      */
-    public fun capture(): List<DrawCommand> {
-        check(hasUncommittedCanvases.not()) { "Portable capture requires a committed generation for every requested canvas." }
-        val replacements =
-            drawCommands.filterIsInstance<DrawCommand.Platform>().associateWith { command ->
-                val token = command.command as? NativeCanvasToken
-                checkNotNull(token) { "Portable capture requires a committed native canvas token and its snapshot." }
-                val receipt = snapshots.singleOrNull { it.token === token }
-                checkNotNull(receipt) { "Native canvas generation has no unique matching immutable snapshot." }
-                check(receipt.image.size == token.physicalSize) { "Native canvas snapshot extent does not match its generation." }
-                DrawCommand.BlitImagePixels(
-                    receipt.image,
-                    IntRect(0, 0, token.physicalSize.width, token.physicalSize.height),
-                    command.bounds,
-                )
-            }
-        return drawCommands.map { replacements[it] ?: it }
+    public fun capture(): List<DrawCommand> = checkNotNull(captureOrNull()) { "Portable capture requires complete matching canvas snapshots for the submitted frame." }
+
+    /**
+     * Returns a complete portable capture, or null if a request is pending or an exact snapshot is unavailable.
+     * Neither a partial list nor a substitution from another frame can escape this check.
+     */
+    public fun captureOrNull(): List<DrawCommand>? {
+        if (hasUncommittedCanvases) return null
+        return drawCommands.map { command ->
+            if (command !is DrawCommand.Platform) return@map command
+            val token = command.command as? NativeCanvasToken ?: return null
+            if (token.deviceId != deviceId) return null
+            val receipt = snapshots.singleOrNull { it.token === token } ?: return null
+            if (receipt.image.size != token.physicalSize) return null
+            DrawCommand.BlitImagePixels(
+                receipt.image,
+                IntRect(0, 0, token.physicalSize.width, token.physicalSize.height),
+                command.bounds,
+            )
+        }
     }
 }

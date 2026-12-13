@@ -23,6 +23,48 @@ import kotlin.test.assertSame
 @OptIn(InternalStrataRuntimeApi::class)
 internal class PortableObservedSourceTest {
     @Test
+    fun deepProjectionsShareTheRootAndCloseWithoutRecursing() {
+        var subscriptions = 0
+        var releases = 0
+        var publish: ((StateSnapshot<Int>) -> Unit)? = null
+        val source =
+            StateSource { observer ->
+                subscriptions++
+                publish = observer
+                StateSubscription(StateSnapshot(StateRevision(0), 1)) {
+                    releases++
+                    publish = null
+                }
+            }
+        var mapped = source
+        repeat(4_096) { mapped = mapped.map { value -> value + 1 } }
+        val seen = mutableListOf<Int>()
+        mapped.subscribe { seen.add(it.value) }.use { direct ->
+            assertEquals(4_097, direct.initialSnapshot.value)
+            checkNotNull(publish)(StateSnapshot(StateRevision(1), 2))
+            assertEquals(listOf(4_098), seen)
+        }
+        assertEquals(1, releases)
+        createRuntimeUiSession {
+            evaluateComponentTree {
+                Observe(mapped, source) { value, original ->
+                    assertEquals(original + 4_096, value)
+                    seen.add(value)
+                    Spacer()
+                }
+            }
+        }.use { session ->
+            session.attach()
+            session.frame(Constraints())
+            checkNotNull(publish)(StateSnapshot(StateRevision(1), 3))
+            session.frame(Constraints())
+            assertEquals(listOf(4_098, 4_097, 4_099), seen)
+            assertEquals(2, subscriptions)
+        }
+        assertEquals(2, releases)
+    }
+
+    @Test
     fun deferredReadsRefreshIndependentlyAndReleaseInactiveDependencies() {
         val source = StateSource { StateSubscription(StateSnapshot(StateRevision(0), Unit)) {} }
         val visible = mutableStateOf(true)

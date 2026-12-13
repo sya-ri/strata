@@ -4,6 +4,7 @@ package dev.s7a.strata.runtime.minecraft
 
 import dev.s7a.strata.component.ScrollStateObserver
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.KeyCode
 import dev.s7a.strata.input.KeyboardEvent
@@ -46,6 +47,13 @@ internal class MinecraftTextAreaEditor(
     private val editing = Editing()
 
     /**
+     * An allocated frame without inner pixels cannot receive focus or edit gestures.
+     */
+    @get:JvmSynthetic
+    internal val canEdit: Boolean
+        get() = configuration.enabled && 0 < viewport.innerSize.width && 0 < viewport.innerSize.height
+
+    /**
      * Current borrowed immutable inputs; unavailable after disposal.
      */
     @get:JvmSynthetic
@@ -60,7 +68,7 @@ internal class MinecraftTextAreaEditor(
         private set
 
     /**
-     * Claims the sole text observer and one vertical-scroll observer before the first measure.
+     * Registers independent text and vertical-scroll observers before the first measure.
      */
     @JvmSynthetic
     internal fun attach() {
@@ -79,7 +87,7 @@ internal class MinecraftTextAreaEditor(
             }
         try {
             scrollObserver =
-                configuration.state.scrollState.observe { metrics ->
+                configuration.state.scrollState.observeViewport { metrics ->
                     viewport.followCaret = false
                     if (viewport.scrolled(metrics.offset)) {
                         invalidate(DirtyMask.of(DirtyPhase.Paint))
@@ -155,19 +163,29 @@ internal class MinecraftTextAreaEditor(
      * Computes only the current layout, publishes derived vertical geometry, and applies a pending input-driven caret-follow request once.
      */
     @JvmSynthetic
-    internal fun measure() {
-        val result = currentLayout()
+    internal fun measure(size: IntSize = configuration.size) {
+        val inner = IntSize(maxOf(0, size.width - 8), maxOf(0, size.height - 8))
+        if (inner.width != viewport.innerSize.width) {
+            layout = null
+            underlines = null
+        }
+        viewport.innerSize = inner
         val settings = configuration
         val scroll = settings.state.scrollState
         val origin = checkNotNull(scrollObserver)
-        scroll.updateGeometry(settings.innerSize.height, result.size.height, origin)
+        if (inner.width == 0 || inner.height == 0) {
+            scroll.updateGeometry(0, 0, origin)
+            return
+        }
+        val result = currentLayout()
+        scroll.updateGeometry(inner.height, result.size.height, origin)
         if (viewport.followCaret) {
             val caret = result.caretPosition(Math.addExact(cursor.offset, preedit?.caretPosition ?: 0), displayAffinity)
             viewport.follow(settings, origin, caret)
         }
         val caret = result.caretPosition(Math.addExact(cursor.offset, preedit?.caretPosition ?: 0), displayAffinity)
         viewport.clampHorizontal(settings, caret.x)
-        viewport.synchronize(scroll.metrics.offset)
+        viewport.synchronize(scroll.metricsFor(origin).offset)
     }
 
     /**
@@ -176,7 +194,7 @@ internal class MinecraftTextAreaEditor(
      */
     @JvmSynthetic
     internal fun paint(scope: PaintScope) {
-        MinecraftTextAreaPainter.paint(scope, checkNotNull(layout), configuration, cursor.offset, preedit, focused, viewport.horizontalOffset, displayAffinity, underlines)
+        MinecraftTextAreaPainter.paint(scope, checkNotNull(layout), configuration, cursor.offset, preedit, focused, displayAffinity, underlines, viewport)
     }
 
     /**
@@ -207,10 +225,10 @@ internal class MinecraftTextAreaEditor(
         event: PointerEvent,
         localPosition: IntOffset,
     ): InputResult {
-        if (configuration.enabled.not()) return InputResult.Ignored
+        if (canEdit.not()) return InputResult.Ignored
         return when (event) {
             is PointerEvent.Scroll -> {
-                val delta = event.deltaY * currentLayout().lineStep
+                val delta = (event.deltaY * currentLayout().lineStep).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
                 if (delta.isFinite()) {
                     viewport.followCaret = false
                     val next =
@@ -225,11 +243,10 @@ internal class MinecraftTextAreaEditor(
 
             is PointerEvent.Press -> {
                 if (event.button !== PointerButton.Primary) return InputResult.Ignored
-                val x = (localPosition.x.toLong() - 4L).coerceIn(0L, configuration.innerSize.width.toLong()) + viewport.horizontalOffset
+                val x = (localPosition.x.toLong() - 4L).coerceIn(0L, viewport.innerSize.width.toLong()) + viewport.horizontalOffset
                 val y =
-                    (localPosition.y.toLong() - 4L).coerceIn(0L, configuration.innerSize.height.toLong() - 1L) +
-                        configuration.state.scrollState.metrics.offset
-                            .toLong()
+                    (localPosition.y.toLong() - 4L).coerceIn(0L, viewport.innerSize.height.toLong() - 1L) +
+                        viewport.verticalCell.toLong()
                 val currentLayout = currentLayout()
                 val index = currentLayout.lineIndexAt(y.toDouble())
                 val localX = x.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
@@ -283,7 +300,7 @@ internal class MinecraftTextAreaEditor(
                 MinecraftTextContent.create(UiText.Literal(composed), settings.font, multiline = true),
                 settings.renderer,
                 settings.policy,
-                settings.innerSize.width,
+                viewport.innerSize.width,
                 settings.style,
                 settings.enabled,
                 logicalOrder = true,
@@ -320,7 +337,7 @@ internal class MinecraftTextAreaEditor(
 
     private inner class Editing {
         fun keyboard(event: KeyboardEvent): InputResult {
-            if (configuration.enabled.not() || (event is KeyboardEvent.Press).not()) return InputResult.Ignored
+            if (canEdit.not() || (event is KeyboardEvent.Press).not()) return InputResult.Ignored
             return when (event.key) {
                 KeyCode.Enter -> {
                     edit { insert("\n") }
@@ -337,7 +354,7 @@ internal class MinecraftTextAreaEditor(
                 KeyCode.Left, KeyCode.Right, KeyCode.Up, KeyCode.Down, KeyCode.Home, KeyCode.End, KeyCode.PageUp, KeyCode.PageDown -> {
                     edit {
                         clearPreedit()
-                        cursor.navigate(event, currentLayout(), configuration.innerSize.height)
+                        cursor.navigate(event, currentLayout(), viewport.innerSize.height)
                     }
                 }
 
@@ -348,7 +365,7 @@ internal class MinecraftTextAreaEditor(
         }
 
         fun textInput(event: TextInputEvent): InputResult {
-            if (configuration.enabled.not()) return InputResult.Ignored
+            if (canEdit.not()) return InputResult.Ignored
             return when (event) {
                 is TextInputEvent.Character -> MinecraftTextAreaComposition.committed(event.codePoint)?.let { value -> edit { insert(value) } } ?: InputResult.Ignored
                 is TextInputEvent.Preedit -> composition(event)

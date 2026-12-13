@@ -133,6 +133,7 @@ internal class LifecycleManager(
 
     private fun markCleanupStarted(retained: RetainedEntry) {
         retained.cleanupStarted = true
+        retained.node.beginCleanup()
         retained.childMeasurePass = null
         retained.childLayoutPass = null
         retained.parentMeasurePass = null

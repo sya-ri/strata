@@ -204,6 +204,7 @@ The 26.3 development, production, and published-coordinate runs write `strata-ca
 All three accept the explicit backend property and retain separate OpenGL and Vulkan evidence.
 The terminal receipt records `suiteScope`, `verifiedChecks`, `excludedChecks`, and the actual `menuBackgroundBlurriness` option, which must remain unchanged between arming and entry into native shutdown after the harness restores the test viewport through its backend-owned path.
 Gradle rejects a receipt from a different scope or invocation and validates the recorded blur option against Minecraft's supported range.
+For 26.3 Vulkan runs, use the `runId` from the terminal receipt to find the write-once retirement and quota reports under `vulkan/<runId>/` in the same evidence directory.
 These receipts prove the actual shutdown boundary, while the Minecraft-independent tests separately cover fences that remain unsignalled for arbitrarily many frames.
 
 ## Paper and Folia connection verification

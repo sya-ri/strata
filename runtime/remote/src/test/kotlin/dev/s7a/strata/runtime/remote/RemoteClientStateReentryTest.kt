@@ -350,6 +350,9 @@ internal class RemoteClientStateReentryTest {
 
     private fun assertStorageReleased(states: RemoteClientStates) {
         assertTrue(entries(states).isEmpty())
+        val staged = RemoteClientStates::class.java.getDeclaredField("staged")
+        staged.isAccessible = true
+        assertTrue((staged.get(states) as Map<*, *>).isEmpty())
         val field = RemoteClientStates::class.java.getDeclaredField("editable")
         field.isAccessible = true
         val empty =

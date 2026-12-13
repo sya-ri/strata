@@ -46,9 +46,10 @@ internal class GridTrackRetentionTest {
         assertSame(failure, assertThrows<IllegalStateException> { node.measure(pending, Constraints()) })
         assertEquals(listOf(null, null), tracks(node))
         node.measure(scope(1), Constraints())
-        assertThrows<ArithmeticException> {
-            node.measure(scope(2, size = IntSize(Int.MAX_VALUE, 1)), Constraints())
-        }
+        val measured = node.measure(scope(2, size = IntSize(Int.MAX_VALUE, 1)), Constraints())
+        assertEquals(IntSize(Int.MAX_VALUE, 1), measured)
+        assertEquals(listOf(2, 1), tracks(node).map { it?.size })
+        node.dispose()
         assertEquals(listOf(null, null), tracks(node))
     }
 

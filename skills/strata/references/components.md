@@ -6,8 +6,8 @@ Strata exposes 26 focused standard components from `dev.s7a.strata.component`.
 Every Kotlin declaration below is paired with the compiled `strata-api` overload inventory; generation fails when source and binary identities diverge or an undocumented component enters the API.
 Use the [component showcase on GitHub](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md) for complete compiled examples and Minecraft-verified images.
 The catalog describes the shared API; host support differs, especially for the experimental browser runtime. Check [setup](setup.md) before selecting profile-dependent components.
-The Minecraft profile accepts `CycleButton` and `Slider` widths from 1 to 200 logical pixels; do not size either directly to an arbitrarily wide form.
-Explicit `size` and `viewportSize` arguments must satisfy the delivered constraints. Fill/weight modifiers change constraints rather than those arguments.
+The Minecraft profile treats positive control widths as preferred sizes. Labels clip inside narrow allocations and retain their full semantic text.
+Lists and images treat explicit dimensions as preferred sizes. Fill and weight can change their allocation.
 
 <a id="row"></a>
 
@@ -106,7 +106,7 @@ fun UiScope.Spacer(modifier: Modifier = Modifier, key: ElementKey<*>? = null)
 Observe recomputes one region from up to 22 typed StateSource values, for conditional children or layout/style changes. Compatible keyed nodes survive reevaluation.
 
 - Compiled overloads: 22
-- Modifiers: Observe is one child of its containing layout. Apply weight, alignment, sizing, and event modifiers to the region itself. Content emits zero or one root; use an inner Row or Column for multiple children. Empty content has zero natural size and still obeys incoming constraints.
+- Modifiers: Observe is one child of its containing layout. Apply weight, alignment, sizing, and event modifiers to the region itself. Use an inner Row or Column for multiple children. A callback with zero or multiple roots leaves an empty region that still obeys incoming constraints.
 - Parent scope: Content emits zero or one root inside the execution owner. Keep editing and navigation state outside reevaluation.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#observe)
 
@@ -142,7 +142,7 @@ fun <V1> UiScope.Observe(state1: StateSource<V1>, modifier: Modifier = Modifier,
 Text renders Unicode literals and composed text from the selected resource pack. Use `TextLayout.Multiline` for hard breaks, wrapping, line limits, and overflow.
 
 - Compiled overloads: 12
-- Modifiers: Use `TextLayout.Multiline` to fit reserved text rectangles. Set wrapping, overflow, and line spacing on Text; `UiText.withFont` selects fonts within composed labels, with inner selections taking precedence. Add `Modifier.tooltip` for a delayed explanation or a component preview; `decorated = false` displays only the content without the standard tooltip surface or inset.
+- Modifiers: Single-line text clips to its allocation and keeps its complete label. Use `TextLayout.Multiline` to wrap, limit lines or show an ellipsis. `UiText.withFont` selects fonts within composed labels, with inner selections taking precedence. Add `Modifier.tooltip` for a delayed explanation or a component preview; `decorated = false` displays only the content without the standard tooltip surface or inset.
 - Parent scope: No children. Fixed and source-backed labels share font and geometry rules; source values commit at frame boundaries.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#text)
 
@@ -198,7 +198,7 @@ fun UiScope.TextField(state: TextFieldState, size: IntSize, font: ResourceId, en
 TextArea supports note editing and message drafts with multiline scalar navigation, inline IME composition, and independent scrolling.
 
 - Compiled overloads: 8
-- Modifiers: Choose `TextAreaViewport.Size` or `Lines`; the fixed 9-pixel logical line box has optional extra spacing and four-pixel frame insets. Link an optional `Scrollbar(state.scrollState)` independently.
+- Modifiers: Choose `TextAreaViewport.Size` or `Lines` for a preferred size. Minecraft uses a fixed 9-pixel logical line box with optional spacing and four-pixel frame insets. Editors may share committed text and scroll position while keeping separate cursors and compositions. Link a `Scrollbar(state.scrollState)` independently.
 - Parent scope: One attached editor per owner-thread `TextAreaState`; reuse after detach is allowed. State stores LF text and a positive UTF-16 limit. `SemanticsRole.TextArea` and `Semantics.value` expose committed text; selection, clipboard, typed accessibility edit actions, and grapheme editing are unavailable.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#text-area)
 
@@ -264,7 +264,7 @@ fun UiScope.Checkbox(label: UiText, state: CheckboxState, width: Int = 150, enab
 CycleButton reuses the verified button surface for a finite generic option sequence with forward, backward, wheel, and keyboard navigation.
 
 - Compiled overloads: 8
-- Modifiers: Use typed change modifiers with an immutable finite option set.
+- Modifiers: Use `onCycle(state)` for a handler tied to this option set. `CycleButtonState.createOrNull` returns null for an empty option set, duplicates or a missing initial choice.
 - Parent scope: No children. Labels are snapshotted for the validated option set.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#cycle-button)
 
@@ -309,7 +309,7 @@ Tab combines the verified button surface with external selection semantics and a
 
 - Compiled overloads: 16
 - Modifiers: Selection is caller-owned data, while `Underline` or `Custom` controls its reusable selected-state presentation. Compose `onActivate(enabled)` for shared primary-pointer and focused Enter-or-Space activation; raw pointer actions remain ordinary event modifiers.
-- Parent scope: `Tab` is a top-level extension on the active `UiScope`. A custom selected indicator emits exactly one nested root; the selected value and event actions remain application-owned.
+- Parent scope: `Tab` is a top-level extension on the active `UiScope`. A custom selected indicator appears when it emits exactly one nested root. The application owns selection and event actions.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#tab)
 
 ```kotlin
@@ -368,7 +368,7 @@ fun UiScope.Scrollbar(state: ScrollState, modifier: Modifier = Modifier, key: El
 VirtualList retains only visible fixed-height rows plus bounded overscan, supports prepended and appended loading, and can jump by index or stable key.
 
 - Compiled overloads: 32
-- Modifiers: Omit `viewportSize` to fill a bounded parent allocation, including height assigned by a Column's `weight`; provide it for an exact viewport or a declaration-only remote host. Modifier actions receive leading and trailing load requests while caller-owned state supports index, key, and boundary navigation.
+- Modifiers: Omit `viewportSize` to fill bounded axes, including height assigned by a Column's `weight`. Unbounded width follows measured rows. Unbounded height and declaration-only remote projection start with one row. An explicit size is a preference within parent constraints.
 - Parent scope: `VirtualList` evaluates row callbacks only for visible rows plus bounded overscan; stable keys preserve retained identity while the caller owns source and navigation state.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#virtual-list)
 
@@ -381,14 +381,14 @@ fun <T : Any, K : Any> UiScope.VirtualList(itemCount: () -> Int, itemAt: (Int) -
 fun <T : Any, K : Any> UiScope.VirtualList(itemCount: () -> Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: ((K) -> Int?)? = null, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
 fun <T : Any, K : Any> UiScope.VirtualList(itemCount: () -> Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: ((K) -> Int?)? = null, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
 fun <T : Any, K : Any> UiScope.VirtualList(itemCount: () -> Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: ((K) -> Int?)? = null, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
-fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
+fun <T : Any, K : Any> UiScope.VirtualList(itemCount: Int, itemAt: (Int) -> T, keyAt: (Int) -> K, state: VirtualListState<K>, viewportSize: IntSize, rowHeight: Int, indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } }, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
 fun <T : Any, K : Any> UiScope.VirtualList(items: List<T>, keyOf: (T) -> K, state: VirtualListState<K>, rowHeight: Int, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
 fun <T : Any, K : Any> UiScope.VirtualList(items: List<T>, keyOf: (T) -> K, state: VirtualListState<K>, rowHeight: Int, scrollRate: Int = 10, canLoadLeading: Boolean = false, canLoadTrailing: StateSource<Boolean>, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
 fun <T : Any, K : Any> UiScope.VirtualList(items: List<T>, keyOf: (T) -> K, state: VirtualListState<K>, rowHeight: Int, scrollRate: Int = 10, canLoadLeading: StateSource<Boolean>, canLoadTrailing: Boolean = false, modifier: Modifier = Modifier, key: ElementKey<*>? = null, content: UiScope.(T) -> Unit)
@@ -414,7 +414,7 @@ fun <T : Any, K : Any> UiScope.VirtualList(items: StateSource<List<T>>, keyOf: (
 SelectionList adds caller-owned selection and typed change actions to virtual rows.
 
 - Compiled overloads: 8
-- Modifiers: Viewport behavior composes with typed selection actions and caller-owned selection state; row visuals remain application composition rather than a screen-specific built-in.
+- Modifiers: Compose row visuals and use `onSelectionChange(selection)` for a handler tied to the caller-owned selection state.
 - Parent scope: `SelectionList` wraps visible virtual rows with generic selection semantics and press handling while leaving each row's single content root to the caller.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#selection-list)
 
@@ -433,7 +433,7 @@ fun <T : Any, K : Any> UiScope.SelectionList(items: StateSource<List<T>>, keyOf:
 
 ## Image
 
-Image maps one immutable resource-pack image to an exact logical size with deterministic nearest sampling; it is reusable for icons, portraits, diagrams, and Mod-owned panels.
+Image maps immutable pixels or a resource to the allocated rectangle using nearest sampling. An unavailable image or invalid region leaves the area transparent.
 
 - Compiled overloads: 4
 - Modifiers: Use Image as a child; use `imageBackground` to paint the same resource behind a container.
@@ -454,7 +454,7 @@ fun UiScope.Image(source: StateSource<ImageSource>, sourceRegion: IntRect, size:
 Canvas displays external CPU frames or native drawing in an input-passive rectangle. The application owns decoding and rendering; Strata owns placement and attachment lifetimes.
 
 - Compiled overloads: 2
-- Modifiers: Use an explicit positive logical `size`; the whole source stretches with nearest sampling, and changes to source pixel extent only repaint that destination. Canvas is input-passive. Compose `onCapturedPointerEvent` to forward unclamped local logical pointer coordinates, and use ordinary focus and keyboard modifiers only when the application needs them.
+- Modifiers: Request a positive logical `size`. The source stretches to the allocation with nearest sampling, and changes to source pixel extent only repaint that destination. Canvas is input-passive. Compose `onCapturedPointerEvent` to forward unclamped local logical pointer coordinates, and use ordinary focus and keyboard modifiers only when the application needs them.
 - Parent scope: No children. Each attachment observes its source without owning it. Native factories need the matching runtime; portable capture requires a snapshot matching the presented generation and extent. See the Canvas guide for lease and capture contracts.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#canvas)
 
@@ -470,7 +470,7 @@ fun UiScope.Canvas(source: StateSource<CanvasSource>, size: IntSize, modifier: M
 TiledImage displays maps, scans, or schematics from independently revisioned immutable tiles, observing only a bounded visible set and coarser fallbacks.
 
 - Compiled overloads: 2
-- Modifiers: Use the explicit positive `size` as the clipped viewport, keep navigation in caller-owned `PanZoomState`, and compose `panZoom(state)` when direct drag and wheel navigation is wanted. `PanZoomFit.Contain` or `Cover` defines zoom one; ordinary paint and semantics modifiers apply to the viewport without changing tile identities.
+- Modifiers: Set a positive preferred `size` for the clipped viewport, keep navigation in caller-owned `PanZoomState`, and compose `panZoom(state)` when direct drag and wheel navigation is wanted. `PanZoomFit.Contain` or `Cover` defines zoom one; ordinary paint and semantics modifiers apply to the viewport without changing tile identities.
 - Parent scope: `TiledImageScope.atContentPosition` anchors fixed-size children using fixed or source-backed coordinates. Marker movement changes placement without changing tile identities. The source fixes bounds and levels; attachment replacement or detach closes observations, not the source.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#tiled-image)
 
@@ -486,7 +486,7 @@ fun UiScope.TiledImage(source: TiledImageSource, state: PanZoomState, size: IntS
 Slot reproduces the native 18 by 18 hit region and 24 by 24 back-item-front highlight order; its binding overload polls real ItemStack state and delegates interaction through Minecraft's active container menu.
 
 - Compiled overloads: 4
-- Modifiers: Sizing is native-fixed at 18 by 18. `Slots.playerInventory(index)` binds player storage, `Slots.container(index)` addresses logical storage exposed by chests, ender chests, furnaces, and custom server menus, and `Slots.activeMenu(index)` remains the raw-menu escape hatch; the optional-content overload remains portable for custom item visuals.
+- Modifiers: A native item needs at least 18 by 18 pixels and a live menu binding. A smaller or unavailable slot skips native drawing and input. `Slots.playerInventory(index)` binds player storage, `Slots.container(index)` addresses logical storage exposed by chests, ender chests, furnaces, and custom server menus, and `Slots.activeMenu(index)` remains the raw-menu escape hatch; the optional-content overload remains portable for custom item visuals.
 - Parent scope: `Slot` is a member extension on the active `UiScope`. Its optional callback emits at most one 16 by 16 content root, while its bound overload obtains the version platform implicitly and retains no public Minecraft type.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#slot)
 

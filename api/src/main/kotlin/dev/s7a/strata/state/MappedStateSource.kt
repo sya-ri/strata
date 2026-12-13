@@ -16,14 +16,23 @@ internal class MappedStateSource<T, R>(
 
     override fun subscribe(observer: (StateSnapshot<R>) -> Unit): StateSubscription<R> {
         val delivery = MappedStateDelivery(observer)
-        val subscription =
-            upstream.subscribe { snapshot ->
-                val mapped = StateSnapshot(snapshot.revision, transform(snapshot.value))
-                delivery.deliver(mapped)
-            }
+        val steps = ArrayList<MappedStateSource<*, *>>()
+        var input: StateSource<*> = upstream
+        while (input is MappedStateSource<*, *>) {
+            steps.add(input)
+            input = input.upstream
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        fun mapSnapshot(snapshot: StateSnapshot<*>): StateSnapshot<R> {
+            var value = snapshot.value
+            for (index in steps.indices.reversed()) value = steps[index].derive(value)
+            return StateSnapshot(snapshot.revision, transform(value as T))
+        }
+
+        val subscription = input.subscribe { snapshot -> delivery.deliver(mapSnapshot(snapshot)) }
         return runCatching {
-            val initial = subscription.initialSnapshot
-            val mapped = StateSnapshot(initial.revision, transform(initial.value))
+            val mapped = mapSnapshot(subscription.initialSnapshot)
             val closeUpstream = subscription.retainCloseAction()
             StateSubscription(mapped) {
                 delivery.close()

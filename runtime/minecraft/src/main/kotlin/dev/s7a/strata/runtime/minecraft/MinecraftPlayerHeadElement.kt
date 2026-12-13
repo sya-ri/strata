@@ -57,14 +57,10 @@ private class MinecraftPlayerHeadElement private constructor(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            val measured = IntSize(size, size)
-            require(constraints.isSatisfiedBy(measured)) { "Minecraft PlayerHead constraints must contain its requested size." }
-            return measured
-        }
+        ): IntSize = constraints.constrain(IntSize(size, size))
 
         override fun paint(scope: PaintScope) {
-            painter.paint(scope, skin, size, showHat)
+            painter.paint(scope, skin, minOf(scope.size.width, scope.size.height), showHat)
         }
 
         override fun attach() {

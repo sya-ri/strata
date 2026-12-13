@@ -19,8 +19,6 @@ import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFact
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -34,25 +32,30 @@ internal class SkillViewportContractTest {
     lateinit var temporary: Path
 
     @Test
-    fun fillingAProgressBarDoesNotRewriteItsExplicitSize() {
+    fun fillingAProgressBarUsesTheAvailableWidthAndPreferredHeight() {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
         val definition =
-            UiDefinition("Mismatched progress") {
+            UiDefinition("Filling progress") {
                 Column {
                     ProgressBar(0.5, size = IntSize(140, 8), modifier = Modifier.fillMaxWidth())
                 }
             }
         createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
-            val failure = assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(420, 300)) }
-            assertTrue(failure.message.orEmpty().contains("requested size"))
+            val frame = host.frame(IntSize(420, 300))
+            assertEquals(
+                IntSize(420, 8),
+                frame.semantics
+                    .single()
+                    .bounds.size,
+            )
         }
     }
 
     @Test
-    fun documentedMinecraftControlWidthsMatchTheProfileBoundary() {
+    fun controlWidthsMayBeNarrowerOrWiderThanTheNativeSprites() {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
-        for (width in listOf(200, 201)) {
+        for (width in listOf(1, 8, 200, 201)) {
             val cycle = CycleButtonState(listOf("One", "Two"), "One")
             val slider = SliderState(0.5)
             val definitions =
@@ -62,20 +65,21 @@ internal class SkillViewportContractTest {
                 )
             for (definition in definitions) {
                 createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
-                    if (width == 200) {
-                        host.attach()
-                        host.frame(IntSize(420, 300))
-                    } else {
-                        val failure = assertThrows(IllegalArgumentException::class.java) { host.attach() }
-                        assertTrue(failure.message.orEmpty().contains("no larger than 200"))
-                    }
+                    host.attach()
+                    val frame = host.frame(IntSize(420, 300))
+                    assertEquals(
+                        width,
+                        frame.semantics
+                            .single()
+                            .bounds.width,
+                    )
                 }
             }
         }
     }
 
     @Test
-    fun fillingAListDoesNotRewriteItsExplicitViewport() {
+    fun fillingAListResizesItsExplicitViewport() {
         val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
         val state = SelectionListState<String>()
         val definition =
@@ -91,8 +95,10 @@ internal class SkillViewportContractTest {
             }
         createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
-            val failure = assertThrows(IllegalArgumentException::class.java) { host.frame(IntSize(420, 300)) }
-            assertTrue(failure.message.orEmpty().contains("requested viewport size"))
+            for (size in listOf(IntSize(420, 300), IntSize(6, 7), IntSize(130, 180))) {
+                host.frame(size)
+                assertEquals(size.height, state.listState.scrollState.metrics.viewportExtent)
+            }
         }
     }
 

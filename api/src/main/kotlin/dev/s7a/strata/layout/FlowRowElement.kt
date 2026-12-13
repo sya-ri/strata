@@ -7,7 +7,7 @@ import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
-import dev.s7a.strata.internal.toIntExact
+import dev.s7a.strata.internal.toLayoutInt
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
@@ -96,7 +96,7 @@ internal class FlowRowElement(
             var top = 0L
             for (index in rows.indices) {
                 val row = rows[index]
-                placeRow(scope, row, childSizes, top.toIntExact())
+                placeRow(scope, row, childSizes, top.toLayoutInt())
                 top += row.height
                 if (index < rows.lastIndex) {
                     top += verticalSpacing
@@ -151,7 +151,7 @@ internal class FlowRowElement(
                         width + horizontalSpacing + child.width
                     }
                 if (start < index && maximumWidth != Int.MAX_VALUE && maximumWidth.toLong() < nextWidth) {
-                    rows += Row(start, index, width.toIntExact(), height)
+                    rows += Row(start, index, width.toLayoutInt(), height)
                     start = index
                     width = child.width.toLong()
                     height = child.height
@@ -161,7 +161,7 @@ internal class FlowRowElement(
                 }
             }
             if (start < childSizes.size) {
-                rows += Row(start, childSizes.size, width.toIntExact(), height)
+                rows += Row(start, childSizes.size, width.toLayoutInt(), height)
             }
             return rows
         }
@@ -177,7 +177,7 @@ internal class FlowRowElement(
                     height += verticalSpacing
                 }
             }
-            return IntSize(width, height.toIntExact())
+            return IntSize(width, height.toLayoutInt())
         }
 
         private fun placeRow(
@@ -195,7 +195,7 @@ internal class FlowRowElement(
                 val verticalOffset = verticalOffset(scope, index, row.height, child.height)
                 scope.placeChild(
                     index,
-                    IntOffset((left + extra).toIntExact(), (top.toLong() + verticalOffset).toIntExact()),
+                    IntOffset((left + extra).toLayoutInt(), (top.toLong() + verticalOffset).toLayoutInt()),
                 )
                 left += child.width
                 if (index < row.end - 1) {

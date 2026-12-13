@@ -16,6 +16,7 @@ import dev.s7a.strata.text.UiText
 import dev.s7a.strata.ui.UiPresentation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
@@ -81,6 +82,37 @@ internal class RemoteBindingTest {
         scope.actions.last().dispatch(eventSession, old.edit(ProjectionValue.Text("stale")))
         assertEquals("new", current.text)
         bindings.close()
+    }
+
+    @Test
+    fun distinctBindingsCountOnceIncludingRetainedIdentitiesAndRejectConflictsBeforeEncoding() {
+        RemoteServerBindings(RemoteLimits(collectionEntries = 2, treeNodes = 2)) { 1 }.use { bindings ->
+            val scope = Scope(bindings)
+            val old = Value("old")
+            val first = project(scope, binding(old))
+            bindings.begin()
+            repeat(2) { scope.binding(binding(Value("new $it"))) }
+            val retainedExcess = assertThrows(RemoteProtocolException::class.java) { scope.binding(binding(old)) }
+            assertEquals(RemoteFailure.ResourceLimit, retainedExcess.reason)
+            bindings.begin()
+            scope.binding(binding(Value("new")))
+            assertEquals(first.identity, RemoteBindingSnapshot.decode(scope.binding(binding(old))).identity)
+            assertEquals(first.identity, RemoteBindingSnapshot.decode(scope.binding(binding(old))).identity)
+            val excess = assertThrows(RemoteProtocolException::class.java) { scope.binding(binding(Value("excess"))) }
+            assertEquals(RemoteFailure.ResourceLimit, excess.reason)
+            val conflict =
+                ProjectionBinding(
+                    BuiltinProjection.PointerRelease.type,
+                    old,
+                    { error("Conflicting source was read.") },
+                    ProjectionValue::Text,
+                    ::text,
+                    {},
+                )
+            val unsupported = assertThrows(RemoteProtocolException::class.java) { scope.binding(conflict) }
+            assertEquals(RemoteFailure.UnsupportedType, unsupported.reason)
+            assertEquals(first.identity, project(scope, binding(old)).identity)
+        }
     }
 
     private fun project(

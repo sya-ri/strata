@@ -28,6 +28,25 @@ public object Strata {
     ): CompletableFuture<UiSession> = active().open(ownerPlugin, player, definition)
 
     /**
+     * Completes with null when unavailable, including worker shutdown, a full queue or a missing player negotiation.
+     * Admission runs the factory on the UI owner. Factory failures complete the future exceptionally.
+     * Inspect a returned session's status for failures after transfer.
+     */
+    public fun openOrNull(
+        ownerPlugin: Any,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): CompletableFuture<UiSession?> = provider?.openOrNull(ownerPlugin, player, definition) ?: CompletableFuture.completedFuture(null)
+
+    /**
+     * Completes with false for unavailable owners, rejected work or an already reserved schema.
+     */
+    public fun tryRegister(
+        ownerPlugin: Any,
+        type: ProjectionType,
+    ): CompletableFuture<Boolean> = provider?.tryRegister(ownerPlugin, type) ?: CompletableFuture.completedFuture(false)
+
+    /**
      * Asynchronously reads the current negotiated support, or null while unavailable.
      */
     public fun capabilities(player: Player): CompletableFuture<UiClientCapabilities?> = active().capabilities(player)

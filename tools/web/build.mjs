@@ -166,6 +166,12 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         await page.mouse.move(root.x + 60, root.y + 180);
         await page.mouse.wheel(0, 72);
         await page.waitForFunction(() => JSON.parse(window.strataInteractions.snapshot()).scroll > 0);
+        if (touch) {
+            const row = await page.getByText('Row 0', { exact: true }).boundingBox();
+            const edge = row.y + row.height - root.y;
+            await touchSequence(page, root, [['pointerdown', 22, 8, edge - 1], ['pointerup', 22, 8, edge + 1]]);
+            assert.equal((await snapshot()).actions, 0, 'A short touch across a row boundary must not activate the second row');
+        }
         await page.mouse.move(root.x + 60, root.y + 320);
         await page.mouse.wheel(0, 80);
         await page.waitForFunction(() => JSON.parse(window.strataInteractions.snapshot()).list > 0);
@@ -199,6 +205,11 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         for (const key of ['field', 'area', 'scroll', 'list', 'zoom', 'centerX', 'centerY']) assert.equal(resized[key], retained[key], key);
         assert.equal(await page.evaluate(() => document.querySelector('input') === window.retainedField && document.querySelector('textarea') === window.retainedArea), true);
         const action = page.getByRole('button', { name: 'Action surface', exact: true });
+        const actionBox = await action.boundingBox();
+        await page.mouse.move(actionBox.x + 5, actionBox.y + 5);
+        assert.equal((await snapshot()).hovering, true);
+        await page.mouse.move(root.x + 330, actionBox.y + 5);
+        assert.equal((await snapshot()).hovering, false, 'Leaving the root clears the last hover');
         await action.focus();
         await action.evaluate(element => { window.actionFocusLosses = 0; element.addEventListener('focusout', () => window.actionFocusLosses += 1); window.strataInteractions.update(); });
         await page.getByText('Revision 3', { exact: true }).waitFor();
@@ -221,6 +232,14 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         assert.equal((await snapshot()).actions, 3);
         await action.evaluate(element => element.click());
         assert.equal((await snapshot()).actions, 4, 'Accessibility activation must dispatch exactly one common action');
+        if (touch) {
+            await action.focus();
+            const bounds = await action.boundingBox();
+            await page.keyboard.down('Space');
+            await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            await page.keyboard.up('Space');
+            assert.equal((await snapshot()).actions, 6, 'A tap during Space must not trigger a third action on key release');
+        }
         assert.ok(await page.locator('canvas').count() > 0);
         const family = await page.getByText('A日🙂', { exact: true }).evaluate(element => getComputedStyle(element).fontFamily);
         assert.ok(family.includes('StrataFixture'), 'The resource font must be the loaded fixture face');
@@ -238,7 +257,19 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         assert.deepEqual(errors, []);
         await mkdir(resolve(build, 'parity'), { recursive: true });
         await page.screenshot({ path: resolve(build, 'parity', `${engine.name()}-interactions-${touch ? 'touch' : 'desktop'}-dpr${density}.png`) });
+        const host = page.locator('#strata-root');
+        const captured = () => host.evaluate(element => element.hasPointerCapture(window.dragPointer));
+        await host.evaluate(element => element.addEventListener('pointerdown', event => { window.dragPointer = event.pointerId; }));
+        await page.mouse.down();
+        assert.equal(await captured(), true, 'The viewport captures a real drag');
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+        assert.equal(await captured(), false, 'Blur releases capture before the next movement');
+        await page.mouse.up();
+        await page.mouse.down();
+        assert.equal(await captured(), true);
         await page.evaluate(() => window.strataInteractions.close());
+        assert.equal(await captured(), false, 'The closed viewport releases the native pointer');
+        await page.mouse.up();
         assert.equal(await page.locator('#strata-root > *').count(), 0);
         assert.equal((await snapshot()).subscriptions, 0);
         assert.deepEqual(errors, []);

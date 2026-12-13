@@ -8,6 +8,7 @@ import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.FloatRect
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.geometry.toSamplingRectOrNull
 import dev.s7a.strata.layout.MeasureScope
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.node.DirtyMask
@@ -16,14 +17,15 @@ import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.PaintNode
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PaintScope
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.node.Node as RetainedNode
 
 /**
  * Internal immutable description for one nearest-sampled image component.
  *
  * @param image immutable source pixels retained without a copy.
- * @param sourceRegion nonempty source rectangle retained by value.
- * @param destinationSize exact logical component extent.
+ * @param sourceRegion requested source rectangle retained by value.
+ * @param destinationSize preferred logical component extent.
  * @param modifier active behavior applied to the component.
  * @param key optional stable sibling identity.
  */
@@ -39,11 +41,11 @@ private class MinecraftImageElement private constructor(
         modifier = modifier,
     ) {
     /**
-     * Retained image node that measures exactly and emits one complete-source blit.
+     * Retained image node that stretches the requested region to the allocation.
      *
      * @param image initial immutable source pixels.
      * @param sourceRegion initial source rectangle.
-     * @param destinationSize initial exact logical extent.
+     * @param destinationSize initial preferred logical extent.
      */
     private class Node(
         private var image: DrawImage,
@@ -55,30 +57,28 @@ private class MinecraftImageElement private constructor(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            require(constraints.isSatisfiedBy(destinationSize)) {
-                "Minecraft Image constraints must contain its requested size."
-            }
-            return destinationSize
-        }
+        ): IntSize = constraints.constrain(destinationSize)
 
+        @OptIn(InternalStrataRuntimeApi::class)
         override fun paint(scope: PaintScope) {
-            if (destinationSize.width == 0 || destinationSize.height == 0) return
+            if (scope.size.width == 0 || scope.size.height == 0) return
+            if (sourceRegion.left < 0 || sourceRegion.top < 0) return
+            if (image.size.width < sourceRegion.right || image.size.height < sourceRegion.bottom) return
+            if (sourceRegion.width == 0 || sourceRegion.height == 0) return
+            val source = sourceRegion.toSamplingRectOrNull(allowInset = false)
+            if (source == null) {
+                scope.blitImage(image, sourceRegion, IntRect(0, 0, scope.size.width, scope.size.height))
+                return
+            }
             scope.sampledImage(
                 image = image,
-                source =
-                    FloatRect(
-                        sourceRegion.left.toFloat(),
-                        sourceRegion.top.toFloat(),
-                        sourceRegion.right.toFloat(),
-                        sourceRegion.bottom.toFloat(),
-                    ),
+                source = source,
                 localDestination =
                     FloatRect(
                         0f,
                         0f,
-                        destinationSize.width.toFloat(),
-                        destinationSize.height.toFloat(),
+                        scope.size.width.toFloat(),
+                        scope.size.height.toFloat(),
                     ),
                 alphaCutoff = 0f,
             )
@@ -112,25 +112,7 @@ private class MinecraftImageElement private constructor(
             ElementType(
                 elementClass = MinecraftImageElement::class,
                 nodeClass = Node::class,
-                validateLocal = { element ->
-                    require(0 < element.image.size.width && 0 < element.image.size.height) {
-                        "Minecraft Image source dimensions must be positive."
-                    }
-                    require(0 < element.sourceRegion.width && 0 < element.sourceRegion.height) {
-                        "Minecraft Image source region must be nonempty."
-                    }
-                    require(
-                        0 <= element.sourceRegion.left &&
-                            0 <= element.sourceRegion.top &&
-                            element.sourceRegion.right <= element.image.size.width &&
-                            element.sourceRegion.bottom <= element.image.size.height,
-                    ) {
-                        "Minecraft Image source region must be contained by the source image."
-                    }
-                    require(0 < element.destinationSize.width && 0 < element.destinationSize.height) {
-                        "Minecraft Image destination dimensions must be positive."
-                    }
-                },
+                validateLocal = {},
                 createNode = { element -> Node(element.image, element.sourceRegion, element.destinationSize) },
                 updateNode = { _, current, node -> node.update(current) },
             )
@@ -139,8 +121,8 @@ private class MinecraftImageElement private constructor(
          * Creates one private image description.
          *
          * @param image immutable source pixels.
-         * @param sourceRegion nonempty contained source rectangle.
-         * @param destinationSize exact logical component size.
+         * @param sourceRegion requested source rectangle.
+         * @param destinationSize preferred logical component size.
          * @param modifier active component behavior.
          * @param key optional stable sibling identity.
          * @return one retained image description.
@@ -160,8 +142,8 @@ private class MinecraftImageElement private constructor(
  * Creates one internal image description through its private retained implementation.
  *
  * @param image immutable source pixels.
- * @param sourceRegion nonempty contained source rectangle.
- * @param destinationSize exact logical component size.
+ * @param sourceRegion requested source rectangle.
+ * @param destinationSize preferred logical component size.
  * @param modifier active component behavior.
  * @param key optional stable sibling identity.
  * @return one retained image description.

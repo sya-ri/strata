@@ -5,10 +5,12 @@ import dev.s7a.strata.element.ElementIdentity
 import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.input.PointerGesture
 import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
@@ -17,11 +19,15 @@ import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.node.ClipChildrenNode
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
+import dev.s7a.strata.node.FocusTargetNode
 import dev.s7a.strata.node.LayoutNode
 import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.Node
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
+import dev.s7a.strata.node.PointerHitTestNode
+import dev.s7a.strata.node.PointerHoverNode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -78,6 +84,53 @@ internal class InputDispatchTest {
             probe.inputObservations,
         )
         tree.close()
+    }
+
+    @Test
+    fun restrictedHitsRespectChildPlacementFocusAndGesturesWithoutInterruptingCapture() {
+        val probe = CaptureProbe(area = IntRect(1, 1, 3, 3))
+        val tree = UiTree()
+        tree.update(PlacementElement(CaptureElement(probe), offset = IntOffset(2, 2)))
+        layout(tree)
+        val edge = IntOffset(5, 3)
+        val inside = IntOffset(3, 3)
+        tree.dispatchPointer(PointerEvent.Move(edge))
+        assertEquals(false, probe.hovered)
+        assertEquals(InputResult.Ignored, tree.dispatchPointerGesture(PointerGesture.Zoom(edge, 1.5)))
+        assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Press(edge, PointerButton.Primary)))
+        assertEquals(false, probe.focused)
+        assertEquals(0, probe.events.size)
+        tree.dispatchPointer(PointerEvent.Move(inside))
+        assertEquals(true, probe.hovered)
+        assertEquals(InputResult.Consumed, tree.dispatchPointerGesture(PointerGesture.Zoom(inside, 1.5)))
+        assertEquals(InputResult.Consumed, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Primary)))
+        assertEquals(true, probe.focused)
+        val release = PointerEvent.Release(edge, PointerButton.Primary)
+        assertEquals(InputResult.Consumed, tree.dispatchPointer(release))
+        assertEquals(release to IntOffset(3, 1), probe.events.last())
+        tree.close()
+    }
+
+    @Test
+    fun aThirdPartyButtonFilterLeavesHoverAndCapturedReleaseIntact() {
+        val probe = CaptureProbe()
+        UiTree().use { tree ->
+            tree.update(PlacementElement(CaptureElement(probe)))
+            layout(tree)
+            val inside = IntOffset(3, 3)
+            probe.declinedButton = PointerButton.Secondary
+            assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Secondary)))
+            assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Release(inside, PointerButton.Secondary)))
+            assertEquals(0, probe.events.size)
+            tree.dispatchPointer(PointerEvent.Move(inside))
+            assertEquals(true, probe.hovered)
+            assertEquals(InputResult.Consumed, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Primary)))
+            probe.declinedButton = PointerButton.Primary
+            val release = PointerEvent.Release(IntOffset(-1, -1), PointerButton.Primary)
+            assertEquals(InputResult.Consumed, tree.dispatchPointer(release))
+            assertEquals(release, probe.events.last().first)
+            assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Primary)))
+        }
     }
 
     @Test
@@ -267,7 +320,11 @@ internal class InputDispatchTest {
         val cancelFailure: Throwable? = null,
         val detachFailure: Throwable? = null,
         val disposeFailure: Throwable? = null,
+        val area: IntRect? = null,
     ) {
+        var declinedButton: PointerButton? = null
+        var hovered = false
+        var focused = false
         val events: MutableList<Pair<PointerEvent, IntOffset>> = ArrayList()
         val cleanup: MutableList<CaptureStage> = ArrayList()
     }
@@ -293,7 +350,35 @@ internal class InputDispatchTest {
     ) : Node(),
         MeasureNode,
         PointerCaptureNode,
+        PointerHitTestNode,
+        PointerHoverNode,
+        PointerButtonFilterNode,
+        FocusTargetNode,
         LifecycleNode {
+        override val acceptsFocus: Boolean get() = probe.area != null
+
+        override fun onFocusChanged(focused: Boolean) {
+            probe.focused = focused
+        }
+
+        override fun onPointerHover(hovered: Boolean) {
+            probe.hovered = hovered
+        }
+
+        override fun acceptsPointerPress(button: PointerButton): Boolean = probe.declinedButton != button
+
+        override fun acceptsPointerRelease(button: PointerButton): Boolean = probe.declinedButton != button
+
+        override fun acceptsPointer(
+            localPosition: IntOffset,
+            integerTranslation: Boolean,
+        ): Boolean = probe.area?.contains(localPosition) ?: true
+
+        override fun onPointerGesture(
+            gesture: PointerGesture,
+            localPosition: IntOffset,
+        ): InputResult = InputResult.Consumed
+
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
@@ -359,7 +444,14 @@ internal class InputDispatchTest {
     ) : Node(),
         MeasureNode,
         LayoutNode,
-        ClipChildrenNode {
+        ClipChildrenNode,
+        PointerHitTestNode {
+        // An empty parent target must leave the child's clip and hit region intact.
+        override fun acceptsPointer(
+            localPosition: IntOffset,
+            integerTranslation: Boolean,
+        ): Boolean = false
+
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,

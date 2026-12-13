@@ -23,6 +23,7 @@ import dev.s7a.strata.state.StateSnapshot
 import dev.s7a.strata.state.StateSubscription
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -160,6 +161,21 @@ internal class HeadlessRenderTest {
             assertEquals(0, probe.validations)
             assertEquals(0, probe.creations)
         }
+    }
+
+    @Test
+    fun optionalRenderingSkipsInvalidSizesBeforeAttachmentAndPropagatesConsumerFailures() {
+        val probe = HeadlessProbe()
+        val description = HeadlessPrimitive(probe)
+        assertNull(renderHeadlessOrNull(description, IntSize.Zero))
+        assertNull(renderHeadlessOrNull(description, IntSize(2, 2), scale = Int.MAX_VALUE))
+        assertTrue(probe.lifecycle.isEmpty())
+        val frame = checkNotNull(renderHeadlessOrNull(description, IntSize(2, 2), scale = 2, maxPixels = 16))
+        assertEquals(IntSize(4, 4), frame.image.size)
+        assertEquals(1, probe.paints)
+        val failure = IllegalArgumentException("custom paint")
+        probe.paintFailure = failure
+        assertSame(failure, assertThrows<IllegalArgumentException> { renderHeadlessOrNull(description, IntSize(2, 2)) })
     }
 
     @Test

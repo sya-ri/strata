@@ -72,7 +72,7 @@ public fun Modifier.focusable(): Modifier = then(FocusedInputModifier.Element(Fo
 /**
  * Makes the logical component the initial focus target when layout has no retained focus owner.
  *
- * More than one placed initial target is a deterministic layout error.
+ * If multiple placed components request focus, the first accepting component in logical tree order wins.
  *
  * @return a modifier with active initial-focus behavior appended nearest the component.
  */

@@ -1,19 +1,27 @@
 package dev.s7a.strata.modifier
 
+import dev.s7a.strata.component.PanZoomFit
+import dev.s7a.strata.component.PanZoomMetrics
 import dev.s7a.strata.component.PanZoomState
 import dev.s7a.strata.geometry.DoubleOffset
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.geometry.LongRect
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.input.PointerGesture
+import dev.s7a.strata.internal.requireUiArgument
+import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.ModifierNode
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
 import dev.s7a.strata.projection.BuiltinProjection
 import dev.s7a.strata.projection.DeclarationProjection
 import dev.s7a.strata.projection.ProjectionPanZoomBinding
 import dev.s7a.strata.projection.ProjectionValue
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlin.math.exp
 import kotlin.math.ln
 
@@ -35,6 +43,7 @@ internal object PanZoomModifier {
         val state: PanZoomState,
         val panButton: PointerButton,
         val zoomStep: Double,
+        val viewport: Viewport? = null,
     ) : ModifierElement {
         init {
             validateZoomStep(zoomStep)
@@ -66,6 +75,30 @@ internal object PanZoomModifier {
     }
 
     /**
+     * Image geometry shared by a declaration and its input modifiers. Allocation belongs to the retained node.
+     */
+    internal data class Viewport(
+        val bounds: LongRect,
+        val fit: PanZoomFit,
+    )
+
+    /**
+     * Binds matching navigation controls to this view without modifying the caller's reusable chain.
+     */
+    @OptIn(InternalStrataRuntimeApi::class)
+    internal fun bindViewport(
+        modifier: Modifier,
+        state: PanZoomState,
+        bounds: LongRect,
+        fit: PanZoomFit,
+    ): Modifier {
+        val elements = modifier.elements()
+        if (elements.none { it is Element && it.state === state }) return modifier
+        val viewport = Viewport(bounds, fit)
+        return ModifierChain(elements.map { if (it is Element && it.state === state) it.copy(viewport = viewport) else it })
+    }
+
+    /**
      * Retains whether this entry began the currently captured pan gesture.
      *
      * Press, drag, release, cancellation, and updates are serialized by the owning tree thread.
@@ -76,24 +109,37 @@ internal object PanZoomModifier {
     internal class Node(
         initial: Element,
     ) : ModifierNode(),
-        PointerCaptureNode {
+        PointerCaptureNode,
+        PointerButtonFilterNode {
         private var element: Element = initial
         private var capturedButton: PointerButton? = null
+        private var size = IntSize.Zero
+        private val view: PanZoomMetrics
+            get() {
+                val viewport = element.viewport ?: return element.state.metrics
+                return element.state.forInput(viewport.bounds, size, viewport.fit)
+            }
+
+        override fun layout(scope: LayoutScope) {
+            size = scope.size
+            if (size.width == 0 || size.height == 0) capturedButton = null
+            super.layout(scope)
+        }
 
         override fun onPointerGesture(
             gesture: PointerGesture,
             localPosition: IntOffset,
         ): InputResult {
             val state = element.state
-            val metrics = state.metrics
+            val metrics = view
             when (gesture) {
                 is PointerGesture.Pan -> {
-                    val scale = if (metrics.geometryKnown) metrics.scale else 1.0
-                    state.panBy(DoubleOffset(-gesture.deltaX / scale, -gesture.deltaY / scale))
+                    pan(gesture.deltaX, gesture.deltaY, metrics)
                 }
 
                 is PointerGesture.Zoom -> {
-                    state.zoomTo(
+                    state.zoomFrom(
+                        metrics,
                         (metrics.zoom * gesture.factor).coerceIn(state.minimumZoom, state.maximumZoom),
                         if (metrics.geometryKnown) DoubleOffset(localPosition.x.toDouble(), localPosition.y.toDouble()) else null,
                     )
@@ -107,12 +153,14 @@ internal object PanZoomModifier {
             capturedButton = button
         }
 
+        override fun acceptsPointerPress(button: PointerButton): Boolean = button == element.panButton && capturedButton == null
+
         override fun onPointerEvent(
             event: PointerEvent,
             localPosition: IntOffset,
         ): InputResult =
             when (event) {
-                is PointerEvent.Press -> beginPan(event)
+                is PointerEvent.Press -> if (acceptsPointerPress(event.button)) InputResult.Consumed else InputResult.Ignored
                 is PointerEvent.Drag -> continuePan(event)
                 is PointerEvent.Release -> endPan(event)
                 is PointerEvent.Scroll -> zoom(event, localPosition)
@@ -134,19 +182,21 @@ internal object PanZoomModifier {
             return DirtyMask.None
         }
 
-        private fun beginPan(event: PointerEvent.Press): InputResult =
-            if (event.button == element.panButton && capturedButton == null) {
-                InputResult.Consumed
-            } else {
-                InputResult.Ignored
-            }
-
         private fun continuePan(event: PointerEvent.Drag): InputResult {
             if (capturedButton != event.button) return InputResult.Ignored
-            val metrics = element.state.metrics
-            val scale = if (metrics.geometryKnown) metrics.scale else 1.0
-            element.state.panBy(DoubleOffset(-event.deltaX / scale, -event.deltaY / scale))
+            pan(event.deltaX, event.deltaY, view)
             return InputResult.Consumed
+        }
+
+        private fun pan(
+            deltaX: Double,
+            deltaY: Double,
+            metrics: PanZoomMetrics,
+        ) {
+            val scale = metrics.scale
+            val x = (-deltaX / scale).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+            val y = (-deltaY / scale).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+            element.state.panFrom(metrics, DoubleOffset(x, y))
         }
 
         private fun endPan(event: PointerEvent.Release): InputResult {
@@ -161,7 +211,8 @@ internal object PanZoomModifier {
         ): InputResult {
             if (event.deltaY == 0.0) return InputResult.Ignored
             val state = element.state
-            val current = state.metrics.zoom
+            val metrics = view
+            val current = metrics.zoom
             val minimumLog = ln(state.minimumZoom)
             val maximumLog = ln(state.maximumZoom)
             val requestedLog = ln(current) - event.deltaY * ln(element.zoomStep)
@@ -172,12 +223,12 @@ internal object PanZoomModifier {
                     else -> exp(requestedLog)
                 }
             val anchor =
-                if (state.metrics.geometryKnown) {
+                if (metrics.geometryKnown) {
                     DoubleOffset(localPosition.x.toDouble(), localPosition.y.toDouble())
                 } else {
                     null
                 }
-            state.zoomTo(requested, anchor)
+            state.zoomFrom(metrics, requested, anchor)
             return InputResult.Consumed
         }
     }
@@ -195,6 +246,6 @@ internal object PanZoomModifier {
         )
 
     private fun validateZoomStep(value: Double) {
-        require(value.isFinite() && 1.0 < value) { "Pan-and-zoom scroll step must be finite and greater than one." }
+        requireUiArgument(value.isFinite() && 1.0 < value, "Pan-and-zoom scroll step must be finite and greater than one.")
     }
 }

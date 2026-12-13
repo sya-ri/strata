@@ -5,6 +5,7 @@ import dev.s7a.strata.component.SlotBinding
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.text.UiText
 
 /**
  * Owner-thread platform services used by Minecraft-backed components without exposing version-specific game types.
@@ -19,11 +20,18 @@ public interface MinecraftUiPlatform : AutoCloseable {
      * Returns the stable retained-node binding for one declarative Slot locator.
      *
      * @param binding immutable locator interpreted against the active player and current menu.
-     * @return a stable owner-thread binding owned by this platform.
+     * @return a stable owner-thread binding owned by this platform. Report temporary lookup failures through [MinecraftInventorySlotBinding.available] and poll on refresh.
      * @throws IllegalArgumentException when [binding] cannot be resolved by the current menu.
      * @throws IllegalStateException when called from another thread or after platform close.
      */
     public fun inventorySlot(binding: SlotBinding): MinecraftInventorySlotBinding
+
+    /**
+     * Resolves one translation with the current client language during declaration.
+     * Return null to display its literal fallback or key. The default supports hosts without a language manager.
+     * The result must be stable for a declaration pass. Do not mutate session state from this callback.
+     */
+    public fun translate(text: UiText.Translated): String? = null
 
     /**
      * Resolves one resource-pack image through the active resource manager.

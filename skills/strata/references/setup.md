@@ -173,10 +173,10 @@ An ordinary Mod or plugin can keep its screen definitions in its existing JVM pr
 
 ### Experimental browser preview
 
-The API and retained core support JVM and JavaScript; sharing a declaration does not imply that every host implements every component.
-Use `runtime:web` for native DOM Text, Button, ProgressBar, and common layout primitives.
-Editors, scrolling profiles, resource images, and Minecraft-specific component appearances are not implemented by that adapter and fail explicitly.
-`WebTheme.Minecraft` styles the supported browser controls; it does not add those missing capabilities.
+Use `runtime:web` for browser controls, editors, scrolling and virtual lists, layout, portable Canvas drawing and images.
+Both `WebTheme.Native` and `WebTheme.Minecraft` can present the standard components.
+Provide prepared images, fonts, a skin source and any translation resolver through `WebUiResources` as needed.
+A bound Slot stays inert without Minecraft. Keep server inventory actions and native GPU drawing in their platform host.
 
 Build the [compiled shared scenario](https://github.com/sya-ri/strata/blob/master/integration/web/src/commonMain/kotlin/dev/s7a/strata/integration/web/ReactiveScenario.kt) with `:integration:web:buildWeb`, then serve `integration/web/build/site` over HTTP.
 Follow the [browser entry point](https://github.com/sya-ri/strata/blob/master/integration/web/src/jsMain/kotlin/dev/s7a/strata/integration/web/WebApplication.kt) and [initial-document build guide](https://github.com/sya-ri/strata/blob/master/docs/development/build.md#initial-web-documents) for host wiring and browser verification.
@@ -184,7 +184,7 @@ The [interactive demo catalog](https://github.com/sya-ri/strata/tree/master/exam
 
 `renderWebHtml` renders root-child markup, and `renderWebDocument` renders a complete initial document on a browser agent without starting interactive listeners or frame scheduling.
 Build rendering and client startup create independent one-shot definitions with identical deterministic initial values, viewport, and theme.
-`mountWeb` validates and reuses matching generated DOM; a mismatch fails before changing that HTML.
+`mountWeb` validates and reuses matching generated DOM. Use `mountWebOrNull` to handle mismatched HTML without changing it.
 Keep browser-only application effects outside declaration evaluation and close the returned host when its page or owning application is disposed.
 
 ### Headless preview

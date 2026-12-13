@@ -60,8 +60,8 @@ Canvas frame and tiled-image tile delivery retain their dedicated lifetimes; a d
 
 ## Avoid unnecessary reevaluation
 
-Default Text has natural single-line size.
-For a reserved clock/loading rectangle, use `TextLayout.Multiline()`, including a Text inside a fixed-size Observe.
+Default Text requests its natural single-line size and clips overflow inside a smaller allocation.
+A fixed-size Observe can reserve a rectangle for a changing label. Use `TextLayout.Multiline()` for wrapping or ellipsis.
 Literal and source-backed text share this geometry contract.
 
 | Pattern to avoid | Actual cost or missing behavior | Replacement |

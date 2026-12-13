@@ -10,6 +10,7 @@ import dev.s7a.strata.input.PointerGesture
  *
  * The runtime visits the deepest and latest-painted hit node first.
  * Returning [InputResult.Ignored] allows bubbling to continue, while [InputResult.Consumed] stops dispatch.
+ * An optional [PointerButtonFilterNode] can decline presses and uncaptured releases before gesture recognition and dispatch.
  * A [DragScrollNode] ancestor may defer a primary press until tap recognition instead of delivering it immediately.
  */
 public interface PointerInputNode {
@@ -26,7 +27,7 @@ public interface PointerInputNode {
     /**
      * Handles a pointer event after layout hit testing.
      *
-     * The event position is tested against half-open accumulated bounds.
+     * The event position is tested against half-open accumulated bounds and any [PointerHitTestNode] restriction before uncaptured input.
      * A child may receive an event outside its parent's bounds when the child itself is placed there.
      * The runtime does not add implicit parent clipping.
      *

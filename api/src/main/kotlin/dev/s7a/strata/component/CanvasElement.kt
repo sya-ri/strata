@@ -30,7 +30,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Source acquisition and cleanup failures propagate through the ordinary retained lifecycle.
  *
  * @param source immutable externally owned source description.
- * @param destinationSize positive exact logical destination size.
+ * @param destinationSize positive preferred logical destination size.
  * @param modifier ordered active behavior.
  * @param key optional stable sibling identity.
  */
@@ -97,12 +97,10 @@ internal class CanvasElement(
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
-        ): IntSize {
-            require(constraints.isSatisfiedBy(destinationSize)) { "Canvas constraints must contain its requested size." }
-            return destinationSize
-        }
+        ): IntSize = constraints.constrain(destinationSize)
 
         override fun paint(scope: PaintScope) {
+            if (scope.size.width == 0 || scope.size.height == 0) return
             binding?.paint(scope)
         }
 

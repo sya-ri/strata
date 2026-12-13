@@ -3,6 +3,7 @@ package dev.s7a.strata.component
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.internal.platform.currentOwner
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.InvalidUiDeclarationException
 import kotlin.jvm.JvmSynthetic
 
 /**
@@ -70,15 +71,16 @@ public sealed class UiScope {
      * @throws IllegalArgumentException when no element or multiple elements were emitted.
      */
     @JvmSynthetic
+    @OptIn(InternalStrataRuntimeApi::class)
     internal fun rootElement(): Element =
         when (emittedElements.size) {
-            0 -> throw IllegalArgumentException(
+            0 -> throw InvalidUiDeclarationException(
                 "A component callback requires exactly one root element, but no elements were emitted.",
             )
 
             1 -> emittedElements[0]
 
-            else -> throw IllegalArgumentException(
+            else -> throw InvalidUiDeclarationException(
                 "A component callback requires exactly one root element, but multiple elements were emitted.",
             )
         }

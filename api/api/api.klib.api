@@ -559,9 +559,18 @@ abstract interface dev.s7a.strata.node/ParentDataDelegateNode { // dev.s7a.strat
         abstract fun <get-parentDataChild>(): kotlin/Int? // dev.s7a.strata.node/ParentDataDelegateNode.parentDataChild.<get-parentDataChild>|<get-parentDataChild>(){}[0]
 }
 
+abstract interface dev.s7a.strata.node/PointerButtonFilterNode { // dev.s7a.strata.node/PointerButtonFilterNode|null[0]
+    open fun acceptsPointerPress(dev.s7a.strata.input/PointerButton): kotlin/Boolean // dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerPress|acceptsPointerPress(dev.s7a.strata.input.PointerButton){}[0]
+    open fun acceptsPointerRelease(dev.s7a.strata.input/PointerButton): kotlin/Boolean // dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerRelease|acceptsPointerRelease(dev.s7a.strata.input.PointerButton){}[0]
+}
+
 abstract interface dev.s7a.strata.node/PointerCaptureNode : dev.s7a.strata.node/PointerInputNode { // dev.s7a.strata.node/PointerCaptureNode|null[0]
     abstract fun onPointerCaptureCancelled(dev.s7a.strata.input/PointerButton) // dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureCancelled|onPointerCaptureCancelled(dev.s7a.strata.input.PointerButton){}[0]
     open fun onPointerCaptureAcquired(dev.s7a.strata.input/PointerButton) // dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureAcquired|onPointerCaptureAcquired(dev.s7a.strata.input.PointerButton){}[0]
+}
+
+abstract interface dev.s7a.strata.node/PointerHitTestNode { // dev.s7a.strata.node/PointerHitTestNode|null[0]
+    abstract fun acceptsPointer(dev.s7a.strata.geometry/IntOffset, kotlin/Boolean): kotlin/Boolean // dev.s7a.strata.node/PointerHitTestNode.acceptsPointer|acceptsPointer(dev.s7a.strata.geometry.IntOffset;kotlin.Boolean){}[0]
 }
 
 abstract interface dev.s7a.strata.node/PointerHoverNode { // dev.s7a.strata.node/PointerHoverNode|null[0]
@@ -1648,6 +1657,39 @@ sealed interface dev.s7a.strata.text/UiTextArgument { // dev.s7a.strata.text/UiT
     }
 }
 
+sealed interface dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult|null[0]
+    final class Opened : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.Opened|null[0]
+        constructor <init>(dev.s7a.strata.ui/UiSession) // dev.s7a.strata.ui/UiOpenResult.Opened.<init>|<init>(dev.s7a.strata.ui.UiSession){}[0]
+
+        final val session // dev.s7a.strata.ui/UiOpenResult.Opened.session|{}session[0]
+            final fun <get-session>(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.ui/UiOpenResult.Opened.session.<get-session>|<get-session>(){}[0]
+
+        final fun component1(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.ui/UiOpenResult.Opened.component1|component1(){}[0]
+        final fun copy(dev.s7a.strata.ui/UiSession = ...): dev.s7a.strata.ui/UiOpenResult.Opened // dev.s7a.strata.ui/UiOpenResult.Opened.copy|copy(dev.s7a.strata.ui.UiSession){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.Opened.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.Opened.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.Opened.toString|toString(){}[0]
+    }
+
+    final object DefinitionUnavailable : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.toString|toString(){}[0]
+    }
+
+    final object RuntimeUnavailable : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.toString|toString(){}[0]
+    }
+
+    final object WrongOwner : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.WrongOwner|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.WrongOwner.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.WrongOwner.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.WrongOwner.toString|toString(){}[0]
+    }
+}
+
 sealed interface dev.s7a.strata.ui/UiOperationResult { // dev.s7a.strata.ui/UiOperationResult|null[0]
     final class Rejected : dev.s7a.strata.ui/UiOperationResult { // dev.s7a.strata.ui/UiOperationResult.Rejected|null[0]
         constructor <init>(dev.s7a.strata.ui/UiRejection) // dev.s7a.strata.ui/UiOperationResult.Rejected.<init>|<init>(dev.s7a.strata.ui.UiRejection){}[0]
@@ -1741,9 +1783,12 @@ abstract class dev.s7a.strata.node/ModifierNode : dev.s7a.strata.node/LayoutNode
 abstract class dev.s7a.strata.node/Node { // dev.s7a.strata.node/Node|null[0]
     constructor <init>() // dev.s7a.strata.node/Node.<init>|<init>(){}[0]
 
+    final val acceptsObservedChanges // dev.s7a.strata.node/Node.acceptsObservedChanges|{}acceptsObservedChanges[0]
+        final fun <get-acceptsObservedChanges>(): kotlin/Boolean // dev.s7a.strata.node/Node.acceptsObservedChanges.<get-acceptsObservedChanges>|<get-acceptsObservedChanges>(){}[0]
     final val uiSession // dev.s7a.strata.node/Node.uiSession|{}uiSession[0]
         final fun <get-uiSession>(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.node/Node.uiSession.<get-uiSession>|<get-uiSession>(){}[0]
 
+    final fun beginCleanup() // dev.s7a.strata.node/Node.beginCleanup|beginCleanup(){}[0]
     final fun bindRuntime(dev.s7a.strata.ui/UiSession? = ..., kotlin/Function1<dev.s7a.strata.node/DirtyMask, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // dev.s7a.strata.node/Node.bindRuntime|bindRuntime(dev.s7a.strata.ui.UiSession?;kotlin.Function1<dev.s7a.strata.node.DirtyMask,kotlin.Unit>){}[0]
     final fun invalidate(dev.s7a.strata.node/DirtyMask) // dev.s7a.strata.node/Node.invalidate|invalidate(dev.s7a.strata.node.DirtyMask){}[0]
 }
@@ -1789,8 +1834,10 @@ final class <#A: kotlin/Any> dev.s7a.strata.component/CycleButtonState { // dev.
     final fun next(): #A // dev.s7a.strata.component/CycleButtonState.next|next(){}[0]
     final fun observe(kotlin/Function1<#A, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription // dev.s7a.strata.component/CycleButtonState.observe|observe(kotlin.Function1<1:0,kotlin.Unit>){}[0]
     final fun previous(): #A // dev.s7a.strata.component/CycleButtonState.previous|previous(){}[0]
+    final fun trySetValue(#A): kotlin/Boolean // dev.s7a.strata.component/CycleButtonState.trySetValue|trySetValue(1:0){}[0]
 
     final object Companion { // dev.s7a.strata.component/CycleButtonState.Companion|null[0]
+        final fun <#A2: kotlin/Any> createOrNull(kotlin.collections/List<#A2>, #A2? = ...): dev.s7a.strata.component/CycleButtonState<#A2>? // dev.s7a.strata.component/CycleButtonState.Companion.createOrNull|createOrNull(kotlin.collections.List<0:0>;0:0?){0§<kotlin.Any>}[0]
         final inline fun <#A2: reified kotlin/Enum<#A2>> invoke(#A2, noinline kotlin/Function1<#A2, kotlin/String> = ...): dev.s7a.strata.component/CycleButtonState<#A2> // dev.s7a.strata.component/CycleButtonState.Companion.invoke|invoke(0:0;kotlin.Function1<0:0,kotlin.String>){0§<kotlin.Enum<0:0>>}[0]
     }
 }
@@ -1816,6 +1863,7 @@ final class <#A: kotlin/Any> dev.s7a.strata.component/VirtualListState { // dev.
     final fun jumpToIndex(kotlin/Int): kotlin/Boolean // dev.s7a.strata.component/VirtualListState.jumpToIndex|jumpToIndex(kotlin.Int){}[0]
     final fun jumpToKey(#A): kotlin/Boolean // dev.s7a.strata.component/VirtualListState.jumpToKey|jumpToKey(1:0){}[0]
     final fun refresh() // dev.s7a.strata.component/VirtualListState.refresh|refresh(){}[0]
+    final fun tryRefresh(): kotlin/Boolean // dev.s7a.strata.component/VirtualListState.tryRefresh|tryRefresh(){}[0]
 }
 
 final class <#A: kotlin/Any> dev.s7a.strata.element/ElementKey { // dev.s7a.strata.element/ElementKey|null[0]
@@ -2041,7 +2089,9 @@ final class dev.s7a.strata.component/ScrollState { // dev.s7a.strata.component/S
     final val metrics // dev.s7a.strata.component/ScrollState.metrics|{}metrics[0]
         final fun <get-metrics>(): dev.s7a.strata.component/ScrollMetrics // dev.s7a.strata.component/ScrollState.metrics.<get-metrics>|<get-metrics>(){}[0]
 
+    final fun metricsFor(dev.s7a.strata.component/ScrollStateObserver): dev.s7a.strata.component/ScrollMetrics // dev.s7a.strata.component/ScrollState.metricsFor|metricsFor(dev.s7a.strata.component.ScrollStateObserver){}[0]
     final fun observe(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver // dev.s7a.strata.component/ScrollState.observe|observe(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]
+    final fun observeViewport(kotlin/Function1<dev.s7a.strata.component/ScrollMetrics, kotlin/Unit>): dev.s7a.strata.component/ScrollStateObserver // dev.s7a.strata.component/ScrollState.observeViewport|observeViewport(kotlin.Function1<dev.s7a.strata.component.ScrollMetrics,kotlin.Unit>){}[0]
     final fun scrollBy(kotlin/Double): kotlin/Double // dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double){}[0]
     final fun scrollBy(kotlin/Double, dev.s7a.strata.component/ScrollStateObserver): kotlin/Double // dev.s7a.strata.component/ScrollState.scrollBy|scrollBy(kotlin.Double;dev.s7a.strata.component.ScrollStateObserver){}[0]
     final fun scrollTo(kotlin/Double): kotlin/Double // dev.s7a.strata.component/ScrollState.scrollTo|scrollTo(kotlin.Double){}[0]
@@ -2068,6 +2118,7 @@ final class dev.s7a.strata.component/SliderState { // dev.s7a.strata.component/S
         final fun <set-value>(kotlin/Double) // dev.s7a.strata.component/SliderState.value.<set-value>|<set-value>(kotlin.Double){}[0]
 
     final fun observe(kotlin/Function1<kotlin/Double, kotlin/Unit>): dev.s7a.strata.component/ComponentStateSubscription // dev.s7a.strata.component/SliderState.observe|observe(kotlin.Function1<kotlin.Double,kotlin.Unit>){}[0]
+    final fun setFraction(kotlin/Double) // dev.s7a.strata.component/SliderState.setFraction|setFraction(kotlin.Double){}[0]
 }
 
 final class dev.s7a.strata.component/TextAreaState { // dev.s7a.strata.component/TextAreaState|null[0]
@@ -2083,6 +2134,7 @@ final class dev.s7a.strata.component/TextAreaState { // dev.s7a.strata.component
         final fun <set-value>(kotlin/String) // dev.s7a.strata.component/TextAreaState.value.<set-value>|<set-value>(kotlin.String){}[0]
 
     final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable // dev.s7a.strata.component/TextAreaState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun trySetValue(kotlin/String): kotlin/Boolean // dev.s7a.strata.component/TextAreaState.trySetValue|trySetValue(kotlin.String){}[0]
 }
 
 final class dev.s7a.strata.component/TextFieldState { // dev.s7a.strata.component/TextFieldState|null[0]
@@ -2096,6 +2148,7 @@ final class dev.s7a.strata.component/TextFieldState { // dev.s7a.strata.componen
         final fun <set-value>(kotlin/String) // dev.s7a.strata.component/TextFieldState.value.<set-value>|<set-value>(kotlin.String){}[0]
 
     final fun observe(kotlin/Function1<kotlin/String, kotlin/Unit>): kotlin/AutoCloseable // dev.s7a.strata.component/TextFieldState.observe|observe(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    final fun trySetValue(kotlin/String): kotlin/Boolean // dev.s7a.strata.component/TextFieldState.trySetValue|trySetValue(kotlin.String){}[0]
 }
 
 final class dev.s7a.strata.component/TextStyle { // dev.s7a.strata.component/TextStyle|null[0]
@@ -2554,6 +2607,10 @@ final class dev.s7a.strata.resource/ResourceId { // dev.s7a.strata.resource/Reso
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.resource/ResourceId.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.s7a.strata.resource/ResourceId.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.s7a.strata.resource/ResourceId.toString|toString(){}[0]
+
+    final object Companion { // dev.s7a.strata.resource/ResourceId.Companion|null[0]
+        final fun createOrNull(kotlin/String, kotlin/String): dev.s7a.strata.resource/ResourceId? // dev.s7a.strata.resource/ResourceId.Companion.createOrNull|createOrNull(kotlin.String;kotlin.String){}[0]
+    }
 }
 
 final class dev.s7a.strata.runtime/FrameTime { // dev.s7a.strata.runtime/FrameTime|null[0]
@@ -2626,6 +2683,10 @@ final class dev.s7a.strata.semantics/Semantics { // dev.s7a.strata.semantics/Sem
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.semantics/Semantics.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.s7a.strata.semantics/Semantics.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.s7a.strata.semantics/Semantics.toString|toString(){}[0]
+}
+
+final class dev.s7a.strata.spi/InvalidUiDeclarationException : kotlin/IllegalArgumentException { // dev.s7a.strata.spi/InvalidUiDeclarationException|null[0]
+    constructor <init>(kotlin/String) // dev.s7a.strata.spi/InvalidUiDeclarationException.<init>|<init>(kotlin.String){}[0]
 }
 
 final class dev.s7a.strata.spi/RuntimeExecutionOwner { // dev.s7a.strata.spi/RuntimeExecutionOwner|null[0]
@@ -2703,6 +2764,8 @@ final class dev.s7a.strata.ui/UiDefinition : kotlin/AutoCloseable { // dev.s7a.s
     final fun close() // dev.s7a.strata.ui/UiDefinition.close|close(){}[0]
     final fun open(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.ui/UiDefinition.open|open(){}[0]
     final fun transfer(): dev.s7a.strata.ui/UiDefinitionPayload // dev.s7a.strata.ui/UiDefinition.transfer|transfer(){}[0]
+    final fun transferOrNull(): dev.s7a.strata.ui/UiDefinitionPayload? // dev.s7a.strata.ui/UiDefinition.transferOrNull|transferOrNull(){}[0]
+    final fun tryOpen(): dev.s7a.strata.ui/UiOpenResult // dev.s7a.strata.ui/UiDefinition.tryOpen|tryOpen(){}[0]
 }
 
 final class dev.s7a.strata.ui/UiDefinitionPayload { // dev.s7a.strata.ui/UiDefinitionPayload|null[0]
@@ -2948,6 +3011,7 @@ final object dev.s7a.strata.spi/ScreenPresenters { // dev.s7a.strata.spi/ScreenP
 
 final object dev.s7a.strata.spi/UiPresenters { // dev.s7a.strata.spi/UiPresenters|null[0]
     final fun install(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable // dev.s7a.strata.spi/UiPresenters.install|install(dev.s7a.strata.spi.UiPresenter){}[0]
+    final fun installOrNull(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable? // dev.s7a.strata.spi/UiPresenters.installOrNull|installOrNull(dev.s7a.strata.spi.UiPresenter){}[0]
     final fun present(dev.s7a.strata.ui/UiDefinition): dev.s7a.strata.ui/UiSession // dev.s7a.strata.spi/UiPresenters.present|present(dev.s7a.strata.ui.UiDefinition){}[0]
 }
 
@@ -3053,7 +3117,9 @@ final fun (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/TextField(
 final fun (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/TextField(dev.s7a.strata.component/TextFieldState, kotlin/Boolean = ..., dev.s7a.strata.component/TextStyle = ..., dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ...) // dev.s7a.strata.component/TextField|TextField@dev.s7a.strata.component.UiScope(dev.s7a.strata.component.TextFieldState;kotlin.Boolean;dev.s7a.strata.component.TextStyle;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?){}[0]
 final fun (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/TiledImage(dev.s7a.strata.component/TiledImageSource, dev.s7a.strata.component/PanZoomState, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.component/PanZoomFit = ..., dev.s7a.strata.component/TiledImageCachePolicy = ..., dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function1<dev.s7a.strata.component/TiledImageScope, kotlin/Unit> = ...) // dev.s7a.strata.component/TiledImage|TiledImage@dev.s7a.strata.component.UiScope(dev.s7a.strata.component.TiledImageSource;dev.s7a.strata.component.PanZoomState;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.component.PanZoomFit;dev.s7a.strata.component.TiledImageCachePolicy;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function1<dev.s7a.strata.component.TiledImageScope,kotlin.Unit>){}[0]
 final fun (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/TiledImage(dev.s7a.strata.state/StateSource<dev.s7a.strata.component/TiledImageSource>, dev.s7a.strata.component/PanZoomState, dev.s7a.strata.geometry/IntSize, dev.s7a.strata.component/PanZoomFit = ..., dev.s7a.strata.component/TiledImageCachePolicy = ..., dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function1<dev.s7a.strata.component/TiledImageScope, kotlin/Unit> = ...) // dev.s7a.strata.component/TiledImage|TiledImage@dev.s7a.strata.component.UiScope(dev.s7a.strata.state.StateSource<dev.s7a.strata.component.TiledImageSource>;dev.s7a.strata.component.PanZoomState;dev.s7a.strata.geometry.IntSize;dev.s7a.strata.component.PanZoomFit;dev.s7a.strata.component.TiledImageCachePolicy;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function1<dev.s7a.strata.component.TiledImageScope,kotlin.Unit>){}[0]
+final fun (dev.s7a.strata.geometry/IntRect).dev.s7a.strata.geometry/toSamplingRectOrNull(kotlin/Boolean): dev.s7a.strata.geometry/FloatRect? // dev.s7a.strata.geometry/toSamplingRectOrNull|toSamplingRectOrNull@dev.s7a.strata.geometry.IntRect(kotlin.Boolean){}[0]
 final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/actionDispatcher(): dev.s7a.strata.action/ActionDispatcher // dev.s7a.strata.modifier/actionDispatcher|actionDispatcher@dev.s7a.strata.modifier.Modifier(){}[0]
+final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/actionDispatcherFor(kotlin/Any?): dev.s7a.strata.action/ActionDispatcher // dev.s7a.strata.modifier/actionDispatcherFor|actionDispatcherFor@dev.s7a.strata.modifier.Modifier(kotlin.Any?){}[0]
 final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/background(dev.s7a.strata.render/ArgbColor): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/background|background@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.render.ArgbColor){}[0]
 final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/containerBackground(kotlin/Int = ...): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/containerBackground|containerBackground@dev.s7a.strata.modifier.Modifier(kotlin.Int){}[0]
 final fun (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/fillMaxHeight(): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/fillMaxHeight|fillMaxHeight@dev.s7a.strata.modifier.Modifier(){}[0]
@@ -3172,8 +3238,9 @@ final fun <#A: kotlin/Any> (dev.s7a.strata.component/UiScope).dev.s7a.strata.com
 final fun <#A: kotlin/Any> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/CycleButton(dev.s7a.strata.component/CycleButtonState<#A>, kotlin/Int = ..., kotlin/Boolean = ..., dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Boolean, kotlin/Function1<#A, dev.s7a.strata.text/UiText> = ...) // dev.s7a.strata.component/CycleButton|CycleButton@dev.s7a.strata.component.UiScope(dev.s7a.strata.component.CycleButtonState<0:0>;kotlin.Int;kotlin.Boolean;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Boolean;kotlin.Function1<0:0,dev.s7a.strata.text.UiText>){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/CycleButton(dev.s7a.strata.component/CycleButtonState<#A>, kotlin/Int = ..., kotlin/Boolean = ..., dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function1<#A, dev.s7a.strata.text/UiText> = ...) // dev.s7a.strata.component/CycleButton|CycleButton@dev.s7a.strata.component.UiScope(dev.s7a.strata.component.CycleButtonState<0:0>;kotlin.Int;kotlin.Boolean;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function1<0:0,dev.s7a.strata.text.UiText>){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onAction(dev.s7a.strata.action/ActionKey<#A>, kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, dev.s7a.strata.action/ActionResult>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onAction|onAction@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.action.ActionKey<0:0>;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,dev.s7a.strata.action.ActionResult>){0§<kotlin.Any>}[0]
-final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCycle(kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onCycle|onCycle@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
-final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSelectionChange(kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onSelectionChange|onSelectionChange@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCycle(dev.s7a.strata.component/CycleButtonState<#A>, kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onCycle|onCycle@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.component.CycleButtonState<0:0>;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onRemoteComponentAction(dev.s7a.strata.action/ActionKey<in #A>, kotlin/Any? = ..., kotlin.reflect/KType? = ..., kotlin/Function1<kotlin/Any, kotlin/Boolean>? = ..., kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onRemoteComponentAction|onRemoteComponentAction@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.action.ActionKey<in|0:0>;kotlin.Any?;kotlin.reflect.KType?;kotlin.Function1<kotlin.Any,kotlin.Boolean>?;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSelectionChange(dev.s7a.strata.component/SelectionListState<#A>, kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onSelectionChange|onSelectionChange@dev.s7a.strata.modifier.Modifier(dev.s7a.strata.component.SelectionListState<0:0>;kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?, #D: kotlin/Any?, #E: kotlin/Any?, #F: kotlin/Any?, #G: kotlin/Any?, #H: kotlin/Any?, #I: kotlin/Any?, #J: kotlin/Any?, #K: kotlin/Any?, #L: kotlin/Any?, #M: kotlin/Any?, #N: kotlin/Any?, #O: kotlin/Any?, #P: kotlin/Any?, #Q: kotlin/Any?, #R: kotlin/Any?, #S: kotlin/Any?, #T: kotlin/Any?, #U: kotlin/Any?, #V: kotlin/Any?> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/Observe(dev.s7a.strata.state/StateSource<#A>, dev.s7a.strata.state/StateSource<#B>, dev.s7a.strata.state/StateSource<#C>, dev.s7a.strata.state/StateSource<#D>, dev.s7a.strata.state/StateSource<#E>, dev.s7a.strata.state/StateSource<#F>, dev.s7a.strata.state/StateSource<#G>, dev.s7a.strata.state/StateSource<#H>, dev.s7a.strata.state/StateSource<#I>, dev.s7a.strata.state/StateSource<#J>, dev.s7a.strata.state/StateSource<#K>, dev.s7a.strata.state/StateSource<#L>, dev.s7a.strata.state/StateSource<#M>, dev.s7a.strata.state/StateSource<#N>, dev.s7a.strata.state/StateSource<#O>, dev.s7a.strata.state/StateSource<#P>, dev.s7a.strata.state/StateSource<#Q>, dev.s7a.strata.state/StateSource<#R>, dev.s7a.strata.state/StateSource<#S>, dev.s7a.strata.state/StateSource<#T>, dev.s7a.strata.state/StateSource<#U>, dev.s7a.strata.state/StateSource<#V>, dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function23<dev.s7a.strata.component/UiScope, #A, #B, #C, #D, #E, #F, #G, #H, #I, #J, #K, #L, #M, #N, #O, #P, #Q, #R, #S, #T, #U, #V, kotlin/Unit>) // dev.s7a.strata.component/Observe|Observe@dev.s7a.strata.component.UiScope(dev.s7a.strata.state.StateSource<0:0>;dev.s7a.strata.state.StateSource<0:1>;dev.s7a.strata.state.StateSource<0:2>;dev.s7a.strata.state.StateSource<0:3>;dev.s7a.strata.state.StateSource<0:4>;dev.s7a.strata.state.StateSource<0:5>;dev.s7a.strata.state.StateSource<0:6>;dev.s7a.strata.state.StateSource<0:7>;dev.s7a.strata.state.StateSource<0:8>;dev.s7a.strata.state.StateSource<0:9>;dev.s7a.strata.state.StateSource<0:10>;dev.s7a.strata.state.StateSource<0:11>;dev.s7a.strata.state.StateSource<0:12>;dev.s7a.strata.state.StateSource<0:13>;dev.s7a.strata.state.StateSource<0:14>;dev.s7a.strata.state.StateSource<0:15>;dev.s7a.strata.state.StateSource<0:16>;dev.s7a.strata.state.StateSource<0:17>;dev.s7a.strata.state.StateSource<0:18>;dev.s7a.strata.state.StateSource<0:19>;dev.s7a.strata.state.StateSource<0:20>;dev.s7a.strata.state.StateSource<0:21>;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function23<dev.s7a.strata.component.UiScope,0:0,0:1,0:2,0:3,0:4,0:5,0:6,0:7,0:8,0:9,0:10,0:11,0:12,0:13,0:14,0:15,0:16,0:17,0:18,0:19,0:20,0:21,kotlin.Unit>){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>;3§<kotlin.Any?>;4§<kotlin.Any?>;5§<kotlin.Any?>;6§<kotlin.Any?>;7§<kotlin.Any?>;8§<kotlin.Any?>;9§<kotlin.Any?>;10§<kotlin.Any?>;11§<kotlin.Any?>;12§<kotlin.Any?>;13§<kotlin.Any?>;14§<kotlin.Any?>;15§<kotlin.Any?>;16§<kotlin.Any?>;17§<kotlin.Any?>;18§<kotlin.Any?>;19§<kotlin.Any?>;20§<kotlin.Any?>;21§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?, #D: kotlin/Any?, #E: kotlin/Any?, #F: kotlin/Any?, #G: kotlin/Any?, #H: kotlin/Any?, #I: kotlin/Any?, #J: kotlin/Any?, #K: kotlin/Any?, #L: kotlin/Any?, #M: kotlin/Any?, #N: kotlin/Any?, #O: kotlin/Any?, #P: kotlin/Any?, #Q: kotlin/Any?, #R: kotlin/Any?, #S: kotlin/Any?, #T: kotlin/Any?, #U: kotlin/Any?> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/Observe(dev.s7a.strata.state/StateSource<#A>, dev.s7a.strata.state/StateSource<#B>, dev.s7a.strata.state/StateSource<#C>, dev.s7a.strata.state/StateSource<#D>, dev.s7a.strata.state/StateSource<#E>, dev.s7a.strata.state/StateSource<#F>, dev.s7a.strata.state/StateSource<#G>, dev.s7a.strata.state/StateSource<#H>, dev.s7a.strata.state/StateSource<#I>, dev.s7a.strata.state/StateSource<#J>, dev.s7a.strata.state/StateSource<#K>, dev.s7a.strata.state/StateSource<#L>, dev.s7a.strata.state/StateSource<#M>, dev.s7a.strata.state/StateSource<#N>, dev.s7a.strata.state/StateSource<#O>, dev.s7a.strata.state/StateSource<#P>, dev.s7a.strata.state/StateSource<#Q>, dev.s7a.strata.state/StateSource<#R>, dev.s7a.strata.state/StateSource<#S>, dev.s7a.strata.state/StateSource<#T>, dev.s7a.strata.state/StateSource<#U>, dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function22<dev.s7a.strata.component/UiScope, #A, #B, #C, #D, #E, #F, #G, #H, #I, #J, #K, #L, #M, #N, #O, #P, #Q, #R, #S, #T, #U, kotlin/Unit>) // dev.s7a.strata.component/Observe|Observe@dev.s7a.strata.component.UiScope(dev.s7a.strata.state.StateSource<0:0>;dev.s7a.strata.state.StateSource<0:1>;dev.s7a.strata.state.StateSource<0:2>;dev.s7a.strata.state.StateSource<0:3>;dev.s7a.strata.state.StateSource<0:4>;dev.s7a.strata.state.StateSource<0:5>;dev.s7a.strata.state.StateSource<0:6>;dev.s7a.strata.state.StateSource<0:7>;dev.s7a.strata.state.StateSource<0:8>;dev.s7a.strata.state.StateSource<0:9>;dev.s7a.strata.state.StateSource<0:10>;dev.s7a.strata.state.StateSource<0:11>;dev.s7a.strata.state.StateSource<0:12>;dev.s7a.strata.state.StateSource<0:13>;dev.s7a.strata.state.StateSource<0:14>;dev.s7a.strata.state.StateSource<0:15>;dev.s7a.strata.state.StateSource<0:16>;dev.s7a.strata.state.StateSource<0:17>;dev.s7a.strata.state.StateSource<0:18>;dev.s7a.strata.state.StateSource<0:19>;dev.s7a.strata.state.StateSource<0:20>;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function22<dev.s7a.strata.component.UiScope,0:0,0:1,0:2,0:3,0:4,0:5,0:6,0:7,0:8,0:9,0:10,0:11,0:12,0:13,0:14,0:15,0:16,0:17,0:18,0:19,0:20,kotlin.Unit>){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>;3§<kotlin.Any?>;4§<kotlin.Any?>;5§<kotlin.Any?>;6§<kotlin.Any?>;7§<kotlin.Any?>;8§<kotlin.Any?>;9§<kotlin.Any?>;10§<kotlin.Any?>;11§<kotlin.Any?>;12§<kotlin.Any?>;13§<kotlin.Any?>;14§<kotlin.Any?>;15§<kotlin.Any?>;16§<kotlin.Any?>;17§<kotlin.Any?>;18§<kotlin.Any?>;19§<kotlin.Any?>;20§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?, #D: kotlin/Any?, #E: kotlin/Any?, #F: kotlin/Any?, #G: kotlin/Any?, #H: kotlin/Any?, #I: kotlin/Any?, #J: kotlin/Any?, #K: kotlin/Any?, #L: kotlin/Any?, #M: kotlin/Any?, #N: kotlin/Any?, #O: kotlin/Any?, #P: kotlin/Any?, #Q: kotlin/Any?, #R: kotlin/Any?, #S: kotlin/Any?, #T: kotlin/Any?> (dev.s7a.strata.component/UiScope).dev.s7a.strata.component/Observe(dev.s7a.strata.state/StateSource<#A>, dev.s7a.strata.state/StateSource<#B>, dev.s7a.strata.state/StateSource<#C>, dev.s7a.strata.state/StateSource<#D>, dev.s7a.strata.state/StateSource<#E>, dev.s7a.strata.state/StateSource<#F>, dev.s7a.strata.state/StateSource<#G>, dev.s7a.strata.state/StateSource<#H>, dev.s7a.strata.state/StateSource<#I>, dev.s7a.strata.state/StateSource<#J>, dev.s7a.strata.state/StateSource<#K>, dev.s7a.strata.state/StateSource<#L>, dev.s7a.strata.state/StateSource<#M>, dev.s7a.strata.state/StateSource<#N>, dev.s7a.strata.state/StateSource<#O>, dev.s7a.strata.state/StateSource<#P>, dev.s7a.strata.state/StateSource<#Q>, dev.s7a.strata.state/StateSource<#R>, dev.s7a.strata.state/StateSource<#S>, dev.s7a.strata.state/StateSource<#T>, dev.s7a.strata.modifier/Modifier = ..., dev.s7a.strata.element/ElementKey<*>? = ..., kotlin/Function21<dev.s7a.strata.component/UiScope, #A, #B, #C, #D, #E, #F, #G, #H, #I, #J, #K, #L, #M, #N, #O, #P, #Q, #R, #S, #T, kotlin/Unit>) // dev.s7a.strata.component/Observe|Observe@dev.s7a.strata.component.UiScope(dev.s7a.strata.state.StateSource<0:0>;dev.s7a.strata.state.StateSource<0:1>;dev.s7a.strata.state.StateSource<0:2>;dev.s7a.strata.state.StateSource<0:3>;dev.s7a.strata.state.StateSource<0:4>;dev.s7a.strata.state.StateSource<0:5>;dev.s7a.strata.state.StateSource<0:6>;dev.s7a.strata.state.StateSource<0:7>;dev.s7a.strata.state.StateSource<0:8>;dev.s7a.strata.state.StateSource<0:9>;dev.s7a.strata.state.StateSource<0:10>;dev.s7a.strata.state.StateSource<0:11>;dev.s7a.strata.state.StateSource<0:12>;dev.s7a.strata.state.StateSource<0:13>;dev.s7a.strata.state.StateSource<0:14>;dev.s7a.strata.state.StateSource<0:15>;dev.s7a.strata.state.StateSource<0:16>;dev.s7a.strata.state.StateSource<0:17>;dev.s7a.strata.state.StateSource<0:18>;dev.s7a.strata.state.StateSource<0:19>;dev.s7a.strata.modifier.Modifier;dev.s7a.strata.element.ElementKey<*>?;kotlin.Function21<dev.s7a.strata.component.UiScope,0:0,0:1,0:2,0:3,0:4,0:5,0:6,0:7,0:8,0:9,0:10,0:11,0:12,0:13,0:14,0:15,0:16,0:17,0:18,0:19,kotlin.Unit>){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>;3§<kotlin.Any?>;4§<kotlin.Any?>;5§<kotlin.Any?>;6§<kotlin.Any?>;7§<kotlin.Any?>;8§<kotlin.Any?>;9§<kotlin.Any?>;10§<kotlin.Any?>;11§<kotlin.Any?>;12§<kotlin.Any?>;13§<kotlin.Any?>;14§<kotlin.Any?>;15§<kotlin.Any?>;16§<kotlin.Any?>;17§<kotlin.Any?>;18§<kotlin.Any?>;19§<kotlin.Any?>}[0]
@@ -3203,5 +3270,9 @@ final fun dev.s7a.strata.component/canvasSource(dev.s7a.strata.state/StateSource
 final fun dev.s7a.strata.component/evaluateComponentTree(kotlin/Function1<dev.s7a.strata.component/UiScope, kotlin/Unit>): dev.s7a.strata.element/Element // dev.s7a.strata.component/evaluateComponentTree|evaluateComponentTree(kotlin.Function1<dev.s7a.strata.component.UiScope,kotlin.Unit>){}[0]
 final fun dev.s7a.strata.render/createDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Int>): dev.s7a.strata.render/DrawImage // dev.s7a.strata.render/createDrawImage|createDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Int>){}[0]
 final fun dev.s7a.strata.render/createDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/IntArray): dev.s7a.strata.render/DrawImage // dev.s7a.strata.render/createDrawImage|createDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.IntArray){}[0]
+final fun dev.s7a.strata.render/createDrawImageOrNull(dev.s7a.strata.geometry/IntSize, kotlin/Int = ..., kotlin/Function2<kotlin/Int, kotlin/Int, kotlin/Int>): dev.s7a.strata.render/DrawImage? // dev.s7a.strata.render/createDrawImageOrNull|createDrawImageOrNull(dev.s7a.strata.geometry.IntSize;kotlin.Int;kotlin.Function2<kotlin.Int,kotlin.Int,kotlin.Int>){}[0]
+final fun dev.s7a.strata.render/createDrawImageOrNull(dev.s7a.strata.geometry/IntSize, kotlin/IntArray, kotlin/Int = ...): dev.s7a.strata.render/DrawImage? // dev.s7a.strata.render/createDrawImageOrNull|createDrawImageOrNull(dev.s7a.strata.geometry.IntSize;kotlin.IntArray;kotlin.Int){}[0]
 final fun dev.s7a.strata.render/createOwnedDrawImage(dev.s7a.strata.geometry/IntSize, kotlin/IntArray): dev.s7a.strata.render/DrawImage // dev.s7a.strata.render/createOwnedDrawImage|createOwnedDrawImage(dev.s7a.strata.geometry.IntSize;kotlin.IntArray){}[0]
 final fun dev.s7a.strata.resource/parseUuid(kotlin/String): kotlin.uuid/Uuid // dev.s7a.strata.resource/parseUuid|parseUuid(kotlin.String){}[0]
+final inline fun <#A: reified kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onCycle(noinline kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onCycle|onCycle@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]
+final inline fun <#A: reified kotlin/Any> (dev.s7a.strata.modifier/Modifier).dev.s7a.strata.modifier/onSelectionChange(noinline kotlin/Function2<dev.s7a.strata.ui/UiSession, #A, kotlin/Unit>): dev.s7a.strata.modifier/Modifier // dev.s7a.strata.modifier/onSelectionChange|onSelectionChange@dev.s7a.strata.modifier.Modifier(kotlin.Function2<dev.s7a.strata.ui.UiSession,0:0,kotlin.Unit>){0§<kotlin.Any>}[0]

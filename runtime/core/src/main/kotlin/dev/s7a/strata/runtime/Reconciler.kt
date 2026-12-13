@@ -200,12 +200,19 @@ internal class Reconciler(
         validator: DescriptionValidator,
         propagateSummary: Boolean = false,
     ) {
-        if (root.dynamicDescriptions === descriptions) return
-        validator.validateChildren(descriptions)
-        if (root.children.isNotEmpty() || descriptions.isNotEmpty()) {
-            reconcileChildren(root, descriptions, propagateSummary = propagateSummary)
+        var depth = 1
+        var ancestor = root.parent
+        while (ancestor != null) {
+            depth++
+            ancestor = ancestor.parent
         }
-        root.dynamicDescriptions = descriptions
+        if (root.dynamicDescriptions === descriptions && root.dynamicDepth == depth) return
+        val admitted = if (validator.acceptsChildren(descriptions, depth)) descriptions else emptyList()
+        if (root.children.isNotEmpty() || admitted.isNotEmpty()) {
+            reconcileChildren(root, admitted, propagateSummary = propagateSummary)
+        }
+        root.dynamicDescriptions = admitted
+        root.dynamicDepth = depth
     }
 
     private fun createDetached(description: Element): RetainedNode {
@@ -234,8 +241,10 @@ internal class Reconciler(
         val observation =
             retained.contentObservation ?: observationOwner()
                 ?.fork {
-                    deferred.invalidateObservedContent()
-                    pendingContent = true
+                    if (retained.cleanupStarted.not()) {
+                        deferred.invalidateObservedContent()
+                        pendingContent = true
+                    }
                 }?.also { retained.contentObservation = it }
         return observation?.evaluate(deferred::dynamicChildren) ?: deferred.dynamicChildren()
     }

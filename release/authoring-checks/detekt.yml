@@ -17,3 +17,9 @@ strata:
     active: true
   InvalidRootCount:
     active: true
+  DuplicateSiblingKey:
+    active: true
+  InvalidComponentArgument:
+    active: true
+  IncompatibleComponentAction:
+    active: true

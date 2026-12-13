@@ -37,11 +37,14 @@ internal class InvalidRootCountTest {
                 import dev.s7a.strata.ui.UiDefinition
                 import dev.s7a.strata.state.StateSource
                 fun UiScope.helper() { Text("helper root") }
+                fun listScreen(content: UiScope.() -> Unit) = UiDefinition { Column { content() } }
                 fun valid(source: StateSource<Int>, ready: Boolean) {
                     UiDefinition { Column { Text("one"); Text("two") } }
                     UiDefinition { Observe(source) { } }
                     UiDefinition { if (ready) Text("ready") else Text("loading") }
                     UiDefinition { helper() }
+                    listScreen { Text("one"); Text("two") }
+                    listScreen { }
                 }
                 """.trimIndent(),
             )

@@ -1,6 +1,5 @@
 package dev.s7a.strata.runtime.web
 
-import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.render.DrawImage
 
 /**
@@ -18,13 +17,10 @@ public sealed interface WebPlayerSkin {
     public data object Failed : WebPlayerSkin
 
     /**
-     * Immutable normalized skin; hosts must convert legacy layouts before publishing.
+     * Immutable skin snapshot. Hosts should normalize legacy layouts before publishing.
+     * Other extents use the failure slot until a 64 by 64 snapshot arrives.
      */
     public data class Ready(
         public val image: DrawImage,
-    ) : WebPlayerSkin {
-        init {
-            require(image.size == IntSize(64, 64)) { "Web skins must be normalized 64 by 64 images." }
-        }
-    }
+    ) : WebPlayerSkin
 }

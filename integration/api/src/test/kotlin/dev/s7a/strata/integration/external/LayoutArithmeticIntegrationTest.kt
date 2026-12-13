@@ -9,6 +9,8 @@ import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.node.DirtyPhase
@@ -20,25 +22,25 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Verifies checked natural-size arithmetic failure and descendant-first cleanup.
+ * Verifies saturated natural sizes, continued input and descendant-first cleanup after extreme placement.
  */
-internal class LayoutArithmeticFailureIntegrationTest {
+internal class LayoutArithmeticIntegrationTest {
     @Test
-    fun unboundedLinearNaturalOverflowPoisonsAndCleansEachAxis() {
+    fun unboundedLinearNaturalSizeSaturatesOnEachAxis() {
         listOf(ArithmeticAxis.Horizontal, ArithmeticAxis.Vertical).forEach { axis ->
-            assertArithmeticFailure(axis)
+            assertSaturatedLayout(axis)
         }
     }
 
     @Test
-    fun flowRowNaturalWidthHeightAndSpacingOverflowPoisonsAndCleansTheTree() {
-        assertArithmeticFailure(ArithmeticAxis.FlowWidth)
-        assertArithmeticFailure(ArithmeticAxis.FlowHeight, Constraints(maxWidth = 1))
-        assertArithmeticFailure(ArithmeticAxis.FlowHorizontalSpacing)
-        assertArithmeticFailure(ArithmeticAxis.FlowVerticalSpacing, Constraints(maxWidth = 1))
+    fun flowRowBoundsNaturalExtentsAndSpacing() {
+        assertSaturatedLayout(ArithmeticAxis.FlowWidth)
+        assertSaturatedLayout(ArithmeticAxis.FlowHeight, Constraints(maxWidth = 1))
+        assertSaturatedLayout(ArithmeticAxis.FlowHorizontalSpacing)
+        assertSaturatedLayout(ArithmeticAxis.FlowVerticalSpacing, Constraints(maxWidth = 1))
     }
 
-    private fun assertArithmeticFailure(
+    private fun assertSaturatedLayout(
         axis: ArithmeticAxis,
         constraints: Constraints = Constraints(),
     ) {
@@ -48,14 +50,31 @@ internal class LayoutArithmeticFailureIntegrationTest {
         val firstNode = requireNotNull(probe.componentNodes[ExternalNodeId.Child])
         val secondNode = requireNotNull(probe.componentNodes[ExternalNodeId.Modifier])
 
-        assertThrows<ArithmeticException> { tree.measure(constraints) }
+        val expected =
+            when (axis) {
+                ArithmeticAxis.FlowHeight, ArithmeticAxis.FlowVerticalSpacing -> IntSize(1, Int.MAX_VALUE)
+                ArithmeticAxis.FlowHorizontalSpacing -> IntSize(Int.MAX_VALUE, 1)
+                else -> IntSize(Int.MAX_VALUE, Int.MAX_VALUE)
+            }
+        assertEquals(expected, tree.measure(constraints))
         assertEquals(
             listOf(ExternalNodeId.Child, ExternalNodeId.Modifier),
             probe.componentMeasureOrder,
         )
         assertEquals(1, firstNode.measures)
         assertEquals(1, secondNode.measures)
-        assertEquals(TreeState.Poisoned, tree.state)
+        tree.layout()
+        assertEquals(1, tree.paint().size)
+        assertEquals(2, tree.semantics().size)
+        assertEquals(InputResult.Consumed, tree.dispatchPointer(PointerEvent.Press(IntOffset.Zero, PointerButton.Primary)))
+        assertEquals(1, firstNode.presses)
+        assertEquals(0, secondNode.presses)
+        firstNode.invalidateForTest(DirtyPhase.Paint)
+        assertEquals(expected, tree.measure(constraints))
+        tree.layout()
+        assertEquals(1, tree.paint().size)
+        assertEquals(TreeState.Active, tree.state)
+        tree.close()
         assertEquals(
             listOf(
                 ExternalLifecycleEvent.Attach(ExternalNodeId.Child),
@@ -67,21 +86,10 @@ internal class LayoutArithmeticFailureIntegrationTest {
             ),
             probe.lifecycle,
         )
-        assertThrows<IllegalStateException> { tree.measure(Constraints()) }
-        assertThrows<IllegalStateException> { tree.layout() }
-        assertThrows<IllegalStateException> { tree.paint() }
-        assertThrows<IllegalStateException> {
-            tree.dispatchPointer(PointerEvent.Press(IntOffset.Zero, PointerButton.Primary))
-        }
-        assertThrows<IllegalStateException> { firstNode.invalidateForTest(DirtyPhase.Paint) }
-        assertThrows<IllegalStateException> { secondNode.invalidateForTest(DirtyPhase.Paint) }
-
-        val lifecycleAfterFailure = probe.lifecycle.toList()
-        tree.close()
+        val lifecycleAfterClose = probe.lifecycle.toList()
         assertEquals(TreeState.Closed, tree.state)
-        assertEquals(lifecycleAfterFailure, probe.lifecycle)
         tree.close()
-        assertEquals(lifecycleAfterFailure, probe.lifecycle)
+        assertEquals(lifecycleAfterClose, probe.lifecycle)
         assertThrows<IllegalStateException> { firstNode.invalidateForTest(DirtyPhase.Paint) }
         assertThrows<IllegalStateException> { secondNode.invalidateForTest(DirtyPhase.Paint) }
     }

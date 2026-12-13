@@ -7,7 +7,7 @@ import dev.s7a.strata.element.ElementType
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
-import dev.s7a.strata.internal.toIntExact
+import dev.s7a.strata.internal.toLayoutInt
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
@@ -23,7 +23,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  *
  * The base [Element] snapshots the direct children and retains the immutable modifier chain.
  * After submission, the runtime owns this description snapshot and the retained [Node] created from it.
- * The retained node propagates checked constraint, extent, weight-allocation, and placement arithmetic failures to the active tree operation.
+ * Extent and placement sums saturate at the logical coordinate boundary before parent constraints are applied.
  *
  * @property orientation the type-safe main axis and default cross-axis policy.
  * @property spacing the non-negative fixed gap between adjacent direct children.
@@ -102,7 +102,7 @@ internal class LinearElement(
                 val size = requireNotNull(childSizes[index]) { "A linear child was not measured." }
                 val arrangementOffset = arrangement.offset(slack, index, childCount)
                 val spacingOffset = spacing.toLong() * index
-                val mainPosition = (arrangementOffset + prefix + spacingOffset).toIntExact()
+                val mainPosition = (arrangementOffset + prefix + spacingOffset).toLayoutInt()
                 val crossPosition = crossPosition(scope, index, size)
                 val offset =
                     if (orientation.axis == LinearAxis.Horizontal) {
@@ -266,9 +266,9 @@ internal class LinearElement(
                 naturalMain += spacing.toLong() * (childSizes.size - 1)
             }
             return if (orientation.axis == LinearAxis.Horizontal) {
-                IntSize(naturalMain.toIntExact(), naturalCross)
+                IntSize(naturalMain.toLayoutInt(), naturalCross)
             } else {
-                IntSize(naturalCross, naturalMain.toIntExact())
+                IntSize(naturalCross, naturalMain.toLayoutInt())
             }
         }
 

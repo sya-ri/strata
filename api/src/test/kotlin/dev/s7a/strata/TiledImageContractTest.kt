@@ -14,7 +14,9 @@ import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.geometry.DoubleOffset
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.geometry.LongRect
+import dev.s7a.strata.layout.SpacerElement
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.projection.StandardTiledImageProjections
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateRevision
 import dev.s7a.strata.state.StateSnapshot
@@ -41,54 +43,31 @@ internal class TiledImageContractTest {
     }
 
     @Test
-    fun declarationRequiresPositiveImmutableAlignedSourceGeometry() {
-        assertThrows(IllegalArgumentException::class.java) {
-            evaluateComponentTree {
-                TiledImage(source(LongRect.Zero, listOf(level())), PanZoomState(), IntSize(8, 8))
-            }
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            evaluateComponentTree {
-                TiledImage(source(LongRect(0L, 0L, 8L, 8L), emptyList()), PanZoomState(), IntSize(8, 8))
-            }
-        }
-        val misaligned = listOf(level(), TiledImageLevel(IntSize(6, 6), 2L))
-        val failure =
-            assertThrows(IllegalArgumentException::class.java) {
-                evaluateComponentTree {
-                    TiledImage(source(LongRect(0L, 0L, 24L, 24L), misaligned), PanZoomState(), IntSize(8, 8))
-                }
-            }
-        assertEquals("Coarser tiled image widths must be aligned multiples of finer widths.", failure.message)
-        assertThrows(IllegalArgumentException::class.java) {
-            evaluateComponentTree {
-                TiledImage(source(LongRect(0L, 0L, 8L, 8L), listOf(level())), PanZoomState(), IntSize.Zero)
-            }
-        }
+    fun invalidSourceGeometryLeavesAnEmptyLocalAllocationAndCannotCrossTheWire() {
         val firstInexactInteger = 9_007_199_254_740_993L
-        val precisionFailure =
+        val size = IntSize(8, 8)
+        val bounds = LongRect(0L, 0L, 24L, 24L)
+        val invalid =
+            listOf(
+                source(LongRect.Zero, listOf(level())),
+                source(bounds, emptyList()),
+                source(bounds, listOf(level(), TiledImageLevel(IntSize(6, 6), 2L))),
+                source(bounds, listOf(level(), level())),
+                source(LongRect(firstInexactInteger, 0L, firstInexactInteger + 4L, 1L), listOf(level())),
+                source(LongRect(Long.MIN_VALUE, 0L, Long.MIN_VALUE + 1_024L, 1L), listOf(level())),
+            )
+        for (bad in invalid) {
+            val fallback = evaluateComponentTree { TiledImage(bad, PanZoomState(), size) }
+            assertEquals(SpacerElement.TYPE, fallback.type)
             assertThrows(IllegalArgumentException::class.java) {
-                evaluateComponentTree {
-                    TiledImage(
-                        source(LongRect(firstInexactInteger, 0L, Math.addExact(firstInexactInteger, 4L), 1L), listOf(TiledImageLevel(IntSize(1, 1), 1L))),
-                        PanZoomState(),
-                        IntSize(4, 1),
-                    )
-                }
+                StandardTiledImageProjections.validate(bad.bounds, bad.levels, size)
             }
-        val precisionMessage = "Tiled image bound edges and midpoint must be exactly representable in the double coordinate space."
-        assertEquals(precisionMessage, precisionFailure.message)
-        val midpointFailure =
-            assertThrows(IllegalArgumentException::class.java) {
-                evaluateComponentTree {
-                    TiledImage(
-                        source(LongRect(Long.MIN_VALUE, 0L, Long.MIN_VALUE + 1_024L, 1L), listOf(TiledImageLevel(IntSize(1, 1), 1L))),
-                        PanZoomState(),
-                        IntSize(4, 1),
-                    )
-                }
-            }
-        assertEquals(precisionMessage, midpointFailure.message)
+        }
+        val edge = LongRect(Long.MIN_VALUE, 0L, Long.MIN_VALUE + 4_096L, 1L)
+        val odd = listOf(TiledImageLevel(IntSize(3, 3), 1L))
+        assertEquals(SpacerElement.TYPE, evaluateComponentTree { TiledImage(source(edge, odd), PanZoomState(), size) }.type)
+        assertThrows(ArithmeticException::class.java) { StandardTiledImageProjections.validate(edge, odd, size) }
+        assertEquals(SpacerElement.TYPE, evaluateComponentTree { TiledImage(source(bounds, listOf(level())), PanZoomState(), IntSize.Zero) }.type)
     }
 
     @Test

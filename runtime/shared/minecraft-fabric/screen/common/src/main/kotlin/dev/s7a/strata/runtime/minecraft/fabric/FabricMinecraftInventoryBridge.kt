@@ -19,11 +19,11 @@ import dev.s7a.strata.runtime.remote.RemoteFailure
 import dev.s7a.strata.runtime.remote.RemoteProtocolException
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.text.UiText
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
@@ -62,12 +62,20 @@ internal class FabricMinecraftInventoryBridge private constructor(
         private val locator: SlotBinding,
     ) : MinecraftInventorySlotBinding {
         private var snapshot = ItemStack.EMPTY
+        private var target: Slot? = null
         private var observer: (() -> Unit)? = null
         private var released = false
 
+        override val available: Boolean
+            get() {
+                requireUsable()
+                return target != null
+            }
+
         override fun drawCommand(): PlatformDrawCommand? {
             requireUsable()
-            return if (snapshot.isEmpty) null else ItemCommand(snapshot.copy(), resolveSlot().index)
+            val slot = target ?: return null
+            return if (snapshot.isEmpty) null else ItemCommand(snapshot.copy(), slot.index)
         }
 
         override fun observe(observer: () -> Unit): AutoCloseable {
@@ -79,6 +87,7 @@ internal class FabricMinecraftInventoryBridge private constructor(
 
         override fun dispatchPointer(event: PointerEvent): InputResult {
             requireUsable()
+            if (acceptsInput().not()) return InputResult.Ignored
             val current = input
             if ((event is PointerEvent.Move || event is PointerEvent.Drag) && offeredHover == null) offeredHover = this
             if (current == null) return InputResult.Ignored
@@ -104,8 +113,14 @@ internal class FabricMinecraftInventoryBridge private constructor(
          * Polls this live binding once and notifies after replacing its copied snapshot.
          */
         internal fun refresh() {
-            val current = resolveSlot().item
-            if (ItemStack.matches(snapshot, current)) return
+            val slot = currentSlot()
+            val current = slot?.item ?: ItemStack.EMPTY
+            if (target === slot && ItemStack.matches(snapshot, current)) return
+            if (target !== slot) {
+                releasePointerTarget(this)
+                if (offeredHover === this) offeredHover = null
+            }
+            target = slot
             snapshot = if (current.isEmpty) ItemStack.EMPTY else current.copy()
             observer?.invoke()
         }
@@ -116,6 +131,7 @@ internal class FabricMinecraftInventoryBridge private constructor(
         internal fun releaseFromPlatform() {
             released = true
             observer = null
+            target = null
             snapshot = ItemStack.EMPTY
         }
 
@@ -125,31 +141,29 @@ internal class FabricMinecraftInventoryBridge private constructor(
         internal fun overlaySnapshot(): ItemStack = snapshot
 
         /**
-         * Resolves the declarative coordinate system against the bound native container generation.
+         * Input cannot cross a refresh that removed the presented target.
          */
-        internal fun resolveSlot(): Slot {
-            val player = requirePlayer()
+        internal fun acceptsInput(): Boolean = target != null && requireMinecraft().gameMode != null && target === currentSlot()
+
+        /**
+         * Rechecks the presented identity immediately before a native transaction.
+         */
+        internal fun resolveSlot(): Slot =
+            target?.takeIf { it === currentSlot() }
+                ?: throw RemoteProtocolException(RemoteFailure.ContainerChanged, "The presented inventory slot is no longer available.")
+
+        private fun currentSlot(): Slot? {
+            val player = requireMinecraft().player ?: return null
             val menu = activeMenu()
-            if (boundContainer == null) boundContainer = activeMenu()
             val index = locator.index
-            return when (locator.source) {
-                SlotBinding.Source.PlayerInventory -> {
-                    val menuIndex =
-                        menu.findSlot(player.inventory, index).orElseThrow {
-                            IllegalArgumentException("Player inventory index is not exposed by the active menu: $index")
-                        }
-                    menu.getSlot(menuIndex)
+            val slot =
+                when (locator.source) {
+                    SlotBinding.Source.PlayerInventory -> menu.slots.singleOrNull { it.container === player.inventory && it.containerSlot == index }
+                    SlotBinding.Source.Container -> menu.slots.singleOrNull { it.container !== player.inventory && it.containerSlot == index }
+                    SlotBinding.Source.ActiveMenu -> menu.slots.getOrNull(index)
                 }
-
-                SlotBinding.Source.Container -> {
-                    resolveContainerSlot(menu, player.inventory, index)
-                }
-
-                SlotBinding.Source.ActiveMenu -> {
-                    require(0 <= index && index < menu.slots.size) { "Active menu slot index is outside the current menu: $index" }
-                    menu.getSlot(index)
-                }
-            }
+            if (slot != null && boundContainer == null) boundContainer = menu
+            return slot
         }
 
         private fun requireUsable() {
@@ -239,27 +253,16 @@ internal class FabricMinecraftInventoryBridge private constructor(
 
     override fun inventorySlot(binding: SlotBinding): MinecraftInventorySlotBinding {
         requireUsable()
-        if (boundContainer == null) boundContainer = activeMenu()
-        val index = binding.index
-        require(0 <= index) { "Minecraft Slot binding index must be non-negative: $index" }
-        when (binding.source) {
-            SlotBinding.Source.PlayerInventory -> {
-                require(index < requirePlayer().inventory.containerSize) {
-                    "Player inventory index is outside the active inventory: $index"
-                }
-            }
-
-            SlotBinding.Source.Container -> {
-                resolveContainerSlot(activeMenu(), requirePlayer().inventory, index)
-            }
-
-            SlotBinding.Source.ActiveMenu -> {
-                require(index < activeMenu().slots.size) {
-                    "Active menu slot index is outside the current menu: $index"
-                }
-            }
+        require(0 <= binding.index) { "Minecraft Slot binding index must be non-negative." }
+        return Binding(binding).also { acquired ->
+            acquired.refresh()
+            bindings.add(acquired)
         }
-        return Binding(binding).also(bindings::add)
+    }
+
+    override fun translate(text: UiText.Translated): String {
+        requireUsable()
+        return mapMinecraftText(text).getString(1_048_577)
     }
 
     override fun image(resource: ResourceId): DrawImage {
@@ -350,7 +353,7 @@ internal class FabricMinecraftInventoryBridge private constructor(
         matches: (KeyMapping) -> Boolean,
     ): Boolean {
         requireUsable()
-        val target = hovered ?: return false
+        val target = hovered?.takeIf { it.acceptsInput() } ?: return false
         val client = requireMinecraft()
         val player = requirePlayer()
         if (activeMenu().carried.isEmpty) {
@@ -453,11 +456,11 @@ internal class FabricMinecraftInventoryBridge private constructor(
     ) {
         val client = requireMinecraft()
         val player = requirePlayer()
-        val gameMode = checkNotNull(client.gameMode) { "Minecraft inventory input requires an active game mode." }
+        val gameMode = client.gameMode ?: return
         FabricMinecraftInventoryNative.click(gameMode, activeMenu().containerId, slot, button, action, player)
     }
 
-    override fun requirePlayer(): LocalPlayer = requireMinecraft().player ?: throw NullPointerException("Minecraft inventory Slots require an active player.")
+    override fun requirePlayer(): LocalPlayer = requireMinecraft().player ?: throw RemoteProtocolException(RemoteFailure.ContainerChanged, "The inventory player is no longer active.")
 
     override fun activeMenu(): AbstractContainerMenu {
         val menu = requirePlayer().containerMenu
@@ -473,20 +476,6 @@ internal class FabricMinecraftInventoryBridge private constructor(
     ): Boolean {
         requireUsable()
         return dispatchInput(current, operation)
-    }
-
-    private fun resolveContainerSlot(
-        menu: AbstractContainerMenu,
-        playerInventory: Inventory,
-        index: Int,
-    ): Slot {
-        var resolved: Slot? = null
-        for (slot in menu.slots) {
-            if (slot.container === playerInventory || slot.containerSlot != index) continue
-            require(resolved == null || resolved.container === slot.container) { "Container slot index is ambiguous across the active menu: $index" }
-            resolved = slot
-        }
-        return requireNotNull(resolved) { "Container slot index is not exposed by the active menu: $index" }
     }
 
     private fun requireMinecraft(): Minecraft {

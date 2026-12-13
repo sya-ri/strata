@@ -154,7 +154,7 @@ internal fun partitionFabricMinecraftFrame(
                         if (fractionalClipsContain(activeClipCommands, command.destination, visibleClip)) {
                             visibleClip
                         } else {
-                            pixelAlignedFabricSampledClip(activeClipCommands, visibleClip, scale)
+                            resolveFabricClip(activeClipCommands, visibleClip, scale)
                         }
                     } else {
                         null
@@ -208,10 +208,15 @@ internal fun partitionFabricMinecraftFrame(
 
             is DrawCommand.Platform -> {
                 val bounds = command.bounds
-                val clip = activeClips.fold(viewportBounds, ::intersectFabricBounds)
-                require(fractionalClipsContain(activeClipCommands, FloatRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat()), clip)) {
-                    "Opaque platform drawing intersecting a fractional clip is unsupported."
-                }
+                val integerClip = activeClips.fold(viewportBounds, ::intersectFabricBounds)
+                val destination = FloatRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
+                val clip =
+                    if (fractionalClipsContain(activeClipCommands, destination, integerClip)) {
+                        integerClip
+                    } else {
+                        resolveFabricClip(activeClipCommands, integerClip, scale, allowInset = true) ?: return@forEachIndexed
+                    }
+                if (clip.width == 0 || clip.height == 0) return@forEachIndexed
                 flushPortable()
                 layers.add(FabricMinecraftFrameLayer.Platform(command, clip.takeIf { activeClips.isNotEmpty() }))
             }
@@ -251,10 +256,11 @@ private fun sampledFabricLayer(
 
 // Fractional clip edges discard physical pixel centers, rather than enclosing every touched logical cell.
 // Admit only coverage representable by the existing integer GUI scissor; source UVs and destination stay untouched.
-private fun pixelAlignedFabricSampledClip(
+private fun resolveFabricClip(
     clips: List<DrawCommand>,
     integerClip: IntRect,
     scale: Int,
+    allowInset: Boolean = false,
 ): IntRect? {
     var left = integerClip.left.toDouble()
     var top = integerClip.top.toDouble()
@@ -274,7 +280,14 @@ private fun pixelAlignedFabricSampledClip(
     val resolvedTop = edge(top)
     val resolvedRight = edge(maxOf(left, right))
     val resolvedBottom = edge(maxOf(top, bottom))
-    if (listOf(resolvedLeft, resolvedTop, resolvedRight, resolvedBottom).any { it != floor(it) }) return null
+    if (listOf(resolvedLeft, resolvedTop, resolvedRight, resolvedBottom).any { it != floor(it) }) {
+        if (allowInset.not()) return null
+        // An opaque payload cannot be sampled by the portable fallback.
+        // Keep only whole logical cells whose physical pixel centers fit inside every active clip.
+        val x = ceil(resolvedLeft).toInt()
+        val y = ceil(resolvedTop).toInt()
+        return IntRect(x, y, maxOf(x, floor(resolvedRight).toInt()), maxOf(y, floor(resolvedBottom).toInt()))
+    }
     return IntRect(resolvedLeft.toInt(), resolvedTop.toInt(), resolvedRight.toInt(), resolvedBottom.toInt())
 }
 

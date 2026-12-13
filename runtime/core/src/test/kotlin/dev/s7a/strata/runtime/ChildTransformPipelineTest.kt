@@ -19,6 +19,7 @@ import dev.s7a.strata.input.KeyCode
 import dev.s7a.strata.input.KeyboardEvent
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.input.PointerGesture
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
@@ -51,7 +52,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
@@ -183,6 +183,31 @@ internal class ChildTransformPipelineTest {
     }
 
     @Test
+    fun finitePanAndCapturedDragKeepTheirDirectionBeyondTheLocalCoordinateRange() {
+        val probe = LeafProbe()
+        probe.pointerHandler = { _, _ -> InputResult.Consumed }
+        val root =
+            TransformElement(
+                size = ROOT_SIZE,
+                childPlacement = IntOffset.Zero,
+                childTransform = ChildTransform(0.25),
+                children = listOf(LeafElement(IntSize(8, 8), probe)),
+            )
+        val tree = laidOut(root)
+        val pan = PointerGesture.Pan(IntOffset.Zero, Double.MAX_VALUE, -Double.MAX_VALUE)
+        assertEquals(InputResult.Consumed, tree.dispatchPointerGesture(pan))
+        assertEquals(pan, probe.gesture)
+        val button = PointerButton.Primary
+        tree.dispatchPointer(PointerEvent.Press(IntOffset.Zero, button))
+        val outside = IntOffset(Int.MIN_VALUE, Int.MAX_VALUE)
+        val drag = PointerEvent.Drag(outside, button, -Double.MAX_VALUE, Double.MAX_VALUE)
+        assertEquals(InputResult.Consumed, tree.dispatchPointer(drag))
+        assertEquals(PointerObservation(drag, outside), probe.pointerObservations.last())
+        tree.dispatchPointer(PointerEvent.Release(outside, button))
+        tree.close()
+    }
+
+    @Test
     fun inversePointerHitLocalCoordinatesAndCapturedDragDeltaUseAccumulatedScale() {
         val probe = LeafProbe()
         probe.pointerHandler = { event, _ ->
@@ -259,13 +284,18 @@ internal class ChildTransformPipelineTest {
     }
 
     @Test
-    fun platformCommandsRejectScaledAndFractionallyTranslatedTransforms() {
+    fun unsupportedPlatformTransformsRemainTransparentBetweenPortableSiblings() {
         listOf(
             ChildTransform(0.5),
             ChildTransform(1.0, DoubleOffset(0.5, 0.0)),
         ).forEach { transform ->
             val probe = LeafProbe()
-            probe.paint = { scope -> scope.drawPlatform(TEST_PLATFORM_COMMAND, IntRect(0, 0, 2, 2)) }
+            probe.paint = { scope ->
+                val bounds = IntRect(0, 0, 2, 2)
+                scope.fillRectangle(bounds, CONTENT)
+                scope.drawPlatform(TEST_PLATFORM_COMMAND, bounds)
+                scope.fillRectangle(bounds, ROOT_OVERLAY)
+            }
             val root =
                 TransformElement(
                     size = ROOT_SIZE,
@@ -275,18 +305,15 @@ internal class ChildTransformPipelineTest {
                 )
             val tree = laidOut(root)
 
-            val failure = assertThrows(UnsupportedOperationException::class.java) { tree.paint() }
-            assertEquals(
-                "Platform draw commands require an exact integer-translation child transform.",
-                failure.message,
-            )
-            assertEquals(TreeState.Poisoned, tree.state)
+            val commands = tree.paint()
+            assertEquals(listOf(CONTENT, ROOT_OVERLAY), commands.map { (it as DrawCommand.SampledImage).tint })
+            assertEquals(TreeState.Active, tree.state)
             tree.close()
         }
     }
 
     @Test
-    fun nonemptyPortableDrawingFailsWhenFloatPrecisionCannotRepresentItsExtent() {
+    fun collapsedPortableDrawingIsOmittedWhenFloatPrecisionCannotRepresentItsExtent() {
         val probe = LeafProbe()
         probe.paint = { scope -> scope.fillRectangle(IntRect(0, 0, 1, 1), CONTENT) }
         val root =
@@ -298,17 +325,13 @@ internal class ChildTransformPipelineTest {
             )
         val tree = laidOut(root)
 
-        val failure = assertThrows(IllegalArgumentException::class.java) { tree.paint() }
-        assertEquals(
-            "Transformed horizontal drawing extent must be representable as a Float.",
-            failure.message,
-        )
-        assertEquals(TreeState.Poisoned, tree.state)
+        assertEquals(emptyList<DrawCommand>(), tree.paint())
+        assertEquals(TreeState.Active, tree.state)
         tree.close()
     }
 
     @Test
-    fun nonemptyBoundsFailDuringLayoutWhenDoublePrecisionCannotRepresentTheirExtent() {
+    fun boundsCollapseWithoutPoisoningWhenDoublePrecisionCannotRepresentTheirExtent() {
         val root =
             TransformElement(
                 size = ROOT_SIZE,
@@ -320,12 +343,9 @@ internal class ChildTransformPipelineTest {
         tree.update(root)
         tree.measure(Constraints.fixed(ROOT_SIZE.width, ROOT_SIZE.height))
 
-        val failure = assertThrows(IllegalArgumentException::class.java) { tree.layout() }
-        assertEquals(
-            "Transformed horizontal bounds extent must be representable as a Double.",
-            failure.message,
-        )
-        assertEquals(TreeState.Poisoned, tree.state)
+        tree.layout()
+        assertEquals(emptyList<DrawCommand>(), tree.paint())
+        assertEquals(TreeState.Active, tree.state)
         tree.close()
     }
 
@@ -587,6 +607,14 @@ internal class ChildTransformPipelineTest {
             return probe.pointerHandler(event, localPosition)
         }
 
+        override fun onPointerGesture(
+            gesture: PointerGesture,
+            localPosition: IntOffset,
+        ): InputResult {
+            probe.gesture = gesture
+            return InputResult.Consumed
+        }
+
         override fun onPointerCaptureAcquired(button: PointerButton) {
             probe.captureAcquisitions.add(button)
         }
@@ -607,6 +635,7 @@ internal class ChildTransformPipelineTest {
     ) {
         var paint: (PaintScope) -> Unit = { }
         var rootOverlay: (RootOverlayPaintScope) -> Unit = { }
+        var gesture: PointerGesture? = null
         var pointerHandler: (PointerEvent, IntOffset) -> InputResult = { _, _ -> InputResult.Ignored }
         val pointerObservations: MutableList<PointerObservation> = ArrayList()
         val captureAcquisitions: MutableList<PointerButton> = ArrayList()

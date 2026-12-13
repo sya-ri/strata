@@ -36,6 +36,15 @@ public object Strata {
     }
 
     /**
+     * Returns false for an unavailable runtime or owner, wrong thread or existing schema.
+     * A successful registration applies to future connections.
+     */
+    public fun tryRegister(
+        ownerPlugin: Plugin,
+        type: ProjectionType,
+    ): Boolean = ownerPlugin.isEnabled && provider?.tryRegister(ownerPlugin, type) == true
+
+    /**
      * Opens the available definition after validating runtime and caller ownership.
      */
     internal fun open(
@@ -56,6 +65,17 @@ public object Strata {
         require(ownerPlugin.isEnabled) { "The UI owner plugin must be enabled." }
         return active().open(ownerPlugin, player, definition)
     }
+
+    /**
+     * Returns null if the runtime, owner, negotiated player connection or definition is unavailable.
+     * The factory runs only on the primary thread or the player's owning region, after negotiation.
+     * Exceptions from the factory propagate. Check the returned session status for subsequent rejection or closure.
+     */
+    public fun openOrNull(
+        ownerPlugin: Plugin,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): UiSession? = if (ownerPlugin.isEnabled) provider?.openOrNull(ownerPlugin, player, definition) else null
 
     /**
      * Enters the player's UI execution owner for state and session access without changing the native region.

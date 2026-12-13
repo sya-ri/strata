@@ -48,7 +48,7 @@ internal sealed interface MinecraftProgressBarStyle {
         ) {
             val innerWidth = scope.size.width - BORDER * 2
             val completedWidth = (innerWidth.toDouble() * progress).toInt()
-            if (0 < completedWidth) {
+            if (0 < completedWidth && BORDER * 2 < scope.size.height) {
                 val destination = IntRect(BORDER, BORDER, BORDER + completedWidth, scope.size.height - BORDER)
                 paintMinecraftNineSlice(
                     MinecraftRectPaintScope(scope, destination),

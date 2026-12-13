@@ -67,12 +67,19 @@ internal class StrataTest {
                 }
             }
         assertNull(Strata.capabilities(player))
+        assertNull(Strata.openOrNull(plugin, player) { error("Absent runtime evaluated a factory.") })
+        assertEquals(false, Strata.tryRegister(plugin, type))
         val first = Strata.install(provider)
         first.close()
         Strata.install(provider).use {
             first.close()
+            val disabled = proxy<Plugin> { false }
+            assertNull(Strata.openOrNull(disabled, player) { error("Disabled owner evaluated a factory.") })
+            assertEquals(false, Strata.tryRegister(disabled, type))
             assertSame(support, Strata.capabilities(player))
             assertEquals(7, Strata.execute(player) { 7 })
+            assertNull(Strata.openOrNull(plugin, player) { error("Legacy provider evaluated a factory.") })
+            assertEquals(false, Strata.tryRegister(plugin, type))
             Strata.register(plugin, type)
             assertEquals(type, registered)
             assertThrows(IllegalStateException::class.java) { Strata.install(provider) }

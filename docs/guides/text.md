@@ -56,7 +56,15 @@ internal fun unicodeTextScreen(
 The existing overloads without a font argument remain available, including the fixed-size and explicit-size `TextField` forms.
 No font objects or rendering implementation are needed in application declarations.
 See [Font resources](../guides/fonts.md) for profile snapshots, offline resource loading, and native backend configuration.
-The older profile builder that accepts a finite printable-ASCII glyph table remains available for compatibility; that table alone cannot render arbitrary Unicode or custom fonts.
+The printable-ASCII compatibility profile uses the same table for every font selection and paints one `?` for each unavailable Unicode scalar.
+Wrapping, cursor movement and hit testing use the same advances, while editing and semantics keep the Unicode value.
+Fabric resolves translations and their typed arguments with the active client language during declaration.
+A later declaration samples the language again.
+For translations without a resolver the common Minecraft runtime uses the declared literal fallback or key.
+Minecraft displays the legacy formatting marker as a replacement character instead of interpreting inline formatting.
+Opaque leaves or native text graphs exceeding 64 levels of nesting or 65,536 parts and argument visits use a replacement character.
+Composite labels that exceed 65,536 visited parts or 1,048,576 UTF-16 units resolve to a single replacement character.
+Nesting beyond 64 levels flattens the semantic label while preserving the effective fonts in the display text.
 
 ## Foreground and shadow
 
@@ -86,15 +94,22 @@ Keep immutable images, appearance, and editing state outside reevaluation.
 Use a narrow Observe for theme changes: replacing appearance repaints without remeasurement or loss of focus, composition, or scroll, though native upload may still be required.
 See the [compiled reactive example](../../skills/strata/references/patterns.md#choose-the-smallest-reactive-boundary).
 
-Each image needs a nonempty center after removing its border; custom centers stretch and transparent pixels reveal the background.
+Each image needs a nonempty center after removing its border.
+Custom centers stretch and transparent pixels reveal the background.
+If any image is unavailable or a border consumes the entire center, Minecraft uses its default editor frame.
 Padding and glyph metrics do not change.
 A background modifier cannot replace the editor's own frame.
 Omit appearance or select `TextInputAppearance.Default` to keep the profile frame and default decorations.
 
 ## Multiline display
 
-Default Text and `TextLayout.SingleLine` reject hard line breaks.
-Use `TextLayout.Multiline` to accept them and measure against the parent's available width; CRLF counts as one break.
+Default Text and `TextLayout.SingleLine` request the natural size of one line.
+A larger allocation leaves the text at its start.
+A smaller allocation clips the visible glyphs without shortening the semantic label.
+This also applies when text grows after an update or a parent gives it a smaller slot.
+Each hard break character, including those in a translation, displays as a space in single-line text.
+Use `TextLayout.Multiline` to start new lines and measure against the parent's available width.
+CRLF counts as one break in multiline text.
 The original UiText remains the semantic label even when presentation omits content.
 
 | Wrap policy | Behavior |
@@ -107,7 +122,9 @@ Word wrapping is not a language-specific line-breaking engine.
 Nonbreaking spaces are not preferred breaks; whitespace and insertion offsets are preserved.
 Lines have a nine-pixel logical height plus non-negative `lineSpacing` between them.
 `maxLines` limits visible lines; `TextOverflow.Clip` clips to the viewport, and `Ellipsis` adds `...` only when it fits.
-Natural text preserves glyph overhang; constrained text clips at its actual viewport, with no lines visible at zero height.
+Natural text preserves glyph overhang.
+Constrained text clips at its actual viewport, with no lines visible at zero height.
+If the ink on the other axis spans more than a single integer rectangle can represent, the clip preserves the non-negative part of the viewport first.
 
 ## Multiline editing
 
@@ -116,19 +133,27 @@ It shares the display line-breaking primitive but keeps editing in logical scala
 `TextAreaState` is caller-owned and confined to its constructing thread, with a positive UTF-16 `maxLength` defaulting to 32,767.
 Its committed value normalizes CRLF, CR, VT, FF, NEL, line separator, and paragraph separator to LF before applying that limit.
 Other C0 controls, DEL, isolated surrogates, and the section-sign formatting marker are rejected atomically.
+For external text, call `trySetValue` on either editor state.
+It returns false without changing text or notifying observers for unsupported input or excessive length.
+A valid value returns true even when it matches the committed text. Direct `value` assignment enforces the same rules and throws on invalid input.
 
 Choose `TextAreaViewport.Lines(width, lines)` for a positive outer width and visible row count, or `TextAreaViewport.Size(IntSize(...))` for an explicit outer size.
 The Minecraft frame has four-pixel insets on each side, so the Lines height is `8 + 9 * lines + lineSpacing * (lines - 1)`.
-The requested size must leave a positive inner viewport and fit its parent's constraints.
+The requested size is constrained by the parent.
+When the allocation leaves no room inside the frame, the editor keeps its value and draws only the frame.
+Extreme row counts saturate at the logical coordinate limit.
+Minecraft reduces unrepresentable gaps in editable documents so the last caret remains reachable.
 Line boxes use the same nine-pixel logical height even when a custom glyph's ink extends beyond them.
 
 The state owns one stable `ScrollState` for its lifetime.
 Link an optional external `Scrollbar(state.scrollState)` to that position; the editor owns the geometry while attached, while application scroll writes and other observers remain independent.
-One TextAreaState permits one attached editor, and a second simultaneous attachment fails without stealing the first subscription.
+Multiple editors may share a `TextAreaState` or `TextFieldState`.
+Edits update every live view, with a separate caret, focus and uncommitted composition for each.
+Each multiline view clamps the shared vertical offset to its own visible range.
 Immutable element descriptions do not retain a live editor or host callback and can be reused after detach; independent states permit independent simultaneous editors.
 
 The following complete example is compiled against the API alone.
-The two states belong to the caller and must be distinct and created on the host thread.
+This example creates two distinct documents on the host thread.
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -194,7 +219,7 @@ The current semantics API does not expose typed accessibility edit or focus acti
 ## Single-line editing
 
 The ordinary `TextField` is 200 by 20 logical pixels.
-Its explicit-size overload supports extents of at least 9 by 9, preserving the native one-pixel nine-slice border and centered glyph row.
+The explicit-size overload accepts a positive preferred size. Allocations at least 9 by 9 leave room for a text viewport inside the frame.
 `TextFieldState` remains caller-owned and confined to the thread that creates it.
 Its `maxLength` is a positive number of UTF-16 code units, with a default of 32.
 For example, `日` uses one unit and `🙂` uses two; `TextFieldState("日🙂", maxLength = 3)` fits exactly.

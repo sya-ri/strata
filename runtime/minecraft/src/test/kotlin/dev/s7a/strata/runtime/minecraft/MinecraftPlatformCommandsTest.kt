@@ -80,6 +80,36 @@ internal class MinecraftPlatformCommandsTest {
     }
 
     @Test
+    fun livePresentationReportsMissingAndConflictingOwnersWithoutChangingClipOrder() {
+        val first = ProbeRenderer { it === Payload.First }
+        val second = ProbeRenderer { it === Payload.First }
+        val bounds = IntRect(0, 0, 8, 8)
+        val known = DrawCommand.Platform(Payload.First, bounds)
+        val unknown = DrawCommand.Platform(Payload.Second, bounds)
+        val clip = DrawCommand.PushClip(bounds)
+        val fill = DrawCommand.FillRectangle(bounds, ArgbColor(-1))
+        val mixed = listOf(clip, known, fill, unknown, DrawCommand.PopClip)
+        val dispatch = MinecraftPlatformCommands(listOf(first, second))
+        val rejected = mutableListOf<DrawCommand.Platform>()
+        val owners = mutableListOf<List<MinecraftPlatformCommandRenderer<Any>>>()
+        val supported =
+            dispatch.supportedCommands(mixed) { command, matches ->
+                rejected += command
+                owners += matches
+            }
+        assertEquals(listOf(known, unknown), rejected)
+        assertEquals(listOf(listOf(first, second), emptyList()), owners)
+        assertEquals(listOf(clip, fill, DrawCommand.PopClip), supported)
+        assertTrue(first.rendered.isEmpty() && second.rendered.isEmpty())
+        val fixed = MinecraftPlatformCommands(listOf(first))
+        val recovered = fixed.supportedCommands(mixed)
+        assertEquals(listOf(clip, known, fill, DrawCommand.PopClip), recovered)
+        assertSame(recovered, fixed.supportedCommands(recovered))
+        fixed.render(Any(), known)
+        assertEquals(listOf(known), first.rendered)
+    }
+
+    @Test
     fun expiredPayloadValidationPreservesTheOriginalFailureBeforeAnyNativeDrawing() {
         val failure = IllegalStateException("expired platform generation")
         val first = ProbeRenderer { it === Payload.First }
@@ -88,6 +118,7 @@ internal class MinecraftPlatformCommandsTest {
         val command = DrawCommand.Platform(Payload.First, IntRect(0, 0, 2, 2))
 
         assertSame(failure, assertThrows(IllegalStateException::class.java) { dispatch.validate(listOf(command)) })
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { dispatch.supportedCommands(listOf(command)) })
         assertSame(failure, assertThrows(IllegalStateException::class.java) { dispatch.render(Any(), command) })
         assertTrue(first.rendered.isEmpty())
         assertTrue(rejecting.rendered.isEmpty())

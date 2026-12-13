@@ -8,9 +8,12 @@ import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.paper.Strata
 import dev.s7a.strata.projection.BuiltinProjection
 import dev.s7a.strata.projection.ProjectionInputCodec
+import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.projection.ProjectionValue
+import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.remote.RemoteAddress
 import dev.s7a.strata.runtime.remote.RemoteBuiltins
 import dev.s7a.strata.runtime.remote.RemoteConnection
@@ -31,7 +34,9 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -46,6 +51,60 @@ import java.util.logging.Logger
  * Uses real Paper scheduler interfaces and protocol frames to exercise migrating entity ownership without a game.
  */
 internal class FoliaScreenServiceTest {
+    @Test
+    fun optionalFacadeRejectsForeignOrRetiredRegionsBeforeEvaluatingFactories() {
+        Harness().use { fixture ->
+            val player = fixture.PlayerFixture()
+            val other = fixture.PlayerFixture()
+            val owner = fixture.plugin
+            val schema = ProjectionType(ResourceId("example", "optional"))
+            val definition = UiDefinition { Spacer() }
+            PaperScreens.installFolia(fixture.host)
+            try {
+                Strata.install(PaperUiAdapter()).use {
+                    assertTrue(Strata.tryRegister(owner, schema))
+                    assertFalse(Strata.tryRegister(owner, schema))
+                    assertFalse(Strata.tryRegister(owner, BuiltinProjection.PointerPress.type))
+                    player.region { assertNull(Strata.openOrNull(owner, player.player) { error("Missing player.") }) }
+                    player.join()
+                    other.region { assertNull(Strata.openOrNull(owner, player.player) { error("Foreign region.") }) }
+                    assertNull(Strata.openOrNull(owner, player.player) { error("Outside region.") })
+                    player.region {
+                        val failure = IllegalArgumentException("Factory failed.")
+                        assertSame(failure, assertThrows(IllegalArgumentException::class.java) { Strata.openOrNull(owner, player.player) { throw failure } })
+                        checkNotNull(Strata.openOrNull(owner, player.player) { definition })
+                        assertNull(Strata.openOrNull(owner, player.player) { definition })
+                    }
+                    assertEquals(1, player.receive().filterIsInstance<RemoteMessage.Snapshot>().size)
+                    checkNotNull(player.retire).run()
+                    player.region { assertNull(Strata.openOrNull(owner, player.player) { error("Retired player.") }) }
+                }
+            } finally {
+                PaperScreens.installFolia(null)
+            }
+        }
+    }
+
+    @Test
+    fun pendingPluginRetirementDuringFactoryPreventsContentTransfer() {
+        Harness().use { fixture ->
+            val player = fixture.PlayerFixture()
+            player.join()
+            val candidate = UiDefinition { Spacer() }
+            player.region {
+                val opening =
+                    fixture.host.openOrNull(fixture.plugin, player.player) {
+                        fixture.host.ownerDisabled(fixture.plugin)
+                        candidate
+                    }
+                assertNull(opening)
+                assertTrue(player.receive().isEmpty())
+                checkNotNull(fixture.host.openOrNull(fixture.plugin, player.player) { candidate })
+            }
+            assertEquals(1, player.receive().filterIsInstance<RemoteMessage.Snapshot>().size)
+        }
+    }
+
     @Test
     fun hudControlsAndEventsRemainOwnedAfterPhysicalThreadMigration() {
         Harness().use { fixture ->

@@ -10,7 +10,11 @@ The public `dev.s7a.strata.ui.UiSession` is a stable event/control handle; the r
 `RuntimeUiController` sequences desired controls, records only acknowledged application, defers operations to its outer transaction boundary, and releases driver/cleanup captures before terminal notifications.
 A driver must explicitly acknowledge or reject its submitted sequence after native installation; returning from a driver is not application evidence.
 Older replies cannot replace newer pending state, and close supersedes uncommitted controls.
-Nested transition callbacks have a bounded drain; an unending sequence fails and releases ownership.
+The outermost event submits at most 64 changes, including any synchronous requests from the driver.
+Beyond that limit, requests for a different configuration return `UiRejection.Capacity` and leave the last submission eligible for acknowledgement.
+The next event gets a fresh budget.
+Control identities never wrap, so exhausting the sequence space requires a fresh session for further changes.
+Closing remains available in either case.
 
 `Node.bindRuntime` supplies each retained node's event receiver together with its invalidation owner.
 Modifier descriptions and projection handlers carry receiver function types, never a captured declaration scope or process-wide current UI.
@@ -19,6 +23,9 @@ Standalone trees and engines supply an unpresented receiver that supports deferr
 
 Minecraft keeps one retained host and exchanges only its foreground/HUD attachment; native wrapper removal detaches without closing that host.
 If attachment fails before native initialization, the adapter prepares native screen events before terminal cleanup removes the wrapper.
+After a local Fabric presentation is acknowledged, a host callback exception that closes its controller with `UiCloseReason.Failed` is logged at the screen boundary after cleanup.
+The client can keep rendering unrelated HUDs.
+Installation failures, unmanaged screens, errors outside the failed controller transaction and fatal errors still propagate to the caller.
 Screen/HUD switching clears focus, capture, and native key ownership before installing the next presentation.
 HUD visibility uses category, then native screen kind, then the definition default; hidden content retains source/remote updates.
 The adapter owns version-specific HUD, mouse, and native gameplay hooks; the public runtime has no Fabric API dependency.
@@ -57,6 +64,14 @@ Repeated geometry passes reuse that list, and identity-equal descriptions skip r
 DeferredContentNode exposes pending evaluation separately from phase dirtiness, so evaluation runs before frame-cache selection without forcing measure or layout.
 Actual reconciled child differences determine pipeline invalidation.
 Transparent direct-source regions retain modifiers on the real primitive, forwarding parent data through ParentDataDelegateNode rather than moving focus or action ownership to a wrapper.
+If a screen callback emits zero or multiple roots or rejects a built-in argument during construction, the session keeps its last admitted root or starts with an inert spacer.
+The retained declaration and its callbacks advance together.
+Direct construction still reports an illegal argument.
+The session recognizes only `InvalidUiDeclarationException`, raised before resource acquisition or retained mutation.
+Ordinary exceptions from application code, state ownership checks or extension callbacks follow the failure path.
+Reads in the rejected evaluation still schedule later updates.
+Multiple roots in an observed or optional region omit its content, and invalid list rows and state-backed children use an inert spacer.
+This recovery is limited to built-in declaration rejection before retained mutation.
 An observed region owns a fresh content scope per evaluation and at most one logical child, retaining input nodes through ordinary type and key matching.
 
 Performance collection stays outside the production session; see [measurement boundaries](render-monitoring.md).
@@ -149,7 +164,12 @@ The caller owns state independently of a screen.
 Detach retains content dependencies so changes made while detached are observed on reattachment; close or terminal failure releases all dependencies without disposing caller-owned state.
 Removing a branch follows ordinary retained-node cleanup and key identity rules; values that must survive removal belong outside that branch's node lifetime.
 State access is rejected from another thread or from arbitrary value-equality code.
-Writes during content evaluation, frame phases, lifecycle operations, and terminal cleanup fail before changing the value, including writes to values the screen has never read.
+Writes during content evaluation, frame phases, lifecycle operations and terminal cleanup fail before changing the value, including writes to values the screen has never read.
+The synchronous pointer capture cancellation event is a narrow exception.
+After capture clears, its owner may reset caller-owned observable gesture state even during removal, input reset, detach, close or failure.
+A surviving session consumes changes at the next cutoff.
+Terminal sessions have released their state dependencies and cannot resume or expose closed bindings.
+The event ends before hover, focus, detach or disposal callbacks run, including when cancellation throws.
 Input callbacks may write state, and throwing equality preserves the previous value and the original exception.
 
 ### Session-owned declarations
@@ -159,7 +179,7 @@ Their delegates may be read in `Created`, `Attached`, and `Detached`.
 A changed local value marks content dirty; assigning an equal value does not.
 Mutating an already-retained mutable value in place cannot be detected and therefore does not invalidate content.
 
-Local writes are accepted outside an active session operation, from pointer callbacks, and from the current task-failure handler.
+Local writes are accepted outside an active session operation, from pointer callbacks including cancellation while attached, and from the current task-failure handler.
 They are rejected during attach, content evaluation, reconciliation, lifecycle callbacks, frame pipelines, detach, binding establishment, and cleanup.
 This keeps declarative measure, layout, paint, and semantics work free from state mutation while preserving event-driven updates.
 
@@ -191,11 +211,13 @@ Focused keyboard handlers receive each event before traversal, so only an ignore
 Candidates must accept focus and intersect the root viewport plus every ancestor child clip, excluding clipped VirtualList overscan rows.
 A placed current owner remains focused while clip-hidden and continues receiving ordinary focused input, but explicit Tab moves to a visible candidate.
 Removing or unmaterializing that owner clears focus without stable-key reacquisition; the next forward or reverse Tab starts at the first or last currently eligible owner.
-An unambiguous placed `initialFocus` request applies after layout whenever the tree has no owner, including a newly opened screen or reattachment after focus-clearing detach; focus never transfers from a replaced screen into its successor.
+The first accepting placed `initialFocus` request in logical tree order applies after layout whenever the tree has no owner, including a newly opened screen or reattachment after focus-clearing detach; focus never transfers from a replaced screen into its successor.
 Every Enter or Space `Press` that reaches a focused `onActivate` node, including repeats, invokes its action, while its false enabled overload contributes no pointer, keyboard, focus, or action reference.
 Detach cancels active pointer capture, emits exit for active pointer-hover observers, clears focused ownership, invalidates the committed-frame marker, and retains the tree and state.
 Captured input follows the [Element SPI](../reference/element-spi.md#paint-input-and-semantics); session detach and input reset cancel it even while nodes remain retained.
-Input reset is execution-owner confined, preserves committed pixels and retained ownership, and prohibits session-state mutation from its cleanup callbacks.
+Input reset runs on the execution owner and preserves committed pixels and retained ownership.
+Only the capture cancellation event may update pending state during reset.
+Hover exit and focus loss retain the usual cleanup restrictions.
 Capture, hover, and focus cleanup are all attempted when an earlier callback throws; the original failure remains primary and distinct later failures are suppressed in observation order.
 
 ## Coroutine generations

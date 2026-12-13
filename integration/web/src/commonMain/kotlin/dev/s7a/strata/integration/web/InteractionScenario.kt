@@ -31,10 +31,12 @@ import dev.s7a.strata.geometry.DoubleOffset
 import dev.s7a.strata.geometry.Insets
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.geometry.LongRect
+import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.imageBackground
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.panZoom
 import dev.s7a.strata.modifier.semantics
 import dev.s7a.strata.modifier.size
@@ -64,6 +66,8 @@ internal class InteractionScenario {
     val navigation = PanZoomState(initialZoom = 2.0, maximumZoom = 4096.0)
     val revision = mutableStateOf(0)
     val actions = mutableStateOf(0)
+    var hovering = false
+        private set
     val frame = createDrawImage(IntSize(3, 3), IntArray(9) { if (it == 4) 0xffeeeeee.toInt() else 0xff777777.toInt() })
     val skin = createDrawImage(IntSize(64, 64), IntArray(4096) { index -> if (index % 64 in 40..47 && index / 64 in 8..15) 0x8000ff00.toInt() else 0xffff6600.toInt() })
     private val appearance = TextInputAppearance.Custom(ImageSource.Pixels(frame), ImageSource.Pixels(frame), ArgbColor(0xff111111.toInt()))
@@ -110,6 +114,7 @@ internal class InteractionScenario {
                         .size(120, 30)
                         .background(ArgbColor(0xff777777.toInt()))
                         .semantics(Semantics(UiText.Literal("Action surface"), SemanticsRole.Button))
+                        .onHover { hovering = it == PointerHoverEvent.Enter }
                         .onActivate { actions.value += 1 },
                 ) {
                     Text("Action ${actions.value}")

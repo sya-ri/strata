@@ -222,7 +222,7 @@ internal class PaintOrderPipelineTest {
     }
 
     @Test
-    fun scopedClipTreeTranslationUsesCheckedArithmetic() {
+    fun translatedClipsOutsideTheCoordinateRangeRemainBalancedAndEmpty() {
         listOf(
             IntOffset(1, 0) to IntRect(Int.MAX_VALUE - 1, 0, Int.MAX_VALUE, 1),
             IntOffset(-1, 0) to IntRect(Int.MIN_VALUE, 0, Int.MIN_VALUE + 1, 1),
@@ -230,11 +230,13 @@ internal class PaintOrderPipelineTest {
             val probe = ScopedPaintProbe()
             probe.paint = { scope -> scope.withClip(bounds) { } }
             val tree = laidOut(ScopedPaintElement(ScopedPaintProbe(), listOf(ScopedPaintElement(probe)), offset))
-            assertThrows(ArithmeticException::class.java) { tree.paint() }
-            assertEquals(TreeState.Poisoned, tree.state)
+            val commands = tree.paint()
+            assertEquals(0, (commands.first() as DrawCommand.PushClip).bounds.width)
+            assertEquals(DrawCommand.PopClip, commands.last())
+            assertEquals(TreeState.Active, tree.state)
+            tree.close()
             assertEquals(1, probe.detachCalls)
             assertEquals(1, probe.disposeCalls)
-            tree.close()
         }
     }
 

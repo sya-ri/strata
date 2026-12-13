@@ -50,7 +50,7 @@ internal class RemoteVirtualListElement(
         private var observation: ScrollStateObserver? = null
 
         override fun attach() {
-            observation = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
+            observation = current.state.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Measure)) }
         }
 
         override fun detach() {
@@ -69,16 +69,21 @@ internal class RemoteVirtualListElement(
             constraints: Constraints,
         ): IntSize {
             val properties = current.properties
-            require(constraints.isSatisfiedBy(properties.size))
-            repeat(scope.childCount) { scope.measureChild(it, Constraints.fixed(properties.size.width, properties.rowHeight)) }
-            current.state.updateGeometry(properties.size.height, properties.count * properties.rowHeight, checkNotNull(observation))
-            return properties.size
+            val size = constraints.constrain(properties.size)
+            val minimum = if (size.width == Int.MAX_VALUE) constraints.minWidth else size.width
+            val row = Constraints(minimum, size.width, properties.rowHeight, properties.rowHeight)
+            var width = minimum
+            repeat(scope.childCount) { width = maxOf(width, scope.measureChild(it, row).width) }
+            current.state.updateGeometry(size.height, properties.count * properties.rowHeight, checkNotNull(observation))
+            return IntSize(width, size.height)
         }
 
         override fun layout(scope: LayoutScope) {
             val properties = current.properties
             val offset =
-                current.state.metrics.offset
+                current.state
+                    .metricsFor(checkNotNull(observation))
+                    .offset
                     .toInt()
             repeat(scope.childCount) { index ->
                 scope.placeChild(index, IntOffset(0, (properties.start + index) * properties.rowHeight - offset))
@@ -92,7 +97,7 @@ internal class RemoteVirtualListElement(
             val delta =
                 when (event) {
                     is PointerEvent.Scroll -> {
-                        event.deltaY * current.properties.rate.toDouble()
+                        (event.deltaY * current.properties.rate.toDouble()).coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())
                     }
 
                     is PointerEvent.Drag -> {
@@ -104,12 +109,7 @@ internal class RemoteVirtualListElement(
                         return InputResult.Ignored
                     }
                 }
-            if (delta.isFinite()) {
-                current.state.scrollBy(delta)
-                val context = current.context
-                context.states.flushEdits(context.actions)
-                context.actions.send(current.properties.demand, BuiltinProjection.VirtualList.type, ProjectionValue.Real(delta.coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())))
-            }
+            if (delta.isFinite()) scrollByDrag(delta)
             return InputResult.Consumed
         }
 
@@ -120,21 +120,23 @@ internal class RemoteVirtualListElement(
             get() = current.state
 
         override val canDragScroll: Boolean
-            get() = current.state.metrics.canScroll
+            get() = current.state.metricsFor(checkNotNull(observation)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
-            val previous = current.state.metrics.offset
-            current.state.scrollBy(delta)
+            val origin = checkNotNull(observation)
+            val previous = current.state.metricsFor(origin).offset
+            val moved = current.state.scrollBy(delta, origin) - previous
+            if (moved != 0.0) invalidate(DirtyMask.of(DirtyPhase.Layout))
             val context = current.context
             context.states.flushEdits(context.actions)
             context.actions.send(current.properties.demand, BuiltinProjection.VirtualList.type, ProjectionValue.Real(delta.coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())))
-            return current.state.metrics.offset - previous
+            return moved
         }
 
         fun update(next: RemoteVirtualListElement): DirtyMask {
             if (current.state !== next.state) {
                 observation?.close()
-                observation = next.state.observe { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
+                observation = next.state.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Measure)) }
             }
             retained = next
             return DirtyMask.of(DirtyPhase.Measure)

@@ -25,11 +25,11 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Private retained implementation of one asynchronously resolved layered player head.
  *
  * Only the child matching the committed pending or failure state is measured and placed.
- * Ready state paints the resolved face and optional hat directly in the same fixed square.
+ * Ready state paints the resolved face and optional hat directly in the allocated square.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 private class MinecraftAsyncPlayerHeadElement private constructor(
-    val platform: MinecraftUiPlatform,
+    val platform: MinecraftUiPlatform?,
     val source: PlayerSkinSource,
     val size: Int,
     val showHat: Boolean,
@@ -54,10 +54,10 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
         }
 
     /**
-     * Retained lookup observer, fixed-square layout, and layered painter.
+     * Retained lookup observer, centered layout, and layered painter.
      */
     private class Node(
-        initialPlatform: MinecraftUiPlatform,
+        initialPlatform: MinecraftUiPlatform?,
         initialSource: PlayerSkinSource,
         initialSize: Int,
         initialShowHat: Boolean,
@@ -84,18 +84,15 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            val measured = IntSize(size, size)
-            require(constraints.isSatisfiedBy(measured)) {
-                "PlayerHead constraints must contain its requested size."
-            }
+            val measured = constraints.constrain(IntSize(size, size))
             activeChildIndex()?.let { index ->
                 scope.measureChild(
                     index,
                     Constraints(
                         minWidth = 0,
-                        maxWidth = size,
+                        maxWidth = measured.width,
                         minHeight = 0,
-                        maxHeight = size,
+                        maxHeight = measured.height,
                     ),
                 )
             }
@@ -108,8 +105,8 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
                 scope.placeChild(
                     index,
                     IntOffset(
-                        Math.subtractExact(size, childSize.width) / 2,
-                        Math.subtractExact(size, childSize.height) / 2,
+                        (scope.size.width - childSize.width) / 2,
+                        (scope.size.height - childSize.height) / 2,
                     ),
                 )
             }
@@ -117,7 +114,7 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
 
         override fun paint(scope: PaintScope) {
             val ready = snapshot as? MinecraftPlayerSkinBinding.Snapshot.Ready ?: return
-            painter.paint(scope, ready.skin, size, showHat)
+            painter.paint(scope, ready.skin, minOf(scope.size.width, scope.size.height), showHat)
         }
 
         override fun attach() {
@@ -175,17 +172,20 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
 
         private fun acquireBinding() {
             check(binding == null) { "PlayerHead lookup binding is already acquired." }
-            val acquired = checkNotNull(platform).playerSkin(checkNotNull(source))
+            val provider = platform
+            if (provider == null) {
+                snapshot = MinecraftPlayerSkinBinding.Snapshot.Failed
+                return
+            }
+            val acquired = provider.playerSkin(checkNotNull(source))
             binding = acquired
             runCatching {
-                val initial = acquired.snapshot()
-                validateSnapshot(initial)
-                snapshot = initial
+                snapshot = acquired.normalizedSnapshot()
                 subscription =
                     acquired.observe {
+                        if (acceptsObservedChanges.not()) return@observe
                         if (binding !== acquired) return@observe
-                        val next = acquired.snapshot()
-                        validateSnapshot(next)
+                        val next = acquired.normalizedSnapshot()
                         if (snapshot != next) {
                             snapshot = next
                             painter.clear()
@@ -208,9 +208,12 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
             currentBinding.use { currentSubscription?.close() }
         }
 
-        private fun validateSnapshot(candidate: MinecraftPlayerSkinBinding.Snapshot) {
-            val ready = candidate as? MinecraftPlayerSkinBinding.Snapshot.Ready ?: return
-            require(ready.skin.size == skinSize) { "PlayerHead requires an exact 64 by 64 skin." }
+        private fun MinecraftPlayerSkinBinding.normalizedSnapshot(): MinecraftPlayerSkinBinding.Snapshot {
+            val current = snapshot()
+            if (current is MinecraftPlayerSkinBinding.Snapshot.Ready && current.skin.size != skinSize) {
+                return MinecraftPlayerSkinBinding.Snapshot.Failed
+            }
+            return current
         }
 
         private fun activeChildIndex(): Int? =
@@ -245,7 +248,7 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
 
         @JvmSynthetic
         fun create(
-            platform: MinecraftUiPlatform,
+            platform: MinecraftUiPlatform?,
             source: PlayerSkinSource,
             size: Int,
             showHat: Boolean,
@@ -260,7 +263,7 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
 /**
  * Creates one private asynchronous player-head description.
  *
- * @param platform host-owned lookup platform borrowed by the retained node.
+ * @param platform borrowed lookup platform or null to present the failure slot without a lookup.
  * @param source immutable profile locator resolved only after lifecycle attachment.
  * @param size positive logical square extent.
  * @param showHat whether the outer layer is painted after the face.
@@ -273,7 +276,7 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
 @JvmSynthetic
 @OptIn(InternalStrataRuntimeApi::class)
 internal fun createMinecraftAsyncPlayerHeadElement(
-    platform: MinecraftUiPlatform,
+    platform: MinecraftUiPlatform?,
     source: PlayerSkinSource,
     size: Int,
     showHat: Boolean,

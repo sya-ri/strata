@@ -6,6 +6,9 @@ import dev.s7a.strata.component.CheckboxState
 import dev.s7a.strata.component.ComponentStateSubscription
 import dev.s7a.strata.component.CycleButtonState
 import dev.s7a.strata.component.ObservableComponentState
+import dev.s7a.strata.component.ScrollMetrics
+import dev.s7a.strata.component.ScrollState
+import dev.s7a.strata.component.ScrollStateObserver
 import dev.s7a.strata.component.SliderState
 import dev.s7a.strata.component.TextAreaState
 import dev.s7a.strata.component.TextFieldState
@@ -44,7 +47,7 @@ internal class ComponentStatePublicationTest {
     }
 
     @Test
-    fun removalAndAdditionAffectTheNextPublicationButNotTheCurrentSnapshot() {
+    fun removalIsImmediateAndNewObserversWaitForTheNextPublication() {
         val state = CheckboxState()
         val events = ArrayList<Int>()
         var first: ComponentStateSubscription? = null
@@ -61,7 +64,7 @@ internal class ComponentStatePublicationTest {
         val last = state.observe { events.add(3) }
 
         state.checked = true
-        assertEquals(listOf(1, 2, 3), events)
+        assertEquals(listOf(1, 3), events)
         events.clear()
         state.checked = false
         assertEquals(listOf(3, 4), events)
@@ -72,7 +75,7 @@ internal class ComponentStatePublicationTest {
     }
 
     @Test
-    fun nestedWriteUsesCurrentMembershipAndOuterDeliveryRetainsItsOriginalValue() {
+    fun nestedWriteExcludesTheWriterAndNewSubscriptionsUntilTheNextPublication() {
         val state = CheckboxState()
         val events = ArrayList<Pair<Int, Boolean>>()
         var nested = false
@@ -90,7 +93,7 @@ internal class ComponentStatePublicationTest {
             }
         later = state.observe { events.add(2 to it) }
         state.checked = true
-        assertEquals(listOf(1 to true, 1 to false, 3 to false, 2 to true), events)
+        assertEquals(listOf(1 to true), events)
         assertEquals(false, state.checked)
         events.clear()
         state.checked = true
@@ -101,7 +104,7 @@ internal class ComponentStatePublicationTest {
     }
 
     @Test
-    fun observerFailureStopsDeliveryAfterCommitAndLaterWritesRecover() {
+    fun observerFailurePreservesIndependentDeliveriesAndLaterWritesRecover() {
         val state = CheckboxState()
         val failure = IllegalArgumentException("observer")
         val events = ArrayList<Int>()
@@ -110,26 +113,27 @@ internal class ComponentStatePublicationTest {
         val last = state.observe { events.add(3) }
         assertSame(failure, assertFailsWith<IllegalArgumentException> { state.checked = true })
         assertEquals(true, state.checked)
-        assertEquals(listOf(1), events)
+        assertEquals(listOf(1, 3), events)
         state.checked = true
-        assertEquals(listOf(1), events)
+        assertEquals(listOf(1, 3), events)
         failing.close()
         state.checked = false
-        assertEquals(listOf(1, 1, 3), events)
+        assertEquals(listOf(1, 3, 1, 3), events)
         first.close()
         last.close()
     }
 
     @Test
-    fun duplicateRejectionAndReRegistrationPreserveSetMembershipAndOrder() {
+    fun duplicateSubscriptionsHaveIndependentLifetimesAndKeepRegistrationOrder() {
         val state = CheckboxState()
         val events = ArrayList<Int>()
         val callback: (Boolean) -> Unit = { events.add(1) }
         val first = state.observe(callback)
         val last = state.observe { events.add(2) }
-        assertFailsWith<IllegalStateException> { state.observe(callback) }
+        val duplicate = state.observe(callback)
         state.checked = true
-        assertEquals(listOf(1, 2), events)
+        assertEquals(listOf(1, 2, 1), events)
+        duplicate.close()
         first.close()
         first.close()
         val replacement = state.observe(callback)
@@ -139,6 +143,53 @@ internal class ComponentStatePublicationTest {
         assertEquals(listOf(2, 1), events)
         last.close()
         replacement.close()
+    }
+
+    @Test
+    fun scrollObserversCanReleaseAndReplaceTheSameCallbackDuringNotification() {
+        val state = ScrollState()
+        val events = mutableListOf<Double>()
+        val callback: (ScrollMetrics) -> Unit = { events.add(it.offset) }
+        var first: ScrollStateObserver? = null
+        var replacement: ScrollStateObserver? = null
+        var later: ScrollStateObserver? = null
+        first =
+            state.observe {
+                first?.close()
+                later?.close()
+                replacement = state.observe(callback)
+            }
+        later = state.observe(callback)
+        state.observe { events.add(-it.offset) }.use {
+            state.scrollBy(1.0)
+            state.scrollBy(1.0)
+            assertEquals(listOf(-1.0, -2.0, 2.0), events)
+        }
+        replacement?.close()
+    }
+
+    @Test
+    fun feedbackCyclesAreBoundedByMembershipAndReadersReceiveTheFinalCommit() {
+        val checkbox = CheckboxState()
+        val deliveries = mutableListOf<Boolean>()
+        checkbox.observe { deliveries.add(it) }.use {
+            checkbox.observe { checkbox.toggle() }.use {
+                checkbox.toggle()
+                assertEquals(false, checkbox.checked)
+                assertEquals(listOf(true, false), deliveries)
+            }
+        }
+        val scroll = ScrollState()
+        val offsets = mutableListOf<Double>()
+        scroll.observe { scroll.scrollBy(1.0) }.use {
+            scroll.observe { scroll.scrollBy(2.0) }.use {
+                scroll.observe { offsets.add(it.offset) }.use {
+                    scroll.scrollBy(1.0)
+                    assertEquals(listOf(4.0), offsets)
+                    assertEquals(4.0, scroll.metrics.offset)
+                }
+            }
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.state.StateRevision
 import dev.s7a.strata.state.StateSnapshot
@@ -18,7 +19,7 @@ import dev.s7a.strata.state.StateSubscription
  * @throws IllegalArgumentException when the image has an empty extent.
  */
 public fun canvasSource(image: DrawImage): CanvasSource {
-    require(0 < image.size.width && 0 < image.size.height) { "Canvas source dimensions must be positive." }
+    requireUiArgument(0 < image.size.width && 0 < image.size.height, "Canvas source dimensions must be positive.")
     return CpuCanvasSource { StateSubscription(StateSnapshot(StateRevision(0), image)) {} }
 }
 
@@ -29,7 +30,7 @@ public fun canvasSource(image: DrawImage): CanvasSource {
  * Any-thread callbacks only replace the newest pending snapshot and never invalidate or mutate the retained tree.
  * A timed or untimed owner-thread frame commits its cutoff before layout and painting; newer notifications wait until the next frame.
  * The binding retains only a committed image and newest pending image between frames, plus one transaction-local cutoff snapshot while a frame is being committed.
- * Every published image must have positive extent and own immutable straight ARGB storage.
+ * An empty image advances the revision and keeps the previous pixels, or a transparent pixel before the first usable image.
  *
  * @param frames externally owned source, which remains open after every canvas closes.
  * @return an immutable source description without an active observation.

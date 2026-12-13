@@ -1,5 +1,7 @@
 package dev.s7a.strata.geometry
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * An immutable non-negative integer extent.
  *
@@ -11,8 +13,8 @@ public data class IntSize(
     public val height: Int,
 ) {
     init {
-        require(0 <= width) { "Width must be non-negative." }
-        require(0 <= height) { "Height must be non-negative." }
+        requireUiArgument(0 <= width, "Width must be non-negative.")
+        requireUiArgument(0 <= height, "Height must be non-negative.")
     }
 
     /**

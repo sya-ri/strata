@@ -6,6 +6,7 @@ import dev.s7a.strata.internal.platform.currentOwner
  * Caller-owned selection and navigation state for a generic SelectionList, confined to its construction execution owner.
  *
  * A nullable key represents no selection, while distinct writes reconstruct only the currently materialized rows.
+ * Invalid list revisions leave the previous key intact. Correcting the source permits the same request to be retried.
  *
  * @param K stable item key type.
  * @property listState virtual navigation and shared Scrollbar state.
@@ -32,9 +33,8 @@ public class SelectionListState<K : Any>(
      */
     public fun select(key: K): Boolean {
         checkOwner()
-        if (currentSelection == key) return false
+        if (currentSelection == key || listState.tryRefresh().not()) return false
         currentSelection = key
-        listState.refresh()
         return true
     }
 
@@ -43,9 +43,8 @@ public class SelectionListState<K : Any>(
      */
     public fun clearSelection(): Boolean {
         checkOwner()
-        if (currentSelection == null) return false
+        if (currentSelection == null || listState.tryRefresh().not()) return false
         currentSelection = null
-        listState.refresh()
         return true
     }
 

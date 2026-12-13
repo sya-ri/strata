@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -96,6 +97,9 @@ internal class JavaConsumerApiTest {
         assertThrows<NullPointerException> { consumer.call("render", false) }
         assertThrows<NullPointerException> { consumer.call("render", true) }
         assertThrows<IllegalArgumentException> { consumer.call("invalidCommands") }
+        assertEquals(IntSize(2, 2), (consumer.call("optionalRaster", 4) as HeadlessImage).size)
+        assertNull(consumer.call("optionalRaster", 3))
+        assertNull(consumer.call("optionalInvalidCommands"))
     }
 
     private fun verifyHeadlessSurface() {
@@ -111,7 +115,10 @@ internal class JavaConsumerApiTest {
         val facade = Class.forName("dev.s7a.strata.runtime.headless.HeadlessRendering")
         assertTrue(facade.declaredMethods.none { it.name.startsWith("access$") })
         val methods = facade.declaredMethods.filter { JvmModifier.isPublic(it.modifiers) && it.isSynthetic.not() }
-        assertEquals(4, methods.size)
+        assertEquals(6, methods.size)
+        val budgeted = arrayOf(IntSize::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+        assertEquals(HeadlessImage::class.java, facade.getDeclaredMethod("rasterizeHeadlessOrNull", List::class.java, *budgeted).returnType)
+        assertEquals(HeadlessFrame::class.java, facade.getDeclaredMethod("renderHeadlessOrNull", Class.forName("dev.s7a.strata.element.Element"), *budgeted).returnType)
         assertTrue(methods.all { JvmModifier.isStatic(it.modifiers) })
         for (scaled in listOf(false, true)) {
             val tail = if (scaled) arrayOf(IntSize::class.java, Int::class.javaPrimitiveType) else arrayOf(IntSize::class.java)
@@ -199,6 +206,8 @@ internal class JavaConsumerApiTest {
                 public static DrawCommand.BlitImage blit(DrawImage image) { return new DrawCommand.BlitImage(image, new IntRect(0, 0, 1, 1), new IntRect(2, 3, 4, 5)); }
                 public static HeadlessImage rasterize(boolean scaled) { return scaled ? HeadlessRendering.rasterizeHeadless(List.of(), new IntSize(1, 1), 2) : HeadlessRendering.rasterizeHeadless(List.of(), new IntSize(1, 1)); }
                 public static HeadlessFrame render(boolean scaled) { return scaled ? HeadlessRendering.renderHeadless(null, new IntSize(0, 1), 1) : HeadlessRendering.renderHeadless(null, new IntSize(0, 1)); }
+                public static HeadlessImage optionalRaster(int pixels) { return HeadlessRendering.rasterizeHeadlessOrNull(List.of(), new IntSize(1, 1), 2, pixels); }
+                public static HeadlessImage optionalInvalidCommands() { return HeadlessRendering.rasterizeHeadlessOrNull(Collections.singletonList(null), new IntSize(1, 1), 1, 1); }
                 public static HeadlessImage invalidCommands() { return HeadlessRendering.rasterizeHeadless(Collections.singletonList(null), new IntSize(1, 1)); }
             }
             """.trimIndent()

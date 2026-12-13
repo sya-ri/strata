@@ -9,10 +9,12 @@ import dev.s7a.strata.component.TextAreaState
 import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.actionDispatcher
+import dev.s7a.strata.modifier.actionDispatcherFor
 import dev.s7a.strata.projection.ProjectionBinding
 import dev.s7a.strata.projection.ProjectionScope
 import dev.s7a.strata.projection.ProjectionScrollBinding
 import dev.s7a.strata.projection.ProjectionValue
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
  * Server-side standard value bindings validating remote input before state or business callbacks change.
@@ -56,6 +58,7 @@ internal object RemoteFormBindings {
     /**
      * Binds a checked option index to the exact current server model value.
      */
+    @OptIn(InternalStrataRuntimeApi::class)
     fun <T : Any> cycle(
         scope: ProjectionScope,
         state: CycleButtonState<T>,
@@ -68,7 +71,7 @@ internal object RemoteFormBindings {
                 value.toInt()
             }) { index ->
                 state.value = state.values[index]
-                modifier.actionDispatcher().dispatch(this, ComponentActions.Cycle, state.value)
+                modifier.actionDispatcherFor(state).dispatch(this, ComponentActions.Cycle, state.value)
             },
         )
 
