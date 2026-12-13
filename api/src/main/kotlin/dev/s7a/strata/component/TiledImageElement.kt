@@ -44,7 +44,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * @param bounds source bounds snapshotted during declaration.
  * @param levels immutable source level snapshot.
  * @param state caller-owned transform.
- * @param destinationSize exact viewport extent.
+ * @param destinationSize preferred viewport extent.
  * @param fit base fit policy.
  * @param modifier active behavior around the viewport.
  * @param key optional stable sibling identity.
@@ -67,11 +67,11 @@ internal class TiledImageElement private constructor(
         modifier = modifier,
     ) {
     /**
-     * Retained clipped overlay layout and sole owner of the transform's viewport geometry.
+     * Retained clipped overlay layout and publisher of local viewport geometry.
      *
      * @param bounds initial source content bounds.
      * @param state initial caller-owned transform.
-     * @param destinationSize initial exact viewport size.
+     * @param destinationSize initial preferred viewport size.
      * @param fit initial fit policy.
      */
     @Suppress("TooManyFunctions") // Geometry ownership, lifecycle, projection, and layout share one retained viewport.
@@ -88,6 +88,7 @@ internal class TiledImageElement private constructor(
         ClipChildrenNode,
         SessionAttachmentNode,
         DeclarationProjectionNode {
+        private var allocation = destinationSize
         private var active: Boolean = false
         private var observer: PanZoomStateObserver? = null
 
@@ -132,38 +133,35 @@ internal class TiledImageElement private constructor(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            require(constraints.isSatisfiedBy(destinationSize)) { "Tiled image constraints must contain its requested size." }
+            allocation = constraints.constrain(destinationSize)
             check(1 <= scope.childCount) { "Tiled image requires its retained tile layer." }
-            checkNotNull(state).updateGeometry(
-                contentBounds = bounds,
-                viewportSize = destinationSize,
-                fit = fit,
-                origin = checkNotNull(observer),
-            )
-            scope.measureChild(0, Constraints.fixed(destinationSize.width, destinationSize.height))
-            val overlayConstraints =
-                Constraints(
-                    minWidth = 0,
-                    maxWidth = destinationSize.width,
-                    minHeight = 0,
-                    maxHeight = destinationSize.height,
-                )
+            val transform = checkNotNull(state)
+            val origin = checkNotNull(observer)
+            if (allocation.width == 0 || allocation.height == 0) {
+                transform.collapse(origin)
+            } else {
+                transform.updateGeometry(bounds, allocation, fit, origin)
+            }
+            scope.measureChild(0, Constraints.fixed(allocation.width, allocation.height))
+            val overlayConstraints = Constraints(maxWidth = allocation.width, maxHeight = allocation.height)
             for (index in 1 until scope.childCount) {
                 scope.measureChild(index, overlayConstraints)
             }
-            return destinationSize
+            return allocation
         }
 
         override fun layout(scope: LayoutScope) {
             check(1 <= scope.childCount) { "Tiled image requires its measured tile layer." }
             scope.placeChild(0, IntOffset.Zero)
+            if (allocation.width == 0 || allocation.height == 0) return
             val currentState = checkNotNull(state)
+            val metrics = currentState.forViewport(bounds, allocation, fit)
             for (index in 1 until scope.childCount) {
                 val placement =
                     checkNotNull(scope.childParentData(index, TiledImageContentParentData.KEY)) {
                         "Every tiled image overlay must use atContentPosition."
                     }
-                val local = currentState.contentToLocal(placement.position)
+                val local = currentState.contentToLocal(placement.position, metrics)
                 val childSize = scope.measuredChildSize(index)
                 scope.placeChild(index, alignedOffset(local, childSize, placement.alignment))
             }
@@ -182,10 +180,6 @@ internal class TiledImageElement private constructor(
                     levels != current.levels ||
                     destinationSize != current.destinationSize ||
                     fit != current.fit
-            val sourceGeometryChanged = bounds != current.bounds || levels != current.levels
-            check(sourceChanged || sourceGeometryChanged.not()) {
-                "Tiled image geometry cannot change without replacing its source identity."
-            }
             val stateChanged = state !== current.state
             source = current.source
             bounds = current.bounds
@@ -199,7 +193,7 @@ internal class TiledImageElement private constructor(
                 previous?.close()
                 if (active) observer = observeState(current.state)
             }
-            return if (geometryChanged || stateChanged) DirtyMask.of(DirtyPhase.Measure) else DirtyMask.None
+            return if (sourceChanged || geometryChanged || stateChanged) DirtyMask.of(DirtyPhase.Measure) else DirtyMask.None
         }
 
         private fun observeState(observed: PanZoomState): PanZoomStateObserver =
@@ -225,8 +219,8 @@ internal class TiledImageElement private constructor(
                     VerticalAlignment.Bottom -> anchor.y - childSize.height.toDouble()
                 }
             return IntOffset(
-                saturateOutsideViewport(x, childSize.width, destinationSize.width),
-                saturateOutsideViewport(y, childSize.height, destinationSize.height),
+                saturateOutsideViewport(x, childSize.width, allocation.width),
+                saturateOutsideViewport(y, childSize.height, allocation.height),
             )
         }
 
@@ -262,7 +256,7 @@ internal class TiledImageElement private constructor(
          *
          * @param source externally owned immutable source generation.
          * @param state caller-owned transform.
-         * @param destinationSize exact viewport extent.
+         * @param destinationSize preferred viewport extent.
          * @param fit base fit policy.
          * @param cachePolicy bounded working-set policy.
          * @param modifier active viewport behavior.
@@ -292,7 +286,7 @@ internal class TiledImageElement private constructor(
                 fit,
                 modifier,
                 key,
-                listOf(TiledImageTileLayerElement(source, bounds, levels, state, destinationSize, cachePolicy)) + overlays,
+                listOf(TiledImageTileLayerElement(source, bounds, levels, state, destinationSize, cachePolicy, fit)) + overlays,
             )
         }
 
@@ -311,8 +305,9 @@ internal class TiledImageElement private constructor(
             children: List<Element>,
         ): Element {
             validateGeometry(bounds, levels, size)
-            require(children.isNotEmpty()) { "A projected tiled image requires its tile layer." }
-            return TiledImageElement(sourceIdentity, bounds, levels, state, size, fit, modifier, key, children)
+            val layer = requireNotNull(children.firstOrNull() as? TiledImageTileLayerElement) { "A projected tiled image requires its tile layer." }
+            val projected = listOf(layer.forViewport(bounds, levels, state, size, fit)) + children.drop(1)
+            return TiledImageElement(sourceIdentity, bounds, levels, state, size, fit, modifier, key, projected)
         }
 
         /**

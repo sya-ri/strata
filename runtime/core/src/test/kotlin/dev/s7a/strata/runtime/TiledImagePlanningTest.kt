@@ -27,6 +27,43 @@ import org.junit.jupiter.api.Test
  */
 internal class TiledImagePlanningTest : TiledImageFixture() {
     @Test
+    fun sharedNavigationUsesLocalDestinationsAndPromotesTheNextViewport() {
+        val level = TiledImageLevel(IntSize(8, 8), 1L)
+        val source =
+            RecordingTileSource(LongRect(0L, 0L, 8L, 8L), listOf(level)) {
+                TiledImageTile.Ready(image(level.tilePixelSize, 0xFF123456.toInt()))
+            }
+        val navigation = PanZoomState()
+        val size = IntSize(8, 8)
+        session(source, navigation, size, policy(1)).use { first ->
+            session(source, navigation, size, policy(1)).use { second ->
+                first.attach()
+                second.attach()
+                val square = Constraints.fixed(8, 8)
+                val wide = Constraints.fixed(24, 12)
+                assertEquals(FloatRect(0f, 0f, 8f, 8f), samples(first.frame(square)).single().destination)
+                assertEquals(FloatRect(6f, 0f, 18f, 12f), samples(second.frame(wide)).single().destination)
+                assertEquals(size, navigation.metrics.viewportSize)
+                assertEquals(2, source.activeSubscriptions)
+                navigation.zoomTo(2.0)
+                assertEquals(FloatRect(-4f, -4f, 12f, 12f), samples(first.frame(square)).single().destination)
+                assertEquals(FloatRect(0f, -6f, 24f, 18f), samples(second.frame(wide)).single().destination)
+                assertTrue(samples(first.frame(Constraints.fixed(0, 8))).isEmpty())
+                assertEquals(1, source.activeSubscriptions)
+                assertEquals(IntSize(24, 12), navigation.metrics.viewportSize)
+                first.detach()
+                navigation.reset()
+                assertEquals(FloatRect(6f, 0f, 18f, 12f), samples(second.frame(wide)).single().destination)
+                first.attach()
+                assertEquals(FloatRect(0f, 0f, 8f, 8f), samples(first.frame(square)).single().destination)
+            }
+            assertEquals(size, navigation.metrics.viewportSize)
+            assertEquals(1, source.activeSubscriptions)
+        }
+        assertEquals(0, source.activeSubscriptions)
+    }
+
+    @Test
     fun negativeTileRangesPaintRowMajorAndOneRevisionReplacesOnlyItsImage() {
         val level = TiledImageLevel(IntSize(8, 8), 1L)
         val source =

@@ -41,8 +41,9 @@ import dev.s7a.strata.node.Node as RetainedNode
  * @param bounds source bounds snapshotted by the public component declaration.
  * @param levels immutable finest-to-coarsest level snapshot.
  * @param state caller-owned viewport transform.
- * @param destinationSize exact logical viewport size.
+ * @param destinationSize preferred logical viewport size.
  * @param cachePolicy bounded current working-set policy.
+ * @param fit fit shared with the matching viewport.
  */
 internal class TiledImageTileLayerElement(
     private val source: TiledImageSource,
@@ -51,11 +52,28 @@ internal class TiledImageTileLayerElement(
     private val state: PanZoomState,
     private val destinationSize: IntSize,
     private val cachePolicy: TiledImageCachePolicy,
+    private val fit: PanZoomFit = PanZoomFit.Contain,
 ) : Element(
         identity = ElementIdentity.Positional,
         type = TYPE,
         modifier = Modifier,
     ) {
+    /**
+     * Pairs a decoded layer with its enclosing viewport before either acquires an observation.
+     */
+    internal fun forViewport(
+        content: LongRect,
+        pyramid: List<TiledImageLevel>,
+        transform: PanZoomState,
+        size: IntSize,
+        policy: PanZoomFit,
+    ): TiledImageTileLayerElement {
+        require(bounds == content && levels == pyramid && state === transform && destinationSize == size) {
+            "A projected tile layer and its viewport must share geometry and state."
+        }
+        return if (fit == policy) this else TiledImageTileLayerElement(source, bounds, levels, state, destinationSize, cachePolicy, policy)
+    }
+
     /**
      * Retained source binding, frame cutoff, view planning, and sampled-image command producer.
      *
@@ -65,6 +83,7 @@ internal class TiledImageTileLayerElement(
      * @param state initial caller-owned transform.
      * @param destinationSize initial viewport size.
      * @param cachePolicy initial bounded working-set policy.
+     * @param fit initial viewport scale policy.
      */
     @Suppress("TooManyFunctions")
     private class Node(
@@ -74,6 +93,7 @@ internal class TiledImageTileLayerElement(
         private var state: PanZoomState?,
         private var destinationSize: IntSize,
         private var cachePolicy: TiledImageCachePolicy,
+        private var fit: PanZoomFit,
     ) : RetainedNode(),
         MeasureNode,
         LayoutNode,
@@ -81,6 +101,7 @@ internal class TiledImageTileLayerElement(
         FrameCutoffNode,
         SessionAttachmentNode,
         DeclarationProjectionNode {
+        private var allocation = destinationSize
         private val frameGate = Any()
         private val entries: MutableMap<TiledImageTileId, TileEntry> = LinkedHashMap()
         private var plan: TilePlan = TilePlan.Empty
@@ -90,7 +111,7 @@ internal class TiledImageTileLayerElement(
 
         override fun prepareDeclaration() {
             if (active.not()) return
-            val next = createPlan(checkNotNull(state).metrics)
+            val next = createPlan(destinationSize)
             reconcileEntries(next.requiredIds)
             plan = next
         }
@@ -173,14 +194,14 @@ internal class TiledImageTileLayerElement(
             constraints: Constraints,
         ): IntSize {
             check(scope.childCount == 0) { "The tiled image paint layer cannot have children." }
-            require(constraints.isSatisfiedBy(destinationSize)) { "Tiled image layer constraints must contain its requested size." }
-            return destinationSize
+            allocation = constraints.constrain(destinationSize)
+            return allocation
         }
 
         override fun layout(scope: LayoutScope) {
             check(scope.childCount == 0) { "The tiled image paint layer cannot place children." }
             if (active.not()) return
-            val next = createPlan(checkNotNull(state).metrics)
+            val next = createPlan(allocation)
             reconcileEntries(next.requiredIds)
             plan = next
         }
@@ -217,17 +238,15 @@ internal class TiledImageTileLayerElement(
         fun update(current: TiledImageTileLayerElement): DirtyMask {
             val sourceChanged = source !== current.source
             val geometryChanged = bounds != current.bounds || levels != current.levels
-            check(sourceChanged || geometryChanged.not()) {
-                "Tiled image geometry cannot change without replacing its source identity."
-            }
             val stateChanged = state !== current.state
             val sizeChanged = destinationSize != current.destinationSize
-            val policyChanged = cachePolicy != current.cachePolicy
+            val policyChanged = cachePolicy != current.cachePolicy || fit != current.fit
+            fit = current.fit
             bounds = current.bounds
             levels = current.levels
             destinationSize = current.destinationSize
             cachePolicy = current.cachePolicy
-            if (sourceChanged) {
+            if (sourceChanged || geometryChanged) {
                 if (sourceGeneration == Long.MAX_VALUE) throw ArithmeticException("Tile source generations exhausted.")
                 sourceGeneration++
                 source = current.source
@@ -253,11 +272,9 @@ internal class TiledImageTileLayerElement(
                 invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
             }
 
-        private fun createPlan(metrics: PanZoomMetrics): TilePlan {
-            check(metrics.geometryKnown) { "Tiled image transform geometry must be known before layout." }
-            check(metrics.viewportSize == destinationSize && metrics.contentBounds == bounds) {
-                "Tiled image transform geometry does not match its viewport."
-            }
+        private fun createPlan(size: IntSize): TilePlan {
+            if (size.width == 0 || size.height == 0) return TilePlan.Empty
+            val metrics = checkNotNull(state).forViewport(bounds, size, fit)
             val visible = visibleContent(metrics)
             val preferred = preferredLevel(metrics.scale)
             for (selectedLevel in preferred until levels.size) {
@@ -322,8 +339,8 @@ internal class TiledImageTileLayerElement(
         }
 
         private fun visibleContent(metrics: PanZoomMetrics): VisibleContent {
-            val halfWidth = (destinationSize.width.toDouble() / metrics.scale / 2.0).coerceAtLeast(Double.MIN_VALUE)
-            val halfHeight = (destinationSize.height.toDouble() / metrics.scale / 2.0).coerceAtLeast(Double.MIN_VALUE)
+            val halfWidth = (metrics.viewportSize.width.toDouble() / metrics.scale / 2.0).coerceAtLeast(Double.MIN_VALUE)
+            val halfHeight = (metrics.viewportSize.height.toDouble() / metrics.scale / 2.0).coerceAtLeast(Double.MIN_VALUE)
             return VisibleContent(
                 center = metrics.center,
                 halfWidth = halfWidth,
@@ -449,8 +466,8 @@ internal class TiledImageTileLayerElement(
             center: DoubleOffset,
             scale: Double,
         ): FloatRect? {
-            val centerX = destinationSize.width / 2.0
-            val centerY = destinationSize.height / 2.0
+            val centerX = allocation.width / 2.0
+            val centerY = allocation.height / 2.0
             val left = (relativeCoordinate(cell.left, center.x) * scale + centerX).toFloat()
             val top = (relativeCoordinate(cell.top, center.y) * scale + centerY).toFloat()
             val right = (relativeCoordinate(cell.right, center.x) * scale + centerX).toFloat()
@@ -664,7 +681,7 @@ internal class TiledImageTileLayerElement(
                     }
                 },
                 createNode = { element ->
-                    Node(element.source, element.bounds, element.levels, element.state, element.destinationSize, element.cachePolicy)
+                    Node(element.source, element.bounds, element.levels, element.state, element.destinationSize, element.cachePolicy, element.fit)
                 },
                 updateNode = { _, current, node -> node.update(current) },
             )

@@ -12,7 +12,11 @@ The [API reference](https://gh.s7a.dev/strata/) defines the source and geometry 
 
 `PanZoomState` is caller-owned navigation state.
 The state stores a content-space center and a zoom multiplier over either a contain or cover fit scale, while the attached viewport publishes its current content bounds and logical size.
-One state may have one live geometry-owning viewport and any number of observing controls.
+Multiple views can share the same center and zoom.
+The first measured nonempty viewport supplies reference geometry for state operations and controls.
+Other views resolve their own sizes and fit, clamping the shared center within their bounds.
+If the reference viewport collapses or detaches, the next live view takes its place.
+Empty allocations release all tile observations.
 All state access and observer release stay on the thread that created the state.
 Before the first viewport publishes geometry, `metrics.geometryKnown` is false and coordinate conversion returns the input position.
 Coordinate and scale arithmetic saturates at finite limits.
@@ -22,9 +26,9 @@ One observer failure does not prevent the remaining live observers from invalida
 
 ## Source geometry
 
-A `TiledImageSource` instance is one complete source generation.
-Its nonempty half-open `LongRect` bounds and finest-to-coarsest `TiledImageLevel` list cannot change while that source identity remains attached.
-Replace the source object to publish another generation.
+The source instance, its nonempty half-open `LongRect` bounds and the finest-to-coarsest `TiledImageLevel` list define a generation.
+Changing the declared geometry releases observations before requesting a new working set.
+Replace the source instance to restart revision histories with unchanged geometry.
 Every bound edge must convert to `Double` and back without rounding, and each mathematical axis midpoint must be exactly representable as `Double`, because navigation exposes its center and coordinate conversions as `DoubleOffset`; inexact geometry beyond that precision is rejected during declaration instead of failing during measurement or silently dropping edge tiles.
 
 Each level declares an exact tile pixel size and a positive number of content units represented by one source pixel.

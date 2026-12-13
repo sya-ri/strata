@@ -7,7 +7,7 @@ import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
 
 /**
- * Emits one fixed viewport over a logical raster assembled from independently revisioned image tiles.
+ * Emits one constrained viewport over a logical raster assembled from independently revisioned image tiles.
  *
  * The component subscribes only to a bounded visible, overscan, and coarser-fallback working set and emits nearest-sampled portable image commands from coarsest to finest, in deterministic row-major order within each level.
  * Pan, zoom, and resize replace only the current placement plan; unchanged immutable tile images remain source-owned and are never joined or copied by this component.
@@ -16,9 +16,9 @@ import dev.s7a.strata.modifier.Modifier
  * Retained attachment, measurement, source observation, and release failures propagate through the owning UI session; the component closes its observations but never closes [source], its returned state sources, or [state].
  *
  * @receiver active owner-thread screen scope.
- * @param source externally owned immutable source generation, replaced by identity when geometry or generation changes.
- * @param state caller-owned pan-and-zoom transform used by exactly one live viewport geometry owner.
- * @param size exact positive logical viewport size admitted by its parent constraints.
+ * @param source externally owned source whose identity and geometry define a generation.
+ * @param state caller-owned navigation state shared by one or more viewports.
+ * @param size preferred positive logical viewport size. An empty allocation releases tile observations.
  * @param fit base transform used at zoom one.
  * @param cachePolicy bounded attachment-owned tile working-set policy.
  * @param modifier active behavior applied around the complete clipped viewport.

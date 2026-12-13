@@ -27,7 +27,6 @@ import dev.s7a.strata.state.StateSubscription
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.CountDownLatch
@@ -426,7 +425,7 @@ internal class TiledImageSessionTest : TiledImageFixture() {
     }
 
     @Test
-    fun sourceReplacementClearsBindingsAndSameIdentityGeometryChangesAreRejected() {
+    fun sourceAndGeometryReplacementRetireThePreviousGeneration() {
         val level = TiledImageLevel(IntSize(8, 8), 1L)
         val first = RecordingTileSource(LongRect(0L, 0L, 8L, 8L), listOf(level)) { TiledImageTile.Ready(image(level.tilePixelSize, 1)) }
         val second = RecordingTileSource(LongRect(0L, 0L, 8L, 8L), listOf(level)) { TiledImageTile.Ready(image(level.tilePixelSize, 2)) }
@@ -449,11 +448,13 @@ internal class TiledImageSessionTest : TiledImageFixture() {
 
         second.bounds = LongRect(0L, 0L, 16L, 8L)
         rebuild.value = 1
-        val failure = assertThrows(IllegalStateException::class.java) { session.frame(Constraints.fixed(8, 8)) }
-        assertEquals("Tiled image geometry cannot change without replacing its source identity.", failure.message)
-        assertEquals(1, second.requests.size)
+        val replacement = session.frame(Constraints.fixed(8, 8))
+        assertEquals(2, samples(replacement).size)
+        assertEquals(3, second.requests.size)
         assertEquals(1, second.histories.values.sumOf(TileFrames::closes))
+        assertTrue(second.events[1] is SourceEvent.Close)
         session.close()
+        assertEquals(0, second.activeSubscriptions)
     }
 
     private class PositionFrames(

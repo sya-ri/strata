@@ -541,8 +541,8 @@ The concrete Fabric bridge decodes a detached snapshot on every platform resolut
 
 ### Tiled-image working-set cache
 
-Each retained TiledImage attachment keys its derived presentation state by source identity and TiledImageTileId.
-The source identity fixes bounds, level geometry, and revision meaning; replacing it invalidates the complete working set before any replacement subscription opens.
+Each retained TiledImage attachment keys its derived presentation state by source identity, bounds, level geometry and TiledImageTileId.
+Changing the source identity or declared geometry invalidates the complete working set before any replacement subscription opens.
 Pan, zoom, viewport, fit, and cache-policy changes replace only tile placement and the required identifier set, while a stable identifier retains its observation and committed immutable DrawImage.
 Independently positioned overlays do not participate in this key and cannot invalidate tile observations or images.
 

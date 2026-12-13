@@ -116,7 +116,7 @@ For external publishers, use `StateSource` and the queued observation paths belo
 | `TextFieldState`, `TextAreaState` | Keep committed text and editing ownership. |
 | `ScrollState` | Link a `ScrollArea` to an independently placed `Scrollbar`. |
 | `TextAreaState.scrollState` | Add an external scrollbar to an editor. |
-| `PanZoomState` | Control one [tiled-image viewport](tiled-images.md) and its observing controls. |
+| `PanZoomState` | Share a center and zoom across [tiled-image viewports](tiled-images.md) and observing controls. |
 
 Minecraft `CycleButton` enables wheel navigation by default.
 Pass `scrollEnabled = false` to keep pointer and keyboard activation while allowing wheel input to reach an enclosing scroll container.

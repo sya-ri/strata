@@ -127,7 +127,7 @@ internal class PanZoomStateTest {
     }
 
     @Test
-    fun geometryOwnerSuppressesFeedbackAndMustReleaseBeforeAnotherViewportPublishes() {
+    fun firstMeasuredViewportSuppliesReferenceGeometryUntilReleased() {
         val state = PanZoomState()
         val firstChanges = ArrayList<PanZoomMetrics>()
         val secondChanges = ArrayList<PanZoomMetrics>()
@@ -137,18 +137,18 @@ internal class PanZoomStateTest {
         state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Contain, first)
         assertTrue(firstChanges.isEmpty())
         assertEquals(1, secondChanges.size)
-        assertThrows(IllegalStateException::class.java) {
-            state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
-        }
-
+        state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
+        assertEquals(PanZoomFit.Contain, state.metrics.fit)
+        assertEquals(0.4, state.forViewport(BOUNDS, VIEWPORT, PanZoomFit.Cover).scale, EPSILON)
         state.zoomTo(2.0)
         assertEquals(1, firstChanges.size)
         assertEquals(2, secondChanges.size)
 
         first.close()
         first.close()
-        state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)
         assertEquals(PanZoomFit.Cover, state.metrics.fit)
+        assertEquals(0.8, state.metrics.scale, EPSILON)
+        assertEquals(3, secondChanges.size)
         second.close()
         assertThrows(IllegalStateException::class.java) {
             state.updateGeometry(BOUNDS, VIEWPORT, PanZoomFit.Cover, second)

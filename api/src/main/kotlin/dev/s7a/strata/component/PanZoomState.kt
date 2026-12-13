@@ -10,10 +10,10 @@ import dev.s7a.strata.internal.platform.currentOwner
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
- * Caller-owned mutable transform shared by one viewport and independent navigation controls.
+ * Caller-owned mutable transform shared by viewports and independent navigation controls.
  *
  * Center coordinates use the content coordinate space, and zoom is a multiplier over the viewport's [PanZoomFit] scale.
- * One live retained observer may own viewport geometry, while additional observers may read transform changes without publishing geometry.
+ * The first measured live viewport supplies the reference geometry. Other views apply the shared center and zoom to their own bounds and fit.
  * Reads, writes, observation, geometry publication, and observer release are confined to the construction execution owner.
  * Observer feedback coalesces to the latest metrics, excluding writers for the rest of the current notification.
  * If an observer fails, the committed metrics remain current, every other still-live observer is attempted, and the first failure escapes with later failures suppressed.
@@ -34,7 +34,7 @@ public class PanZoomState(
 ) {
     private val owner = currentOwner()
     private val observers = ComponentObservers<PanZoomMetrics>()
-    private var geometryOwner: Any? = null
+    private val viewports = linkedMapOf<Any, PanZoomMetrics>()
     private var centerRequested: Boolean = initialCenter != null
     private var currentMetrics: PanZoomMetrics
 
@@ -204,10 +204,20 @@ public class PanZoomState(
     public fun contentToLocal(position: DoubleOffset): DoubleOffset {
         checkOwner()
         if (currentMetrics.geometryKnown.not()) return position
-        val viewportCenter = viewportCenter(currentMetrics.viewportSize)
+        return contentToLocal(position, currentMetrics)
+    }
+
+    /**
+     * Converts an overlay anchor using the owning viewport's fit and allocation.
+     */
+    internal fun contentToLocal(
+        position: DoubleOffset,
+        metrics: PanZoomMetrics,
+    ): DoubleOffset {
+        val viewportCenter = viewportCenter(metrics.viewportSize)
         return DoubleOffset(
-            ((position.x - currentMetrics.center.x) * currentMetrics.scale + viewportCenter.x).saturated(),
-            ((position.y - currentMetrics.center.y) * currentMetrics.scale + viewportCenter.y).saturated(),
+            ((position.x - metrics.center.x) * metrics.scale + viewportCenter.x).saturated(),
+            ((position.y - metrics.center.y) * metrics.scale + viewportCenter.y).saturated(),
         )
     }
 
@@ -215,7 +225,7 @@ public class PanZoomState(
      * Registers one privileged owner-confined observer without immediately invoking it.
      *
      * The returned handle is the identity required for geometry publication and must be closed by its retained owner.
-     * Closing the current geometry owner permits another viewport to attach while retaining the last metrics snapshot.
+     * Closing the reference viewport promotes the next measured view. With no views the last snapshot is retained.
      * This runtime extension contract is opt-in and may evolve between minor releases.
      *
      * @param callback owner-confined invalidation callback receiving each published metrics snapshot except geometry feedback from its own [updateGeometry] call.
@@ -231,7 +241,7 @@ public class PanZoomState(
             release = {
                 checkOwner()
                 observers.remove(token)
-                if (geometryOwner === token) geometryOwner = null
+                releaseGeometry(token)
             },
         )
     }
@@ -239,7 +249,7 @@ public class PanZoomState(
     /**
      * Publishes positive content and viewport geometry from one privileged retained viewport.
      *
-     * One observer may own geometry at a time, and feedback to that origin is suppressed because its active measure already observes the new snapshot.
+     * The first measured live viewport supplies reference geometry. Feedback to that origin is suppressed during its own measurement.
      * A source or size replacement may update geometry through the same observer.
      * This runtime extension contract is opt-in and may evolve between minor releases.
      *
@@ -248,7 +258,7 @@ public class PanZoomState(
      * @param fit base scale policy.
      * @param origin live observer that owns this geometry.
      * @throws IllegalArgumentException when geometry is empty or its bound edges or axis midpoints are not exactly representable.
-     * @throws IllegalStateException when the observer is released, another viewport owns geometry, or the caller uses another execution owner.
+     * @throws IllegalStateException when the observer is released or the caller uses another execution owner.
      * @throws Throwable when a different state observer fails after the new geometry is committed.
      */
     @InternalStrataRuntimeApi
@@ -260,16 +270,44 @@ public class PanZoomState(
     ) {
         checkOwner()
         check(origin.token in observers) { "Pan-and-zoom geometry requires a live observer." }
-        val existingOwner = geometryOwner
-        check(existingOwner == null || existingOwner === origin.token) { "Pan-and-zoom state already belongs to another viewport." }
         require(0L < contentBounds.width && 0L < contentBounds.height) { "Pan-and-zoom content bounds must be positive." }
         require(0 < viewportSize.width && 0 < viewportSize.height) { "Pan-and-zoom viewport size must be positive." }
         validateDoubleBounds(contentBounds)
         val requestedCenter = if (centerRequested) currentMetrics.center else contentCenter(contentBounds)
         val next = buildMetrics(requestedCenter, currentMetrics.zoom, contentBounds, viewportSize, fit)
-        geometryOwner = origin.token
+        viewports[origin.token] = next
         centerRequested = true
-        publish(next, origin.token)
+        if (viewports.keys.first() === origin.token) publish(next, origin.token)
+    }
+
+    /**
+     * Resolves the shared navigation position within one measured view's local geometry.
+     */
+    internal fun forViewport(
+        bounds: LongRect,
+        size: IntSize,
+        fit: PanZoomFit,
+    ): PanZoomMetrics {
+        checkOwner()
+        val shared = currentMetrics
+        if (shared.contentBounds == bounds && shared.viewportSize == size && shared.fit == fit) return shared
+        return buildMetrics(shared.center, shared.zoom, bounds, size, fit)
+    }
+
+    /**
+     * Withdraws a collapsed view without dropping its subscription or the last navigation position.
+     */
+    @OptIn(InternalStrataRuntimeApi::class)
+    internal fun collapse(origin: PanZoomStateObserver) {
+        checkOwner()
+        releaseGeometry(origin.token)
+    }
+
+    private fun releaseGeometry(token: Any) {
+        val reference = viewports.keys.firstOrNull() === token
+        if (viewports.remove(token) == null || reference.not()) return
+        val next = viewports.values.firstOrNull() ?: return
+        publish(forViewport(next.contentBounds, next.viewportSize, next.fit), origin = null)
     }
 
     private fun withCenter(

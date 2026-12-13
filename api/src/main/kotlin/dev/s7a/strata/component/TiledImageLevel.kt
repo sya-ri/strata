@@ -7,7 +7,7 @@ import dev.s7a.strata.geometry.IntSize
  *
  * Each source pixel covers a square of [TiledImageLevel.contentUnitsPerPixel] content units.
  * Multiplying that value by [TiledImageLevel.tilePixelSize] gives the content extent of one tile at this level.
- * Sources list levels from finest to coarsest and keep this geometry unchanged for their entire identity lifetime.
+ * Sources list levels from finest to coarsest and keep this geometry unchanged within each generation.
  *
  * @property tilePixelSize exact positive pixel extent required from every ready tile at this level.
  * @property contentUnitsPerPixel positive number of content-coordinate units represented by one source pixel on both axes.
