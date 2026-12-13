@@ -182,14 +182,13 @@ internal class InputPipeline(
         return if (press || release) PointerHit(entry, press, release) else null
     }
 
-    private fun PointerInputNode.acceptsEvent(event: PointerEvent): Boolean {
-        if (this !is PointerButtonFilterNode) return true
-        return when (event) {
-            is PointerEvent.Press -> acceptsPointerPress(event.button)
-            is PointerEvent.Release -> acceptsPointerRelease(event.button)
-            else -> true
-        }
-    }
+    private fun PointerInputNode.acceptsEvent(event: PointerEvent): Boolean =
+        this !is PointerButtonFilterNode ||
+            when (event) {
+                is PointerEvent.Press -> acceptsPointerPress(event.button)
+                is PointerEvent.Release -> acceptsPointerRelease(event.button)
+                else -> true
+            }
 
     private fun dispatchDirect(
         root: RetainedNode,
