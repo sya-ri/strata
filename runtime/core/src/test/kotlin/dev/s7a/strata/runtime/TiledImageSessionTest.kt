@@ -93,6 +93,37 @@ internal class TiledImageSessionTest : TiledImageFixture() {
     }
 
     @Test
+    fun anUnpositionedOverlayDoesNotHideTheTilesOrPositionedSiblingsAndCanRecover() {
+        val level = TiledImageLevel(IntSize(8, 8), 1L)
+        val tileImage = image(level.tilePixelSize, 0xFF112233.toInt())
+        val source = RecordingTileSource(LongRect(0L, 0L, 8L, 8L), listOf(level)) { TiledImageTile.Ready(tileImage) }
+        val navigation = PanZoomState()
+        val probe = TestProbe()
+        val placed = LocalHolder<Boolean>()
+        val session =
+            UiSession(TestOwnerDispatcher()) {
+                evaluateComponentTree {
+                    TiledImage(source, navigation, IntSize(8, 8), cachePolicy = policy(1)) {
+                        val position = if (placed.value) Modifier.atContentPosition(DoubleOffset(6.0, 6.0)) else Modifier
+                        element(probe.element(TestProbe.ProbeId("optional"), modifier = position))
+                        element(probe.element(TestProbe.ProbeId("marker"), modifier = Modifier.atContentPosition(DoubleOffset(3.0, 3.0))))
+                    }
+                }
+            }
+        placed.delegate = session.state(false)
+        session.use {
+            it.attach()
+            for (visible in listOf(false, true, false)) {
+                placed.value = visible
+                val frame = it.frame(Constraints.fixed(8, 8))
+                assertEquals(1, samples(frame).size)
+                assertEquals(if (visible) 2 else 1, frame.drawCommands.filterIsInstance<DrawCommand.FillRectangle>().size)
+            }
+        }
+        assertEquals(0, source.activeSubscriptions)
+    }
+
+    @Test
     @Suppress("LongMethod") // One controlled cutoff and reattachment prove revisioned overlay placement without disturbing tile presentation.
     fun revisionedOverlayPositionsCommitAtCutoffAndNeverReplaceStableTileImages() {
         val level = TiledImageLevel(IntSize(8, 8), 1L)

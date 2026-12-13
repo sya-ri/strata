@@ -12,6 +12,7 @@ import dev.s7a.strata.modifier.Modifier
  * The component subscribes only to a bounded visible, overscan, and coarser-fallback working set and emits nearest-sampled portable image commands from coarsest to finest, in deterministic row-major order within each level.
  * Pan, zoom, and resize replace only the current placement plan; unchanged immutable tile images remain source-owned and are never joined or copied by this component.
  * Direct children keep fixed logical sizes, paint after the tile layer, and must use [TiledImageScope.atContentPosition] with either a fixed coordinate or an independently revisioned position source to share its content transform.
+ * A child without a position stays unplaced until the declaration supplies one. Other overlays and tiles remain visible.
  * Pointer navigation is composed independently with `Modifier.panZoom`; this component consumes no input itself.
  * Retained attachment, measurement, source observation, and release failures propagate through the owning UI session; the component closes its observations but never closes [source], its returned state sources, or [state].
  *

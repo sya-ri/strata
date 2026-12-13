@@ -70,6 +70,8 @@ Tiles keep their whole-image sampling and content-coordinate precision through p
 Headless and Minecraft adapters consume the same portable commands.
 
 The optional `TiledImageScope` positions fixed-size direct children with `Modifier.atContentPosition`.
+A child without that modifier stays unplaced until it has a position.
+Tiles and other positioned children keep drawing and receiving input.
 Children share the image transform for placement, paint after tiles, and remain clipped to the viewport, but their own size does not scale with zoom.
 Applications may pass either one fixed `DoubleOffset` or a `StateSource<DoubleOffset>` whose any-thread revisions commit at the frame cutoff and invalidate only overlay placement.
 Moving a player marker through that source therefore leaves tile observations, immutable tile identities, and native tile uploads unchanged.

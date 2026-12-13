@@ -159,10 +159,7 @@ internal class TiledImageElement private constructor(
             val currentState = checkNotNull(state)
             val metrics = currentState.forViewport(bounds, allocation, fit)
             for (index in 1 until scope.childCount) {
-                val placement =
-                    checkNotNull(scope.childParentData(index, TiledImageContentParentData.KEY)) {
-                        "Every tiled image overlay must use atContentPosition."
-                    }
+                val placement = scope.childParentData(index, TiledImageContentParentData.KEY) ?: continue
                 val local = currentState.contentToLocal(placement.position, metrics)
                 val childSize = scope.measuredChildSize(index)
                 scope.placeChild(index, alignedOffset(local, childSize, placement.alignment))
