@@ -100,7 +100,7 @@
   <div class="breadcrumbs"><a href="../../index.html">remote</a><span class="delimiter">/</span><a href="../index.html">dev.s7a.strata.runtime.remote</a><span class="delimiter">/</span><span class="current">RemoteTextCodec</span></div>
   <div class="cover ">
     <h1 class="cover"><span>Remote</span><wbr><span>Text</span><wbr><span><span>Codec</span></span></h1>
-    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":runtime:remote/main"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">RemoteTextCodec</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/sya-ri/strata/tree/master/runtime/remote/src/main/kotlin/dev/s7a/strata/runtime/remote/RemoteTextCodec.kt#L14">source</a>)</span></span></div><p class="paragraph">Portable unresolved text preserving translation arguments and resource-pack font selection. Opaque platform payloads require an explicit application extension and are rejected here.</p></div></div>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":runtime:remote/main"><div class="symbol monospace"><span class="token keyword">object </span><a href="index.html">RemoteTextCodec</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/sya-ri/strata/tree/master/runtime/remote/src/main/kotlin/dev/s7a/strata/runtime/remote/RemoteTextCodec.kt#L15">source</a>)</span></span></div><p class="paragraph">Portable unresolved text preserving translation arguments and resource-pack font selection. Opaque platform payloads require an explicit application extension and are rejected here.</p></div></div>
   </div>
   <div class="tabbedcontent">
     <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
@@ -132,7 +132,22 @@
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":runtime:remote/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="encode.html"><span class="token function">encode</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="../../../../api/dev.s7a.strata.text/-ui-text/index.html">UiText</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../../../api/dev.s7a.strata.projection/-projection-value/index.html">ProjectionValue</a></div><div class="brief "><p class="paragraph">Encodes a portable text value with a bounded recursive structure.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":runtime:remote/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="encode.html"><span class="token function">encode</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="../../../../api/dev.s7a.strata.text/-ui-text/index.html">UiText</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../../../api/dev.s7a.strata.projection/-projection-value/index.html">ProjectionValue</a></div><div class="brief "><p class="paragraph">Encodes portable text after flattening concatenations and redundant font wrappers. Non-finite numeric arguments use their printable string form on the wire. Unsupported payloads and excessive normalized structure report a <a href="../-remote-protocol-exception/index.html">RemoteProtocolException</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1939777076%2FFunctions%2F1145674984" anchor-label="encodeOrNull" id="-1939777076%2FFunctions%2F1145674984" data-filterable-set=":runtime:remote/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":runtime:remote/main" data-filterable-set=":runtime:remote/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="encode-or-null.html"><span>encode</span><wbr><span>Or</span><wbr><span><span>Null</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1939777076%2FFunctions%2F1145674984"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":runtime:remote/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="encode-or-null.html"><span class="token function">encodeOrNull</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="../../../../api/dev.s7a.strata.text/-ui-text/index.html">UiText</a><span class="token punctuation">, </span></span><span class="parameter ">limits<span class="token operator">: </span><a href="../-remote-limits/index.html">RemoteLimits</a><span class="token operator"> = </span>defaultLimits</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../../../api/dev.s7a.strata.projection/-projection-value/index.html">ProjectionValue</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Returns a detached value only if it fits the standalone value codec under <a href="encode-or-null.html">limits</a>. The surrounding declaration and message still have independent aggregate admission checks.</p></div></div></div>
                 </div>
               </div>
             </div>
