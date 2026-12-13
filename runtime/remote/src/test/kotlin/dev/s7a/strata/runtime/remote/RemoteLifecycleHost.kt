@@ -1,8 +1,4 @@
-@file:OptIn(InternalStrataRuntimeApi::class)
-
 package dev.s7a.strata.runtime.remote
-
-import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
  * Authenticated packet route with explicit native-application acknowledgements.
