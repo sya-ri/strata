@@ -22,6 +22,17 @@ internal class VelocityUiAdapter(
         definition: () -> UiDefinition,
     ) = service.openUi(ownerPlugin, player, definition)
 
+    override fun openOrNull(
+        ownerPlugin: Any,
+        player: Player,
+        definition: () -> UiDefinition,
+    ) = service.openUiOrNull(ownerPlugin, player, definition)
+
+    override fun tryRegister(
+        ownerPlugin: Any,
+        type: ProjectionType,
+    ) = service.tryRegister(ownerPlugin, type)
+
     override fun capabilities(player: Player): CompletableFuture<UiClientCapabilities?> = service.capabilities(player).thenApply { it?.toUiCapabilities() }
 
     override fun <T> execute(

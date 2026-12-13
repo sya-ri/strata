@@ -23,7 +23,9 @@ import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.projection.BuiltinProjection
 import dev.s7a.strata.projection.ProjectionInputCodec
+import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.projection.ProjectionValue
+import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.remote.RemoteAddress
 import dev.s7a.strata.runtime.remote.RemoteBuiltins
 import dev.s7a.strata.runtime.remote.RemoteConnection
@@ -45,6 +47,7 @@ import dev.s7a.strata.velocity.event.StrataUiOpenedEvent
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -85,6 +88,27 @@ internal class VelocityScreensTest {
     }
 
     @Test
+    fun optionalOpeningsCheckThePluginAndNegotiationAndPreserveFactoryFailures() {
+        Harness().use { fixture ->
+            val type = ProjectionType(ResourceId("example", "optional"))
+            assertTrue(Strata.tryRegister(fixture.owner, type).get(5, TimeUnit.SECONDS))
+            assertFalse(Strata.tryRegister(fixture.owner, type).get(5, TimeUnit.SECONDS))
+            assertNull(Strata.openOrNull(fixture.owner, fixture.player) { error("Missing connection.") }.get(5, TimeUnit.SECONDS))
+            fixture.negotiate()
+            assertNull(Strata.openOrNull(Any(), fixture.player) { error("Unknown plugin.") }.get(5, TimeUnit.SECONDS))
+            val failure = RemoteProtocolException(RemoteFailure.ResourceLimit, "Consumer failure.")
+            val rejected = Strata.openOrNull(fixture.owner, fixture.player) { throw failure }
+            assertSame(failure, assertThrows(ExecutionException::class.java) { rejected.get(5, TimeUnit.SECONDS) }.cause)
+            val valid = Strata.openOrNull(fixture.owner, fixture.player) { UiDefinition { Spacer() } }.get(5, TimeUnit.SECONDS)
+            val snapshot = fixture.nextMessage() as RemoteMessage.Snapshot
+            fixture.acknowledge(snapshot)
+            assertTrue(fixture.events.poll(5, TimeUnit.SECONDS) is StrataClientReadyEvent)
+            val opened = fixture.events.poll(5, TimeUnit.SECONDS) as StrataUiOpenedEvent
+            assertSame(checkNotNull(valid), opened.session)
+        }
+    }
+
+    @Test
     fun boundsPendingApiWorkAndCompletesRequestsWhenShuttingDown() {
         Harness().use { fixture ->
             val entered = CountDownLatch(1)
@@ -98,15 +122,22 @@ internal class VelocityScreensTest {
             check(entered.await(5, TimeUnit.SECONDS))
             val pending =
                 try {
-                    List(1025) { VelocityScreens.execute(fixture.owner) { calls.incrementAndGet() } }.also { requests ->
+                    val queued = Strata.openOrNull(fixture.owner, fixture.player) { error("Discarded factory.") }
+                    List(1024) { VelocityScreens.execute(fixture.owner) { calls.incrementAndGet() } }.also { requests ->
                         val failure = assertThrows(ExecutionException::class.java) { requests.last().get(5, TimeUnit.SECONDS) }
                         assertEquals(RemoteFailure.ResourceLimit, (failure.cause as RemoteProtocolException).reason)
+                        val full = Strata.openOrNull(fixture.owner, fixture.player) { error("Full queue.") }
+                        assertNull(full.get(5, TimeUnit.SECONDS))
+                        assertFalse(Strata.tryRegister(fixture.owner, BuiltinProjection.PointerPress.type).get(5, TimeUnit.SECONDS))
                         fixture.beginShutdown()
+                        proceed.countDown()
+                        assertNull(queued.get(5, TimeUnit.SECONDS))
                     }
                 } finally {
                     proceed.countDown()
                 }
             fixture.close()
+            assertNull(Strata.openOrNull(fixture.owner, fixture.player) { error("Stopped worker.") }.get(5, TimeUnit.SECONDS))
             current.get(5, TimeUnit.SECONDS)
             assertEquals(0, calls.get())
             pending.dropLast(1).forEach { request ->

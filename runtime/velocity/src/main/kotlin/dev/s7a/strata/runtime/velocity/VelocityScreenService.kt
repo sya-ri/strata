@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Serializes Velocity declarations, state construction, and handlers on one dedicated UI thread.
  * API work is bounded independently of each player's bounded packet inbox; no action queue is silently coalesced.
- * Shutdown rejects new work, completes queued requests exceptionally, and releases the common host on its owner thread.
+ * Shutdown rejects new work, completes queued requests with their admission failure and releases the common host on its owner thread.
  * An operation admitted before shutdown may finish; later commands and host ticks cannot start.
  */
 @Suppress("TooManyFunctions") // Keeps the worker, API queue, player lifetime, and terminal cleanup under one owner.
@@ -142,6 +142,29 @@ internal class VelocityScreenService(
         }
 
     /**
+     * Defers definition construction until the worker has verified the owner and player negotiation.
+     */
+    fun openUiOrNull(
+        owner: Any,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): CompletableFuture<UiSession?> =
+        enqueue(rejected = { null }, operation = {
+            if (proxy.pluginManager.fromInstance(owner).isEmpty || host.capabilities(player) == null) null else host.openOrNull(owner, player, definition())?.uiSession
+        })
+
+    /**
+     * Rejects a duplicate extension, an unloaded owner or unavailable worker without changing registrations.
+     */
+    fun tryRegister(
+        owner: Any,
+        type: ProjectionType,
+    ): CompletableFuture<Boolean> =
+        enqueue(rejected = { false }, operation = {
+            proxy.pluginManager.fromInstance(owner).isPresent && host.tryRegister(owner, type)
+        })
+
+    /**
      * Returns an immutable successful negotiation snapshot, or null when unavailable.
      */
     fun capabilities(player: Player): CompletableFuture<RemoteCapabilities?> = submit { host.capabilities(player) }
@@ -229,11 +252,20 @@ internal class VelocityScreenService(
 
     private fun <T> submit(operation: () -> T): CompletableFuture<T> = runCatching { enqueue(operation) }.getOrElse { CompletableFuture.failedFuture(it) }
 
-    private fun <T> enqueue(operation: () -> T): CompletableFuture<T> =
+    private fun <T> enqueue(
+        operation: () -> T,
+        rejected: (() -> T)? = null,
+    ): CompletableFuture<T> =
         synchronized(lock) {
-            if (stopping) throw RemoteProtocolException(RemoteFailure.OwnerClosed, "Velocity screens have stopped.")
-            val command = Command(operation)
-            if (commands.offer(command).not()) throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Velocity UI request queue is full.")
+            val command = Command(operation, rejected)
+            val failure =
+                when {
+                    stopping -> RemoteProtocolException(RemoteFailure.OwnerClosed, "Velocity screens have stopped.")
+                    commands.offer(command).not() -> RemoteProtocolException(RemoteFailure.ResourceLimit, "Velocity UI request queue is full.")
+                    else -> return@synchronized command.result
+                }
+            if (rejected == null) throw failure
+            command.fail(failure)
             command.result
         }
 
@@ -242,6 +274,7 @@ internal class VelocityScreenService(
      */
     private class Command<T>(
         private val operation: () -> T,
+        private val rejected: (() -> T)?,
     ) {
         val result = CompletableFuture<T>()
 
@@ -251,7 +284,7 @@ internal class VelocityScreenService(
         }
 
         fun fail(failure: Throwable) {
-            result.completeExceptionally(failure)
+            if (rejected == null) result.completeExceptionally(failure) else result.complete(rejected())
         }
     }
 

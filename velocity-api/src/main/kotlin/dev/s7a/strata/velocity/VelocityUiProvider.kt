@@ -23,6 +23,23 @@ public interface VelocityUiProvider {
     ): CompletableFuture<UiSession>
 
     /**
+     * Attempts a negotiated opening without evaluating a factory on an unavailable worker or player.
+     */
+    public fun openOrNull(
+        ownerPlugin: Any,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): CompletableFuture<UiSession?> = CompletableFuture.completedFuture(null)
+
+    /**
+     * Attempts one registration without displacing an existing owner.
+     */
+    public fun tryRegister(
+        ownerPlugin: Any,
+        type: ProjectionType,
+    ): CompletableFuture<Boolean> = CompletableFuture.completedFuture(false)
+
+    /**
      * Returns detached negotiated support, or null while unavailable.
      */
     public fun capabilities(player: Player): CompletableFuture<UiClientCapabilities?>
