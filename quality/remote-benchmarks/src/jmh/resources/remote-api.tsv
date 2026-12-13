@@ -316,6 +316,7 @@ dev.s7a.strata.runtime.remote.RemoteLimits#method:17:component7:()J
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:component8:()I
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:component9:()J
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:copy:(IIIIIIJIJI)Ldev/s7a/strata/runtime/remote/RemoteLimits;
+dev.s7a.strata.runtime.remote.RemoteLimits#method:17:expired$dev_s7a_strata_remote:(JJ)Z
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:getAssemblyMillis:()J
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:getCollectionEntries:()I
 dev.s7a.strata.runtime.remote.RemoteLimits#method:17:getFrameBytes:()I
@@ -479,6 +480,8 @@ dev.s7a.strata.runtime.remote.RemoteMessageCodec#method:17:decode:([B)Ldev/s7a/s
 dev.s7a.strata.runtime.remote.RemoteMessageCodec#method:17:encode:(Ldev/s7a/strata/runtime/remote/RemoteMessage;)[B
 dev.s7a.strata.runtime.remote.RemoteMessageCodec#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteMessageCodec$WhenMappings#type:4121:java.lang.Object:
+dev.s7a.strata.runtime.remote.RemoteMessageValidationKt#method:25:requireRemoteMessage:(ZLkotlin/jvm/functions/Function0;)V
+dev.s7a.strata.runtime.remote.RemoteMessageValidationKt#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteModifierContext#constructor:1:(JLdev/s7a/strata/runtime/remote/RemoteClientActions;Ldev/s7a/strata/runtime/remote/RemoteClientStates;Ldev/s7a/strata/element/Element;)V
 dev.s7a.strata.runtime.remote.RemoteModifierContext#method:17:getActions:()Ldev/s7a/strata/runtime/remote/RemoteClientActions;
 dev.s7a.strata.runtime.remote.RemoteModifierContext#method:17:getContent:()Ldev/s7a/strata/element/Element;
@@ -769,9 +772,11 @@ dev.s7a.strata.runtime.remote.RemoteTiledImages#constructor:1:(Ldev/s7a/strata/r
 dev.s7a.strata.runtime.remote.RemoteTiledImages#method:17:register:(Ldev/s7a/strata/runtime/remote/RemoteRegistry;)V
 dev.s7a.strata.runtime.remote.RemoteTiledImages#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTree#constructor:1:(JLjava/util/Collection;Ldev/s7a/strata/runtime/remote/RemoteLimits;)V
+dev.s7a.strata.runtime.remote.RemoteTree#method:17:getDeclarationCount$dev_s7a_strata_remote:()I
 dev.s7a.strata.runtime.remote.RemoteTree#method:17:getNodes:()Ljava/util/Map;
 dev.s7a.strata.runtime.remote.RemoteTree#method:17:getOverlayNodes$dev_s7a_strata_remote:()Ljava/util/Set;
 dev.s7a.strata.runtime.remote.RemoteTree#method:17:getRoot:()J
+dev.s7a.strata.runtime.remote.RemoteTree#method:17:requireWithin$dev_s7a_strata_remote:(Ldev/s7a/strata/runtime/remote/RemoteLimits;)V
 dev.s7a.strata.runtime.remote.RemoteTree#method:1:equals:(Ljava/lang/Object;)Z
 dev.s7a.strata.runtime.remote.RemoteTree#method:1:hashCode:()I
 dev.s7a.strata.runtime.remote.RemoteTree#type:17:java.lang.Object:
