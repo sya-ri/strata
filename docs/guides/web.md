@@ -8,6 +8,9 @@ The browser does not need a replacement definition.
 
 The browser host supports native Text, TextField, TextArea, buttons, portable Canvas commands, images, image backgrounds, nine-slice backgrounds, PlayerHead, ScrollArea, Scrollbar, VirtualList, SelectionList and the common layout and input modifiers.
 TiledImage, PanZoomState, `panZoom` and `atContentPosition` use the shared retained implementations.
+Checkbox, CycleButton and Slider use caller-owned states and the same typed action modifiers as the Minecraft host.
+They accept pointer input and focused keyboard input, and publish checked, selected option and numeric range information to the browser.
+A slider drag stops changing the value if its state is replaced, its track width changes or the control is disabled.
 Tab uses the same caller-owned selection and `onActivate` behavior as on Minecraft.
 A selected tab can display its underline or one custom indicator aligned to the bottom of its allocation.
 ProgressBar uses a determinate browser progress element and LoadingIndicator uses its indeterminate form.

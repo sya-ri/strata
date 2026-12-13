@@ -119,7 +119,14 @@ internal class WebComponentRuntime(
         enabled: Boolean,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: checkbox")
+    ): Element =
+        WebControlElement(
+            WebControl.Checkbox(state, controlLabel(label, enabled, WebPresentation.Kind.Checkbox)),
+            width,
+            ::allocateIdentity,
+            modifier,
+            key,
+        )
 
     override fun cycleButton(
         state: CycleButtonState<*>,
@@ -129,7 +136,10 @@ internal class WebComponentRuntime(
         modifier: Modifier,
         key: ElementKey<*>?,
         scrollEnabled: Boolean,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: cycleButton")
+    ): Element {
+        val options = labels.map { controlLabel(it, enabled, WebPresentation.Kind.CycleButton) }
+        return WebControlElement(WebControl.Cycle(state, options, scrollEnabled), width, ::allocateIdentity, modifier, key)
+    }
 
     override fun slider(
         label: UiText,
@@ -138,7 +148,20 @@ internal class WebComponentRuntime(
         enabled: Boolean,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = throw UnsupportedOperationException("Web capability is unavailable: slider")
+    ): Element =
+        WebControlElement(
+            WebControl.Slider(state, controlLabel(label, enabled, WebPresentation.Kind.Slider)),
+            width,
+            ::allocateIdentity,
+            modifier,
+            key,
+        )
+
+    private fun controlLabel(
+        text: UiText,
+        enabled: Boolean,
+        kind: WebPresentation.Kind,
+    ): WebPresentation = WebPresentation(0, kind, resources.resolveText(text), enabled, TextStyle.Normal, font = fontOf(text))
 
     override fun text(
         text: UiText,

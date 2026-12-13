@@ -186,16 +186,22 @@ internal class WebDomRenderer(
         entry: Entry,
     ) {
         if (element is HTMLButtonElement) {
+            val value = entry.semantic?.semantics
+            val slider = entry.presentation?.slider
+            checkMarkup(element.getAttribute("aria-checked") == value?.checked?.toString()) {
+                "Initial web HTML does not match the checked state."
+            }
             if (entry.presentation?.kind == WebPresentation.Kind.Tab) {
-                checkMarkup(
-                    element.getAttribute("aria-selected") ==
-                        entry.semantic
-                            ?.semantics
-                            ?.selected
-                            ?.toString(),
-                ) {
+                checkMarkup(element.getAttribute("aria-selected") == value?.selected?.toString()) {
                     "Initial web HTML does not match the tab selection."
                 }
+            }
+            if (slider != null) {
+                checkMarkup(
+                    element.getAttribute("aria-valuenow") == slider.value.toString() &&
+                        element.getAttribute("aria-valuemin") == slider.minimum.toString() &&
+                        element.getAttribute("aria-valuemax") == slider.maximum.toString(),
+                ) { "Initial web HTML does not match the slider." }
             }
             val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
             checkMarkup(element.disabled == disabled) {
@@ -258,6 +264,12 @@ internal class WebDomRenderer(
         style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
         if (element.textContent != presentation?.label.orEmpty()) element.textContent = presentation?.label.orEmpty()
         if (element is HTMLButtonElement) {
+            presentation?.slider?.let { slider ->
+                element.setAttribute("aria-valuemin", slider.minimum.toString())
+                element.setAttribute("aria-valuemax", slider.maximum.toString())
+                element.setAttribute("aria-valuenow", slider.value.toString())
+                style.setProperty("--strata-position", "${slider.fraction * 100.0}%")
+            }
             element.type = "button"
             style.textDecoration = if (presentation?.underlined == true) "underline" else ""
             element.disabled = entry.semantic?.semantics?.disabled ?: (presentation?.enabled != true)

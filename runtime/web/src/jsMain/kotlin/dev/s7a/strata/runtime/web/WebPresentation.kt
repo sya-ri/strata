@@ -25,6 +25,8 @@ internal data class WebPresentation(
     val displayOnly: Boolean = false,
     val selected: Boolean? = null,
     val underlined: Boolean = false,
+    val checked: Boolean? = null,
+    val slider: Slider? = null,
 ) : PlatformDrawCommand {
     override fun withoutInput(): PlatformDrawCommand = copy(displayOnly = true)
 
@@ -32,6 +34,16 @@ internal data class WebPresentation(
         source: IntRect,
         destination: FloatRect,
     ): PlatformDrawCommand = WebScaledPresentation(this, source, destination)
+
+    /**
+     * Numeric accessibility bounds and the normalized visual position at paint time.
+     */
+    data class Slider(
+        val minimum: Double,
+        val maximum: Double,
+        val value: Double,
+        val fraction: Double,
+    )
 
     /**
      * Native DOM kinds and their matching portable semantics.
@@ -55,8 +67,12 @@ internal data class WebPresentation(
          */
         Tab("button", SemanticsRole.Tab),
 
+        Checkbox("button", SemanticsRole.Checkbox),
+        CycleButton("button", SemanticsRole.CycleButton),
+        Slider("button", SemanticsRole.Slider),
+
         /**
-         * Native determinate progress with a bounded value.
+         * Native progress without a value while loading.
          */
         Progress("progress", SemanticsRole.ProgressBar),
     }
