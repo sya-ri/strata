@@ -4,11 +4,15 @@ package dev.s7a.strata.integration.minecraft.fabric
 
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
+import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.runtime.headless.HeadlessImage
+import dev.s7a.strata.runtime.headless.rasterizeHeadlessRegion
 import dev.s7a.strata.runtime.minecraft.MinecraftUiProfile
 import dev.s7a.strata.runtime.minecraft.fabric.FabricMinecraftScreen
 import dev.s7a.strata.runtime.minecraft.fabric.createMinecraftScreen
+import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.renderer.texture.AbstractTexture
 import java.nio.ByteBuffer
@@ -94,9 +98,7 @@ internal object MinecraftOrderedCompositionNativeProbe {
         check(tiles.isNotEmpty()) { "Transparent image and glyph scene did not exercise ordered GPU composition." }
         for ((description, owner) in tiles) {
             check(MinecraftCompositionParityInputs.member(description, "scale") == scale) { "Ordered tile must use the requested GUI density." }
-            val rasterize = description.javaClass.declaredMethods.single { it.name.startsWith("rasterize") && it.parameterCount == 0 }
-            check(rasterize.trySetAccessible())
-            val expected = rasterize.invoke(description) as? HeadlessImage ?: error("Independent CPU rasterization returned no image.")
+            val expected = referenceTile(description, scale)
             val view = MinecraftCompositionParityInputs.member(owner, "borrowed") as? AbstractTexture ?: error("Prepared output has no borrowed native texture.")
             val texture = view.getTexture()
             val device = RenderSystem.getDevice()
@@ -111,6 +113,17 @@ internal object MinecraftOrderedCompositionNativeProbe {
             }
         }
         return tiles.size
+    }
+
+    private fun referenceTile(
+        description: Any,
+        scale: Int,
+    ): HeadlessImage {
+        val commands = MinecraftCompositionParityInputs.member(description, "commands") as List<*>
+        val size = MinecraftCompositionParityInputs.member(description, "size") as IntSize
+        val origin = MinecraftCompositionParityInputs.member(description, "origin") as IntOffset
+        val bounds = IntRect(0, 0, size.width, size.height) + origin
+        return rasterizeHeadlessRegion(commands.map { it as DrawCommand }, bounds, scale)
     }
 
     private fun compareBytes(
