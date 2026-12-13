@@ -267,11 +267,15 @@ internal class TiledImageTileLayerElement(
             }
         }
 
-        private fun observeState(observed: PanZoomState): PanZoomStateObserver =
-            observed.observe {
-                if (acceptsObservedChanges.not()) return@observe
-                invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
+        private fun observeState(observed: PanZoomState): PanZoomStateObserver {
+            var previous = observed.metrics
+            return observed.observe { metrics ->
+                // The layer measures its own geometry. Reattaching the reference viewport can leave navigation unchanged.
+                val moved = previous.center != metrics.center || previous.zoom != metrics.zoom
+                previous = metrics
+                if (moved && acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
             }
+        }
 
         private fun createPlan(size: IntSize): TilePlan {
             if (size.width == 0 || size.height == 0) return TilePlan.Empty

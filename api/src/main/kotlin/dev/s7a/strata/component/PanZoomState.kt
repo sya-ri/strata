@@ -14,6 +14,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  *
  * Center coordinates use the content coordinate space, and zoom is a multiplier over the viewport's [PanZoomFit] scale.
  * The first measured live viewport supplies the reference geometry. Other views apply the shared center and zoom to their own bounds and fit.
+ * With no live viewport, position and zoom survive while coordinate conversion returns to the identity transform.
  * Reads, writes, observation, geometry publication, and observer release are confined to the construction execution owner.
  * Observer feedback coalesces to the latest metrics, excluding writers for the rest of the current notification.
  * If an observer fails, the committed metrics remain current, every other still-live observer is attempted, and the first failure escapes with later failures suppressed.
@@ -306,8 +307,10 @@ public class PanZoomState(
     private fun releaseGeometry(token: Any) {
         val reference = viewports.keys.firstOrNull() === token
         if (viewports.remove(token) == null || reference.not()) return
-        val next = viewports.values.firstOrNull() ?: return
-        publish(forViewport(next.contentBounds, next.viewportSize, next.fit), origin = null)
+        val next =
+            viewports.values.firstOrNull()?.let { forViewport(it.contentBounds, it.viewportSize, it.fit) }
+                ?: PanZoomMetrics(center = currentMetrics.center, zoom = currentMetrics.zoom)
+        publish(next, origin = null)
     }
 
     private fun withCenter(

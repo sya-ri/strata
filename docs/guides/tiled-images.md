@@ -18,7 +18,8 @@ Other views resolve their own sizes and fit, clamping the shared center within t
 If the reference viewport collapses or detaches, the next live view takes its place.
 Empty allocations release all tile observations.
 All state access and observer release stay on the thread that created the state.
-Before the first viewport publishes geometry, `metrics.geometryKnown` is false and coordinate conversion returns the input position.
+Without a measured viewport, `metrics.geometryKnown` is false and coordinate conversion returns the input position.
+The state keeps the last center and zoom, so navigation for the next view is free of the previous bounds.
 Coordinate and scale arithmetic saturates at finite limits.
 Observers may release subscriptions or write new navigation values.
 Feedback coalesces to the latest snapshot and skips the feedback writers for the rest of that publication.
