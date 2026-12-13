@@ -84,6 +84,10 @@ Ingress, consecutive-sequence delivery, outgoing transport, and Velocity command
 An ingress or command arrival after that observation remains queued for a subsequent tick; arrivals before it may still use the remaining budget.
 The ingress poll observes emptiness under the queue lock, without a separate emptiness check.
 Ending a drain still permits session state cutoffs, gap and assembly checks, negotiation deadlines, and bounded outgoing flush for that tick.
+Velocity accepts backend changes and disconnections independently of the bounded consumer command queue.
+For each discovered player, the worker reconciles the current backend before draining commands and again before processing packets if a change was reported during the drain.
+A pending disconnect takes precedence over backend changes and prevents optional screen factories from running.
+Shutdown completes any outstanding connection notifications after host cleanup.
 Negotiation, missing sequences and partial assemblies expire with `TimedOut` at the deadline, including when a late fragment arrives before the next tick.
 Duplicate sequences are ignored; conflicting queued duplicates fail validation.
 Public `RemotePacket.decode` detaches its inner fragment, and `RemotePacketStream.offer(Frame, nowMillis)` snapshots arbitrary public frame storage before queue admission.

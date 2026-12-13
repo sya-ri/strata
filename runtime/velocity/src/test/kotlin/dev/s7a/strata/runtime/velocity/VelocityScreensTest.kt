@@ -4,6 +4,8 @@ package dev.s7a.strata.runtime.velocity
 
 import com.velocitypowered.api.event.Continuation
 import com.velocitypowered.api.event.EventManager
+import com.velocitypowered.api.event.EventTask
+import com.velocitypowered.api.event.connection.DisconnectEvent
 import com.velocitypowered.api.event.connection.PluginMessageEvent
 import com.velocitypowered.api.event.player.ServerPostConnectEvent
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent
@@ -60,6 +62,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertEquals
@@ -148,6 +151,74 @@ internal class VelocityScreensTest {
     }
 
     @Test
+    fun aFullApiQueueCannotKeepADisconnectedScreenAlive() {
+        verifySaturatedConnectionChange(RemoteFailure.Disconnected) { fixture ->
+            fixture.plugin.disconnected(DisconnectEvent(fixture.player, DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN))
+        }
+    }
+
+    @Test
+    fun inactivePlayersLoseOptionalAdmissionBeforeTheDisconnectCallback() {
+        Harness().use { fixture ->
+            fixture.negotiate()
+            fixture.active.set(false)
+            assertNull(VelocityScreens.capabilities(fixture.player).get(5, TimeUnit.SECONDS))
+            assertNull(Strata.openOrNull(fixture.owner, fixture.player) { error("Inactive player.") }.get(5, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test
+    fun aFullApiQueueCannotDispatchClicksToThePreviousBackend() {
+        verifySaturatedConnectionChange(RemoteFailure.ContainerChanged) { fixture ->
+            fixture.currentBackend.set(fixture.replacementBackend())
+            fixture.plugin.connected(ServerPostConnectEvent(fixture.player, null))
+        }
+    }
+
+    private fun verifySaturatedConnectionChange(
+        reason: RemoteFailure,
+        change: (Harness) -> EventTask?,
+    ) {
+        Harness().use { fixture ->
+            fixture.negotiate()
+            val clicks = AtomicInteger()
+            val handle =
+                VelocityScreens
+                    .open(fixture.owner, fixture.player) {
+                        ScreenDefinition("Before") { Spacer(Modifier.onActivate { clicks.incrementAndGet() }) }
+                    }.get(5, TimeUnit.SECONDS)
+            val snapshot = fixture.nextMessage() as RemoteMessage.Snapshot
+            fixture.backendMessages.clear()
+            val entered = CountDownLatch(1)
+            val proceed = CountDownLatch(1)
+            val blocker =
+                VelocityScreens.execute(fixture.owner) {
+                    entered.countDown()
+                    check(proceed.await(5, TimeUnit.SECONDS))
+                }
+            check(entered.await(5, TimeUnit.SECONDS))
+            val opening = Strata.openOrNull(fixture.owner, fixture.player) { error("Stale connection.") }
+            val queued = List(1023) { index -> VelocityScreens.execute(fixture.owner) { index } }
+            val events =
+                try {
+                    fixture.activate(snapshot)
+                    val first = fixture.completion(fixture.plugin.connected(ServerPostConnectEvent(fixture.player, null)))
+                    listOf(first, fixture.completion(change(fixture)))
+                } finally {
+                    proceed.countDown()
+                }
+            blocker.get(5, TimeUnit.SECONDS)
+            events.forEach { it.get(5, TimeUnit.SECONDS) }
+            assertNull(opening.get(5, TimeUnit.SECONDS))
+            assertEquals(RemoteSessionStatus.Closed(reason), handle.status)
+            assertEquals(0, clicks.get())
+            assertEquals(if (reason == RemoteFailure.Disconnected) 0 else 1, fixture.backendMessages.size)
+            queued.forEachIndexed { index, future -> assertEquals(index, future.get(5, TimeUnit.SECONDS)) }
+            assertNull(VelocityScreens.capabilities(fixture.player).get(5, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test
     fun shutdownDiscardsPendingInputBeforeTickingTheHost() {
         Harness().use { fixture ->
             fixture.negotiate()
@@ -166,13 +237,20 @@ internal class VelocityScreensTest {
                     check(proceed.await(5, TimeUnit.SECONDS))
                 }
             check(entered.await(5, TimeUnit.SECONDS))
-            try {
-                fixture.activate(snapshot)
-                fixture.beginShutdown()
-            } finally {
-                proceed.countDown()
-            }
+            fixture.backendMessages.clear()
+            val pending =
+                try {
+                    fixture.activate(snapshot)
+                    fixture.currentBackend.set(fixture.replacementBackend())
+                    val connection = fixture.completion(fixture.plugin.connected(ServerPostConnectEvent(fixture.player, null)))
+                    fixture.beginShutdown()
+                    connection
+                } finally {
+                    proceed.countDown()
+                }
             fixture.close()
+            pending.get(5, TimeUnit.SECONDS)
+            assertTrue(fixture.backendMessages.isEmpty())
             current.get(5, TimeUnit.SECONDS)
             assertEquals(0, calls.get())
             assertEquals(RemoteSessionStatus.Closed(RemoteFailure.OwnerClosed), handle.status)
@@ -338,10 +416,11 @@ internal class VelocityScreensTest {
         val outgoing = LinkedBlockingQueue<ByteArray>()
         val backendMessages = LinkedBlockingQueue<ByteArray>()
         val currentBackend = AtomicReference<ServerConnection?>()
+        val active = AtomicBoolean(true)
         val player: Player =
             proxy(Player::class.java) { name, arguments ->
                 when (name) {
-                    "isActive" -> true
+                    "isActive" -> active.get()
                     "getCurrentServer" -> Optional.ofNullable(currentBackend.get())
                     "sendPluginMessage" -> outgoing.offer(arguments[1] as ByteArray)
                     else -> error("Unexpected player API: $name")
@@ -475,9 +554,15 @@ internal class VelocityScreensTest {
          */
         fun beginShutdown(): CompletableFuture<Unit> {
             shutdown?.let { return it }
+            return completion(plugin.shutdown(ProxyShutdownEvent())).also { shutdown = it }
+        }
+
+        /**
+         * Tracks the event continuation that Velocity would await on the coordinator.
+         */
+        fun completion(task: EventTask?): CompletableFuture<Unit> {
             val completion = CompletableFuture<Unit>()
-            shutdown = completion
-            plugin.shutdown(ProxyShutdownEvent())?.execute(
+            task?.execute(
                 object : Continuation {
                     override fun resume() {
                         completion.complete(Unit)
