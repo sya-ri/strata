@@ -10,6 +10,7 @@ import dev.s7a.strata.detekt.CompositionCalls.isBuiltinComponent
 import dev.s7a.strata.detekt.CompositionCalls.isType
 import dev.s7a.strata.detekt.CompositionCalls.matchesIdentity
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -30,7 +31,7 @@ internal class InvalidRootCount(
         val violation =
             analyze(expression) {
                 val call = functionCall(expression) ?: return@analyze false
-                val definition = isType(call.signature.returnType, "dev.s7a.strata.ui.UiDefinition")
+                val definition = call.signature.symbol is KaConstructorSymbol && isType(call.signature.returnType, "dev.s7a.strata.ui.UiDefinition")
                 val observed = matchesIdentity(expression, FqName("dev.s7a.strata.component.Observe"))
                 if ((definition || observed).not()) return@analyze false
                 val lambda =
