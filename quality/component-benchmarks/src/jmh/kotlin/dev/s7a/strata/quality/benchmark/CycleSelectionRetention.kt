@@ -28,7 +28,7 @@ internal class CycleSelectionRetention(
         check(field(node, "state") === replacement)
         checkNotNull(field(node, "observer"))
         // Only this fixture's explicit observer remains on the replaced state.
-        check(observers(previous).size == 1)
+        check(observers(previous).size == 1 && observers(replacement).size == 1)
     }
 
     /**
@@ -56,7 +56,17 @@ internal class CycleSelectionRetention(
         return values.any { it.role == SemanticsRole.CycleButton }
     }
 
-    private fun observers(state: Any): Set<*> = field(checkNotNull(field(state, "observable")), "observers") as Set<*>
+    private fun observers(state: Any): Map<*, *> {
+        val observable = checkNotNull(field(state, "observable"))
+        val registry = checkNotNull(field(observable, "observers"))
+        val callbacks = field(registry, "callbacks") as Map<*, *>
+        if (callbacks.isEmpty()) {
+            check(field(registry, "snapshot") == null)
+            check(field(registry, "pending") == null)
+            check(field(registry, "pendingOrigin") == null)
+        }
+        return callbacks
+    }
 
     private fun nodes(entry: Any): List<Any> = listOf(checkNotNull(field(entry, "node"))) + (field(entry, "children") as List<*>).flatMap { nodes(checkNotNull(it)) }
 

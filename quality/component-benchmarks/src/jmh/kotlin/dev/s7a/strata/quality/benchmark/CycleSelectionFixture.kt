@@ -377,10 +377,7 @@ internal class CycleSelectionFixture(
 
     private fun complete(): RuntimeUiFrame {
         val frame = currentHost.frame(viewport, time)
-        if (verify) {
-            val expectedLabel = if (control == CycleSelectionControl.EarlierObserverThrows) label(choices.first()) else null
-            verifyFrame(frame, state, state.value, expectedSemantics = expectedLabel)
-        }
+        if (verify) verifyFrame(frame, state, state.value)
         lastFrame = frame
         return frame
     }
@@ -439,12 +436,11 @@ internal class CycleSelectionFixture(
         selected: CycleButtonState<Choice>,
         value: Choice,
         expectedIndex: Int = selected.values.indexOf(value),
-        expectedSemantics: UiText? = null,
     ) {
         val expected = label(selected.values[expectedIndex])
         val semantics = frame.semantics.single().semantics
-        check(semantics.label == (expectedSemantics ?: expected))
-        check(semantics.value == (expectedSemantics ?: expected))
+        check(semantics.label == expected)
+        check(semantics.value == expected)
         check(semantics.disabled == enabled.not())
         val reference = CycleButtonState(selected.values, selected.values[expectedIndex])
         freshHost { reference }.use { host ->
@@ -535,9 +531,14 @@ internal class CycleSelectionFixture(
         if (control in setOf(CycleSelectionControl.ExternalSelectedWrite, CycleSelectionControl.LabelsSameTextDifferentValues, CycleSelectionControl.EmptyLabels)) {
             check(state.value === alternate && notifications == 1 && actionValues.isEmpty())
         }
+        if (control == CycleSelectionControl.EarlierObserverThrows) {
+            check(state.value === choices.last() && notifications == 1)
+            check(events.single() == (Event.Observer to choices.last().id))
+        }
         if (control == CycleSelectionControl.LaterObserverReentersSelection) {
             check(state.value === choices.last() && notifications == 2)
-            check(events.map { it.first } == listOf(Event.Observer, Event.LaterObserver, Event.Observer, Event.LaterObserver))
+            val first = checkNotNull(alternate).id
+            check(events == listOf(Event.Observer to first, Event.LaterObserver to first, Event.Observer to choices.last().id))
         }
         if (control == CycleSelectionControl.ActionCallbackReentersSelection) {
             check(state.value === choices.last())
