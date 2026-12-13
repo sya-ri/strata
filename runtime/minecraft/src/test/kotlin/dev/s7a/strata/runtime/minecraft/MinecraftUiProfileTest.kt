@@ -229,6 +229,32 @@ internal class MinecraftUiProfileTest {
     }
 
     @Test
+    fun dynamicProfilesRejectOnlyTheirOwnInvalidDeclarationsAndCloseTheBuilder() {
+        assertTrue(createMinecraftUiProfileOrNull { completeProfileDeclarations() } != null)
+        var escaped: MinecraftUiProfileBuilder? = null
+        assertNull(
+            createMinecraftUiProfileOrNull {
+                escaped = this
+                menuBackground(image(IntSize(1, 1)))
+            },
+        )
+        assertThrows(IllegalStateException::class.java) {
+            checkNotNull(escaped).menuBackground(image(IntSize(16, 16)))
+        }
+
+        val failure = IllegalArgumentException("source")
+        assertSame(
+            failure,
+            assertThrows(IllegalArgumentException::class.java) {
+                createMinecraftUiProfileOrNull { throw failure }
+            },
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            createMinecraftUiProfileOrNull { createMinecraftUiProfile {} }
+        }
+    }
+
+    @Test
     fun builderIsClosedAfterSuccessAndExactFailure() {
         var successful: MinecraftUiProfileBuilder? = null
         createMinecraftUiProfile {
@@ -330,6 +356,7 @@ internal class MinecraftUiProfileTest {
         message: String,
         declaration: MinecraftUiProfileBuilder.() -> Unit,
     ) {
+        assertNull(createMinecraftUiProfileOrNull(declaration))
         assertEquals(message, assertThrows(IllegalArgumentException::class.java) { createMinecraftUiProfile(declaration) }.message)
     }
 
@@ -338,6 +365,13 @@ internal class MinecraftUiProfileTest {
         afterComplete: Boolean = false,
         declaration: MinecraftUiProfileBuilder.() -> Unit,
     ) {
+        assertNull(
+            createMinecraftUiProfileOrNull {
+                if (afterComplete) completeProfileDeclarations()
+                declaration()
+                if (afterComplete.not()) completeProfileDeclarations()
+            },
+        )
         createMinecraftUiProfile {
             if (afterComplete) completeProfileDeclarations()
             assertEquals(message, assertThrows(IllegalArgumentException::class.java) { declaration() }.message)

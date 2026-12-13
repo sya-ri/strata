@@ -41,6 +41,7 @@ internal class MinecraftRuntimeApiContractTest {
                 "createMinecraftUiHost",
                 "createMinecraftUiHost",
                 "createMinecraftUiProfile",
+                "createMinecraftUiProfileOrNull",
             ),
             methods.map { method -> method.name }.sorted(),
         )

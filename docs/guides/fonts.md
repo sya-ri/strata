@@ -56,6 +56,10 @@ internal fun loadFonts(
 | `runtime:headless` | Converts portable drawing commands into images and PNG output. |
 
 Install the snapshot through `fonts(snapshot)` in an otherwise complete Minecraft profile; GUI images and other profile assets are still required.
+When validating a resource pack at runtime, use `createMinecraftUiProfileOrNull` before replacing the current host.
+A missing, duplicate or incompatible asset declaration returns null, so the previous profile can stay in use.
+Use `createMinecraftUiProfile` for detailed validation errors when testing packaged assets.
+Both builders propagate failures from your own loaders and callbacks.
 A resource-font profile uses a backend factory when creating its host.
 The finite ASCII profile is a separate option that does not initialize native font libraries, and a profile cannot combine the two font formats.
 See the profile builder's [fonts method](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft/-minecraft-ui-profile-builder/fonts.html) and the [LWJGL backend factory](https://gh.s7a.dev/strata/runtime/minecraft-fonts-lwjgl/dev.s7a.strata.runtime.minecraft.font.lwjgl/-lwjgl-minecraft-font-backend-factory/index.html) for exact declarations.
