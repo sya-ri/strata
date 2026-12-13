@@ -28,7 +28,7 @@ internal class PortableObservedSourceTest {
         var releases = 0
         var publish: ((StateSnapshot<Int>) -> Unit)? = null
         val source =
-            StateSource<Int> { observer ->
+            StateSource { observer ->
                 subscriptions++
                 publish = observer
                 StateSubscription(StateSnapshot(StateRevision(0), 1)) {

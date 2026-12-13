@@ -101,7 +101,7 @@ internal class RemoteBindingTest {
             val excess = assertThrows(RemoteProtocolException::class.java) { scope.binding(binding(Value("excess"))) }
             assertEquals(RemoteFailure.ResourceLimit, excess.reason)
             val conflict =
-                ProjectionBinding<String>(
+                ProjectionBinding(
                     BuiltinProjection.PointerRelease.type,
                     old,
                     { error("Conflicting source was read.") },

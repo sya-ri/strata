@@ -111,12 +111,12 @@ internal class MinecraftAllocationTest {
     private fun allocation(frame: RuntimeUiFrame): IntRect? =
         frame.drawCommands
             .mapNotNull { command ->
-                when {
-                    command is DrawCommand.FillRectangle && command.color == marker -> {
+                when (command) {
+                    is DrawCommand.FillRectangle if command.color == marker -> {
                         command.bounds
                     }
 
-                    command is DrawCommand.SampledImage && command.tint == marker -> {
+                    is DrawCommand.SampledImage if command.tint == marker -> {
                         val rect = command.destination
                         IntRect(rect.left.toInt(), rect.top.toInt(), ceil(rect.right).toInt(), ceil(rect.bottom).toInt())
                     }

@@ -1,5 +1,3 @@
-@file:OptIn(InternalStrataRuntimeApi::class)
-
 package dev.s7a.strata.runtime
 
 import dev.s7a.strata.component.TiledImageLevel
@@ -7,7 +5,6 @@ import dev.s7a.strata.component.TiledImageSource
 import dev.s7a.strata.component.TiledImageTile
 import dev.s7a.strata.component.TiledImageTileId
 import dev.s7a.strata.geometry.LongRect
-import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateRevision
 import dev.s7a.strata.state.StateSnapshot
 import dev.s7a.strata.state.StateSource
