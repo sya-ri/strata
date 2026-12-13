@@ -167,7 +167,7 @@ private class MinecraftCheckboxElement private constructor(
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+            observer = checkNotNull(state).observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
         }
 
         override fun detach() {
@@ -198,7 +198,7 @@ private class MinecraftCheckboxElement private constructor(
             if (state !== current.state) {
                 observer?.close()
                 state = current.state
-                observer = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+                observer = current.state.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
             }
             normal = current.normal
             highlighted = current.highlighted

@@ -130,7 +130,7 @@ internal class WebScrollElement(
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observeViewport { invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint)) }
+            observer = checkNotNull(state).observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint)) }
         }
 
         override fun detach() {

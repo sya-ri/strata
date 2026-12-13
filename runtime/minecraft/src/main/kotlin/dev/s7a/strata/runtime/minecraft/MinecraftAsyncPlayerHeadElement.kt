@@ -183,6 +183,7 @@ private class MinecraftAsyncPlayerHeadElement private constructor(
                 snapshot = acquired.normalizedSnapshot()
                 subscription =
                     acquired.observe {
+                        if (acceptsObservedChanges.not()) return@observe
                         if (binding !== acquired) return@observe
                         val next = acquired.normalizedSnapshot()
                         if (snapshot != next) {

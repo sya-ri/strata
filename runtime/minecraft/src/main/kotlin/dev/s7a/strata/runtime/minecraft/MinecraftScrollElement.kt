@@ -189,6 +189,7 @@ private class MinecraftScrollElement private constructor(
         override fun attach() {
             stateObserver =
                 checkNotNull(state).observeViewport {
+                    if (acceptsObservedChanges.not()) return@observeViewport
                     invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                 }
         }
@@ -230,6 +231,7 @@ private class MinecraftScrollElement private constructor(
                 state = current.state
                 stateObserver =
                     current.state.observeViewport {
+                        if (acceptsObservedChanges.not()) return@observeViewport
                         invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
                     }
             }

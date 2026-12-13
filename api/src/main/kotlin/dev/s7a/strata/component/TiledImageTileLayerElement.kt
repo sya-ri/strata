@@ -269,6 +269,7 @@ internal class TiledImageTileLayerElement(
 
         private fun observeState(observed: PanZoomState): PanZoomStateObserver =
             observed.observe {
+                if (acceptsObservedChanges.not()) return@observe
                 invalidate(DirtyMask.of(DirtyPhase.Layout, DirtyPhase.Paint))
             }
 

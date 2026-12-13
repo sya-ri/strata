@@ -218,7 +218,7 @@ private class MinecraftSlotElement private constructor(
             val acquired = currentPlatform.inventorySlot(checkNotNull(locator))
             binding = acquired
             runCatching {
-                subscription = acquired.observe { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+                subscription = acquired.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint)) }
             }.getOrElse { failure ->
                 runCatching(::releaseBinding).exceptionOrNull()?.let { cleanup ->
                     if (cleanup !== failure) failure.addSuppressed(cleanup)

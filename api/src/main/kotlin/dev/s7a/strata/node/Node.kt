@@ -24,6 +24,23 @@ public abstract class Node {
         get() = checkNotNull((binding.load() as? ActiveBinding)?.session) { "Event delivery requires a session-bound node." }
 
     /**
+     * Whether an owner-thread subscription may still deliver changes to this node.
+     * Cleanup retires all affected observers before any cancellation, detach or dispose callback can publish to a sibling.
+     * Subscriptions still need to be released by their owner.
+     */
+    protected val acceptsObservedChanges: Boolean
+        get() = (binding.load() as? ActiveBinding)?.acceptingChanges == true
+
+    /**
+     * Stops observer delivery to a departing node while preserving its session for final input callbacks.
+     * Called by the owning runtime before subtree cleanup. Direct invalidation remains subject to the runtime's lifecycle checks.
+     */
+    @InternalStrataRuntimeApi
+    public fun beginCleanup() {
+        (binding.load() as? ActiveBinding)?.acceptingChanges = false
+    }
+
+    /**
      * Marks affected phases dirty for a node-local state change.
      *
      * The runtime callback enforces owner-thread validation before recording the mask.
@@ -86,5 +103,7 @@ public abstract class Node {
     private class ActiveBinding(
         val session: UiSession?,
         val callback: (DirtyMask) -> Unit,
-    ) : BindingState
+    ) : BindingState {
+        var acceptingChanges = true
+    }
 }

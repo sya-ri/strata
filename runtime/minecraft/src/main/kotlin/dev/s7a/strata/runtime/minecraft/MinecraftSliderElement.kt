@@ -201,7 +201,7 @@ private class MinecraftSliderElement private constructor(
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+            observer = checkNotNull(state).observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
         }
 
         override fun detach() {
@@ -235,7 +235,7 @@ private class MinecraftSliderElement private constructor(
                 dragging = false
                 observer?.close()
                 state = current.state
-                observer = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+                observer = current.state.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
             }
             normalTrack = current.normalTrack
             highlightedTrack = current.highlightedTrack

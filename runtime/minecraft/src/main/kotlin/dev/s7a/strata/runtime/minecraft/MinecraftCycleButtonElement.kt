@@ -178,7 +178,7 @@ private class MinecraftCycleButtonElement private constructor(
         }
 
         override fun attach() {
-            observer = checkNotNull(state).observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+            observer = checkNotNull(state).observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
         }
 
         override fun detach() {
@@ -209,7 +209,7 @@ private class MinecraftCycleButtonElement private constructor(
                 selectedValue = null
                 observer?.close()
                 state = current.state
-                observer = current.state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+                observer = current.state.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
             }
             normalSprite = current.normalSprite
             highlightedSprite = current.highlightedSprite

@@ -147,8 +147,8 @@ internal class WebEditorElement(
         }
 
         private fun observe() {
-            subscription = state.observe { invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
-            scrollObserver = state.scroll?.observeViewport { invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            subscription = state.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
+            scrollObserver = state.scroll?.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint)) }
         }
 
         /**

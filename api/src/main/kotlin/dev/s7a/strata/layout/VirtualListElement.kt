@@ -440,6 +440,7 @@ internal class VirtualListElement(
 
         private fun observeScrollState(): ScrollStateObserver =
             state.scrollState.observeViewport {
+                if (acceptsObservedChanges.not()) return@observeViewport
                 rememberCurrentAnchor()
                 invalidate(DirtyMask.of(DirtyPhase.Measure))
             }

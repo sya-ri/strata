@@ -1741,9 +1741,12 @@ abstract class dev.s7a.strata.node/ModifierNode : dev.s7a.strata.node/LayoutNode
 abstract class dev.s7a.strata.node/Node { // dev.s7a.strata.node/Node|null[0]
     constructor <init>() // dev.s7a.strata.node/Node.<init>|<init>(){}[0]
 
+    final val acceptsObservedChanges // dev.s7a.strata.node/Node.acceptsObservedChanges|{}acceptsObservedChanges[0]
+        final fun <get-acceptsObservedChanges>(): kotlin/Boolean // dev.s7a.strata.node/Node.acceptsObservedChanges.<get-acceptsObservedChanges>|<get-acceptsObservedChanges>(){}[0]
     final val uiSession // dev.s7a.strata.node/Node.uiSession|{}uiSession[0]
         final fun <get-uiSession>(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.node/Node.uiSession.<get-uiSession>|<get-uiSession>(){}[0]
 
+    final fun beginCleanup() // dev.s7a.strata.node/Node.beginCleanup|beginCleanup(){}[0]
     final fun bindRuntime(dev.s7a.strata.ui/UiSession? = ..., kotlin/Function1<dev.s7a.strata.node/DirtyMask, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // dev.s7a.strata.node/Node.bindRuntime|bindRuntime(dev.s7a.strata.ui.UiSession?;kotlin.Function1<dev.s7a.strata.node.DirtyMask,kotlin.Unit>){}[0]
     final fun invalidate(dev.s7a.strata.node/DirtyMask) // dev.s7a.strata.node/Node.invalidate|invalidate(dev.s7a.strata.node.DirtyMask){}[0]
 }

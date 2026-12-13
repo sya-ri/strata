@@ -290,6 +290,7 @@ private class MinecraftTextFieldElement(
         private fun observeState() {
             releaseObserver =
                 checkNotNull(state).observe { value ->
+                    if (acceptsObservedChanges.not()) return@observe
                     cursor = scalarBoundary(value, cursor)
                     preedit = null
                     invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics))

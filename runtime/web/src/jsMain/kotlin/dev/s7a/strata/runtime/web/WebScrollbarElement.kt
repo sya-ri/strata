@@ -143,6 +143,7 @@ internal class WebScrollbarElement(
         override fun attach() {
             observer =
                 checkNotNull(state).observe { metrics ->
+                    if (acceptsObservedChanges.not()) return@observe
                     val active = captured
                     if (active != null && (metrics.viewportExtent != active.viewportExtent || metrics.contentExtent != active.contentExtent)) {
                         captured = null

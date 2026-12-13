@@ -200,6 +200,7 @@ internal class TiledImageElement private constructor(
 
         private fun observeState(observed: PanZoomState): PanZoomStateObserver =
             observed.observe {
+                if (acceptsObservedChanges.not()) return@observe
                 invalidate(DirtyMask.of(DirtyPhase.Layout))
             }
 

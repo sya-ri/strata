@@ -1788,9 +1788,11 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ModifierNode#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ModifierNode#public fun layout (Ldev/s7a/strata/layout/LayoutScope;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ModifierNode#public fun measure (Ldev/s7a/strata/layout/MeasureScope;Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/geometry/IntSize;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#protected final fun getAcceptsObservedChanges ()Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#protected final fun getUiSession ()Ldev/s7a/strata/ui/UiSession;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#protected final fun invalidate-Kf-UNOA (I)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public abstract class dev/s7a/strata/node/Node {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public final fun beginCleanup ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public final fun bindRuntime (Ldev/s7a/strata/ui/UiSession;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public fun <init> ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/Node#public static synthetic fun bindRuntime$default (Ldev/s7a/strata/node/Node;Ldev/s7a/strata/ui/UiSession;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function0;
@@ -4159,6 +4161,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ModifierNode.measure|measure(dev.s7a.strata.layout.MeasureScope;dev.s7a.strata.geometry.Constraints){}[0]#open fun measure(dev.s7a.strata.layout/MeasureScope, dev.s7a.strata.geometry/Constraints): dev.s7a.strata.geometry/IntSize
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ModifierNode|null[0]#abstract class dev.s7a.strata.node/ModifierNode : dev.s7a.strata.node/LayoutNode, dev.s7a.strata.node/MeasureNode, dev.s7a.strata.node/Node {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.<init>|<init>(){}[0]#constructor <init>()
+:api@Web	:api@Web	klib:dev.s7a.strata.node/Node.acceptsObservedChanges.<get-acceptsObservedChanges>|<get-acceptsObservedChanges>(){}[0]#final fun <get-acceptsObservedChanges>(): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/Node.acceptsObservedChanges|{}acceptsObservedChanges[0]#final val acceptsObservedChanges
+:api@Web	:api@Web	klib:dev.s7a.strata.node/Node.beginCleanup|beginCleanup(){}[0]#final fun beginCleanup()
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.bindRuntime|bindRuntime(dev.s7a.strata.ui.UiSession?;kotlin.Function1<dev.s7a.strata.node.DirtyMask,kotlin.Unit>){}[0]#final fun bindRuntime(dev.s7a.strata.ui/UiSession? = ..., kotlin/Function1<dev.s7a.strata.node/DirtyMask, kotlin/Unit>): kotlin/Function0<kotlin/Unit>
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.invalidate|invalidate(dev.s7a.strata.node.DirtyMask){}[0]#final fun invalidate(dev.s7a.strata.node/DirtyMask)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/Node.uiSession.<get-uiSession>|<get-uiSession>(){}[0]#final fun <get-uiSession>(): dev.s7a.strata.ui/UiSession

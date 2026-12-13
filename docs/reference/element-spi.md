@@ -30,6 +30,9 @@ Constructors should only initialize ordinary data.
 Acquire external resources in `LifecycleNode.attach`, release the attachment in `detach`, and permanently release owned resources in `dispose`.
 
 Cleanup marks the entire subtree before the first callback, so invalidation from detach or dispose is rejected.
+Subscription callbacks should check the protected `acceptsObservedChanges` flag before updating a retained node.
+It becomes false before cancellation can publish to a sibling awaiting disposal.
+Release subscriptions during cleanup even when delivery has stopped.
 Attachment is parent-first.
 Cleanup is descendant-first, visits later siblings before earlier siblings, attempts detach at most once after an attach attempt, and disposes every claimed node even when attachment was never reached.
 Cleanup continues after failures and preserves the first failure while suppressing later distinct failures.

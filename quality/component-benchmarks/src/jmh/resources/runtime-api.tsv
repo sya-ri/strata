@@ -2223,7 +2223,9 @@ api	Api	dev.s7a.strata.node.ModifierNode#method:1:layout:(Ldev/s7a/strata/layout
 api	Api	dev.s7a.strata.node.ModifierNode#method:1:measure:(Ldev/s7a/strata/layout/MeasureScope;Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/geometry/IntSize;
 api	Api	dev.s7a.strata.node.ModifierNode#type:1025:dev.s7a.strata.node.Node:dev.s7a.strata.node.LayoutNode,dev.s7a.strata.node.MeasureNode
 api	Api	dev.s7a.strata.node.Node#constructor:1:()V
+api	Api	dev.s7a.strata.node.Node#method:17:beginCleanup:()V
 api	Api	dev.s7a.strata.node.Node#method:17:bindRuntime:(Ldev/s7a/strata/ui/UiSession;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+api	Api	dev.s7a.strata.node.Node#method:20:getAcceptsObservedChanges:()Z
 api	Api	dev.s7a.strata.node.Node#method:20:getUiSession:()Ldev/s7a/strata/ui/UiSession;
 api	Api	dev.s7a.strata.node.Node#method:20:invalidate-Kf-UNOA:(I)V
 api	Api	dev.s7a.strata.node.Node#type:1025:java.lang.Object:

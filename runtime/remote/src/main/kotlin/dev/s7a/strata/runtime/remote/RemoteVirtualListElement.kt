@@ -50,7 +50,7 @@ internal class RemoteVirtualListElement(
         private var observation: ScrollStateObserver? = null
 
         override fun attach() {
-            observation = current.state.observeViewport { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
+            observation = current.state.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Measure)) }
         }
 
         override fun detach() {
@@ -139,7 +139,7 @@ internal class RemoteVirtualListElement(
         fun update(next: RemoteVirtualListElement): DirtyMask {
             if (current.state !== next.state) {
                 observation?.close()
-                observation = next.state.observeViewport { invalidate(DirtyMask.of(DirtyPhase.Measure)) }
+                observation = next.state.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Measure)) }
             }
             retained = next
             return DirtyMask.of(DirtyPhase.Measure)

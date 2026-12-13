@@ -145,6 +145,7 @@ private class MinecraftScrollbarElement private constructor(
         override fun attach() {
             observer =
                 checkNotNull(state).observe { metrics ->
+                    if (acceptsObservedChanges.not()) return@observe
                     val captured = capturedGeometry
                     if (captured != null && (metrics.viewportExtent != captured.viewportExtent || metrics.contentExtent != captured.contentExtent)) {
                         capturedGeometry = null

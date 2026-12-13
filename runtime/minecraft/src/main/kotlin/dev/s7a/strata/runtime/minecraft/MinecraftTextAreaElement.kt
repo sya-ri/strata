@@ -63,7 +63,7 @@ private class MinecraftTextAreaElement(
         TextInputNode,
         SemanticsNode,
         LifecycleNode {
-        private var editor: MinecraftTextAreaEditor? = MinecraftTextAreaEditor(configuration, ::invalidate)
+        private var editor: MinecraftTextAreaEditor? = MinecraftTextAreaEditor(configuration) { if (acceptsObservedChanges) invalidate(it) }
 
         override val acceptsFocus: Boolean
             get() = checkNotNull(editor).canEdit
