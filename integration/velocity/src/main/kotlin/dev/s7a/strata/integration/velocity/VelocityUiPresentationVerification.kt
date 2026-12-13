@@ -38,9 +38,10 @@ internal class VelocityUiPresentationVerification(
     fun start(): CompletableFuture<Unit> {
         proxy.eventManager.register(plugin, this)
         return Strata
-            .open(plugin, player) {
+            .openOrNull(plugin, player) {
                 UiDefinition("Strata proxy HUD", presentation = UiPresentation.Hud) { Column { Text("Proxy HUD") } }
-            }.thenCompose { session ->
+            }.thenCompose { candidate ->
+                val session = checkNotNull(candidate) { "The negotiated proxy connection rejected the optional HUD." }
                 handle.complete(session)
                 Strata.execute(plugin) {
                     check(session.status !is UiSessionStatus.Closed) { "Proxy HUD admission failed: ${session.status}" }
