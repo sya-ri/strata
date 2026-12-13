@@ -7,6 +7,8 @@ import dev.s7a.strata.resource.ResourceId
  * Unresolved text retained by the platform-neutral tree.
  *
  * Runtime adapters resolve values only at their platform boundary.
+ * Structural equality and hashing support deeply nested and shared compositions.
+ * Diagnostic descriptions abbreviate deep or repeated content independently of rendering.
  * Exhaustive visitors must handle every variant, including [WithFont].
  * A visitor compiled against a smaller variant set can fail when it receives an unknown variant even when the older JVM members remain available.
  */
@@ -33,7 +35,13 @@ public sealed interface UiText {
     public data class WithFont(
         public val text: UiText,
         public val font: ResourceId,
-    ) : UiText
+    ) : UiText {
+        override fun equals(other: Any?): Boolean = other is WithFont && if (text is Literal) text == other.text && font == other.font else UiTextValues.same(this, other)
+
+        override fun hashCode(): Int = if (text is Literal) 31 * text.hashCode() + font.hashCode() else UiTextValues.hash(this)
+
+        override fun toString(): String = UiTextDescription().describe(this)
+    }
 
     /**
      * A translation key with typed arguments and a non-null fallback policy.
@@ -76,15 +84,18 @@ public sealed interface UiText {
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
-            if (other is Translated) {
-                return key == other.key && arguments == other.arguments && fallback == other.fallback
-            }
-            return false
+            if (other !is Translated || key != other.key || fallback != other.fallback) return false
+            return if (arguments.none { it is UiTextArgument.Text }) arguments == other.arguments else UiTextValues.same(this, other)
         }
 
-        override fun hashCode(): Int = 31 * (31 * key.hashCode() + arguments.hashCode()) + fallback.hashCode()
+        override fun hashCode(): Int =
+            if (arguments.none { it is UiTextArgument.Text }) {
+                31 * (31 * key.hashCode() + arguments.hashCode()) + fallback.hashCode()
+            } else {
+                UiTextValues.hash(this)
+            }
 
-        override fun toString(): String = "Translated(key=$key, arguments=$arguments, fallback=$fallback)"
+        override fun toString(): String = UiTextDescription().describe(this)
     }
 
     /**
@@ -110,15 +121,13 @@ public sealed interface UiText {
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
-            if (other is Concatenated) {
-                return parts == other.parts
-            }
-            return false
+            if (other !is Concatenated || parts.size != other.parts.size) return false
+            return if (parts.all { it is Literal }) parts == other.parts else UiTextValues.same(this, other)
         }
 
-        override fun hashCode(): Int = parts.hashCode()
+        override fun hashCode(): Int = if (parts.all { it is Literal }) parts.hashCode() else UiTextValues.hash(this)
 
-        override fun toString(): String = "Concatenated(parts=$parts)"
+        override fun toString(): String = UiTextDescription().describe(this)
     }
 
     /**
