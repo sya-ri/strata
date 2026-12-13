@@ -15,6 +15,7 @@ import dev.s7a.strata.ui.UiSessionStatus
  * Execution-owner-confined control state shared by native and remote sessions.
  * Drivers acknowledge completion with [applied] or [rejected]; returning from the driver is not an acknowledgement.
  * [transaction] defers controls until the outer event/lifecycle boundary returns.
+ * One drain submits up to 64 changes. Excess changes return [UiRejection.Capacity] without displacing a pending acknowledgement.
  * Driver and cleanup captures are released before terminal cleanup calls user code.
  */
 @InternalStrataRuntimeApi
@@ -34,6 +35,7 @@ public class RuntimeUiController(
     private var nextSequence = 1L
     private var depth = 0
     private var draining = false
+    private var submissions = 0
     private var started = false
     private var dirty = true
     private var terminal: UiCloseReason? = null
@@ -87,6 +89,11 @@ public class RuntimeUiController(
         if (terminal != null) return UiOperationResult.Rejected(UiRejection.Closed)
         val replacement = change(desired)
         if (replacement == desired && (acknowledged != null || submitted != null)) return UiOperationResult.Accepted
+        // Refuse a new intent while the current submission can still be acknowledged by its driver.
+        if (64 <= submissions || nextSequence == Long.MAX_VALUE) {
+            if (submitted == null) currentStatus = UiSessionStatus.Ready(UiRejection.Capacity)
+            return UiOperationResult.Rejected(UiRejection.Capacity)
+        }
         desired = replacement
         dirty = true
         if (acknowledged != null) currentStatus = UiSessionStatus.Switching(desired.presentation)
@@ -162,7 +169,6 @@ public class RuntimeUiController(
         if (depth != 0 || draining) return
         draining = true
         try {
-            var transitions = 0
             while (true) {
                 val reason = terminal
                 if (reason != null) {
@@ -175,8 +181,7 @@ public class RuntimeUiController(
                     currentStatus = UiSessionStatus.Ready()
                     return
                 }
-                check(transitions++ < 64) { "Too many UI transitions in one event." }
-                check(nextSequence < Long.MAX_VALUE) { "UI control sequence is exhausted." }
+                submissions++
                 val request = desired.copy(sequence = nextSequence++)
                 submitted = request
                 desired = request
@@ -192,6 +197,7 @@ public class RuntimeUiController(
             }
             throw failure
         } finally {
+            submissions = 0
             draining = false
         }
     }

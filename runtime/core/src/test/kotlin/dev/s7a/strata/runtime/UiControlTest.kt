@@ -109,6 +109,29 @@ internal class UiControlTest {
     }
 
     @Test
+    fun finalControlIdentityIsNeverWrappedOrReused() {
+        val requests = mutableListOf<RuntimeUiControl>()
+        val controller = RuntimeUiController(UiPresentation.Screen, apply = requests::add, close = {})
+        controller.start()
+        controller.applied(requests.single().sequence)
+        RuntimeUiController::class.java.getDeclaredField("nextSequence").apply {
+            isAccessible = true
+            setLong(controller, Long.MAX_VALUE - 1)
+        }
+        controller.switch(UiPresentation.Hud)
+        val pending = requests.last().sequence
+        assertEquals(Long.MAX_VALUE - 1, pending)
+        val rejected = UiOperationResult.Rejected(UiRejection.Capacity)
+        assertEquals(rejected, controller.switch(UiPresentation.Screen))
+        controller.applied(pending)
+        assertEquals(UiPresentation.Hud, controller.presentation)
+        assertEquals(rejected, controller.switch(UiPresentation.Screen))
+        assertEquals(UiSessionStatus.Ready(UiRejection.Capacity), controller.status)
+        assertEquals(2, requests.size)
+        controller.close()
+    }
+
+    @Test
     fun requestsCoalesceAtEventBoundaryAndCloseWins() {
         val requests = mutableListOf<RuntimeUiControl>()
         var closed = 0

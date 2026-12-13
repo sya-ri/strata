@@ -10,7 +10,11 @@ The public `dev.s7a.strata.ui.UiSession` is a stable event/control handle; the r
 `RuntimeUiController` sequences desired controls, records only acknowledged application, defers operations to its outer transaction boundary, and releases driver/cleanup captures before terminal notifications.
 A driver must explicitly acknowledge or reject its submitted sequence after native installation; returning from a driver is not application evidence.
 Older replies cannot replace newer pending state, and close supersedes uncommitted controls.
-Nested transition callbacks have a bounded drain; an unending sequence fails and releases ownership.
+The outermost event submits at most 64 changes, including any synchronous requests from the driver.
+Beyond that limit, requests for a different configuration return `UiRejection.Capacity` and leave the last submission eligible for acknowledgement.
+The next event gets a fresh budget.
+Control identities never wrap, so exhausting the sequence space requires a fresh session for further changes.
+Closing remains available in either case.
 
 `Node.bindRuntime` supplies each retained node's event receiver together with its invalidation owner.
 Modifier descriptions and projection handlers carry receiver function types, never a captured declaration scope or process-wide current UI.
