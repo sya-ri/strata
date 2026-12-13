@@ -11,7 +11,6 @@ import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
-import dev.s7a.strata.modifier.size
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
@@ -20,6 +19,7 @@ import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.text.withFont
 import kotlin.jvm.JvmName
+import dev.s7a.strata.modifier.size as preferredSize
 
 /**
  * Emits one determinate Minecraft-profile progress bar.
@@ -336,7 +336,7 @@ private fun UiScope.emitPlayerHead(
     val loading = loadingContent?.let(::buildOptionalComponentTree)
     val failure = failureContent?.let(::buildOptionalComponentTree)
     if (source is PlayerSkinSource.Pixels && source.skin.size != IntSize(64, 64)) {
-        Stack(modifier.size(size, size), key, Alignment.Center) {
+        Stack(modifier.preferredSize(size, size), key, Alignment.Center) {
             if (failure != null) element(failure)
         }
         return
