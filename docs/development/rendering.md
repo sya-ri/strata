@@ -103,6 +103,9 @@ Declaration evaluation, measurement, cached painting, and extra host frames neve
 Native Canvas payloads in core draw commands and RuntimeUiFrame contain only immutable device and attachment identifiers; the separate prepared presentation adds generation tokens.
 Portable commands may retain immutable image pixels, but neither kind of command retains native handles, renderers, nodes, or hosts.
 NativeCanvasDevice resolves them into a separate immutable presentation and rejects foreign or expired identities before any partial GUI output.
+Use `NativeCanvasPresentation.captureOrNull()` when a detached portable capture is optional.
+It returns null for an uncommitted request, a foreign device, an unknown payload, or a missing, ambiguous or mismatched snapshot.
+The strict `capture()` entry point still rejects incomplete evidence.
 The extensible MinecraftPlatformCommandRenderer boundary validates the complete mixed command list before rendering and preserves portable/native order, clipping, GUI scale, and Stack overlays, including Slot's native item phase.
 
 Target allocation has its own completion fence because a backend may enqueue initialization work before any producer returns a capture.

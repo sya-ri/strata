@@ -7166,6 +7166,7 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence : java/lang/AutoCloseable {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final fun capture ()Ljava/util/List;
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final fun captureOrNull ()Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation#public final fun getDrawCommands ()Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasProducer#public abstract fun capture ()Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasProducer#public abstract fun close ()V

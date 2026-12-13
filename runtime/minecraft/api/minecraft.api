@@ -190,6 +190,7 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCa
 
 public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation {
 	public final fun capture ()Ljava/util/List;
+	public final fun captureOrNull ()Ljava/util/List;
 	public final fun getDrawCommands ()Ljava/util/List;
 }
 

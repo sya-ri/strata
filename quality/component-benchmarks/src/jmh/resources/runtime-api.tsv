@@ -4260,6 +4260,7 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasFence#me
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasFence#type:1537::java.lang.AutoCloseable
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasPresentation#constructor:1:(JJLjava/util/List;Ljava/util/List;Z)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasPresentation#method:17:capture:()Ljava/util/List;
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasPresentation#method:17:captureOrNull:()Ljava/util/List;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasPresentation#method:17:getBatchId$dev_s7a_strata_minecraft:()J
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasPresentation#method:17:getDeviceId$dev_s7a_strata_minecraft:()J
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasPresentation#method:17:getDrawCommands:()Ljava/util/List;
