@@ -318,13 +318,7 @@ internal class VirtualListElement(
             if (sample < 0) return null
             val nextItemCount = admittedCount(sample, rowHeight)
             val nextContentExtent = (nextItemCount.toLong() * rowHeight).toIntExact()
-            val nextAnchorIndex =
-                try {
-                    anchorKey?.let { key -> indexOfKey(key, nextItemCount) }
-                } catch (_: IndexOutOfBoundsException) {
-                    return null
-                }
-            if (nextAnchorIndex != null && (nextAnchorIndex in 0 until nextItemCount).not()) return null
+            val nextAnchorIndex = anchorKey?.let { key -> resolveIndex(key, nextItemCount) { return null } }
             val nextAnchorOffset =
                 nextAnchorIndex?.let { index ->
                     (index.toLong() * rowHeight).toIntExact().toDouble() + anchorIntraRowOffset
@@ -389,7 +383,7 @@ internal class VirtualListElement(
                 if (stateChanged) {
                     null
                 } else {
-                    retainedAnchor?.let { key -> resolveIndex(key, nextItemCount, current.indexOfKey) }
+                    retainedAnchor?.let { key -> resolveIndex(key, nextItemCount, current.indexOfKey, current.keyAt) }
                 }
             val nextAnchorOffset =
                 nextAnchorIndex?.let { index ->
@@ -497,13 +491,23 @@ internal class VirtualListElement(
             val reusable: Boolean,
         )
 
-        private fun resolveIndex(
+        private inline fun resolveIndex(
             target: Any,
             sampledCount: Int,
-            resolver: (Any, Int) -> Int? = indexOfKey,
+            noinline resolver: (Any, Int) -> Int? = indexOfKey,
+            noinline keys: (Int) -> Any = keyAt,
+            invalid: () -> Int? = { null },
         ): Int? {
-            val resolved = indexed { resolver(target, sampledCount) } ?: return null
-            return resolved.takeIf { it in 0 until sampledCount }
+            val index: Int
+            val actual: Any
+            try {
+                index = resolver(target, sampledCount) ?: return null
+                if ((index in 0 until sampledCount).not()) return invalid()
+                actual = keys(index)
+            } catch (_: IndexOutOfBoundsException) {
+                return invalid()
+            }
+            return if (StateObservation.compare { actual == target }) index else invalid()
         }
 
         private inline fun <T> indexed(read: () -> T): T? =

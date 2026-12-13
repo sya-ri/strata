@@ -69,7 +69,7 @@ public class VirtualListState<K : Any>(
 
     /**
      * Samples every attached view before applying a new revision.
-     * Returns false without replacing any window if a count or anchor index is invalid.
+     * Returns false without replacing any window if a count or anchor index is invalid or the resolved row has a different key.
      * Requests with no current view are accepted for the next attachment. Consumer callback failures propagate.
      */
     public fun tryRefresh(): Boolean {

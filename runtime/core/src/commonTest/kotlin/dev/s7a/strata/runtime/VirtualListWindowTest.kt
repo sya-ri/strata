@@ -131,6 +131,40 @@ internal class VirtualListWindowTest {
     }
 
     @Test
+    fun aStaleResolverCannotJumpOrReanchorToAnUnrelatedRowInsideTheRange() {
+        val state = VirtualListState<Int>()
+        var stale = false
+
+        fun list() =
+            evaluateComponentTree {
+                VirtualList({ 20 }, { it }, { it }, state, IntSize(30, 20), 10, indexOfKey = { if (stale) it + 1 else it }) {
+                    Spacer()
+                }
+            }
+        UiTree().use { tree ->
+            fun frame() {
+                tree.measure(Constraints.fixed(30, 20))
+                tree.layout()
+            }
+            tree.update(list())
+            frame()
+            state.scrollState.scrollTo(55.0)
+            frame()
+            stale = true
+            assertFalse(state.tryRefresh())
+            assertFalse(state.jumpToKey(7))
+            assertEquals(55.0, state.scrollState.metrics.offset)
+            tree.update(list())
+            frame()
+            assertEquals(55.0, state.scrollState.metrics.offset)
+            stale = false
+            assertTrue(state.tryRefresh())
+            assertTrue(state.jumpToKey(7))
+            assertEquals(70.0, state.scrollState.metrics.offset)
+        }
+    }
+
+    @Test
     fun aRowContentBugIsNotADataLookupMiss() {
         UiTree().use { tree ->
             tree.update(
