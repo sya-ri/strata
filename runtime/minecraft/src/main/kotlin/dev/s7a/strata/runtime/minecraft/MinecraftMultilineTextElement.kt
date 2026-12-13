@@ -131,7 +131,7 @@ private class MinecraftMultilineTextElement(
             style: TextStyle,
             modifier: Modifier,
             key: ElementKey<*>?,
-        ): Element = MinecraftMultilineTextElement(MinecraftTextContent.create(text, multiline = true), renderer, policy, style, modifier, key)
+        ): Element = MinecraftMultilineTextElement(renderer.multiline(text), renderer, policy, style, modifier, key)
     }
 }
 

@@ -74,7 +74,7 @@ internal class MinecraftRuntimeApiContractTest {
                 .map { method -> method.name }
                 .toSet()
 
-        assertEquals(setOf("inventorySlot", "image", "playerSkin", "refresh", "close"), methods)
+        assertEquals(setOf("inventorySlot", "image", "playerSkin", "refresh", "close", "translate"), methods)
     }
 
     @Test

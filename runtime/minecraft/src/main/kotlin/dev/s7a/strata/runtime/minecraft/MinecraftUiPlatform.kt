@@ -5,6 +5,7 @@ import dev.s7a.strata.component.SlotBinding
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.text.UiText
 
 /**
  * Owner-thread platform services used by Minecraft-backed components without exposing version-specific game types.
@@ -24,6 +25,13 @@ public interface MinecraftUiPlatform : AutoCloseable {
      * @throws IllegalStateException when called from another thread or after platform close.
      */
     public fun inventorySlot(binding: SlotBinding): MinecraftInventorySlotBinding
+
+    /**
+     * Resolves one translation with the current client language during declaration.
+     * Return null to display its literal fallback or key. The default supports hosts without a language manager.
+     * The result must be stable for a declaration pass. Do not mutate session state from this callback.
+     */
+    public fun translate(text: UiText.Translated): String? = null
 
     /**
      * Resolves one resource-pack image through the active resource manager.

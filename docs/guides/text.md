@@ -58,8 +58,11 @@ No font objects or rendering implementation are needed in application declaratio
 See [Font resources](../guides/fonts.md) for profile snapshots, offline resource loading, and native backend configuration.
 The printable-ASCII compatibility profile uses the same table for every font selection and paints one `?` for each unavailable Unicode scalar.
 Wrapping, cursor movement and hit testing use the same advances, while editing and semantics keep the Unicode value.
+Fabric resolves translations and their typed arguments with the active client language during declaration.
+A later declaration samples the language again.
 For translations without a resolver the common Minecraft runtime uses the declared literal fallback or key.
-Opaque platform text displays a replacement character.
+Hard breaks from a translation display as spaces in a single-line label.
+Opaque leaves or native text graphs exceeding 64 levels of nesting or 65,536 parts and argument visits use a replacement character.
 Composite labels that exceed 65,536 visited parts or 1,048,576 UTF-16 units resolve to a single replacement character.
 Nesting beyond 64 levels flattens the semantic label while preserving the effective fonts in the display text.
 

@@ -118,6 +118,7 @@ internal object MinecraftProfileImplementation {
      *
      * @param profile immutable profile produced by this runtime.
      * @param backend optional backend factory required by resource-font profiles.
+     * @param translate optional owner-thread client translation lookup, released with the host.
      * @return independently owned text service.
      * @throws IllegalArgumentException when a resource-font profile has no backend factory.
      * @throws Throwable when native backend initialization fails.
@@ -126,11 +127,17 @@ internal object MinecraftProfileImplementation {
     fun createTextRenderer(
         profile: MinecraftUiProfile,
         backend: MinecraftFontBackendFactory?,
+        translate: ((UiText.Translated) -> String?)? = null,
     ): MinecraftTextRenderer =
         when (profile) {
             is ProfileSnapshot -> {
                 val fonts = profile.fonts
-                if (fonts == null) MinecraftTextRenderer.legacy(profile.glyphSnapshot()) else MinecraftTextRenderer.fonts(MinecraftFontEngine(fonts, requireNotNull(backend) { "Resource fonts require a CPU font backend factory." }))
+                if (fonts == null) {
+                    MinecraftTextRenderer.legacy(profile.glyphSnapshot(), translate)
+                } else {
+                    val factory = requireNotNull(backend) { "Resource fonts require a CPU font backend factory." }
+                    MinecraftTextRenderer.fonts(MinecraftFontEngine(fonts, factory), translate)
+                }
             }
         }
 

@@ -67,7 +67,7 @@ internal object MinecraftHostImplementation {
         eventSession: EventUiSession?,
         transfer: () -> UiDefinitionPayload,
     ): MinecraftUiHost {
-        val textRenderer = MinecraftProfileImplementation.createTextRenderer(profile, fontBackend)
+        val textRenderer = MinecraftProfileImplementation.createTextRenderer(profile, fontBackend, platform?.let { it::translate })
         return runCatching {
             val transferred = transfer()
             val evaluator = MinecraftProfileImplementation.createEvaluator(profile, platform, textRenderer)

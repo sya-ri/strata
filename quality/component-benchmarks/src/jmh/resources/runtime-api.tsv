@@ -4198,7 +4198,10 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform#method:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform#method:1025:inventorySlot:(Ldev/s7a/strata/component/SlotBinding;)Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform#method:1025:playerSkin:(Ldev/s7a/strata/component/PlayerSkinSource;)Ldev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform#method:1025:refresh:()V
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform#method:1:translate:(Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform#type:1537::java.lang.AutoCloseable
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform$DefaultImpls#method:9:translate:(Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiPlatform$DefaultImpls#type:25:java.lang.Object:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiProfile#type:1537::
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiProfileBuilder#method:1025:buttonDisabled:(Ldev/s7a/strata/render/DrawImage;ILdev/s7a/strata/component/NineSliceCenterMode;)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftUiProfileBuilder#method:1025:buttonHighlighted:(Ldev/s7a/strata/render/DrawImage;ILdev/s7a/strata/component/NineSliceCenterMode;)V

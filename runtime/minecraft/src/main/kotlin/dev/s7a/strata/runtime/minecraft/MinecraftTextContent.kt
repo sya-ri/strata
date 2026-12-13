@@ -103,6 +103,7 @@ internal class MinecraftTextContent private constructor(
          * @param text logical label supplied by the application.
          * @param font font inherited by literals without an inner wrapper.
          * @param multiline permits mandatory Unicode hard breaks when true.
+         * @param translate optional host lookup for one translation leaf, invoked only during declaration.
          * @return detached immutable content without any font-resource ownership.
          * @throws IllegalArgumentException for legacy formatting or hard breaks in a single-line literal.
          */
@@ -111,6 +112,7 @@ internal class MinecraftTextContent private constructor(
             text: UiText,
             font: ResourceId = MinecraftTextRenderer.defaultFont,
             multiline: Boolean = false,
+            translate: ((UiText.Translated) -> String?)? = null,
         ): MinecraftTextContent {
             val value = StringBuilder()
             val fonts = ArrayList<ResourceId>()
@@ -136,7 +138,7 @@ internal class MinecraftTextContent private constructor(
 
                     else -> {
                         if (first == null) first = part.font
-                        val literal = displayValue(next)
+                        val literal = displayValue(next, translate, multiline)
                         if (text !is UiText.Literal && 1_048_576 - value.length < literal.length) return replacement(font)
                         append(literal, part.font, multiline, value, fonts)
                     }
@@ -167,17 +169,23 @@ internal class MinecraftTextContent private constructor(
 
         private fun replacement(font: ResourceId): MinecraftTextContent = MinecraftTextContent(UiText.Literal("\uFFFD"), "\uFFFD", listOf(font), font)
 
-        private fun displayValue(text: UiText): String =
+        private fun displayValue(
+            text: UiText,
+            translate: ((UiText.Translated) -> String?)?,
+            multiline: Boolean,
+        ): String =
             when (text) {
                 is UiText.Literal -> {
                     text.value
                 }
 
                 is UiText.Translated -> {
-                    when (val fallback = text.fallback) {
-                        TranslationFallback.UseKey -> text.key
-                        is TranslationFallback.Literal -> fallback.value
-                    }
+                    val resolved =
+                        translate?.invoke(text) ?: when (val fallback = text.fallback) {
+                            TranslationFallback.UseKey -> text.key
+                            is TranslationFallback.Literal -> fallback.value
+                        }
+                    if (multiline) resolved.replace('\u00A7', '\uFFFD') else singleLineTranslation(resolved)
                 }
 
                 is UiText.Platform -> {
@@ -186,6 +194,17 @@ internal class MinecraftTextContent private constructor(
 
                 else -> {
                     error("Composite values must be visited before their leaves.")
+                }
+            }
+
+        private fun singleLineTranslation(text: String): String =
+            buildString(text.length) {
+                for (character in text) {
+                    when {
+                        isHardBreak(character.code) -> append(' ')
+                        character == '\u00A7' -> append('\uFFFD')
+                        else -> append(character)
+                    }
                 }
             }
 

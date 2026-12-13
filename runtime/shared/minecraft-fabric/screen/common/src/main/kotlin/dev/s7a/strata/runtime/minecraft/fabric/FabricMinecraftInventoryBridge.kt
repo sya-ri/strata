@@ -19,6 +19,7 @@ import dev.s7a.strata.runtime.remote.RemoteFailure
 import dev.s7a.strata.runtime.remote.RemoteProtocolException
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.text.UiText
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
@@ -260,6 +261,11 @@ internal class FabricMinecraftInventoryBridge private constructor(
             }
         }
         return Binding(binding).also(bindings::add)
+    }
+
+    override fun translate(text: UiText.Translated): String {
+        requireUsable()
+        return mapMinecraftText(text).getString(1_048_577)
     }
 
     override fun image(resource: ResourceId): DrawImage {

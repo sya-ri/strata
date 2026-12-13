@@ -448,8 +448,9 @@ internal class MinecraftTextRun private constructor(
             foreground: ArgbColor,
             shadow: ArgbColor?,
             logicalOrder: Boolean = false,
+            translate: ((UiText.Translated) -> String?)? = null,
         ): MinecraftTextRun {
-            val content = MinecraftTextContent.create(text, font)
+            val content = MinecraftTextContent.create(text, font, translate = translate)
             val logicalText = content.value
             val width = engine.compatibility.roundedWidth(logicalWidth(content, engine))
             val positioned = ArrayList<SampledGlyph>()
@@ -507,9 +508,10 @@ internal class MinecraftTextRun private constructor(
         @JvmSynthetic
         internal fun createNormal(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(glyph.normalShadow, glyph.normalForeground)
             }
 
@@ -523,9 +525,10 @@ internal class MinecraftTextRun private constructor(
         @JvmSynthetic
         internal fun createInactive(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(glyph.inactiveShadow, glyph.inactiveForeground)
             }
 
@@ -539,9 +542,10 @@ internal class MinecraftTextRun private constructor(
         @JvmSynthetic
         internal fun createContainerLabel(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(null, glyph.containerForeground)
             }
 
@@ -557,9 +561,10 @@ internal class MinecraftTextRun private constructor(
         internal fun createTextField(
             text: UiText,
             enabled: Boolean,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 if (enabled) {
                     PositionedColors(glyph.textFieldShadow, glyph.textFieldForeground)
                 } else {
@@ -575,9 +580,10 @@ internal class MinecraftTextRun private constructor(
             text: UiText,
             foreground: ArgbColor,
             shadow: ArgbColor?,
+            translate: ((UiText.Translated) -> String?)? = null,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
         ): MinecraftTextRun =
-            create(text, glyphAt) { glyph ->
+            create(text, translate, glyphAt) { glyph ->
                 PositionedColors(if (shadow == null) null else glyph.normalForeground, glyph.normalForeground, foreground, shadow)
             }
 
@@ -591,10 +597,11 @@ internal class MinecraftTextRun private constructor(
          */
         private fun create(
             text: UiText,
+            translate: ((UiText.Translated) -> String?)?,
             glyphAt: (Int) -> MinecraftGlyphSnapshot,
             colors: (MinecraftGlyphSnapshot) -> PositionedColors,
         ): MinecraftTextRun {
-            val content = if (text is UiText.Literal) null else MinecraftTextContent.create(text)
+            val content = if (text is UiText.Literal) null else MinecraftTextContent.create(text, translate = translate)
             val literal = content?.value ?: (text as UiText.Literal).value
             val positioned = ArrayList<PositionedGlyph>()
             val vertical = MinecraftTextVerticalMetrics.Builder()

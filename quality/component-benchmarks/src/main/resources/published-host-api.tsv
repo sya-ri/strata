@@ -7108,6 +7108,9 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public abstract fun playerSkin (Ldev/s7a/strata/component/PlayerSkinSource;)Ldev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public abstract fun refresh ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform : java/lang/AutoCloseable {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform#public fun translate (Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiPlatform$DefaultImpls#public static fun translate (Ldev/s7a/strata/runtime/minecraft/MinecraftUiPlatform;Ldev/s7a/strata/text/UiText$Translated;)Ljava/lang/String;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiProfile#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftUiProfile {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiProfileBuilder#public abstract fun buttonDisabled (Ldev/s7a/strata/render/DrawImage;ILdev/s7a/strata/component/NineSliceCenterMode;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftUiProfileBuilder#public abstract fun buttonHighlighted (Ldev/s7a/strata/render/DrawImage;ILdev/s7a/strata/component/NineSliceCenterMode;)V

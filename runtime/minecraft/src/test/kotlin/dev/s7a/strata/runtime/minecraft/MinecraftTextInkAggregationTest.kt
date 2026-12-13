@@ -309,7 +309,7 @@ internal class MinecraftTextInkAggregationTest {
     ): MinecraftTextRun {
         val pixels = createDrawImage(IntSize(8, 8), IntArray(64) { -1 })
         val lookup = { codePoint: Int -> MinecraftGlyphSnapshot.create(advance(codePoint), pixels, pixels, pixels, pixels, pixels, pixels, pixels, pixels, pixels) }
-        return if (shadows) MinecraftTextRun.createNormal(UiText.Literal(text), lookup) else MinecraftTextRun.createContainerLabel(UiText.Literal(text), lookup)
+        return if (shadows) MinecraftTextRun.createNormal(UiText.Literal(text), glyphAt = lookup) else MinecraftTextRun.createContainerLabel(UiText.Literal(text), glyphAt = lookup)
     }
 
     private fun layout(

@@ -38,6 +38,8 @@ import dev.s7a.strata.runtime.minecraft.font.MinecraftFontBackendFactory
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
+import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -261,6 +263,46 @@ internal class MinecraftUiHostTest {
         assertNull(readPrivateField(failed, "evaluator"))
         assertNull(readPrivateField(failed, "metadata"))
         failed.close()
+    }
+
+    @Test
+    fun translationsResampleTheLanguageOnReevaluationWithoutLosingSemanticIdentity() {
+        val label = UiText.Translated("example.key", "A")
+        val language = mutableStateOf<String?>(null)
+        var closed = 0
+        val platform =
+            object : MinecraftUiPlatform by fontPlatform({ closed++ }) {
+                override fun translate(text: UiText.Translated): String? {
+                    assertSame(label, text)
+                    return language.value
+                }
+            }
+        val definition =
+            ScreenDefinition("Translations") {
+                Stack {
+                    Text(label)
+                    Text(label, TextLayout.Multiline())
+                }
+            }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create(), platform).use { host ->
+            host.attach()
+
+            fun widths(): List<Int> {
+                val frame = host.frame(IntSize(200, 90))
+                return frame.semantics.map {
+                    assertSame(label, it.semantics.label)
+                    it.bounds.width
+                }
+            }
+            assertEquals(listOf(2, 2), widths())
+            language.value = "AAAA"
+            assertEquals(listOf(8, 8), widths())
+            language.value = "A\nA"
+            assertEquals(listOf(8, 2), widths())
+            language.value = null
+            assertEquals(listOf(2, 2), widths())
+        }
+        assertEquals(1, closed)
     }
 
     @Test
