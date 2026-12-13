@@ -666,6 +666,7 @@ public final class dev/s7a/strata/runtime/remote/RemoteProtocolException : java/
 
 public final class dev/s7a/strata/runtime/remote/RemoteRegistry {
 	public fun <init> ()V
+	public final fun canRegister (Ldev/s7a/strata/projection/ProjectionType;)Z
 	public final fun element (Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ldev/s7a/strata/runtime/remote/RemotePreparationPhase;Lkotlin/jvm/functions/Function2;)V
 	public static synthetic fun element$default (Ldev/s7a/strata/runtime/remote/RemoteRegistry;Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ldev/s7a/strata/runtime/remote/RemotePreparationPhase;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public final fun getTypes ()Ljava/util/Set;

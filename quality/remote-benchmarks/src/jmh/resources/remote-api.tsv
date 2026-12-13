@@ -664,6 +664,7 @@ dev.s7a.strata.runtime.remote.RemoteProtocolException#type:17:java.lang.IllegalA
 dev.s7a.strata.runtime.remote.RemoteRegionElement#constructor:1:(Ldev/s7a/strata/runtime/remote/RemoteElementContext;Z)V
 dev.s7a.strata.runtime.remote.RemoteRegionElement#type:17:dev.s7a.strata.element.Element:
 dev.s7a.strata.runtime.remote.RemoteRegistry#constructor:1:()V
+dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:canRegister:(Ldev/s7a/strata/projection/ProjectionType;)Z
 dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:element:(Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ldev/s7a/strata/runtime/remote/RemotePreparationPhase;Lkotlin/jvm/functions/Function2;)V
 dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:getTypes:()Ljava/util/Set;
 dev.s7a.strata.runtime.remote.RemoteRegistry#method:17:modifier:(Ldev/s7a/strata/projection/ProjectionType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V

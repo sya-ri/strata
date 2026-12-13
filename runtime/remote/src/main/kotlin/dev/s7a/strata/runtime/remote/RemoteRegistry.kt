@@ -27,6 +27,12 @@ public class RemoteRegistry {
         }
 
     /**
+     * Checks whether one exact schema is still available without freezing this owner-confined registry.
+     * Register it immediately on the same owner if the result is true.
+     */
+    public fun canRegister(type: ProjectionType): Boolean = frozen.not() && (type in elements).not() && (type in modifiers).not() && (type in roles).not()
+
+    /**
      * Registers one typed component decoder and factory before capability negotiation.
      */
     public fun <P : Any> element(
@@ -132,6 +138,6 @@ public class RemoteRegistry {
 
     private fun requireRegistration(type: ProjectionType) {
         check(frozen.not()) { "Remote registrations are frozen after capability negotiation." }
-        require((type in elements).not() && (type in modifiers).not() && (type in roles).not()) { "Duplicate remote schema registration." }
+        require(canRegister(type)) { "Duplicate remote schema registration." }
     }
 }

@@ -103,7 +103,10 @@ If a fragment group has already started, an ordered zero-length cancellation fra
 Queue exhaustion is an explicit terminal failure, including for business operations.
 
 Images transfer either resource identifiers or detached pixel bytes.
-CPU Canvas projects the committed source revision and image; native Canvas references an installed renderer schema.
+CPU Canvas projects the committed source revision and image.
+Native Canvas references an installed renderer schema.
+A local host reserves the destination of a server-only `RemoteCanvas.source` and leaves it transparent.
+A peer missing the renderer schema receives no properties and the projecting session ends with `UnsupportedType`.
 Tiled images retain only the standard bounded working set on the server, transfer its current ready/empty cells with a source generation, and reconstruct the standard tile renderer on the client.
 Each client tile source replaces its complete current set; source replacement and terminal cleanup release pixels and subscribers.
 Native Slot transactions additionally require the same captured client menu identity.
@@ -120,6 +123,9 @@ See [remote editable membership](../development/performance.md#remote-editable-m
 
 An extension chooses a namespaced `ProjectionType` and positive schema version.
 Its declaration projection supplies detached properties and typed `ProjectionAction` or `ProjectionBinding` endpoints.
+Use `RemoteRegistry.canRegister(type)` on the registry owner before installing an optional extension.
+It checks exact duplicates across roles, modifiers and components without freezing registration.
+Reading `types` or validating a remote tree freezes it.
 `RemoteRegistry.element`, `modifier`, and `statefulModifier` register trusted decoders and client factories; custom semantics roles register an explicit role projection type.
 Client preparation owns derived values in `RemoteClientStates`, keyed by remote identity plus a trusted `RemoteStateKey`.
 On the server each source identity in the next projection counts once, including identities retained from the prior projection.
