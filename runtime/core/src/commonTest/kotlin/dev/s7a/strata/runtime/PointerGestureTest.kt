@@ -145,6 +145,44 @@ internal class PointerGestureTest {
     }
 
     @Test
+    fun aCollapsedListEndsBothActiveDragsAndReleasedMomentum() {
+        val size = Constraints.fixed(80, 40)
+        val button = PointerButton.Primary
+        val start = IntOffset(10, 30)
+        val end = IntOffset(10, 10)
+        for (released in listOf(true, false)) {
+            val state = VirtualListState<Int>()
+            createRuntimeUiSession {
+                evaluateComponentTree {
+                    VirtualList(100, { it }, { it }, state, IntSize(80, 40), 10) { Spacer() }
+                }
+            }.use { session ->
+                session.attach()
+                session.frame(size, FrameTime(0))
+                session.dispatchPointer(PointerEvent.Press(start, button))
+                session.frame(size, FrameTime(16_000_000))
+                session.dispatchPointer(PointerEvent.Drag(end, button, 0.0, -20.0))
+                assertEquals(20.0, state.scrollState.metrics.offset)
+                if (released) session.dispatchPointer(PointerEvent.Release(end, button))
+                session.frame(Constraints.fixed(80, 0))
+                if (released.not()) {
+                    session.dispatchPointer(PointerEvent.Drag(IntOffset(10, -10), button, 0.0, -20.0))
+                    assertEquals(20.0, state.scrollState.metrics.offset)
+                    session.frame(size)
+                    session.dispatchPointer(PointerEvent.Drag(end, button, 0.0, -10.0))
+                    session.dispatchPointer(PointerEvent.Release(end, button))
+                }
+                session.frame(size, FrameTime(48_000_000))
+                assertEquals(20.0, state.scrollState.metrics.offset, "Released before collapse = $released")
+                session.dispatchPointer(PointerEvent.Press(start, button))
+                session.dispatchPointer(PointerEvent.Drag(end, button, 0.0, -20.0))
+                session.dispatchPointer(PointerEvent.Release(end, button))
+                assertEquals(40.0, state.scrollState.metrics.offset)
+            }
+        }
+    }
+
+    @Test
     fun panAndPinchRespectScaleWithoutSynthesizingActivation() {
         val state = PanZoomState(initialZoom = 2.0)
         var activated = 0

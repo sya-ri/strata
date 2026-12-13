@@ -8,7 +8,7 @@ import dev.s7a.strata.component.DragScrollOptions
  * The runtime defers primary presses over ordinary descendants until release, cancels activation after movement,
  * and scrolls this viewport after vertical movement exceeds its logical drag threshold.
  * Descendant [PointerCaptureNode] controls retain exclusive dragging; [HorizontalDragNode] controls arbitrate by direction.
- * Gesture ownership and momentum end on input reset, removal, unplacement, detachment, or close.
+ * Gesture ownership and momentum end on input reset, removal, unplacement, a zero-width or zero-height layout, detachment, or close.
  */
 public interface DragScrollNode : PointerInputNode {
     /**

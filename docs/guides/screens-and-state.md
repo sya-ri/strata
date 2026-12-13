@@ -137,6 +137,8 @@ A press waits for release before activating the same item; vertical motion at th
 Horizontal movement beyond the same threshold cancels an ordinary tap, while horizontal controls such as Slider take over a horizontal drag and yield a vertical drag to the viewport.
 Dragging continues outside the clip, and explicitly timed frames continue a released flick with exponential deceleration until it reaches a boundary or stops.
 A new press, wheel input, keyboard navigation, input reset, scroll-state replacement, removal, or session detachment stops momentum; touching a moving viewport stops it without activating the touched item.
+If a viewport collapses to zero width or height, its pending tap, drag and inertia end.
+Restoring the viewport or replacing its state requires a new press to start scrolling again.
 An independent `Scrollbar` supports track clicks and captures thumb drags, including movement outside its bounds.
 Changing the content extent, viewport height, track height or linked state ends the drag.
 Tracks shorter than two pixels cannot move the thumb.

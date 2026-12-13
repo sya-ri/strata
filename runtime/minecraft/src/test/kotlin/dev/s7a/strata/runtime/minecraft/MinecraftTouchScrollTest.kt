@@ -67,6 +67,60 @@ internal class MinecraftTouchScrollTest {
     }
 
     @Test
+    fun aLateDragCannotMoveTheReplacementScrollState() {
+        val state = mutableStateOf(ScrollState())
+        val definition =
+            UiDefinition("Replaced during a drag") {
+                ScrollArea(state.value, Modifier.size(100, 60)) { Spacer(Modifier.size(80, 180)) }
+            }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            host.frame(size)
+            val start = IntOffset(30, 50)
+            val next = IntOffset(30, 30)
+            val end = IntOffset(30, 10)
+            val button = PointerButton.Primary
+            host.dispatchPointer(PointerEvent.Press(start, button))
+            host.dispatchPointer(PointerEvent.Drag(next, button, 0.0, -20.0))
+            assertEquals(20.0, state.value.metrics.offset)
+            state.value = ScrollState()
+            host.frame(size)
+            host.dispatchPointer(PointerEvent.Drag(end, button, 0.0, -20.0))
+            host.dispatchPointer(PointerEvent.Release(end, button))
+            assertEquals(0.0, state.value.metrics.offset)
+            host.dispatchPointer(PointerEvent.Press(next, button))
+            host.dispatchPointer(PointerEvent.Drag(end, button, 0.0, -20.0))
+            host.dispatchPointer(PointerEvent.Release(end, button))
+            assertEquals(20.0, state.value.metrics.offset)
+        }
+    }
+
+    @Test
+    fun aTapDoesNotSurviveAnEmptyViewportAndANewPressDoesNotNeedTheLostRelease() {
+        val scroll = ScrollState()
+        var clicks = 0
+        host(scroll) { clicks++ }.use { host ->
+            host.attach()
+            val position = IntOffset(20, 10)
+            val press = PointerEvent.Press(position, PointerButton.Primary)
+            val release = PointerEvent.Release(position, PointerButton.Primary)
+            for (deliverRelease in listOf(true, false)) {
+                host.frame(size)
+                host.dispatchPointer(press)
+                host.frame(IntSize(100, 0))
+                host.frame(size)
+                host.dispatchPointer(PointerEvent.Release(position, PointerButton.Secondary))
+                if (deliverRelease) host.dispatchPointer(release)
+                assertEquals(0, clicks)
+                host.dispatchPointer(press)
+                host.dispatchPointer(release)
+                assertEquals(1, clicks)
+                clicks = 0
+            }
+        }
+    }
+
+    @Test
     fun aMovingRowCannotReplayAPressOnItsNewNeighbor() {
         val state = ScrollState()
         val clicks = mutableListOf<Int>()
@@ -133,7 +187,9 @@ internal class MinecraftTouchScrollTest {
             covered.value = true
             host.frame(size)
             host.dispatchPointer(PointerEvent.Drag(end, PointerButton.Primary, 40.0, 0.0))
+            host.dispatchPointer(PointerEvent.Drag(IntOffset(60, 5), PointerButton.Primary, 0.0, -5.0))
             host.dispatchPointer(PointerEvent.Release(end, PointerButton.Primary))
+            assertEquals(0.0, state.metrics.offset)
             assertEquals(0, clicks)
             assertEquals(0.5, slider.value)
         }

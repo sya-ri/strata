@@ -34,6 +34,7 @@ internal class InputPipeline(
         private set
 
     private var capture: Capture? = null
+    private var cancelledScroll = false
     private var momentum: Momentum? = null
     private var frameTime: FrameTime? = null
     private var frameSeconds = 0.0
@@ -55,7 +56,7 @@ internal class InputPipeline(
         }
         synchronizeGeometry(root)
         val input = current.owner.node as DragScrollNode
-        val invalidOwner = containsPlaced(root.effectiveRoot, current.owner).not() || scrollIdentityChanged(current.owner, current.identity)
+        val invalidOwner = containsPlaced(root.effectiveRoot, current.owner).not() || scrollInterrupted(current.owner, current.identity)
         if (invalidOwner) {
             stopMomentum()
             return
@@ -127,15 +128,16 @@ internal class InputPipeline(
         event: PointerEvent,
     ): InputResult {
         when (event) {
-            is PointerEvent.Move -> visitHover(root.effectiveRoot, event.position)
-
-            is PointerEvent.Drag -> visitHover(root.effectiveRoot, event.position)
+            is PointerEvent.Move,
+            is PointerEvent.Drag,
+            -> visitHover(root.effectiveRoot, event.position)
 
             is PointerEvent.Press,
             is PointerEvent.Release,
             is PointerEvent.Scroll,
             -> Unit
         }
+        if (consumeCancelledScroll(event)) return InputResult.Consumed
         val stopped = momentum
         if (event is PointerEvent.Press || event is PointerEvent.Scroll) stopMomentum()
         val captured = capture
@@ -150,6 +152,21 @@ internal class InputPipeline(
             if (beginScroll(root, event, stopped?.owner)) return InputResult.Consumed
         }
         return dispatchDirect(root, event)
+    }
+
+    // Late drags would otherwise hit-test as a new input on the replacement viewport.
+    private fun consumeCancelledScroll(event: PointerEvent): Boolean {
+        if (cancelledScroll.not()) return false
+        val button =
+            when (event) {
+                is PointerEvent.Press -> event.button
+                is PointerEvent.Drag -> event.button
+                is PointerEvent.Release -> event.button
+                else -> return false
+            }
+        if (button !== PointerButton.Primary) return false
+        cancelledScroll = event is PointerEvent.Drag
+        return event !is PointerEvent.Press
     }
 
     private fun beginScroll(
@@ -192,8 +209,8 @@ internal class InputPipeline(
                 }
 
                 is ScrollGesture.Drag.Horizontal -> {
-                    capture = null
                     if (inputHit(root.effectiveRoot, drag.press.position, true) === drag.hit) {
+                        capture = null
                         dispatchDirect(root, drag.press)
                         synchronizeGeometry(root)
                         dispatch(
@@ -205,6 +222,8 @@ internal class InputPipeline(
                                 event.position.y.toDouble() - drag.press.position.y,
                             ),
                         )
+                    } else {
+                        cancelCapture()
                     }
                 }
 
@@ -288,15 +307,17 @@ internal class InputPipeline(
      */
     fun layoutCommitted(root: RetainedNode) {
         val captured = capture
-        if (captured != null && (containsPlaced(root.effectiveRoot, captured.owner).not() || scrollIdentityChanged(captured.owner, captured.scroll?.identity))) cancelCapture()
+        if (captured != null && (containsPlaced(root.effectiveRoot, captured.owner).not() || scrollInterrupted(captured.owner, captured.scroll?.identity))) cancelCapture()
         val moving = momentum
-        if (moving != null && (containsPlaced(root.effectiveRoot, moving.owner).not() || scrollIdentityChanged(moving.owner, moving.identity))) stopMomentum()
+        if (moving != null && (containsPlaced(root.effectiveRoot, moving.owner).not() || scrollInterrupted(moving.owner, moving.identity))) stopMomentum()
     }
 
-    private fun scrollIdentityChanged(
+    private fun scrollInterrupted(
         owner: RetainedEntry,
         identity: Any?,
-    ): Boolean = identity != null && (owner.node as DragScrollNode).dragScrollIdentity !== identity
+    ): Boolean =
+        identity != null &&
+            (owner.measuredSize.width == 0 || owner.measuredSize.height == 0 || (owner.node as DragScrollNode).dragScrollIdentity !== identity)
 
     /**
      * Cancels capture before one retained component or modifier starts its lifecycle cleanup.
@@ -321,7 +342,10 @@ internal class InputPipeline(
         stopMomentum()
         val captured = capture ?: return
         capture = null
-        if (captured.scroll != null) return
+        if (captured.scroll != null) {
+            cancelledScroll = true
+            return
+        }
         cancellingCapture = true
         try {
             (captured.owner.node as PointerCaptureNode).onPointerCaptureCancelled(captured.button)

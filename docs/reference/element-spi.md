@@ -184,6 +184,9 @@ Its `dragScrollOptions` supplies the immutable `ScrollState.dragScroll` policy; 
 The runtime retains one pending item identity until release or drag recognition and cancels it if that item is removed; dragging never replays the item's press.
 `scrollByDrag` receives viewport-local offset displacement and returns the finite displacement actually consumed, allowing motion to stop at a content boundary.
 The reference-stable `dragScrollIdentity` ends pending taps, drags, and momentum when a retained viewport switches to another navigation state.
+The same cancellation applies when the viewport is laid out with zero width or height.
+Remaining primary drags and the release from a cancelled scroll cannot reach the replacement content.
+A fresh primary press starts a new gesture even if the original release was lost.
 Exclusive `PointerCaptureNode` descendants retain their direct input protocol; `HorizontalDragNode` descendants defer their press and choose their own captured drag only after horizontal motion wins.
 Explicitly timed kinetic frames run at the session's input boundary before its frame cutoff, preserving ordinary action and row-loading ownership.
 
