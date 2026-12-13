@@ -75,6 +75,12 @@ api	Api	dev.s7a.strata.component.ColumnScope#method:17:align:(Ldev/s7a/strata/mo
 api	Api	dev.s7a.strata.component.ColumnScope#method:17:weight:(Ldev/s7a/strata/modifier/Modifier;FZ)Ldev/s7a/strata/modifier/Modifier;
 api	Api	dev.s7a.strata.component.ColumnScope#type:1025:dev.s7a.strata.component.UiScope:
 api	Api	dev.s7a.strata.component.ColumnScope$Companion#type:25:java.lang.Object:
+api	Api	dev.s7a.strata.component.ComponentObservers#constructor:1:()V
+api	Api	dev.s7a.strata.component.ComponentObservers#method:17:add:(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+api	Api	dev.s7a.strata.component.ComponentObservers#method:17:contains:(Ljava/lang/Object;)Z
+api	Api	dev.s7a.strata.component.ComponentObservers#method:17:publish:(Ljava/lang/Object;Ljava/lang/Object;)V
+api	Api	dev.s7a.strata.component.ComponentObservers#method:17:remove:(Ljava/lang/Object;)V
+api	Api	dev.s7a.strata.component.ComponentObservers#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.component.ComponentStateSubscription#constructor:1:(Lkotlin/jvm/functions/Function0;)V
 api	Api	dev.s7a.strata.component.ComponentStateSubscription#method:1:close:()V
 api	Api	dev.s7a.strata.component.ComponentStateSubscription#type:17:java.lang.Object:java.lang.AutoCloseable
@@ -357,7 +363,10 @@ api	Api	dev.s7a.strata.component.PanZoomMetrics#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.component.PanZoomState#constructor:1:()V
 api	Api	dev.s7a.strata.component.PanZoomState#constructor:1:(Ldev/s7a/strata/geometry/DoubleOffset;DDD)V
 api	Api	dev.s7a.strata.component.PanZoomState#method:17:centerOn:(Ldev/s7a/strata/geometry/DoubleOffset;)Ldev/s7a/strata/geometry/DoubleOffset;
+api	Api	dev.s7a.strata.component.PanZoomState#method:17:collapse$dev_s7a_strata_api:(Ldev/s7a/strata/component/PanZoomStateObserver;)V
+api	Api	dev.s7a.strata.component.PanZoomState#method:17:contentToLocal$dev_s7a_strata_api:(Ldev/s7a/strata/geometry/DoubleOffset;Ldev/s7a/strata/component/PanZoomMetrics;)Ldev/s7a/strata/geometry/DoubleOffset;
 api	Api	dev.s7a.strata.component.PanZoomState#method:17:contentToLocal:(Ldev/s7a/strata/geometry/DoubleOffset;)Ldev/s7a/strata/geometry/DoubleOffset;
+api	Api	dev.s7a.strata.component.PanZoomState#method:17:forViewport$dev_s7a_strata_api:(Ldev/s7a/strata/geometry/LongRect;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/component/PanZoomFit;)Ldev/s7a/strata/component/PanZoomMetrics;
 api	Api	dev.s7a.strata.component.PanZoomState#method:17:getMaximumZoom:()D
 api	Api	dev.s7a.strata.component.PanZoomState#method:17:getMetrics:()Ldev/s7a/strata/component/PanZoomMetrics;
 api	Api	dev.s7a.strata.component.PanZoomState#method:17:getMinimumZoom:()D
@@ -759,7 +768,9 @@ api	Api	dev.s7a.strata.component.TiledImageTileId#method:1:equals:(Ljava/lang/Ob
 api	Api	dev.s7a.strata.component.TiledImageTileId#method:1:hashCode:()I
 api	Api	dev.s7a.strata.component.TiledImageTileId#method:1:toString:()Ljava/lang/String;
 api	Api	dev.s7a.strata.component.TiledImageTileId#type:17:java.lang.Object:
-api	Api	dev.s7a.strata.component.TiledImageTileLayerElement#constructor:1:(Ldev/s7a/strata/component/TiledImageSource;Ldev/s7a/strata/geometry/LongRect;Ljava/util/List;Ldev/s7a/strata/component/PanZoomState;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/component/TiledImageCachePolicy;)V
+api	Api	dev.s7a.strata.component.TiledImageTileLayerElement#constructor:1:(Ldev/s7a/strata/component/TiledImageSource;Ldev/s7a/strata/geometry/LongRect;Ljava/util/List;Ldev/s7a/strata/component/PanZoomState;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/component/TiledImageCachePolicy;Ldev/s7a/strata/component/PanZoomFit;)V
+api	Api	dev.s7a.strata.component.TiledImageTileLayerElement#field:25:MAX_TILE_ENTRIES:I
+api	Api	dev.s7a.strata.component.TiledImageTileLayerElement#method:17:forViewport$dev_s7a_strata_api:(Ldev/s7a/strata/geometry/LongRect;Ljava/util/List;Ldev/s7a/strata/component/PanZoomState;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/component/PanZoomFit;)Ldev/s7a/strata/component/TiledImageTileLayerElement;
 api	Api	dev.s7a.strata.component.TiledImageTileLayerElement#type:17:dev.s7a.strata.element.Element:
 api	Api	dev.s7a.strata.component.UiComponentsKt#method:25:Column:(Ldev/s7a/strata/component/UiScope;Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/element/ElementKey;ILdev/s7a/strata/layout/Arrangement;Ldev/s7a/strata/layout/HorizontalAlignment;Lkotlin/jvm/functions/Function1;)V
 api	Api	dev.s7a.strata.component.UiComponentsKt#method:25:FlowRow:(Ldev/s7a/strata/component/UiScope;Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/element/ElementKey;IILdev/s7a/strata/layout/Arrangement;Ldev/s7a/strata/layout/VerticalAlignment;Lkotlin/jvm/functions/Function1;)V
@@ -1211,6 +1222,7 @@ api	Api	dev.s7a.strata.input.TextInputEvent$Preedit#method:1:hashCode:()I
 api	Api	dev.s7a.strata.input.TextInputEvent$Preedit#method:1:toString:()Ljava/lang/String;
 api	Api	dev.s7a.strata.input.TextInputEvent$Preedit#type:25:java.lang.Object:dev.s7a.strata.input.TextInputEvent
 api	Api	dev.s7a.strata.internal.IntegerConversionsKt#method:25:toIntExact:(J)I
+api	Api	dev.s7a.strata.internal.IntegerConversionsKt#method:25:toLayoutInt:(J)I
 api	Api	dev.s7a.strata.internal.IntegerConversionsKt#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.internal.platform.EvaluationContext#constructor:1:()V
 api	Api	dev.s7a.strata.internal.platform.EvaluationContext#method:17:getCurrent:()Ljava/lang/Object;
@@ -1558,6 +1570,7 @@ api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:prepareRefresh:()
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:scrollByDrag:(D)D
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:sessionAttached:()V
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:sessionDetached:()V
+api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:65:getRequiresIntegerTranslation:()Z
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#type:25:dev.s7a.strata.node.Node:dev.s7a.strata.component.VirtualListController,dev.s7a.strata.node.ClipChildrenNode,dev.s7a.strata.node.ConstrainedChildrenNode,dev.s7a.strata.node.DeclarationProjectionNode,dev.s7a.strata.node.DragScrollNode,dev.s7a.strata.node.LayoutNode,dev.s7a.strata.node.MeasureNode,dev.s7a.strata.node.SessionAttachmentNode
 api	Api	dev.s7a.strata.layout.WeightParentData#field:25:INSTANCE:Ldev/s7a/strata/layout/WeightParentData;
 api	Api	dev.s7a.strata.layout.WeightParentData#method:17:decode:(Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/modifier/ModifierElement;
@@ -1704,6 +1717,7 @@ api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:1:dispo
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:1:onPointerCaptureAcquired:(Ldev/s7a/strata/input/PointerButton;)V
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:1:onPointerCaptureCancelled:(Ldev/s7a/strata/input/PointerButton;)V
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:1:onPointerEvent:(Ldev/s7a/strata/input/PointerEvent;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
+api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:65:getRequiresIntegerTranslation:()Z
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:65:onPointerGesture:(Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#type:25:dev.s7a.strata.node.ModifierNode:dev.s7a.strata.node.LifecycleNode,dev.s7a.strata.node.PointerCaptureNode
 api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onCheckedChange:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
@@ -1935,6 +1949,7 @@ api	Api	dev.s7a.strata.modifier.PanZoomModifier$Node#method:1:onPointerCaptureAc
 api	Api	dev.s7a.strata.modifier.PanZoomModifier$Node#method:1:onPointerCaptureCancelled:(Ldev/s7a/strata/input/PointerButton;)V
 api	Api	dev.s7a.strata.modifier.PanZoomModifier$Node#method:1:onPointerEvent:(Ldev/s7a/strata/input/PointerEvent;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 api	Api	dev.s7a.strata.modifier.PanZoomModifier$Node#method:1:onPointerGesture:(Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
+api	Api	dev.s7a.strata.modifier.PanZoomModifier$Node#method:65:getRequiresIntegerTranslation:()Z
 api	Api	dev.s7a.strata.modifier.PanZoomModifier$Node#type:25:dev.s7a.strata.node.ModifierNode:dev.s7a.strata.node.PointerCaptureNode
 api	Api	dev.s7a.strata.modifier.PointerDragExtensionsKt#method:25:onDrag:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/s7a/strata/modifier/Modifier;
 api	Api	dev.s7a.strata.modifier.PointerDragExtensionsKt#method:25:onDrag:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function3;)Ldev/s7a/strata/modifier/Modifier;
@@ -2034,6 +2049,7 @@ api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#method:1:detach:()V
 api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#method:1:dispose:()V
 api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#method:1:onPointerEvent:(Ldev/s7a/strata/input/PointerEvent;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#method:1:onPointerHover:(Z)V
+api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#method:65:getRequiresIntegerTranslation:()Z
 api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#method:65:onPointerGesture:(Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 api	Api	dev.s7a.strata.modifier.PointerInputModifier$Node#type:25:dev.s7a.strata.node.ModifierNode:dev.s7a.strata.node.LifecycleNode,dev.s7a.strata.node.PointerHoverNode,dev.s7a.strata.node.PointerInputNode
 api	Api	dev.s7a.strata.modifier.RemoteComponentActionExtensionsKt#type:17:java.lang.Object:
@@ -3146,6 +3162,9 @@ core	Core	dev.s7a.strata.runtime.BlitCompositionKt#method:25:compactBlitPatterns
 core	Core	dev.s7a.strata.runtime.BlitCompositionKt#method:25:composeDenseBlits:(Ljava/util/List;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.BlitCompositionKt#type:17:java.lang.Object:
 core	Core	dev.s7a.strata.runtime.DescriptionValidator#constructor:1:()V
+core	Core	dev.s7a.strata.runtime.DescriptionValidator#field:25:MAX_DEPTH:I
+core	Core	dev.s7a.strata.runtime.DescriptionValidator#method:17:acceptsChildren:(Ljava/util/List;I)Z
+core	Core	dev.s7a.strata.runtime.DescriptionValidator#method:17:rejection:(Ldev/s7a/strata/element/Element;)Ljava/lang/IllegalArgumentException;
 core	Core	dev.s7a.strata.runtime.DescriptionValidator#method:17:validate:(Ldev/s7a/strata/element/Element;)V
 core	Core	dev.s7a.strata.runtime.DescriptionValidator#method:17:validateChildren:(Ljava/util/List;)V
 core	Core	dev.s7a.strata.runtime.DescriptionValidator#type:17:java.lang.Object:
@@ -3194,6 +3213,7 @@ core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:clearHover:(Ldev/s7a/st
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:dispatch:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/input/PointerEvent;)Ldev/s7a/strata/input/InputResult;
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:dispatchGesture:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/input/PointerGesture;)Ldev/s7a/strata/input/InputResult;
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:entryWillCleanup:(Ldev/s7a/strata/runtime/RetainedEntry;)V
+core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:getCancellingCapture:()Z
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:layoutCommitted:(Ldev/s7a/strata/runtime/RetainedNode;)V
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:stopMomentum:()V
 core	Core	dev.s7a.strata.runtime.InputPipeline#type:17:java.lang.Object:
@@ -3324,6 +3344,7 @@ core	Core	dev.s7a.strata.runtime.Pipeline#method:17:dispatchTextInput:(Ldev/s7a/
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:entryWillCleanup:(Ldev/s7a/strata/runtime/RetainedEntry;)V
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:focusAt:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/geometry/IntOffset;)V
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:focusSemantics:(Ldev/s7a/strata/runtime/RetainedNode;J)Ldev/s7a/strata/input/InputResult;
+core	Core	dev.s7a.strata.runtime.Pipeline#method:17:getCancellingCapture:()Z
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:getTextInputFocus:()Ldev/s7a/strata/runtime/spi/RuntimeTextInputFocus;
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:hasPendingMeasure:(Ldev/s7a/strata/runtime/RetainedNode;)Z
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:layout:(Ldev/s7a/strata/runtime/RetainedNode;)V
@@ -3453,6 +3474,7 @@ core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:clearTraversalSummary:()
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getAttachmentChildren:()Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getChildren:()Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getContentObservation:()Ldev/s7a/strata/state/StateObservation;
+core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getDynamicDepth:()I
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getDynamicDescriptions:()Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getEffectiveRoot:()Ldev/s7a/strata/runtime/RetainedEntry;
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getElement:()Ldev/s7a/strata/element/Element;
@@ -3471,6 +3493,7 @@ core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getSemanticsId:()J
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:getTraversalSummaryDirty:()Z
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:refreshTraversalSummary:(Z)V
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:setContentObservation:(Ldev/s7a/strata/state/StateObservation;)V
+core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:setDynamicDepth:(I)V
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:setDynamicDescriptions:(Ljava/util/List;)V
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:setElement:(Ldev/s7a/strata/element/Element;)V
 core	Core	dev.s7a.strata.runtime.RetainedNode#method:17:setLogicalParent:(Ldev/s7a/strata/runtime/RetainedNode;)V
@@ -3584,18 +3607,18 @@ core	Core	dev.s7a.strata.runtime.TreeState$Poisoned#method:1:equals:(Ljava/lang/
 core	Core	dev.s7a.strata.runtime.TreeState$Poisoned#method:1:hashCode:()I
 core	Core	dev.s7a.strata.runtime.TreeState$Poisoned#method:1:toString:()Ljava/lang/String;
 core	Core	dev.s7a.strata.runtime.TreeState$Poisoned#type:25:java.lang.Object:dev.s7a.strata.runtime.TreeState
-core	Core	dev.s7a.strata.runtime.TreeTransform#constructor:1:(DLdev/s7a/strata/geometry/DoubleOffset;)V
+core	Core	dev.s7a.strata.runtime.TreeTransform#constructor:1:(DLdev/s7a/strata/geometry/DoubleOffset;Z)V
 core	Core	dev.s7a.strata.runtime.TreeTransform#field:25:Companion:Ldev/s7a/strata/runtime/TreeTransform$Companion;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:component1:()D
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:component2:()Ldev/s7a/strata/geometry/DoubleOffset;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:contains:(Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/geometry/IntOffset;)Z
-core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:copy:(DLdev/s7a/strata/geometry/DoubleOffset;)Ldev/s7a/strata/runtime/TreeTransform;
+core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:copy:(DLdev/s7a/strata/geometry/DoubleOffset;Z)Ldev/s7a/strata/runtime/TreeTransform;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:descend:(Ldev/s7a/strata/geometry/IntOffset;Ldev/s7a/strata/node/ChildTransform;)Ldev/s7a/strata/runtime/TreeTransform;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:enclosing:(Ldev/s7a/strata/geometry/IntRect;)Ldev/s7a/strata/geometry/IntRect;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:enclosing:(Ldev/s7a/strata/geometry/IntSize;)Ldev/s7a/strata/geometry/IntRect;
+core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:getIntegerTranslation:()Z
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:getOffset:()Ldev/s7a/strata/geometry/DoubleOffset;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:getScale:()D
-core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:integerTranslationOrNull:()Ldev/s7a/strata/geometry/IntOffset;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:localPosition:(Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/geometry/IntOffset;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:mapFractional:(Ldev/s7a/strata/geometry/FloatRect;)Ldev/s7a/strata/geometry/FloatRect;
 core	Core	dev.s7a.strata.runtime.TreeTransform#method:17:mapFractional:(Ldev/s7a/strata/geometry/IntRect;)Ldev/s7a/strata/geometry/FloatRect;
@@ -3690,6 +3713,7 @@ core	Core	dev.s7a.strata.runtime.UiTree#method:17:dispatchTextInput:(Ldev/s7a/st
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:finishFrameState$dev_s7a_strata_core:()V
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:focusAt:(Ldev/s7a/strata/geometry/IntOffset;)V
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:focusSemantics:(J)Ldev/s7a/strata/input/InputResult;
+core	Core	dev.s7a.strata.runtime.UiTree#method:17:getCancellingCapture$dev_s7a_strata_core:()Z
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:getState:()Ldev/s7a/strata/runtime/TreeState;
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:getStateObservation$dev_s7a_strata_core:()Ldev/s7a/strata/state/StateObservation;
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:layout:()V
@@ -3703,6 +3727,7 @@ core	Core	dev.s7a.strata.runtime.UiTree#method:17:sessionAttached$dev_s7a_strata
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:sessionDetached$dev_s7a_strata_core:()V
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:setStateObservation$dev_s7a_strata_core:(Ldev/s7a/strata/state/StateObservation;)V
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:update:(Ldev/s7a/strata/element/Element;)V
+core	Core	dev.s7a.strata.runtime.UiTree#method:17:updateContent$dev_s7a_strata_core:(Ldev/s7a/strata/element/Element;)V
 core	Core	dev.s7a.strata.runtime.UiTree#method:1:close:()V
 core	Core	dev.s7a.strata.runtime.UiTree#type:17:java.lang.Object:java.lang.AutoCloseable
 core	Core	dev.s7a.strata.runtime.UnpresentedUiSession#constructor:1:(Lkotlin/jvm/functions/Function0;)V
@@ -4275,7 +4300,7 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasProducer
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#constructor:1:(JJ)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#method:17:getAttachmentId$dev_s7a_strata_minecraft:()J
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#method:17:getDeviceId$dev_s7a_strata_minecraft:()J
-minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#method:65:transformed:(Ldev/s7a/strata/geometry/IntRect;Ldev/s7a/strata/geometry/FloatRect;)Ldev/s7a/strata/render/PlatformDrawCommand;
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#method:1:transformed:(Ldev/s7a/strata/geometry/IntRect;Ldev/s7a/strata/geometry/FloatRect;)Ldev/s7a/strata/render/PlatformDrawCommand;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#method:65:withoutInput:()Ldev/s7a/strata/render/PlatformDrawCommand;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasRequest#type:17:java.lang.Object:dev.s7a.strata.render.PlatformDrawCommand
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasSnapshot#constructor:1:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasToken;Ldev/s7a/strata/render/DrawImage;)V
