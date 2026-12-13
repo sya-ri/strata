@@ -79,6 +79,7 @@ An interactive overlay that consumes a primary press prevents the later pan modi
 
 `Modifier.panZoom` uses the generic captured-pointer contract.
 A consumed primary press captures subsequent drag and matching release outside bounds and clips; cancel, removal, detach, close, window input reset, and failure end the gesture once.
+If the modifier shrinks to zero width or height, the old drag stops moving the shared image even if the view reappears before release.
 A `panZoom` modifier on a tiled image uses that view’s measured scale and fit for dragging, wheel zoom and pinch gestures.
 Place the modifier inside padding or scaling modifiers so its bounds match the image viewport.
 Independent controls use the reference viewport.

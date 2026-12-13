@@ -120,6 +120,7 @@ internal object PanZoomModifier {
 
         override fun layout(scope: LayoutScope) {
             size = scope.size
+            if (size.width == 0 || size.height == 0) capturedButton = null
             super.layout(scope)
         }
 

@@ -111,6 +111,40 @@ internal class PointerGestureTest {
     }
 
     @Test
+    fun aCollapsedImageCannotPanAnotherViewThroughAnOldCapture() {
+        val state = PanZoomState(initialZoom = 2.0)
+        val size = Constraints.fixed(100, 100)
+        val button = PointerButton.Primary
+        val start = IntOffset(30, 40)
+        val end = IntOffset(50, 40)
+
+        fun view() =
+            createRuntimeUiSession {
+                evaluateComponentTree { TiledImage(source, state, IntSize(100, 100), modifier = Modifier.panZoom(state)) }
+            }
+        view().use { reference ->
+            view().use { other ->
+                reference.attach()
+                other.attach()
+                reference.frame(size)
+                other.frame(size)
+                other.dispatchPointer(PointerEvent.Press(start, button))
+                other.frame(Constraints.fixed(0, 100))
+                other.dispatchPointer(PointerEvent.Drag(end, button, 20.0, 0.0))
+                assertEquals(50.0, state.metrics.center.x)
+                other.frame(size)
+                other.dispatchPointer(PointerEvent.Drag(end, button, 20.0, 0.0))
+                other.dispatchPointer(PointerEvent.Release(end, button))
+                assertEquals(50.0, state.metrics.center.x)
+                other.dispatchPointer(PointerEvent.Press(start, button))
+                other.dispatchPointer(PointerEvent.Drag(end, button, 20.0, 0.0))
+                other.dispatchPointer(PointerEvent.Release(end, button))
+                assertEquals(40.0, state.metrics.center.x)
+            }
+        }
+    }
+
+    @Test
     fun panAndPinchRespectScaleWithoutSynthesizingActivation() {
         val state = PanZoomState(initialZoom = 2.0)
         var activated = 0
