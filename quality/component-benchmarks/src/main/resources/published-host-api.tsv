@@ -7048,6 +7048,9 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun drawCommand ()Ldev/s7a/strata/render/PlatformDrawCommand;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun observe (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding : java/lang/AutoCloseable {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public fun getAvailable ()Z
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls#public static fun getAvailable (Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;)Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract fun accepts (Ldev/s7a/strata/render/PlatformDrawCommand;)Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract fun render (Ljava/lang/Object;Ldev/s7a/strata/runtime/render/DrawCommand$Platform;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer {

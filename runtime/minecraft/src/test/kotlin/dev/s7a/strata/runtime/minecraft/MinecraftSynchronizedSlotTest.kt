@@ -20,6 +20,7 @@ import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -131,6 +132,63 @@ internal class MinecraftSynchronizedSlotTest {
         assertTrue(portable.frame(IntSize(18, 18)).drawCommands.isEmpty())
         assertSame(InputResult.Ignored, portable.dispatchPointer(press))
         portable.close()
+    }
+
+    @Test
+    fun availabilityChangesRetireThePresentedItemHoverAndInputWithoutReplacingTheBinding() {
+        val platform = FakePlatform()
+        val binding = platform.binding
+        binding.available = false
+        binding.command = ItemCommand.First
+        val size = IntSize(18, 18)
+        val pos = IntOffset(3, 4)
+        val press = PointerEvent.Press(pos, PointerButton.Primary)
+        createHost(platform).use { host ->
+            host.attach()
+            host.frame(size)
+            host.dispatchPointer(PointerEvent.Move(pos))
+            assertTrue(host.frame(size).drawCommands.isEmpty())
+            assertSame(InputResult.Ignored, host.dispatchPointer(press))
+            assertNull(binding.lastEvent)
+            binding.available = true
+            binding.changed = true
+            assertTrue(host.frame(size).drawCommands.any { it is DrawCommand.Platform })
+            assertSame(InputResult.Consumed, host.dispatchPointer(press))
+            binding.available = false
+            binding.changed = true
+            assertTrue(host.frame(size).drawCommands.isEmpty())
+            assertSame(InputResult.Ignored, host.dispatchPointer(press))
+        }
+        assertEquals(1, platform.inventorySlotCount)
+        assertEquals(1, binding.closeCount)
+        assertNull(binding.observer)
+    }
+
+    @Test
+    fun unavailableLegacyLookupRetriesOnReevaluationAndNeverHidesObserverFailures() {
+        val delegate = FakePlatform()
+        val enabled = mutableStateOf(false)
+        val platform =
+            object : MinecraftUiPlatform by delegate {
+                override fun inventorySlot(binding: SlotBinding): MinecraftInventorySlotBinding {
+                    require(enabled.value) { "Unavailable slot" }
+                    return delegate.inventorySlot(binding)
+                }
+            }
+        val definition = ScreenDefinition("Missing slot") { Slot(bind = Slots.playerInventory(7), highlightable = enabled.value) }
+        val size = IntSize(18, 18)
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create(), platform).use { host ->
+            host.attach()
+            assertTrue(host.frame(size).drawCommands.isEmpty())
+            delegate.binding.command = ItemCommand.First
+            enabled.value = true
+            assertTrue(host.frame(size).drawCommands.any { it is DrawCommand.Platform })
+        }
+        assertEquals(1, delegate.binding.closeCount)
+        val failure = IllegalArgumentException("observer")
+        val invalid = FakePlatform(binding = FakeBinding(observeFailure = failure))
+        assertSame(failure, assertThrows(IllegalArgumentException::class.java) { createHost(invalid).attach() })
+        assertEquals(1, invalid.binding.closeCount)
     }
 
     @Test
@@ -288,6 +346,7 @@ internal class MinecraftSynchronizedSlotTest {
         private val observeFailure: Throwable? = null,
         private val closeFailure: Throwable? = null,
     ) : MinecraftInventorySlotBinding {
+        override var available: Boolean = true
         var command: PlatformDrawCommand? = null
         var observer: (() -> Unit)? = null
         var changed = false

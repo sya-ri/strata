@@ -3967,7 +3967,10 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBindi
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding#method:1025:dispatchPointer:(Ldev/s7a/strata/input/PointerEvent;)Ldev/s7a/strata/input/InputResult;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding#method:1025:drawCommand:()Ldev/s7a/strata/render/PlatformDrawCommand;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding#method:1025:observe:(Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding#method:1:getAvailable:()Z
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding#type:1537::java.lang.AutoCloseable
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding$DefaultImpls#method:9:getAvailable:(Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;)Z
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftInventorySlotBinding$DefaultImpls#type:25:java.lang.Object:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftLoadingIndicatorElement#field:25:Companion:Ldev/s7a/strata/runtime/minecraft/MinecraftLoadingIndicatorElement$Companion;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftLoadingIndicatorElement#method:17:getImage$dev_s7a_strata_minecraft:()Ldev/s7a/strata/render/DrawImage;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftLoadingIndicatorElement#method:17:getSize$dev_s7a_strata_minecraft:()Ldev/s7a/strata/geometry/IntSize;

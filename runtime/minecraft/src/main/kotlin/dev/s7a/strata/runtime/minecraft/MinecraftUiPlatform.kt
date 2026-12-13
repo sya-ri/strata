@@ -20,7 +20,7 @@ public interface MinecraftUiPlatform : AutoCloseable {
      * Returns the stable retained-node binding for one declarative Slot locator.
      *
      * @param binding immutable locator interpreted against the active player and current menu.
-     * @return a stable owner-thread binding owned by this platform.
+     * @return a stable owner-thread binding owned by this platform. Report temporary lookup failures through [MinecraftInventorySlotBinding.available] and poll on refresh.
      * @throws IllegalArgumentException when [binding] cannot be resolved by the current menu.
      * @throws IllegalStateException when called from another thread or after platform close.
      */

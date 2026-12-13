@@ -2,7 +2,12 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftInvent
 	public abstract fun close ()V
 	public abstract fun dispatchPointer (Ldev/s7a/strata/input/PointerEvent;)Ldev/s7a/strata/input/InputResult;
 	public abstract fun drawCommand ()Ldev/s7a/strata/render/PlatformDrawCommand;
+	public fun getAvailable ()Z
 	public abstract fun observe (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding$DefaultImpls {
+	public static fun getAvailable (Ldev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding;)Z
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer {

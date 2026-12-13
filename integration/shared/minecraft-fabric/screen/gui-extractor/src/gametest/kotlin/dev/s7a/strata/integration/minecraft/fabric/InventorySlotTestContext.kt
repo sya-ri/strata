@@ -43,16 +43,17 @@ internal class InventorySlotTestContext(
     }
 
     /**
-     * Sends a matched primary press and release to the currently active synchronized screen.
+     * Sends a matched primary press and release and checks both against the expected native availability.
      */
     internal fun clickSlot(
         pointer: IntOffset,
+        available: Boolean = true,
     ) {
         client.runOnClient { minecraft ->
             val screen = MinecraftClientScreenAccess.currentScreen(minecraft) as? FabricMinecraftScreen ?: error("The synchronized Slot screen is not active.")
             val event = mouseEvent(pointer, InputConstants.MOUSE_BUTTON_LEFT)
-            check(screen.mouseClicked(event, false)) { "The synchronized Slot must consume a primary press." }
-            check(screen.mouseReleased(event)) { "The synchronized Slot must consume the matching release." }
+            check(screen.mouseClicked(event, false) == available) { "Slot press consumption must match availability at $pointer." }
+            check(screen.mouseReleased(event) == available) { "Slot release consumption must match availability at $pointer." }
         }
     }
 

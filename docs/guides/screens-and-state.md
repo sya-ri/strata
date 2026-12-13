@@ -208,6 +208,9 @@ The first admitted resource-image resolution is fixed for the host lifetime; cre
 
 `PlayerHead` uses a detached skin snapshot, including the optional hat layer.
 Live `Slot` bindings use `Slots.playerInventory`, `Slots.container`, or raw-index `Slots.activeMenu` and delegate transactions to the active server menu.
+An unavailable player, missing index or ambiguous menu location leaves the slot empty and inactive.
+Fabric retries during refresh, and the slot becomes interactive when a unique target is available.
+A changed menu generation retires the affected session before it can transact with the new container.
 Hovering a populated bound Slot in the active Minecraft screen displays the complete vanilla item tooltip, including native item-provided content, advanced-tooltip settings and screen-edge positioning.
 The native carried-item policy still applies, and `highlightable` controls the Slot highlight independently of its item tooltip.
 Unbound Slots have no native item tooltip; use `Modifier.tooltip` for caller-defined text or component content.

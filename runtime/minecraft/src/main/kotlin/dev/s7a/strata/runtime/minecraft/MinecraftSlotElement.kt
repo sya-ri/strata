@@ -129,7 +129,7 @@ private class MinecraftSlotElement private constructor(
         override fun paint(scope: PaintScope) {
             val bounds = nativeBounds ?: return
             paintHighlight(scope, backHighlight)
-            binding?.drawCommand()?.let { command ->
+            binding?.takeIf { it.available }?.drawCommand()?.let { command ->
                 scope.drawPlatform(command, IntRect(bounds.left + 1, bounds.top + 1, bounds.right - 1, bounds.bottom - 1))
             }
         }
@@ -143,7 +143,7 @@ private class MinecraftSlotElement private constructor(
             image: DrawImage,
         ) {
             val bounds = nativeBounds ?: return
-            if (hovered && (locator == null || binding != null)) {
+            if (hovered && (locator == null || binding?.available == true)) {
                 scope.blitImage(image, highlightSource, highlightDestination + IntOffset(bounds.left, bounds.top))
             }
         }
@@ -162,7 +162,7 @@ private class MinecraftSlotElement private constructor(
         ): InputResult {
             val bounds = nativeBounds ?: return InputResult.Ignored
             if ((localPosition in bounds).not()) return InputResult.Ignored
-            return binding?.dispatchPointer(event) ?: InputResult.Ignored
+            return binding?.takeIf { it.available }?.dispatchPointer(event) ?: InputResult.Ignored
         }
 
         override fun attach() {
@@ -192,7 +192,7 @@ private class MinecraftSlotElement private constructor(
         fun updateFrom(current: MinecraftSlotElement): DirtyMask {
             val imagesChanged = backHighlight != current.backHighlight || frontHighlight != current.frontHighlight
             val highlightabilityChanged = highlightable != current.highlightable
-            val bindingChanged = platform !== current.platform || locator != current.locator
+            val bindingChanged = platform !== current.platform || locator != current.locator || (platform != null && binding == null && attached)
             val wasHovered = hovered
             if (current.highlightable.not()) hovered = false
             if (bindingChanged) {
@@ -217,7 +217,13 @@ private class MinecraftSlotElement private constructor(
         private fun acquireBinding() {
             check(binding == null) { "Minecraft Slot binding is already acquired." }
             val currentPlatform = platform ?: return
-            val acquired = currentPlatform.inventorySlot(checkNotNull(locator))
+            val acquired =
+                try {
+                    currentPlatform.inventorySlot(checkNotNull(locator))
+                } catch (_: IllegalArgumentException) {
+                    // An older adapter can reject an unresolvable locator. Retry when this declaration is evaluated again.
+                    return
+                }
             binding = acquired
             runCatching {
                 subscription = acquired.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint)) }
