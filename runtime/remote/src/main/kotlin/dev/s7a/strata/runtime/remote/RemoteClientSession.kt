@@ -91,8 +91,14 @@ public class RemoteClientSession(
      */
     public fun receive(receipt: RemoteMessage.ControlReceipt) {
         checkActive()
-        require(receipt.session == identity) { "UI control receipt targets another session." }
-        uiSession.received(receipt)
+        guarded {
+            requireRemoteMessage(receipt.session == identity) { "UI control receipt targets another session." }
+            uiSession.received(receipt)
+        }
+    }
+
+    init {
+        requireRemoteMessage(0 < identity && 0 < snapshot.revision) { "Invalid remote screen identity or revision." }
     }
 
     private val current = mutableStateOf<RemotePreparedTree?>(registry.prepare(snapshot.tree, limits))
@@ -108,7 +114,6 @@ public class RemoteClientSession(
         private set
 
     init {
-        require(0 < identity && 0 < revision) { "Invalid remote screen identity or revision." }
         guarded {
             checkNotNull(current.value).prepare(states, limits)
             acknowledgeRevision()
@@ -132,8 +137,8 @@ public class RemoteClientSession(
     public fun receive(update: RemoteMessage.Update) {
         checkActive()
         guarded {
-            states.flushEdits(actions)
-            require(update.session == identity) { "Remote update targets another screen." }
+            requireRemoteMessage(update.session == identity) { "Remote update targets another screen." }
+            requireRemoteMessage(0 < update.baseRevision && update.baseRevision < update.revision) { "Invalid remote update revisions." }
             if (update.revision <= revision) return
             if (update.baseRevision != revision || awaitingSnapshot) {
                 requestSnapshot()
@@ -141,6 +146,7 @@ public class RemoteClientSession(
             }
             val candidate = update.patch.apply(checkNotNull(current.value).tree, limits)
             val prepared = registry.prepare(candidate, limits, current.value)
+            states.flushEdits(actions)
             prepared.prepare(states, limits)
             current.value = prepared
             revision = update.revision
@@ -154,11 +160,11 @@ public class RemoteClientSession(
     public fun receive(snapshot: RemoteMessage.Snapshot) {
         checkActive()
         guarded {
-            states.flushEdits(actions)
-            require(snapshot.session == identity) { "Remote snapshot targets another screen." }
-            require(snapshot.pausesGame == pausesGame) { "Remote screen metadata cannot change during resynchronization." }
+            requireRemoteMessage(snapshot.session == identity && 0 < snapshot.revision) { "Invalid remote snapshot identity or revision." }
+            requireRemoteMessage(snapshot.pausesGame == pausesGame) { "Remote screen metadata cannot change during resynchronization." }
             if (snapshot.revision < revision) return
             val prepared = registry.prepare(snapshot.tree, limits, current.value)
+            states.flushEdits(actions)
             prepared.prepare(states, limits)
             current.value = prepared
             revision = snapshot.revision
@@ -169,11 +175,19 @@ public class RemoteClientSession(
 
     /**
      * Records an ordered acknowledgement without acknowledging unsent client operations.
+     * A newly confirmed revision ahead of the installed tree requests a snapshot without replaying actions.
      */
     public fun receive(acknowledgement: RemoteMessage.Acknowledgement) {
         checkActive()
-        require(acknowledgement.session == identity && acknowledgement.sequence < nextSequence) { "Invalid remote acknowledgement." }
-        acknowledged = maxOf(acknowledged, acknowledgement.sequence)
+        guarded {
+            requireRemoteMessage(acknowledgement.session == identity && acknowledgement.sequence in 1 until nextSequence && 0 < acknowledgement.revision) {
+                "Invalid remote acknowledgement."
+            }
+            if (acknowledged < acknowledgement.sequence) {
+                acknowledged = acknowledgement.sequence
+                if (revision < acknowledgement.revision) requestSnapshot()
+            }
+        }
     }
 
     /**
@@ -268,7 +282,7 @@ public class RemoteClientSession(
         }
 
         fun received(receipt: RemoteMessage.ControlReceipt) {
-            require(receipt.sequence in 1..sequence) { "Invalid UI control receipt sequence." }
+            requireRemoteMessage(receipt.sequence in 1..sequence) { "Invalid UI control receipt sequence." }
             if (desired?.sequence != receipt.sequence) return
             desired = null
             if (receipt.rejection != null) rejection = receipt.rejection

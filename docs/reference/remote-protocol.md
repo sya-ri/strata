@@ -27,9 +27,12 @@ A mismatched base revision requests `Resynchronize` without applying any patch p
 
 `Action` identifies the session, endpoint, exact event schema, and increasing operation sequence.
 Each host binds reception to the actual sending player; callers cannot choose another player through a payload.
-The server commits queued state before admitting a new action, checks current availability and the typed decoder, and executes through the shared core input boundary.
+The server validates the session, endpoint identity and sequence before committing queued state for the next action.
+It then checks current availability and the typed decoder, and executes through the shared core input boundary.
 Duplicate sequences and retired endpoints never invoke handlers; gaps or invalid values fail the session.
 `Acknowledgement` confirms processed operations and their resulting revision.
+An acknowledgement ahead of the installed tree requests one snapshot.
+Invalid receipts and unsent operation numbers terminate the affected client session without polling local edits.
 The client sends `Applied` only after validating and atomically installing a snapshot or update.
 The server records its largest confirmed revision, ignores older duplicates, and rejects confirmations for future revisions or another session.
 This confirms declaration installation rather than framebuffer presentation or human observation.

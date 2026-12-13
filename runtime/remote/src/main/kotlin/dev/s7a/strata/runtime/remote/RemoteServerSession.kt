@@ -127,18 +127,21 @@ public class RemoteServerSession(
      * Duplicate or retired endpoints never execute callbacks; their sequences are still acknowledged.
      */
     public fun receive(action: RemoteMessage.Action) {
-        if (started && processedSequence < action.sequence) tick()
+        checkOwner()
+        val addressed = started && action.session == identity && 0 < action.endpoint && 0 < action.sequence
+        val next = addressed && processedSequence == action.sequence - 1
+        if (next) tick()
         operation {
-            protocol(action.session == identity && started && 0 < action.sequence) { "Action targets an unavailable session." }
+            requireRemoteMessage(addressed) { "Action targets an unavailable session or endpoint." }
             if (action.sequence <= processedSequence) {
                 send(RemoteMessage.Acknowledgement(identity, processedSequence, revision))
                 return@operation
             }
-            protocol(action.sequence == processedSequence + 1) { "Out-of-order remote action." }
+            requireRemoteMessage(next) { "Out-of-order remote action." }
             val endpoint = actions[action.endpoint]
             if (endpoint != null && endpoint.enabled) {
                 val handler = endpoint.action
-                protocol(handler.type == action.type) { "Remote event schema does not match its endpoint." }
+                requireRemoteMessage(handler.type == action.type) { "Remote event schema does not match its endpoint." }
                 val operation =
                     runCatching { handler.prepare(action.value) }.getOrElse {
                         throw RemoteProtocolException(RemoteFailure.InvalidMessage, "Invalid remote event value.", it)
@@ -166,7 +169,7 @@ public class RemoteServerSession(
 
             is RemoteMessage.ControlApplied -> {
                 operation {
-                    protocol(message.session == identity && message.sequence <= (lastControl?.sequence ?: 0)) { "Invalid UI control acknowledgement." }
+                    requireRemoteMessage(message.session == identity && message.sequence in 1..(lastControl?.sequence ?: 0L)) { "Invalid UI control acknowledgement." }
                     val rejection = message.rejection
                     if (rejection == null) controls.applied(message.sequence) else controls.rejected(message.sequence, rejection)
                 }
@@ -178,7 +181,7 @@ public class RemoteServerSession(
 
             is RemoteMessage.Applied -> {
                 operation {
-                    protocol(message.session == identity && started && 0 < message.revision && message.revision <= revision) { "Invalid applied revision acknowledgement." }
+                    requireRemoteMessage(message.session == identity && started && 0 < message.revision && message.revision <= revision) { "Invalid applied revision acknowledgement." }
                     appliedRevision = maxOf(appliedRevision, message.revision)
                 }
             }
@@ -191,9 +194,9 @@ public class RemoteServerSession(
 
     private fun receiveControlRequest(message: RemoteMessage.ControlRequest) {
         operation {
-            protocol(message.session == identity && 0 < message.state.sequence) { "Invalid client UI control request." }
+            requireRemoteMessage(message.session == identity && 0 < message.state.sequence) { "Invalid client UI control request." }
             if (message.state.sequence <= clientControlSequence) return@operation
-            protocol(message.state.sequence == clientControlSequence + 1) { "Out-of-order client UI control request." }
+            requireRemoteMessage(message.state.sequence == clientControlSequence + 1) { "Out-of-order client UI control request." }
             clientControlSequence = message.state.sequence
             controls.switch(message.state.presentation)
             controls.setInputPolicy(message.state.inputPolicy)
@@ -351,13 +354,6 @@ public class RemoteServerSession(
 
     private fun checkOwner() {
         check(RuntimeExecutionOwner.current() == owner) { "Remote session belongs to another execution owner." }
-    }
-
-    private inline fun protocol(
-        valid: Boolean,
-        message: () -> String,
-    ) {
-        if (valid.not()) throw RemoteProtocolException(RemoteFailure.InvalidMessage, message())
     }
 
     /**
