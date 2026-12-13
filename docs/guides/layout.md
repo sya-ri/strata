@@ -76,6 +76,10 @@ Use `tryRefresh()` to check that each attached model provided a valid count and 
 An invalid revision keeps the previous selection and allows an identical select or clear request after the data is corrected.
 For a list below a header or search field, put it directly in a bounded Column with `Modifier.weight(1f)`; the Column measures fixed siblings and spacing before assigning the remaining height.
 The list resolves its viewport before constructing visible rows, retains its state through resize, and constructs no rows when either allocated extent is zero.
+Each row reserves the viewport width and the configured row height.
+Its child can use a smaller natural size, or `Modifier.fillMaxSize()` to occupy the full row.
+Use `Observe` for an independently changing row region.
+If the row factory reads external presentation state directly, call `refresh()` after a change to rebuild rows in the current window.
 With no width limit, the list takes the width of the widest measured row.
 With no height limit, it requests one row.
 An explicit `viewportSize` supplies preferred dimensions for `VirtualList` and `SelectionList`.
