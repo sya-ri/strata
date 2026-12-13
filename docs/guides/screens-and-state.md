@@ -14,7 +14,12 @@ The runtime supplies the active resource profile; application code needs no Mine
 Create a new definition for each opening.
 The local `open()` is synchronous and does not switch threads.
 If the runtime is missing or rejects the calling thread, the caller may retry or close the definition.
+Use `tryOpen()` for a typed local admission result.
+`UiOpenResult.RuntimeUnavailable` and `WrongOwner` permit a retry on the presenter's installation owner.
+`DefinitionUnavailable` means another attempt or a close has consumed this definition.
+`Opened.session` carries the same lifecycle and controls as the result of `open()`.
 Once ownership transfers, the runtime handles cleanup, including opening failures.
+Exceptions from platform and application callbacks still propagate.
 Closing an untransferred definition releases its captures; after opening, call the returned `UiSession.close()` to end the UI.
 Paper uses the same definition and handle through the `paper-api` extension `definition.open(plugin, player)`; the plugin owns cleanup on disable.
 Do not retain the callback's `UiScope` beyond that invocation.

@@ -2308,6 +2308,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenter#public abstract interface class dev/s7a/strata/spi/UiPresenter {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final class dev/s7a/strata/spi/UiPresenters {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final fun install (Ldev/s7a/strata/spi/UiPresenter;)Ljava/lang/AutoCloseable;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final fun installOrNull (Ldev/s7a/strata/spi/UiPresenter;)Ljava/lang/AutoCloseable;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public final fun present (Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/ui/UiSession;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/UiPresenters#public static final field INSTANCE Ldev/s7a/strata/spi/UiPresenters;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/state/DerivedStateSource#public abstract fun derive (Ljava/lang/Object;)Ljava/lang/Object;
@@ -2566,6 +2567,8 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun getVisibility ()Ldev/s7a/strata/ui/UiVisibilityPolicy;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun open ()Ldev/s7a/strata/ui/UiSession;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun transfer ()Ldev/s7a/strata/ui/UiDefinitionPayload;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun transferOrNull ()Ldev/s7a/strata/ui/UiDefinitionPayload;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public final fun tryOpen ()Ldev/s7a/strata/ui/UiOpenResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public fun <init> (Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiInputPolicy;Ldev/s7a/strata/ui/UiVisibilityPolicy;IZLkotlin/jvm/functions/Function1;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public fun <init> (Ljava/lang/String;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiInputPolicy;Ldev/s7a/strata/ui/UiVisibilityPolicy;IZLkotlin/jvm/functions/Function1;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiDefinition#public fun close ()V
@@ -2639,6 +2642,31 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiInteractionMode#public static fun getEntries ()Lkotlin/enums/EnumEntries;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiInteractionMode#public static fun valueOf (Ljava/lang/String;)Ldev/s7a/strata/ui/UiInteractionMode;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiInteractionMode#public static fun values ()[Ldev/s7a/strata/ui/UiInteractionMode;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult#public abstract interface class dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public final class dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable#public static final field INSTANCE Ldev/s7a/strata/ui/UiOpenResult$DefinitionUnavailable;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final class dev/s7a/strata/ui/UiOpenResult$Opened : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final fun component1 ()Ldev/s7a/strata/ui/UiSession;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final fun copy (Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/ui/UiOpenResult$Opened;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public final fun getSession ()Ldev/s7a/strata/ui/UiSession;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun <init> (Ldev/s7a/strata/ui/UiSession;)V
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$Opened#public static synthetic fun copy$default (Ldev/s7a/strata/ui/UiOpenResult$Opened;Ldev/s7a/strata/ui/UiSession;ILjava/lang/Object;)Ldev/s7a/strata/ui/UiOpenResult$Opened;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public final class dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable#public static final field INSTANCE Ldev/s7a/strata/ui/UiOpenResult$RuntimeUnavailable;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public final class dev/s7a/strata/ui/UiOpenResult$WrongOwner : dev/s7a/strata/ui/UiOpenResult {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public fun equals (Ljava/lang/Object;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public fun hashCode ()I
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public fun toString ()Ljava/lang/String;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOpenResult$WrongOwner#public static final field INSTANCE Ldev/s7a/strata/ui/UiOpenResult$WrongOwner;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOperationResult#public abstract interface class dev/s7a/strata/ui/UiOperationResult {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOperationResult$Accepted#public final class dev/s7a/strata/ui/UiOperationResult$Accepted : dev/s7a/strata/ui/UiOperationResult {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/ui/UiOperationResult$Accepted#public fun equals (Ljava/lang/Object;)Z
@@ -4660,6 +4688,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier.type|{}type[0]#final val type
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier|null[0]#final class dev.s7a.strata.spi/TooltipModifier : dev.s7a.strata.modifier/RootOverlayModifierElement {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenter.present|present(dev.s7a.strata.ui.UiDefinition){}[0]#abstract fun present(dev.s7a.strata.ui/UiDefinition): dev.s7a.strata.ui/UiSession
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters.installOrNull|installOrNull(dev.s7a.strata.spi.UiPresenter){}[0]#final fun installOrNull(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable?
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters.install|install(dev.s7a.strata.spi.UiPresenter){}[0]#final fun install(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters.present|present(dev.s7a.strata.ui.UiDefinition){}[0]#final fun present(dev.s7a.strata.ui/UiDefinition): dev.s7a.strata.ui/UiSession
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/UiPresenters|null[0]#final object dev.s7a.strata.spi/UiPresenters {
@@ -4927,7 +4956,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.pausesGame|{}pausesGame[0]#final val pausesGame
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.presentation.<get-presentation>|<get-presentation>(){}[0]#final fun <get-presentation>(): dev.s7a.strata.ui/UiPresentation
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.presentation|{}presentation[0]#final val presentation
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.transferOrNull|transferOrNull(){}[0]#final fun transferOrNull(): dev.s7a.strata.ui/UiDefinitionPayload?
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.transfer|transfer(){}[0]#final fun transfer(): dev.s7a.strata.ui/UiDefinitionPayload
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.tryOpen|tryOpen(){}[0]#final fun tryOpen(): dev.s7a.strata.ui/UiOpenResult
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.visibility.<get-visibility>|<get-visibility>(){}[0]#final fun <get-visibility>(): dev.s7a.strata.ui/UiVisibilityPolicy
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinition.visibility|{}visibility[0]#final val visibility
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiDefinitionPayload.category.<get-category>|<get-category>(){}[0]#final fun <get-category>(): dev.s7a.strata.ui/UiCategory?
@@ -5019,6 +5050,28 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiInteractionMode.valueOf|valueOf#static(kotlin.String){}[0]#final fun valueOf(kotlin/String): dev.s7a.strata.ui/UiInteractionMode
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiInteractionMode.values|values#static(){}[0]#final fun values(): kotlin/Array<dev.s7a.strata.ui/UiInteractionMode>
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiInteractionMode|null[0]#final enum class dev.s7a.strata.ui/UiInteractionMode : kotlin/Enum<dev.s7a.strata.ui/UiInteractionMode> {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable|null[0]#final object DefinitionUnavailable : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.<init>|<init>(dev.s7a.strata.ui.UiSession){}[0]#constructor <init>(dev.s7a.strata.ui/UiSession)
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.component1|component1(){}[0]#final fun component1(): dev.s7a.strata.ui/UiSession
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.copy|copy(dev.s7a.strata.ui.UiSession){}[0]#final fun copy(dev.s7a.strata.ui/UiSession = ...): dev.s7a.strata.ui/UiOpenResult.Opened
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.session.<get-session>|<get-session>(){}[0]#final fun <get-session>(): dev.s7a.strata.ui/UiSession
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.session|{}session[0]#final val session
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.Opened|null[0]#final class Opened : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable|null[0]#final object RuntimeUnavailable : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner.toString|toString(){}[0]#final fun toString(): kotlin/String
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult.WrongOwner|null[0]#final object WrongOwner : dev.s7a.strata.ui/UiOpenResult {
+:api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOpenResult|null[0]#sealed interface dev.s7a.strata.ui/UiOpenResult {
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOperationResult.Accepted.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOperationResult.Accepted.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
 :api@Web	:api@Web	klib:dev.s7a.strata.ui/UiOperationResult.Accepted.toString|toString(){}[0]#final fun toString(): kotlin/String

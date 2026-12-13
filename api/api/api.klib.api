@@ -1651,6 +1651,39 @@ sealed interface dev.s7a.strata.text/UiTextArgument { // dev.s7a.strata.text/UiT
     }
 }
 
+sealed interface dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult|null[0]
+    final class Opened : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.Opened|null[0]
+        constructor <init>(dev.s7a.strata.ui/UiSession) // dev.s7a.strata.ui/UiOpenResult.Opened.<init>|<init>(dev.s7a.strata.ui.UiSession){}[0]
+
+        final val session // dev.s7a.strata.ui/UiOpenResult.Opened.session|{}session[0]
+            final fun <get-session>(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.ui/UiOpenResult.Opened.session.<get-session>|<get-session>(){}[0]
+
+        final fun component1(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.ui/UiOpenResult.Opened.component1|component1(){}[0]
+        final fun copy(dev.s7a.strata.ui/UiSession = ...): dev.s7a.strata.ui/UiOpenResult.Opened // dev.s7a.strata.ui/UiOpenResult.Opened.copy|copy(dev.s7a.strata.ui.UiSession){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.Opened.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.Opened.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.Opened.toString|toString(){}[0]
+    }
+
+    final object DefinitionUnavailable : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.DefinitionUnavailable.toString|toString(){}[0]
+    }
+
+    final object RuntimeUnavailable : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.RuntimeUnavailable.toString|toString(){}[0]
+    }
+
+    final object WrongOwner : dev.s7a.strata.ui/UiOpenResult { // dev.s7a.strata.ui/UiOpenResult.WrongOwner|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.s7a.strata.ui/UiOpenResult.WrongOwner.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.s7a.strata.ui/UiOpenResult.WrongOwner.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.s7a.strata.ui/UiOpenResult.WrongOwner.toString|toString(){}[0]
+    }
+}
+
 sealed interface dev.s7a.strata.ui/UiOperationResult { // dev.s7a.strata.ui/UiOperationResult|null[0]
     final class Rejected : dev.s7a.strata.ui/UiOperationResult { // dev.s7a.strata.ui/UiOperationResult.Rejected|null[0]
         constructor <init>(dev.s7a.strata.ui/UiRejection) // dev.s7a.strata.ui/UiOperationResult.Rejected.<init>|<init>(dev.s7a.strata.ui.UiRejection){}[0]
@@ -2721,6 +2754,8 @@ final class dev.s7a.strata.ui/UiDefinition : kotlin/AutoCloseable { // dev.s7a.s
     final fun close() // dev.s7a.strata.ui/UiDefinition.close|close(){}[0]
     final fun open(): dev.s7a.strata.ui/UiSession // dev.s7a.strata.ui/UiDefinition.open|open(){}[0]
     final fun transfer(): dev.s7a.strata.ui/UiDefinitionPayload // dev.s7a.strata.ui/UiDefinition.transfer|transfer(){}[0]
+    final fun transferOrNull(): dev.s7a.strata.ui/UiDefinitionPayload? // dev.s7a.strata.ui/UiDefinition.transferOrNull|transferOrNull(){}[0]
+    final fun tryOpen(): dev.s7a.strata.ui/UiOpenResult // dev.s7a.strata.ui/UiDefinition.tryOpen|tryOpen(){}[0]
 }
 
 final class dev.s7a.strata.ui/UiDefinitionPayload { // dev.s7a.strata.ui/UiDefinitionPayload|null[0]
@@ -2966,6 +3001,7 @@ final object dev.s7a.strata.spi/ScreenPresenters { // dev.s7a.strata.spi/ScreenP
 
 final object dev.s7a.strata.spi/UiPresenters { // dev.s7a.strata.spi/UiPresenters|null[0]
     final fun install(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable // dev.s7a.strata.spi/UiPresenters.install|install(dev.s7a.strata.spi.UiPresenter){}[0]
+    final fun installOrNull(dev.s7a.strata.spi/UiPresenter): kotlin/AutoCloseable? // dev.s7a.strata.spi/UiPresenters.installOrNull|installOrNull(dev.s7a.strata.spi.UiPresenter){}[0]
     final fun present(dev.s7a.strata.ui/UiDefinition): dev.s7a.strata.ui/UiSession // dev.s7a.strata.spi/UiPresenters.present|present(dev.s7a.strata.ui.UiDefinition){}[0]
 }
 

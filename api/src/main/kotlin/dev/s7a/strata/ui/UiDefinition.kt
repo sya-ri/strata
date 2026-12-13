@@ -61,16 +61,29 @@ public class UiDefinition(
     public fun open(): UiSession = UiPresenters.present(this)
 
     /**
+     * Opens on the execution owner that installed the presenter.
+     * Missing presenters and owner mismatches leave this definition untouched.
+     * After admission, the presenter owns cleanup and its own failures still propagate.
+     */
+    public fun tryOpen(): UiOpenResult = UiPresenters.tryPresent(this)
+
+    /**
      * Atomically transfers contents to one runtime; application code must not call this privileged operation.
      */
     @InternalStrataRuntimeApi
-    public fun transfer(): UiDefinitionPayload {
+    public fun transfer(): UiDefinitionPayload =
+        transferOrNull() ?: throw ScreenDefinitionUnavailableException(
+            if (state.load() === State.Closed) "UI definition is closed." else "UI definition was already transferred.",
+        )
+
+    /**
+     * Claims the same single payload as [transfer], returning null when another owner won the race.
+     */
+    @InternalStrataRuntimeApi
+    public fun transferOrNull(): UiDefinitionPayload? {
         while (true) {
-            when (val current = state.load()) {
-                is State.Available -> if (state.compareAndSet(current, State.Transferred)) return current.payload
-                State.Transferred -> throw ScreenDefinitionUnavailableException("UI definition was already transferred.")
-                State.Closed -> throw ScreenDefinitionUnavailableException("UI definition is closed.")
-            }
+            val current = state.load() as? State.Available ?: return null
+            if (state.compareAndSet(current, State.Transferred)) return current.payload
         }
     }
 
