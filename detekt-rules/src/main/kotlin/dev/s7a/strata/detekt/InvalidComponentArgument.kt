@@ -10,8 +10,11 @@ import dev.s7a.strata.detekt.CompositionCalls.identity
 import dev.s7a.strata.detekt.CompositionCalls.matchesIdentity
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
+import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -47,7 +50,7 @@ internal class InvalidComponentArgument(
                     }
 
                     else -> {
-                        invalidNumbers(arguments, numeric.orEmpty(), identity == INSET_TYPE)
+                        invalidNumbers(arguments, numeric.orEmpty(), identity)
                             ?: strings?.invalid(arguments.mapValues { it.value.evaluate()?.value })
                     }
                 }
@@ -58,15 +61,34 @@ internal class InvalidComponentArgument(
     private fun KaSession.invalidNumbers(
         arguments: Map<Name, KtExpression>,
         limits: Map<Name, ComponentArgumentLimits.Domain>,
-        checkedInsets: Boolean,
+        declaration: FqName,
     ): String? {
+        if (declaration == SLIDER_STATE && invalidSliderRange(arguments[RANGE])) {
+            return "Slider range endpoints must be finite and strictly increasing."
+        }
         val numbers = mutableMapOf<Name, Double>()
+        if (declaration == PAN_ZOOM_STATE) {
+            // A supplied dynamic expression is unknown. Only omitted arguments take their defaults.
+            numbers.putAll(ZOOM_DEFAULTS.filterKeys { it !in arguments })
+        }
         for ((parameter, limit) in limits) {
             val value = (arguments[parameter]?.evaluate()?.value as? Number)?.toDouble() ?: continue
             if (limit.accepts(value).not()) return "$parameter must be ${limit.description}."
             numbers[parameter] = value
         }
-        return incompatibleValues(numbers, checkedInsets)
+        return incompatibleValues(numbers, declaration == INSET_TYPE)
+    }
+
+    private fun KaSession.invalidSliderRange(value: KtExpression?): Boolean {
+        val range = value as? KtBinaryExpression ?: return false
+        val call = range.resolveToCall()?.successfulCallOrNull<KaFunctionCall<*>>() ?: return false
+        val operation =
+            call.signature.symbol.callableId
+                ?.asSingleFqName()
+        if (operation != RANGE_TO) return false
+        val start = range.left?.evaluate()?.value as? Double ?: return false
+        val end = range.right?.evaluate()?.value as? Double ?: return false
+        return start.isFinite().not() || end.isFinite().not() || end <= start
     }
 
     private fun incompatibleValues(
@@ -120,6 +142,11 @@ internal class InvalidComponentArgument(
         val INITIAL_VALUE = Name.identifier("initialValue")
         val LIST_FACTORIES = setOf(FqName("kotlin.collections.listOf"), FqName("kotlin.collections.emptyList"))
         val CHOICE_STATE = FqName("dev.s7a.strata.component.CycleButtonState")
+        val SLIDER_STATE = FqName("dev.s7a.strata.component.SliderState")
+        val RANGE = Name.identifier("range")
+        val RANGE_TO = FqName("kotlin.ranges.rangeTo")
+        val PAN_ZOOM_STATE = FqName("dev.s7a.strata.component.PanZoomState")
+        val ZOOM_DEFAULTS = mapOf(Name.identifier("minimumZoom") to 1.0, Name.identifier("maximumZoom") to 64.0, Name.identifier("initialZoom") to 1.0)
         val INSET_TYPE = FqName("dev.s7a.strata.geometry.Insets")
         val INT_SIZE = FqName("dev.s7a.strata.geometry.IntSize")
         val SIZED_CALLS =

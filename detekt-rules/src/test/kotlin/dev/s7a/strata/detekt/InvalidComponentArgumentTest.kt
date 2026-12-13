@@ -41,6 +41,45 @@ internal class InvalidComponentArgumentTest {
     }
 
     @Test
+    fun checksResolvedSliderRangesListPositionsAndOmittedZoomLimits() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                InvalidComponentArgument(Config.empty),
+                """
+                import dev.s7a.strata.component.PanZoomState
+                import dev.s7a.strata.component.SliderState as Slider
+                import dev.s7a.strata.component.VirtualListState
+                private const val edge = 1.5
+                fun inputs(zoom: Double, index: Int, range: ClosedFloatingPointRange<Double>) {
+                    Slider(1.0, edge..edge)
+                    Slider(range = 2.0..1.0, initialValue = 0.0)
+                    Slider(0.0, 0.0..Double.POSITIVE_INFINITY)
+                    VirtualListState<String>(initialIndex = -1)
+                    PanZoomState(minimumZoom = 2.0)
+                    PanZoomState(initialZoom = 0.5)
+                    PanZoomState(initialZoom = 65.0)
+                    PanZoomState(maximumZoom = 0.5)
+
+                    Slider(5.0, 0.0..1.0)
+                    Slider(1.0, -Double.MAX_VALUE..Double.MAX_VALUE)
+                    Slider(0.0, range)
+                    VirtualListState<String>(initialIndex = index)
+                    VirtualListState<String>(initialIndex = 0)
+                    PanZoomState(minimumZoom = 0.5, initialZoom = 0.5)
+                    PanZoomState(initialZoom = zoom, minimumZoom = 2.0)
+                    PanZoomState(initialZoom = 65.0, maximumZoom = zoom)
+                    PanZoomState(initialZoom = 0.5, minimumZoom = zoom)
+                }
+                fun customRange(range: ClosedFloatingPointRange<Double>) {
+                    operator fun Double.rangeTo(other: Double) = range
+                    Slider(0.0, 2.0..1.0)
+                }
+                """.trimIndent(),
+            )
+        assertEquals((6..13).toList(), findings.map { it.entity.location.source.line })
+    }
+
+    @Test
     fun directInsetsKeepTheirCheckedTotals() {
         val findings =
             AuthoringRuleFixture.analyzePublic(

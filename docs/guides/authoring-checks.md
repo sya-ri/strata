@@ -441,7 +441,8 @@ fun UiScope.typedChoice(state: CycleButtonState<Int>) {
 ```
 
 The rule checks direct chains, appended modifiers and immutable local aliases.
-It leaves ambiguous branches, custom wrappers and potentially overlapping types for review.
+It reports a mismatch only when every handler in the chain is known to reject the value.
+An unresolved branch, a custom wrapper or a matching `onAction` can supply another handler.
 For a parameterized type such as `List<String>`, use the state overload because runtime checks cannot verify its erased argument.
 See [typed component actions](modifiers.md#typed-component-actions) for dispatch and upgrade behavior.
 
@@ -469,6 +470,8 @@ fun UiScope.compactButton() {
 ```
 
 This check covers constant dimensions, ranges, layout spacing, scroll and zoom parameters, slot indices, delays, list geometry and simple literal cycle options.
+For example, `SliderState(0.0, 1.0..1.0)` has no travel and `PanZoomState(minimumZoom = 2.0)` excludes the default initial zoom.
+The rule uses zoom defaults only for omitted arguments and checks slider endpoints only for the standard Kotlin range operator.
 It also checks known resource names and paths, blank translation keys and initial editor text, including UTF-16 limits after line break normalization.
 For input supplied later, use `ResourceId.createOrNull` or the editor's `trySetValue` to handle a rejected value explicitly.
 When an argument such as a control width, row height, spacing or tooltip delay becomes invalid at runtime, a screen keeps its last accepted declaration and actions.

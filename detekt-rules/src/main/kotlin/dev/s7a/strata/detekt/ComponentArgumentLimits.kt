@@ -49,6 +49,7 @@ internal object ComponentArgumentLimits {
             put("dev.s7a.strata.component.RowScope.weight", arguments(Domain.Positive, "weight"))
             put("dev.s7a.strata.component.ColumnScope.weight", arguments(Domain.Positive, "weight"))
             put("dev.s7a.strata.component.VirtualList", list + arguments(Domain.NonNegative, "itemCount"))
+            put("dev.s7a.strata.component.VirtualListState", arguments(Domain.NonNegative, "initialIndex"))
             put("dev.s7a.strata.component.SelectionList", list)
             put("dev.s7a.strata.component.ScrollArea", arguments(Domain.Positive, "scrollRate"))
             put("dev.s7a.strata.component.ScrollState", arguments(Domain.NonNegative, "initialOffset"))
