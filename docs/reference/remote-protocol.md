@@ -156,7 +156,9 @@ Once a handle exists, inspect its status.
 An invalid or unsupported title terminates the new handle before foreground replacement and before content evaluation.
 Closing the shared service permanently rejects new players, schemas, and definitions before terminal listeners run; definitions rejected before admission remain available to another host.
 Connection replacement also respects this cutoff if a disconnection listener closes the service.
-A screen replacement listener may retire the connection; an already admitted opening then closes without evaluating its content.
+Retiring an owner invalidates its pending openings before they can replace a live screen.
+A replacement listener can retire the connection or owner, or request another foreground screen.
+The superseded opening closes without evaluating its content, and the most recent admitted foreground remains active.
 A title-encoding failure closes the admitted handle before error reporting, preserving the original failure if a close listener also throws.
 Promoting a HUD to Screen preserves one foreground even when a close listener opens another screen.
 A failing error reporter cannot interrupt cleanup of other selected sessions during service shutdown, owner retirement, or container changes.
