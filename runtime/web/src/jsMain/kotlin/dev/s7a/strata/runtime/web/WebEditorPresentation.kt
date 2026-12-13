@@ -23,7 +23,6 @@ internal data class WebEditorPresentation(
     val font: String,
     val wrap: Boolean,
     val lineSpacing: Int,
-    val scrollOffset: Double,
     val displayOnly: Boolean = false,
 ) : PlatformDrawCommand {
     override fun withoutInput(): PlatformDrawCommand = copy(displayOnly = true)

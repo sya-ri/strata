@@ -103,10 +103,17 @@ internal class WebInputEvents(
      * Captures native editor geometry after layout has completed, outside retained frame phases.
      */
     fun synchronizeEditors() {
+        val editors = runtime?.editors?.values ?: return
+        if (editors.none { it.state is WebEditorState.Area }) return
+        val visible = mutableMapOf<WebEditorElement.Node, HTMLTextAreaElement>()
         val elements = root.querySelectorAll("textarea[data-strata-editor]")
         for (index in 0 until elements.length) {
             val area = elements.item(index) as? HTMLTextAreaElement ?: continue
-            if (area.isConnected) node(area)?.let { node -> session.dispatchAction { node.scroll(area.scrollTop, area.clientHeight, area.scrollHeight) } }
+            if (area.isConnected) node(area)?.let { visible[it] = area }
+        }
+        session.dispatchAction {
+            editors.forEach { it.bindViewport(it in visible) }
+            visible.forEach { (node, area) -> node.synchronize(area, nativeInput = false) }
         }
     }
 
@@ -296,7 +303,7 @@ internal class WebInputEvents(
     private fun scroll(event: Event) {
         val target = editor(event) as? HTMLTextAreaElement ?: return
         val node = node(target) ?: return
-        session.dispatchAction { node.scroll(target.scrollTop, target.clientHeight, target.scrollHeight) }
+        session.dispatchAction { node.synchronize(target, nativeInput = true) }
     }
 
     private fun editable(target: HTMLElement): Boolean = node(target)?.acceptsFocus == true && target.asDynamic().inert != true

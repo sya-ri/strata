@@ -27,6 +27,7 @@ import dev.s7a.strata.semantics.SemanticsRole
 import dev.s7a.strata.semantics.SemanticsScope
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
+import org.w3c.dom.HTMLTextAreaElement
 import dev.s7a.strata.node.Node as RetainedNode
 
 /**
@@ -61,6 +62,7 @@ internal class WebEditorElement(
         private var element: WebEditorElement? = initial
         private var subscription: AutoCloseable? = null
         private var scrollObserver: ScrollStateObserver? = null
+        private var nativeOffset: Double? = null
         private var focused = false
 
         /**
@@ -92,7 +94,6 @@ internal class WebEditorElement(
                     current.font,
                     current.wrap,
                     current.lineSpacing,
-                    state.scroll?.metricsFor(checkNotNull(scrollObserver))?.offset ?: 0.0,
                 ),
                 IntRect(0, 0, scope.size.width, scope.size.height),
             )
@@ -116,8 +117,7 @@ internal class WebEditorElement(
             checkNotNull(element).runtime.editors.remove(identity)
             subscription?.close()
             subscription = null
-            scrollObserver?.close()
-            scrollObserver = null
+            bindViewport(false)
         }
 
         override fun dispose() {
@@ -148,22 +148,42 @@ internal class WebEditorElement(
 
         private fun observe() {
             subscription = state.observe { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint, DirtyPhase.Semantics)) }
-            scrollObserver = state.scroll?.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            bindViewport(true)
         }
 
         /**
-         * Publishes native scroll geometry outside declarative frame phases.
+         * Register all attached views before the first measurement and release ranges absent from the DOM.
          */
-        fun scroll(
-            offset: Double,
-            viewport: Int,
-            content: Int,
+        fun bindViewport(active: Boolean) {
+            if (active.not()) {
+                scrollObserver?.close()
+                scrollObserver = null
+                nativeOffset = null
+            } else if (scrollObserver == null) {
+                scrollObserver = state.scroll?.observeViewport { if (acceptsObservedChanges) invalidate(DirtyMask.of(DirtyPhase.Paint)) }
+            }
+        }
+
+        /**
+         * Apply the local position after insertion, when the browser has actual scroll geometry.
+         * Only a changed native offset signals movement; layout rounding and delayed scroll events are echoes.
+         */
+        fun synchronize(
+            area: HTMLTextAreaElement,
+            nativeInput: Boolean,
         ) {
             val scroll = state.scroll ?: return
-            val observer = checkNotNull(scrollObserver)
+            val observer = scrollObserver ?: return
             val previous = scroll.metricsFor(observer)
-            scroll.updateGeometry(viewport, content, observer)
-            scroll.scrollTo(offset, observer)
+            scroll.updateGeometry(area.clientHeight, area.scrollHeight, observer)
+            if (nativeInput) {
+                val offset = area.scrollTop
+                if (offset != nativeOffset && offset.isFinite()) scroll.scrollTo(offset.coerceAtLeast(0.0), observer)
+            } else if (area.hasAttribute("data-strata-composing").not()) {
+                val target = scroll.metricsFor(observer).offset
+                if (target != area.scrollTop) area.scrollTop = target
+            }
+            nativeOffset = area.scrollTop
             if (scroll.metricsFor(observer) != previous) invalidate(DirtyMask.of(DirtyPhase.Paint))
         }
     }

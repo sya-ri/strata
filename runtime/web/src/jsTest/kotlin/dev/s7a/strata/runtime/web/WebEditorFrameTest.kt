@@ -120,7 +120,7 @@ internal class WebEditorFrameTest {
         val appearance = TextInputAppearance.Custom(ImageSource.Resource(id), ImageSource.Pixels(focused), ArgbColor(-1), ImageSource.Pixels(disabled))
         val resources = WebUiResources(images = mapOf(id to normal))
         val element = document.createElement("input") as HTMLElement
-        val editor = WebEditorPresentation(1, false, "retained", 100, true, false, TextStyle.TextField, appearance, "12px monospace", false, 0, 0.0)
+        val editor = WebEditorPresentation(1, false, "retained", 100, true, false, TextStyle.TextField, appearance, "12px monospace", false, 0)
         CanvasEncodingProbe().use { probe ->
             WebEditorDom().use { dom ->
                 val frames = js("Object.values")(dom).unsafeCast<Array<Any>>().single().asDynamic()

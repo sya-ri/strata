@@ -102,7 +102,6 @@ internal class WebEditorDom : AutoCloseable {
             element.value = editor.value
             element.setSelectionRange(minOf(start, editor.value.length), minOf(end, editor.value.length))
         }
-        if (element.scrollTop != editor.scrollOffset) element.scrollTop = editor.scrollOffset
     }
 
     private fun appearance(

@@ -26,7 +26,7 @@ import org.w3c.dom.HTMLElement
  */
 @OptIn(InternalStrataRuntimeApi::class)
 public class WebUiHost internal constructor(
-    root: HTMLElement,
+    private val root: HTMLElement,
     private val session: RuntimeUiSession,
     private var viewport: IntSize,
     private val controls: RuntimeUiController,
@@ -44,6 +44,7 @@ public class WebUiHost internal constructor(
     private var closed = false
     private var rendering = false
     private var pixelRatio = window.devicePixelRatio
+    private var connected = root.isConnected
     private val events =
         WebInputEvents(root, session, runtime) { action ->
             if (rendering.not() && closed.not()) {
@@ -86,7 +87,8 @@ public class WebUiHost internal constructor(
         this.viewport = viewport
         guarded {
             val frame = session.frame(Constraints.fixed(viewport.width, viewport.height), FrameTime((window.performance.now() * 1_000_000.0).toLong()))
-            if (frame !== lastFrame || pixelRatio != window.devicePixelRatio) {
+            if (frame !== lastFrame || pixelRatio != window.devicePixelRatio || connected != root.isConnected) {
+                connected = root.isConnected
                 pixelRatio = window.devicePixelRatio
                 rendering = true
                 try {

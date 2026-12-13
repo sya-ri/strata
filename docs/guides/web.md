@@ -54,6 +54,8 @@ Touch taps use pointer events and native editors request the browser's own text 
 Navigation uses the common PointerGesture protocol: one-finger swipes pan maps or scroll lists, and two-finger pinches magnify maps.
 The host waits until release before activating a touch tap, so swiping an actionable row does not click it.
 Native editors keep their own touch selection and scrolling behavior.
+A connected TextArea contributes its measured range to the shared scroll state.
+Each editor applies that position within its own bounds, so browser pixel rounding or a collapsed mirror cannot move the other editors.
 OS candidate windows, mobile keyboards and physical touch devices require manual acceptance in addition to automated browser events.
 
 Screen definitions may retain their Minecraft input policy, including Movement.
