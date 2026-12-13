@@ -72,6 +72,12 @@ When recompiling Java source that calls the old two-argument JVM methods, pass t
 The type-only Kotlin overload uses Kotlin runtime type tests, including collection mutability markers.
 A runtime type check cannot guarantee that an arbitrary collection implementation accepts mutations.
 
+On JavaScript, a type-only integer handler skips fractions, non-finite values and numbers outside its range.
+For example, a `Byte` handler skips `128` and allows an outer `Number` handler to receive it.
+A `Float` handler skips finite nonzero values outside the magnitude range of a float.
+JavaScript can represent different Kotlin numeric types with the same number.
+Bind the handler to the state when the original type or source matters.
+
 ## Pointer input and capture
 
 `onPointerEvent` receives typed events and returns an explicit propagation result.

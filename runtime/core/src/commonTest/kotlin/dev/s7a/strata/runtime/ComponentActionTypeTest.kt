@@ -78,6 +78,59 @@ internal class ComponentActionTypeTest {
     }
 
     @Test
+    fun fractionalAndOversizedValuesReachAnOuterNumericHandlerWithoutNarrowing() {
+        val seen = mutableListOf<Number>()
+        val fallback =
+            Modifier
+                .onCycle<Number> { seen.add(it) }
+                .onSelectionChange<Number> { seen.add(it) }
+        val actions =
+            fallback
+                .onCycle<Int> { error("Not a signed integer") }
+                .onSelectionChange<Byte> { error("Outside the byte range") }
+                .actionDispatcher()
+        val values = listOf(3.5, Int.MAX_VALUE.toDouble() + 1.0, Int.MIN_VALUE.toDouble() - 1.0)
+        for (value in values) assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.Cycle, value))
+        for (key in listOf(128, -129)) assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.SelectionChange, key))
+        val narrow =
+            fallback
+                .onCycle<Short> { error("Outside the short range") }
+                .onSelectionChange<Float> { error("Beyond the finite float range") }
+                .actionDispatcher()
+        assertEquals(ActionResult.Consumed, narrow.dispatch(session, ComponentActions.Cycle, 32_768))
+        for (key in listOf(Double.MAX_VALUE, Double.MIN_VALUE)) {
+            assertEquals(ActionResult.Consumed, narrow.dispatch(session, ComponentActions.SelectionChange, key))
+        }
+        assertEquals(values + listOf<Number>(128, -129, 32_768, Double.MAX_VALUE, Double.MIN_VALUE), seen)
+    }
+
+    @Test
+    fun primitiveHandlersKeepTheirOwnBoundariesAndRejectNonFiniteIntegerInput() {
+        val seen = mutableListOf<Number>()
+        val actions =
+            Modifier
+                .onCycle<Int> { seen.add(it) }
+                .onSelectionChange<Short> { seen.add(it) }
+                .actionDispatcher()
+        for (value in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertEquals(ActionResult.Ignored, actions.dispatch(session, ComponentActions.Cycle, value))
+            assertEquals(ActionResult.Ignored, actions.dispatch(session, ComponentActions.SelectionChange, value))
+        }
+        assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.Cycle, Int.MIN_VALUE))
+        assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.SelectionChange, Short.MAX_VALUE))
+        val narrow =
+            Modifier
+                .onCycle<Byte> { seen.add(it) }
+                .onSelectionChange<Float> { seen.add(it) }
+                .actionDispatcher()
+        assertEquals(ActionResult.Consumed, narrow.dispatch(session, ComponentActions.Cycle, Byte.MIN_VALUE))
+        for (key in listOf(Float.MAX_VALUE, Float.MIN_VALUE, 0f)) {
+            assertEquals(ActionResult.Consumed, narrow.dispatch(session, ComponentActions.SelectionChange, key))
+        }
+        assertEquals(listOf<Number>(Int.MIN_VALUE, Short.MAX_VALUE, Byte.MIN_VALUE, Float.MAX_VALUE, Float.MIN_VALUE, 0f), seen)
+    }
+
+    @Test
     fun handlerFailuresAreNeverClassifiedAsTypeMismatches() {
         val failure = ClassCastException("callback")
         val actions = Modifier.onCycle<Int> { throw failure }.actionDispatcher()
