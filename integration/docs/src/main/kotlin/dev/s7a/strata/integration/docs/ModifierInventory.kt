@@ -129,7 +129,7 @@ internal object ModifierInventory {
                 "API parent-scope modifier inventory contains an undecoded method: ${unknownScope?.declaringClass?.name}.${unknownScope?.name}."
             }
             Result(
-                modifiers = topLevelMethods.groupingBy { method -> method.name.substringBefore('-') }.eachCount().toSortedMap(),
+                modifiers = topLevelMethods.groupingBy { method -> reifiedActions[method.name] ?: method.name.substringBefore('-') }.eachCount().toSortedMap(),
                 parentScopeModifiers =
                     ParentScopeModifier.entries
                         .filter { entry -> scopeMethods.any { method -> entry.className == method.declaringClass.name && entry.methodName == method.name } }
@@ -187,7 +187,7 @@ internal object ModifierInventory {
     ): Boolean =
         Modifier.isPublic(method.modifiers) &&
             Modifier.isStatic(method.modifiers) &&
-            method.isSynthetic.not() &&
+            (method.isSynthetic.not() || method.name in reifiedActions) &&
             method.parameterTypes.firstOrNull() == modifierType
 
     private fun isParentScopeModifier(
@@ -220,6 +220,9 @@ internal object ModifierInventory {
                 }
             }
     }
+
+    // Reified inline overloads are synthetic and use distinct descriptors from the erased JVM bridges.
+    private val reifiedActions = mapOf("onCycleTyped" to "onCycle", "onSelectionChangeTyped" to "onSelectionChange")
 
     private const val CLASS_FILE_SUFFIX = ".class"
     private const val COMPONENT_PACKAGE = "dev.s7a.strata.component"

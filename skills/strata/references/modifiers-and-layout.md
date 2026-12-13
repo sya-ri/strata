@@ -5,7 +5,7 @@
 Modifiers are active retained behavior, not a passive settings bag.
 The `Modifier` companion object is the empty chain and the starting receiver for built-in and custom modifier extensions.
 Order matters: layout and input elements wrap the behavior that follows them in the chain.
-The 72 compiled overloads below form 44 top-level extension groups.
+The 74 compiled overloads below form 44 top-level extension groups.
 
 | Extension | Overloads | Category | Use |
 | --- | ---: | --- | --- |
@@ -26,7 +26,7 @@ The 72 compiled overloads below form 44 top-level extension groups.
 | `onCapturedPointerEvent` | 2 | Pointer | Captures a consumed press for one button, forwards movement and matching drag/release outside bounds or ancestor clips, and reports cancellation when ownership ends early. |
 | `onCharacterInput` | 2 | Focus and text | Handles committed character input while the element is focused. |
 | `onCheckedChange` | 1 | Component actions | Receives the next boolean value emitted by `Checkbox`. |
-| `onCycle` | 1 | Component actions | Receives the next typed value emitted by `CycleButton`. |
+| `onCycle` | 2 | Component actions | Receives matching `CycleButton` values. Pass the state for generic wrappers or parameterized values. |
 | `onDrag` | 3 | Pointer | Handles pointer drag events or invokes a simple action overload. |
 | `onFocusChanged` | 1 | Focus and text | Observes focus gain and loss for the retained element. |
 | `onHover` | 1 | Pointer | Observes pointer enter and exit without adding hover state to a component signature. |
@@ -40,7 +40,7 @@ The 72 compiled overloads below form 44 top-level extension groups.
 | `onPress` | 3 | Pointer | Handles a pointer press or invokes a simple action overload; use `onActivate` instead when primary pointer and focused keyboard input represent the same action. |
 | `onRelease` | 3 | Pointer | Handles a pointer release or invokes a simple action overload. |
 | `onScroll` | 3 | Pointer | Handles pointer-wheel input or invokes a simple action overload. |
-| `onSelectionChange` | 1 | Component actions | Receives the stable key selected by `SelectionList`. |
+| `onSelectionChange` | 2 | Component actions | Receives matching `SelectionList` keys. Pass the state for generic wrappers or parameterized keys. |
 | `onSliderChange` | 1 | Component actions | Receives the normalized value emitted by `Slider`. |
 | `onTextInput` | 2 | Focus and text | Handles every focused text-input event when committed-character and preedit handlers are too narrow. |
 | `onTrailingItemsRequested` | 1 | Component actions | Requests items after the current virtual-list boundary for append-style infinite loading. |
@@ -166,7 +166,8 @@ fun Modifier.onCheckedChange(action: UiSession.(Boolean) -> Unit): Modifier
 ### `onCycle`
 
 ```kotlin
-fun <T : Any> Modifier.onCycle(action: UiSession.(T) -> Unit): Modifier
+fun <T : Any> Modifier.onCycle(state: CycleButtonState<T>, action: UiSession.(T) -> Unit): Modifier
+inline fun <reified T : Any> Modifier.onCycle(noinline action: UiSession.(T) -> Unit): Modifier
 ```
 
 ### `onDrag`
@@ -265,7 +266,8 @@ fun Modifier.onScroll(propagation: InputResult, action: UiSession.(PointerEvent.
 ### `onSelectionChange`
 
 ```kotlin
-fun <K : Any> Modifier.onSelectionChange(action: UiSession.(K) -> Unit): Modifier
+fun <K : Any> Modifier.onSelectionChange(state: SelectionListState<K>, action: UiSession.(K) -> Unit): Modifier
+inline fun <reified K : Any> Modifier.onSelectionChange(noinline action: UiSession.(K) -> Unit): Modifier
 ```
 
 ### `onSliderChange`

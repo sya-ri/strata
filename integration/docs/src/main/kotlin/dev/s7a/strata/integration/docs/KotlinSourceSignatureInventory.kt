@@ -150,10 +150,11 @@ internal object KotlinSourceSignatureInventory {
         val receiverPattern = Regex.escape(receiver) + if (genericReceiver) "<[^>\\r\\n]+>" else ""
         val pattern =
             Regex(
-                "(?m)^[ \\t]*public fun(?:[ \\t]+<[^>\\r\\n]+>)?[ \\t]+$receiverPattern\\.([A-Za-z][A-Za-z0-9]*)[ \\t]*\\(",
+                "(?m)^[ \\t]*public (?:inline )?fun(?:[ \\t]+<[^>\\r\\n]+>)?[ \\t]+$receiverPattern\\.([A-Za-z][A-Za-z0-9]*)[ \\t]*\\(",
             )
         return pattern
             .findAll(source)
+            .filterNot { match -> hasInternalRuntimeAnnotation(source, match.range.first) }
             .map { match ->
                 val name = match.groupValues[1]
                 val openParenthesis = source.indexOf('(', match.range.first)
@@ -165,7 +166,7 @@ internal object KotlinSourceSignatureInventory {
                         .substring(match.range.first, declarationEnd)
                         .normalizeSignature()
                         .removePrefix("public ")
-                require(signature.startsWith("fun ")) { "API declaration did not normalize to a Kotlin function: $sourceFile:$name" }
+                require(signature.removePrefix("inline ").startsWith("fun ")) { "API declaration did not normalize to a Kotlin function: $sourceFile:$name" }
                 Declaration(name, signature)
             }.toList()
     }

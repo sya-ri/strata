@@ -15,7 +15,9 @@ internal class ModifierInventoryTest {
         val inventory = ModifierInventory.discover(listOf(apiClasses()))
 
         assertEquals(44, inventory.modifiers.size)
-        assertEquals(72, inventory.modifiers.values.sum())
+        assertEquals(74, inventory.modifiers.values.sum())
+        assertEquals(2, inventory.modifiers.getValue("onCycle"))
+        assertEquals(2, inventory.modifiers.getValue("onSelectionChange"))
         assertEquals(ModifierDocumentationCatalog.entries.keys, inventory.modifiers.keys)
         assertEquals(ModifierInventory.ParentScopeModifier.entries.toSet(), inventory.parentScopeModifiers.keys)
         assertEquals(9, inventory.parentScopeModifiers.values.sum())

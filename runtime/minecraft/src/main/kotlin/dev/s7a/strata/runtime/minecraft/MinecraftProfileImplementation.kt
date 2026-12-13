@@ -23,6 +23,7 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.actionDispatcher
+import dev.s7a.strata.modifier.actionDispatcherFor
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
@@ -928,7 +929,7 @@ internal object MinecraftProfileImplementation {
                 runs,
                 width,
                 enabled,
-                modifier.actionDispatcher(),
+                modifier.actionDispatcherFor(state),
                 modifier,
                 key,
                 scrollEnabled,

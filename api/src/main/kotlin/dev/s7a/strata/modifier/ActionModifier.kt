@@ -15,6 +15,7 @@ internal object ActionModifier {
     internal class Element(
         val handler: ActionHandler,
         override val projection: DeclarationProjection<*>? = null,
+        val source: Any? = null,
     ) : ModifierElement {
         override val type: ModifierNodeType<*, *>
             get() = TYPE

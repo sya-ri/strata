@@ -57,6 +57,18 @@ Pass the same enabled value to the control and modifier: a disabled activation a
 Do not also register a simple `onPress` for the same action, because consuming handlers shadow each other.
 Use `onPress` when the behavior is pointer-specific.
 
+## Typed component actions
+
+Use `Modifier.onCycle<Int> { ... }` for an integer choice or `Modifier.onSelectionChange<String> { ... }` for a string row key.
+A handler that cannot accept the emitted value lets the next outer handler try.
+Exceptions inside a matching callback still propagate.
+
+Pass the component state as in `Modifier.onCycle(choices) { ... }` or `Modifier.onSelectionChange(selection) { ... }` to restrict delivery to that instance.
+Use this form for generic wrappers and values such as `List<String>`.
+The type-only overload cannot verify erased type arguments and adds no handler for such values.
+Recompile existing clients to enable runtime type checks.
+The JVM compatibility bridges for previously compiled calls retain their original erased dispatch contract.
+
 ## Pointer input and capture
 
 `onPointerEvent` receives typed events and returns an explicit propagation result.

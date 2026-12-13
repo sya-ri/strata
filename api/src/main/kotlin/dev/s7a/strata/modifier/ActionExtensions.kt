@@ -6,6 +6,7 @@ import dev.s7a.strata.action.ActionKey
 import dev.s7a.strata.action.ActionResult
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiSession
+import kotlin.jvm.JvmSynthetic
 
 /**
  * Handles one typed component action emitted by the component wrapped by this modifier.
@@ -37,10 +38,19 @@ public fun <T : Any> Modifier.onAction(
  * @return immutable innermost-first action delivery snapshot, or an empty dispatcher when no actions are present.
  */
 @OptIn(InternalStrataRuntimeApi::class)
-public fun Modifier.actionDispatcher(): ActionDispatcher {
+public fun Modifier.actionDispatcher(): ActionDispatcher = actionDispatcherFor(null)
+
+/**
+ * Captures unbound handlers and those bound to this exact component state.
+ * Only a runtime emitting values from [source] may supply it. A null source excludes all state-bound handlers.
+ */
+@JvmSynthetic
+@InternalStrataRuntimeApi
+public fun Modifier.actionDispatcherFor(source: Any?): ActionDispatcher {
     val handlers =
         elements().mapNotNull { element ->
-            (element as? ActionModifier.Element)?.handler
+            val action = element as? ActionModifier.Element ?: return@mapNotNull null
+            if (action.source == null || action.source === source) action.handler else null
         }
     return if (handlers.isEmpty()) ActionDispatcher.Empty else ActionDispatcher(handlers)
 }

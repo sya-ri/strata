@@ -1608,8 +1608,9 @@ api	Api	dev.s7a.strata.modifier.ActionExtensionsKt#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.modifier.ActionModifier#field:25:INSTANCE:Ldev/s7a/strata/modifier/ActionModifier;
 api	Api	dev.s7a.strata.modifier.ActionModifier#method:17:getTYPE$dev_s7a_strata_api:()Ldev/s7a/strata/modifier/ModifierNodeType;
 api	Api	dev.s7a.strata.modifier.ActionModifier#type:17:java.lang.Object:
-api	Api	dev.s7a.strata.modifier.ActionModifier$Element#constructor:1:(Ldev/s7a/strata/action/ActionHandler;Ldev/s7a/strata/projection/DeclarationProjection;)V
+api	Api	dev.s7a.strata.modifier.ActionModifier$Element#constructor:1:(Ldev/s7a/strata/action/ActionHandler;Ldev/s7a/strata/projection/DeclarationProjection;Ljava/lang/Object;)V
 api	Api	dev.s7a.strata.modifier.ActionModifier$Element#method:17:getHandler:()Ldev/s7a/strata/action/ActionHandler;
+api	Api	dev.s7a.strata.modifier.ActionModifier$Element#method:17:getSource:()Ljava/lang/Object;
 api	Api	dev.s7a.strata.modifier.ActionModifier$Element#method:1:getProjection:()Ldev/s7a/strata/projection/DeclarationProjection;
 api	Api	dev.s7a.strata.modifier.ActionModifier$Element#method:1:getType:()Ldev/s7a/strata/modifier/ModifierNodeType;
 api	Api	dev.s7a.strata.modifier.ActionModifier$Element#type:25:java.lang.Object:dev.s7a.strata.modifier.ModifierElement
@@ -1721,9 +1722,9 @@ api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:65:getR
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#method:65:onPointerGesture:(Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 api	Api	dev.s7a.strata.modifier.CapturedPointerInputModifier$Node#type:25:dev.s7a.strata.node.ModifierNode:dev.s7a.strata.node.LifecycleNode,dev.s7a.strata.node.PointerCaptureNode
 api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onCheckedChange:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
-api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onCycle:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onCycle:(Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/component/CycleButtonState;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onLeadingItemsRequested:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
-api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onSelectionChange:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onSelectionChange:(Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/component/SelectionListState;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onSliderChange:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#method:25:onTrailingItemsRequested:(Ldev/s7a/strata/modifier/Modifier;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
 api	Api	dev.s7a.strata.modifier.ComponentActionExtensionsKt#type:17:java.lang.Object:

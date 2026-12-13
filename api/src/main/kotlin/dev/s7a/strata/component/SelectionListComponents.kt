@@ -8,10 +8,11 @@ import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.layout.StackElement
 import dev.s7a.strata.modifier.Modifier
-import dev.s7a.strata.modifier.actionDispatcher
+import dev.s7a.strata.modifier.actionDispatcherFor
 import dev.s7a.strata.modifier.onPress
 import dev.s7a.strata.modifier.semantics
 import dev.s7a.strata.semantics.Semantics
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
  * Emits a selectable fixed-row virtual list backed by an immutable in-memory snapshot.
@@ -34,6 +35,7 @@ import dev.s7a.strata.semantics.Semantics
  * @param key optional stable sibling identity.
  * @param content deferred callback that emits exactly one row root.
  */
+@OptIn(InternalStrataRuntimeApi::class)
 public fun <T : Any, K : Any> UiScope.SelectionList(
     items: List<T>,
     keyOf: (T) -> K,
@@ -47,7 +49,7 @@ public fun <T : Any, K : Any> UiScope.SelectionList(
     key: ElementKey<*>? = null,
     content: UiScope.(T) -> Unit,
 ) {
-    val actions = modifier.actionDispatcher()
+    val actions = modifier.actionDispatcherFor(state)
     VirtualList(
         items = items,
         keyOf = keyOf,

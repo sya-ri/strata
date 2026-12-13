@@ -179,7 +179,11 @@ internal class MinecraftRemoteScreenTest {
         val state = SelectionListState<Int>()
         val selected = mutableListOf<Int>()
         Pairing {
-            SelectionList((0 until 100).toList(), { it }, state, IntSize(80, 60), 20, modifier = Modifier.onSelectionChange<Int> { value -> selected.add(value) }) {
+            val actions =
+                Modifier
+                    .onSelectionChange(state) { value -> selected.add(value) }
+                    .onSelectionChange<String> { error("Row keys are numbers") }
+            SelectionList((0 until 100).toList(), { it }, state, IntSize(80, 60), 20, modifier = actions) {
                 Text("Row $it")
             }
         }.use { pair ->
@@ -348,7 +352,13 @@ internal class MinecraftRemoteScreenTest {
         val second = Choice("Second", Any())
         val state = CycleButtonState(listOf(first, second))
         val selected = mutableListOf<Choice>()
-        Pairing { CycleButton(state, modifier = Modifier.onCycle<Choice> { value -> selected.add(value) }, label = { UiText.Literal(it.label) }) }.use { pair ->
+        Pairing {
+            val actions =
+                Modifier
+                    .onCycle(state) { value -> selected.add(value) }
+                    .onCycle<String> { error("Not a label") }
+            CycleButton(state, modifier = actions, label = { UiText.Literal(it.label) })
+        }.use { pair ->
             pair.click(2, 2)
             pair.synchronize()
             assertEquals(second, state.value)
