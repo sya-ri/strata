@@ -32,12 +32,24 @@ internal class InvalidComponentArgument(
             analyze(expression) {
                 val name = identity(expression) ?: return@analyze null
                 val numeric = ComponentArgumentLimits.declarations[name]
-                if (numeric == null && FqName(name) != CHOICE_STATE && name !in SIZED_CALLS) return@analyze null
+                val identity = FqName(name)
+                val strings = ComponentStringArguments.declarations[identity]
+                val checksStructure = identity == CHOICE_STATE || name in SIZED_CALLS
+                if (numeric == null && strings == null && checksStructure.not()) return@analyze null
                 val arguments = functionCall(expression)?.valueArgumentMapping?.entries?.associate { it.value.name to it.key } ?: return@analyze null
                 when {
-                    FqName(name) == CHOICE_STATE -> invalidChoices(arguments)
-                    name in SIZED_CALLS && hasEmptySize(arguments) -> "Supply positive preferred dimensions. The parent may still allocate zero space."
-                    else -> invalidNumbers(arguments, numeric.orEmpty(), FqName(name) == INSET_TYPE)
+                    identity == CHOICE_STATE -> {
+                        invalidChoices(arguments)
+                    }
+
+                    name in SIZED_CALLS && hasEmptySize(arguments) -> {
+                        "Supply positive preferred dimensions. The parent may still allocate zero space."
+                    }
+
+                    else -> {
+                        invalidNumbers(arguments, numeric.orEmpty(), identity == INSET_TYPE)
+                            ?: strings?.invalid(arguments.mapValues { it.value.evaluate()?.value })
+                    }
                 }
             }
         if (reason != null) report(Finding(Entity.from(expression), reason))

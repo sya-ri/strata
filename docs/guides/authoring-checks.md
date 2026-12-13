@@ -469,6 +469,8 @@ fun UiScope.compactButton() {
 ```
 
 This check covers constant dimensions, ranges, layout spacing, scroll and zoom parameters, slot indices, delays, list geometry and simple literal cycle options.
+It also checks known resource names and paths, blank translation keys and initial editor text, including UTF-16 limits after line break normalization.
+For input supplied later, use `ResourceId.createOrNull` or the editor's `trySetValue` to handle a rejected value explicitly.
 When an argument such as a control width, row height, spacing or tooltip delay becomes invalid at runtime, a screen keeps its last accepted declaration and actions.
 An initial rejected declaration has no interactive content.
 A subsequent valid update can replace it.

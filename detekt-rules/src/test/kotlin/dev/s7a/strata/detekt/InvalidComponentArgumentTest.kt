@@ -59,6 +59,42 @@ internal class InvalidComponentArgumentTest {
     }
 
     @Test
+    fun distinguishesKnownInvalidResourcesAndTextFromDynamicArguments() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                InvalidComponentArgument(Config.empty),
+                """
+                import dev.s7a.strata.component.TextFieldState
+                import dev.s7a.strata.component.TextAreaState
+                import dev.s7a.strata.resource.ResourceId as Asset
+                import dev.s7a.strata.text.UiText
+                private const val badPath = "icons/../arrow"
+                fun checkValues(path: String, length: Int) {
+                    Asset("Example", path)
+                    Asset(path = badPath, namespace = "example")
+                    Asset("example", "icons//arrow")
+                    UiText.Translated("  ")
+                    TextFieldState("one\ntwo")
+                    TextFieldState(maxLength = 1, initialValue = "🙂")
+                    TextAreaState("a\r\nb", maxLength = 2)
+                    TextAreaState("§")
+                    TextFieldState("123456789012345678901234567890123")
+
+                    Asset("example", "icons/.../arrow_1.png")
+                    Asset("example", path)
+                    Asset.createOrNull("Invalid", "/")
+                    UiText.Translated(path)
+                    TextAreaState("a\r\nb", maxLength = 3)
+                    TextFieldState("🙂", maxLength = 2)
+                    TextFieldState("123456789012345678901234567890123", length)
+                    TextFieldState(path, 2)
+                }
+                """.trimIndent(),
+            )
+        assertEquals(9, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
     fun diagnosesOnlyProvableCycleFailures() {
         val findings =
             AuthoringRuleFixture.analyzePublic(
