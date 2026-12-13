@@ -14,6 +14,8 @@ internal class IncompatibleComponentActionTest {
             AuthoringRuleFixture.analyzePublic(
                 IncompatibleComponentAction(Config.empty),
                 """
+                import dev.s7a.strata.action.ActionResult
+                import dev.s7a.strata.action.ComponentActions
                 import dev.s7a.strata.component.*
                 import dev.s7a.strata.component.CycleButton as Choose
                 import dev.s7a.strata.geometry.IntSize
@@ -23,6 +25,7 @@ internal class IncompatibleComponentActionTest {
                     val bad = Modifier.change<String> { }
                     val chain = bad.padding(2)
                     Choose(state = cycle, modifier = chain)
+                    Choose(cycle, modifier = bad.onAction(ComponentActions.SelectionChange) { ActionResult.Consumed })
                     Choose(cycle, 33, true, Modifier.then(Modifier.change<Boolean> { }))
                     Choose(generic, modifier = Modifier.change<List<Int>> { })
                     SelectionList(listOf("row"), { it.length }, selection, IntSize(16, 20), 10,
@@ -30,7 +33,37 @@ internal class IncompatibleComponentActionTest {
                 }
                 """.trimIndent(),
             )
-        assertEquals(4, findings.size)
+        assertEquals(5, findings.size)
+    }
+
+    @Test
+    fun preservesPossibleFallbacksInPartiallyResolvedChains() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                IncompatibleComponentAction(Config.empty),
+                """
+                import dev.s7a.strata.action.ActionResult
+                import dev.s7a.strata.action.ComponentActions
+                import dev.s7a.strata.component.*
+                import dev.s7a.strata.geometry.IntSize
+                import dev.s7a.strata.modifier.*
+                fun fallback() = Modifier.onCycle<Int> { }
+                fun UiScope.choices(state: CycleButtonState<Int>, extra: Modifier, flag: Boolean) {
+                    val other = Modifier.onCycle<String> { }
+                    val branch = if (flag) fallback() else Modifier.onCycle<Number> { }
+                    CycleButton(state, modifier = extra.onCycle<String> { })
+                    CycleButton(state, modifier = fallback().then(other))
+                    CycleButton(state, modifier = other.then(branch))
+                    CycleButton(state, modifier = other.onAction(ComponentActions.Cycle) { ActionResult.Consumed })
+                }
+                fun UiScope.rows(selection: SelectionListState<Int>) {
+                    val chain = Modifier.onSelectionChange<String> { }
+                        .onAction(ComponentActions.SelectionChange) { ActionResult.Consumed }
+                    SelectionList(listOf("row"), { it.length }, selection, IntSize(16, 20), 10, modifier = chain) { Text(it) }
+                }
+                """.trimIndent(),
+            )
+        assertEquals(0, findings.size)
     }
 
     @Test

@@ -11,6 +11,7 @@ import dev.s7a.strata.detekt.CompositionCalls.matchesIdentity
 import dev.s7a.strata.detekt.CompositionCalls.modifiers
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.idea.references.mainReference
@@ -32,7 +33,7 @@ internal class IncompatibleComponentAction(
 ) : Rule(config, "Use a component action that can receive the state value or row key."),
     RequiresAnalysisApi {
     /**
-     * Reports only chains whose known handlers all reject the component's value.
+     * Reports only fully resolved chains whose handlers all reject the component's value.
      */
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
@@ -76,57 +77,91 @@ internal class IncompatibleComponentAction(
         val result = mutableListOf<KtCallExpression>()
         while (pending.isNotEmpty()) {
             val current = pending.removeLast()
-            if (visited.add(current).not()) continue
-            if (MAX_CHAIN < visited.size) return emptyList()
-            val call = nextCall(current, pending)
-            if (call != null && matchesIdentity(call, action)) result.add(call)
+            if (MAX_CHAIN <= visited.size) return emptyList()
+            if (visited.add(current).not() || isEmptyChain(current)) continue
+            when (current) {
+                is KtParenthesizedExpression -> {
+                    pending.add(current.expression ?: return emptyList())
+                }
+
+                is KtNameReferenceExpression -> {
+                    pending.add(localValue(current) ?: return emptyList())
+                }
+
+                is KtDotQualifiedExpression -> {
+                    val call = chainCall(current, pending, action) ?: return emptyList()
+                    if (matchesIdentity(call, action)) result.add(call)
+                }
+
+                else -> {
+                    return emptyList()
+                }
+            }
         }
         return result
     }
 
-    private fun KaSession.nextCall(
-        current: KtExpression,
+    private fun KaSession.isEmptyChain(expression: KtExpression): Boolean = (expression.expressionType as? KaClassType)?.classId?.asSingleFqName() == EMPTY_CHAIN
+
+    private fun KaSession.localValue(reference: KtNameReferenceExpression): KtExpression? {
+        val alias = reference.mainReference.resolveToSymbol()?.psi as? KtProperty ?: return null
+        return alias.initializer?.takeIf { alias.isLocal && alias.isVar.not() }
+    }
+
+    // An unresolved part of the chain can handle the action even when every visible typed handler declines it.
+    private fun KaSession.chainCall(
+        current: KtDotQualifiedExpression,
         pending: ArrayDeque<KtExpression>,
+        action: FqName,
     ): KtCallExpression? {
-        when (current) {
-            is KtParenthesizedExpression -> {
-                current.expression?.let(pending::add)
+        val call = current.selectorExpression as? KtCallExpression ?: return null
+        val function = functionCall(call) ?: return null
+        val id = function.signature.symbol.callableId ?: return null
+        if (id.packageName != MODIFIER_PACKAGE) return null
+        when (id.asSingleFqName()) {
+            THEN -> {
+                pending.addAll(function.valueArgumentMapping.keys)
             }
 
-            is KtNameReferenceExpression -> {
-                val alias = current.mainReference.resolveToSymbol()?.psi as? KtProperty
-                if (alias != null && alias.isLocal && alias.isVar.not()) alias.initializer?.let(pending::add)
-            }
-
-            is KtDotQualifiedExpression -> {
-                val call = current.selectorExpression as? KtCallExpression ?: return null
-                val function = functionCall(call) ?: return null
-                if (function.signature.symbol.callableId
-                        ?.packageName != MODIFIER_PACKAGE
-                ) {
-                    return null
-                }
-                if (matchesIdentity(call, THEN)) pending.addAll(function.valueArgumentMapping.keys)
-                pending.add(current.receiverExpression)
-                return call
-            }
-
-            is KtCallExpression -> {
-                return current
+            ON_ACTION -> {
+                val key =
+                    function.valueArgumentMapping.entries
+                        .singleOrNull { it.value.name == KEY }
+                        ?.key
+                if (mayHandle(key, action)) return null
             }
         }
-        return null
+        pending.add(current.receiverExpression)
+        return call
+    }
+
+    private fun KaSession.mayHandle(
+        key: KtExpression?,
+        action: FqName,
+    ): Boolean {
+        val name = (key as? KtDotQualifiedExpression)?.selectorExpression ?: key
+        val reference = name as? KtNameReferenceExpression ?: return true
+        val symbol = reference.mainReference.resolveToSymbol() as? KaCallableSymbol ?: return true
+        val id = symbol.callableId ?: return true
+        return id.classId?.asSingleFqName() != COMPONENT_ACTIONS || id.callableName == ACTION_KEYS[action]
     }
 
     private companion object {
         const val MAX_CHAIN = 128
         val STATE = Name.identifier("state")
+        val KEY = Name.identifier("key")
         val MODIFIER_PACKAGE = FqName("dev.s7a.strata.modifier")
+        val EMPTY_CHAIN = FqName("dev.s7a.strata.modifier.Modifier.Companion")
         val THEN = FqName("dev.s7a.strata.modifier.Modifier.then")
+        val ON_ACTION = FqName("dev.s7a.strata.modifier.onAction")
+        val COMPONENT_ACTIONS = FqName("dev.s7a.strata.action.ComponentActions")
+        val CYCLE = FqName("dev.s7a.strata.modifier.onCycle")
+        val SELECTION = FqName("dev.s7a.strata.modifier.onSelectionChange")
+        val ACTION_KEYS = mapOf(CYCLE to Name.identifier("Cycle"), SELECTION to Name.identifier("SelectionChange"))
         val ACTIONS =
             mapOf(
-                "dev.s7a.strata.component.CycleButton" to FqName("dev.s7a.strata.modifier.onCycle"),
-                "dev.s7a.strata.component.SelectionList" to FqName("dev.s7a.strata.modifier.onSelectionChange"),
+                "dev.s7a.strata.component.CycleButton" to CYCLE,
+                "dev.s7a.strata.component.SelectionList" to SELECTION,
             )
     }
 }
