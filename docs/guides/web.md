@@ -53,6 +53,10 @@ No network request or decoding runs from a component evaluation.
 Missing resource identifiers fail explicitly.
 
 Use `loadWebImage(url)` to decode browser-accessible images to immutable DrawImage pixels.
+The renderer clips image destinations to the viewport before allocating a bitmap.
+Images share 16,777,216 backing pixels per frame and each bitmap axis is limited to 16,384 pixels.
+If a high-density display or a large destination exceeds those limits, the renderer reduces the backing resolution while preserving the CSS extent and source mapping.
+It recalculates the shared budget and density on every render.
 The loader uses anonymous CORS and a pixel budget, rejects unreadable images and releases transient decoding elements on success, failure or coroutine cancellation.
 Same-origin authenticated requests follow browser cookie policy.
 Cross-origin responses must permit the application's origin, and the deployment's content security policy must allow those resources.

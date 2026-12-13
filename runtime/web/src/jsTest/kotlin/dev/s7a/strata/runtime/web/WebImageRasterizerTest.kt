@@ -1,5 +1,8 @@
 package dev.s7a.strata.runtime.web
 
+import dev.s7a.strata.component.Image
+import dev.s7a.strata.component.ImageSource
+import dev.s7a.strata.component.Stack
 import dev.s7a.strata.geometry.FloatRect
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
@@ -7,16 +10,17 @@ import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.SampledImageOrientation
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.render.DrawCommand
+import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.khronos.webgl.get
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
+import org.w3c.dom.HTMLElement
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -131,20 +135,57 @@ internal class WebImageRasterizerTest {
     }
 
     @Test
-    fun visiblePixelBudgetStillRejectsOversizedImagesBeforeAllocation() {
-        val image = createDrawImage(IntSize(1, 1), intArrayOf(-1))
+    fun stackedImagesShareOneBackingPixelBudget() {
+        val root = document.createElement("div") as HTMLElement
+        val image = ImageSource.Pixels(createDrawImage(IntSize(1, 1), intArrayOf(-1)))
+        val size = IntSize(1_500, 1_500)
+        withDensity(2) {
+            val host =
+                mountWeb(
+                    UiDefinition {
+                        Stack {
+                            Image(image, size)
+                            Image(image, size)
+                        }
+                    },
+                    root,
+                    size,
+                )
+            try {
+                val first = root.querySelector("canvas") as HTMLCanvasElement
+                val last = root.querySelector("canvas + canvas") as HTMLCanvasElement
+                assertEquals(1_500, first.width)
+                assertEquals(3_000, last.width)
+                assertTrue(first.width * first.height + last.width * last.height <= WebImageRasterizer.FRAME_PIXELS)
+            } finally {
+                host.close()
+            }
+        }
+    }
+
+    @Test
+    fun excessiveDensityReducesOnlyBackingStorageAndClipsRestoreFullResolution() {
+        val image = createDrawImage(IntSize(2, 1), intArrayOf(0xFFFF0000.toInt(), 0xFF0000FF.toInt()))
         val canvas = document.createElement("canvas") as HTMLCanvasElement
-        canvas.width = 1
-        canvas.height = 1
-        canvas.asDynamic().getContext = { _: dynamic -> error("Oversized image requested pixel storage") }
-        withDensity(3) {
-            val failure =
-                assertFailsWith<IllegalArgumentException> {
-                    WebImageRasterizer.draw(canvas, image, FloatRect(0f, 0f, 1f, 1f), FloatRect(0f, 0f, 1400f, 1400f), IntSize(1400, 1400), null, ArgbColor(-1), 0f, SampledImageOrientation.Normal)
-                }
-            assertTrue(failure.message.orEmpty().contains("physical pixel budget"))
-            assertEquals(1, canvas.width)
-            assertEquals(1, canvas.height)
+        val viewport = IntSize(2_200, 2_000)
+        val command = DrawCommand.BlitImage(image, IntRect(0, 0, 2, 1), IntRect(0, 0, 2_200, 2_000))
+        withDensity(2) {
+            WebImageRasterizer.draw(canvas, command, viewport, null)
+            assertEquals("2200px", canvas.style.width)
+            assertEquals("2000px", canvas.style.height)
+            assertEquals(2_200, canvas.width)
+            assertEquals(2_000, canvas.height)
+            val context = canvas.getContext("2d") as CanvasRenderingContext2D
+            assertEquals(255, context.getImageData(0.0, 0.0, 1.0, 1.0).data[0].toInt())
+            assertEquals(255, context.getImageData(2199.0, 1999.0, 1.0, 1.0).data[2].toInt())
+            WebImageRasterizer.draw(canvas, command, viewport, FloatRect(1200f, 0f, 1300f, 100f))
+            assertEquals(200, canvas.width)
+            assertEquals(200, canvas.height)
+            assertEquals("1200px", canvas.style.left)
+            assertEquals(255, context.getImageData(0.0, 0.0, 1.0, 1.0).data[2].toInt())
+            WebImageRasterizer.draw(canvas, command, viewport, null, maxPixels = 0)
+            assertEquals(0, canvas.width)
+            assertEquals(0, canvas.height)
         }
     }
 

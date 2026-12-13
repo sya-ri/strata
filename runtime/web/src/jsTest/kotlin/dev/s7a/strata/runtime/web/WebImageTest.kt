@@ -25,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 
 /**
  * Verifies actual canvas pixels for prepared resources and normalized face/hat layers.
@@ -57,18 +58,32 @@ internal class WebImageTest {
     fun presentationFailureReleasesNewNodesAllocatedBeforeTheFailure() {
         val image = createDrawImage(IntSize(1, 1), intArrayOf(-1))
         val root = document.createElement("div") as HTMLElement
-        assertFailsWith<IllegalArgumentException> {
-            mountWeb(
-                UiDefinition {
-                    Stack {
-                        Text("Allocated before failure")
-                        Image(ImageSource.Pixels(image), IntSize(10000, 10000))
-                    }
-                },
-                root,
-                IntSize(10000, 10000),
-            )
+        val failure = IllegalStateException("DOM insertion failed")
+        val insert = root.asDynamic().insertBefore
+        var allocated: HTMLCanvasElement? = null
+        root.asDynamic().insertBefore = { element: HTMLElement, cursor: HTMLElement? ->
+            if (element is HTMLCanvasElement) {
+                allocated = element
+                throw failure
+            }
+            insert.call(root, element, cursor)
         }
+        val thrown =
+            assertFailsWith<IllegalStateException> {
+                mountWeb(
+                    UiDefinition {
+                        Stack {
+                            Text("Allocated before failure")
+                            Image(ImageSource.Pixels(image), IntSize(10, 10))
+                        }
+                    },
+                    root,
+                    IntSize(10, 10),
+                )
+            }
+        assertSame(failure, thrown)
+        assertEquals(0, allocated?.width)
+        assertEquals(0, allocated?.height)
         assertFalse(root.hasChildNodes())
     }
 

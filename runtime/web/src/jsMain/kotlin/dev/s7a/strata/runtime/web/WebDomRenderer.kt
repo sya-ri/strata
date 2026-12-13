@@ -54,6 +54,7 @@ internal class WebDomRenderer(
         root.style.width = "${frame.size.width}px"
         root.style.height = "${frame.size.height}px"
         root.setAttribute("data-strata-theme-root", theme.token)
+        val budget = ImageBudget(entries)
         var cursor = root.firstChild
         entries.forEach { entry ->
             val previous = nodes[entry.identity]
@@ -66,7 +67,7 @@ internal class WebDomRenderer(
             element.setAttribute("data-strata-node", entry.identity)
             owned.add(element)
             element.setAttribute("data-strata-theme", theme.token)
-            update(element, entry, frame.size)
+            update(element, entry, frame.size, budget)
             WebSemanticsDom.update(element, entry.semantic, entry.proxy)
             applyInputPolicy(element, entry)
             element.style.zIndex = entry.order.toString()
@@ -180,6 +181,7 @@ internal class WebDomRenderer(
         element: HTMLElement,
         entry: Entry,
         viewport: IntSize,
+        imageBudget: ImageBudget,
     ) {
         val bounds = entry.bounds
         val style = element.style
@@ -211,7 +213,7 @@ internal class WebDomRenderer(
         style.lineHeight = presentation?.lineHeight?.let { "${it}px" }.orEmpty()
         val image = entry.image
         if (image != null) {
-            paintImage(element as HTMLCanvasElement, image, viewport, entry.clip)
+            imageBudget.paint(element as HTMLCanvasElement, image, viewport, entry.clip)
             return
         }
         if (entry.editor != null) {
@@ -270,7 +272,7 @@ internal class WebDomRenderer(
                 }
 
                 is DrawCommand.SampledImage -> {
-                    entries.add(Entry("d$index", "canvas", enclosing(command.destination), clips.lastOrNull(), "", null, image = command))
+                    entries.add(Entry("d$index", "canvas", enclosing(command.destination, frame.size), clips.lastOrNull(), "", null, image = command))
                 }
             }
             if (count < entries.size) entries[entries.lastIndex] = entries.last().copy(order = index.toLong() * 2 + 1)
@@ -334,7 +336,16 @@ internal class WebDomRenderer(
 
     private fun floating(bounds: IntRect): FloatRect = FloatRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
 
-    private fun enclosing(bounds: FloatRect): IntRect = IntRect(floor(bounds.left).toInt(), floor(bounds.top).toInt(), ceil(bounds.right).toInt(), ceil(bounds.bottom).toInt())
+    private fun enclosing(
+        bounds: FloatRect,
+        viewport: IntSize,
+    ): IntRect =
+        IntRect(
+            floor(bounds.left).toInt().coerceIn(0, viewport.width),
+            floor(bounds.top).toInt().coerceIn(0, viewport.height),
+            ceil(bounds.right).toInt().coerceIn(0, viewport.width),
+            ceil(bounds.bottom).toInt().coerceIn(0, viewport.height),
+        )
 
     private fun nativeEntry(
         command: DrawCommand.Platform,
@@ -360,15 +371,30 @@ internal class WebDomRenderer(
         return "inset(${(visible.top - bounds.top) / sy}px ${maxOf(0f, bounds.right - visible.right) / sx}px ${maxOf(0f, bounds.bottom - visible.bottom) / sy}px ${(visible.left - bounds.left) / sx}px)"
     }
 
-    private fun paintImage(
-        canvas: HTMLCanvasElement,
-        image: DrawCommand,
-        viewport: IntSize,
-        clip: FloatRect?,
+    /**
+     * Divides the remaining frame budget between unpainted images and recycles unused shares after clipping.
+     */
+    private class ImageBudget(
+        entries: List<Entry>,
     ) {
-        canvas.style.setProperty("pointer-events", "none")
-        canvas.style.setProperty("clip-path", "none")
-        WebImageRasterizer.draw(canvas, image, viewport, clip)
+        private var pixels = WebImageRasterizer.FRAME_PIXELS
+        private var images = entries.count { it.image != null }
+
+        /**
+         * Charges only the backing bitmap retained by the element.
+         */
+        fun paint(
+            canvas: HTMLCanvasElement,
+            image: DrawCommand,
+            viewport: IntSize,
+            clip: FloatRect?,
+        ) {
+            canvas.style.setProperty("pointer-events", "none")
+            canvas.style.setProperty("clip-path", "none")
+            WebImageRasterizer.draw(canvas, image, viewport, clip, pixels / images)
+            pixels -= canvas.width * canvas.height
+            images--
+        }
     }
 
     private fun textStyle(
