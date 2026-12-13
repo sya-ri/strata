@@ -69,6 +69,10 @@ Translations then display the declared literal fallback or the key.
 Unresolved opaque text displays the Unicode replacement character.
 The same fallback bounds composed labels that exceed 65,536 visited nodes or 1,048,576 UTF-16 code units.
 
+Text clips to its allocated box, including when only part of the first line fits.
+Multiline layout applies spacing between lines and can mark lines that exceed the width or hide further lines with an ellipsis when the marker fits.
+The accessible label keeps the full resolved text even when the visible text is shortened.
+
 ## Prepare resources
 
 `WebUiResources` is a caller-owned immutable snapshot of decoded images, explicitly loaded fonts and an optional skin-source resolver.

@@ -58,6 +58,7 @@ internal fun webThemeStyles(theme: WebTheme): String =
 
 private val controlStyles =
     """
+    [data-strata-theme][data-strata-spaced]::before { content: ""; display: block; margin-bottom: var(--strata-leading); }
     button[data-strata-theme][role="checkbox"]::before { content: "☐"; margin-inline-end: .35em; }
     button[data-strata-theme][role="checkbox"][aria-checked="true"]::before { content: "☑"; }
     button[data-strata-theme][role="slider"]::before {

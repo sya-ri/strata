@@ -22,6 +22,7 @@ internal data class WebPresentation(
     val font: String? = null,
     val focused: Boolean = false,
     val lineHeight: Int? = null,
+    val lineSpacing: Int = 0,
     val displayOnly: Boolean = false,
     val selected: Boolean? = null,
     val underlined: Boolean = false,

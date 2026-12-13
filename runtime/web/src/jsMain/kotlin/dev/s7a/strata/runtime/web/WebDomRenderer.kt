@@ -96,7 +96,7 @@ internal class WebDomRenderer(
     ) {
         val displayOnly = entry.presentation?.displayOnly == true || entry.editor?.displayOnly == true
         element.asDynamic().inert = displayOnly
-        element.style.setProperty("overflow", if (displayOnly || element is HTMLButtonElement) "hidden" else "")
+        element.style.setProperty("overflow", if (displayOnly || entry.presentation != null || element is HTMLButtonElement) "hidden" else "")
         if (displayOnly) {
             element.tabIndex = -1
             element.style.setProperty("pointer-events", "none")
@@ -250,7 +250,7 @@ internal class WebDomRenderer(
         style.backgroundColor = entry.background
         val presentation = entry.presentation
         if (presentation?.font != null) style.font = presentation.font
-        style.lineHeight = presentation?.lineHeight?.let { "${it}px" }.orEmpty()
+        style.lineHeight = presentation?.lineHeight?.let { "${it.toLong() + presentation.lineSpacing}px" }.orEmpty()
         val image = entry.image
         if (image != null) {
             imageBudget.paint(element as HTMLCanvasElement, image, viewport, entry.clip)
@@ -451,6 +451,14 @@ internal class WebDomRenderer(
     ) {
         val style = element.style
         if (presentation?.kind == WebPresentation.Kind.Text) {
+            // CSS splits leading above and below each line. Remove the first half-gap without changing the retained text node.
+            if (0 < presentation.lineSpacing) {
+                element.setAttribute("data-strata-spaced", "")
+                style.setProperty("--strata-leading", "${-presentation.lineSpacing / 2.0}px")
+            } else {
+                element.removeAttribute("data-strata-spaced")
+                style.removeProperty("--strata-leading")
+            }
             val foreground = if (presentation.enabled) presentation.style.color else presentation.style.disabledColor ?: presentation.style.color
             style.color = cssColor(foreground.value)
             style.textShadow =

@@ -6,6 +6,9 @@ import dev.s7a.strata.component.TextStyle
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.state.mutableStateOf
+import dev.s7a.strata.text.TextLayout
+import dev.s7a.strata.text.TextOverflow
+import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -55,6 +58,75 @@ internal class WebTextStyleTest {
             } finally {
                 root.parentNode?.removeChild(root)
             }
+        }
+    }
+
+    @Test
+    fun tightTextClipsItsPixelsWithoutShorteningTheAccessibleLabel() {
+        val viewport = IntSize(44, 12)
+        val label = "A long label that extends outside the allocation"
+        for (layout in listOf(TextLayout.SingleLine, TextLayout.Multiline(TextWrap.None))) {
+            val root = document.createElement("div") as HTMLElement
+            mountWeb(UiDefinition { Text(label, layout = layout) }, root, viewport).use {
+                val element = assertNotNull(root.firstElementChild) as HTMLElement
+                assertEquals(label, element.textContent)
+                assertEquals("hidden", element.style.getPropertyValue("overflow"))
+                assertEquals(label, element.getAttribute("aria-label"))
+            }
+        }
+    }
+
+    @Test
+    fun horizontalEllipsisKeepsTheOriginalTextAndSurvivesHydrationAndResize() {
+        val label = "AB🙂CDEFGHIJK"
+        val layout = TextLayout.Multiline(TextWrap.None, overflow = TextOverflow.Ellipsis)
+
+        fun definition() = UiDefinition { Text(label, layout = layout) }
+        val viewport = IntSize(44, 30)
+        val root = document.createElement("div") as HTMLElement
+        root.innerHTML = renderWebHtml(definition(), viewport)
+        val element = assertNotNull(root.firstElementChild) as HTMLElement
+        val clipped = assertNotNull(element.textContent)
+        assertTrue(clipped.endsWith("…"))
+        assertTrue(label.startsWith(clipped.dropLast(1)))
+        assertTrue(clipped.dropLast(1).lastOrNull()?.isHighSurrogate() != true)
+        mountWeb(definition(), root, viewport).use { host ->
+            assertSame(element, root.firstElementChild)
+            assertEquals(label, element.getAttribute("aria-label"))
+            host.render(IntSize(300, 30))
+            assertEquals(label, element.textContent)
+        }
+    }
+
+    @Test
+    fun lineSpacingAddsSpaceOnlyBetweenLinesAndTheFirstLineStaysVisible() {
+        val root = document.createElement("div") as HTMLElement
+        val spacing = mutableStateOf(0)
+        val viewport = IntSize(150, 100)
+        val definition = UiDefinition { Text("First\nSecond", layout = TextLayout.Multiline(lineSpacing = spacing.value)) }
+        assertNotNull(document.body).appendChild(root)
+        try {
+            mountWeb(definition, root, viewport).use { host ->
+                val element = assertNotNull(root.firstElementChild) as HTMLElement
+
+                fun firstGlyphY(): Double {
+                    val text = assertNotNull(element.firstChild)
+                    val range = document.createRange()
+                    range.setStart(text, 0)
+                    range.setEnd(text, 1)
+                    return range.getBoundingClientRect().top - element.getBoundingClientRect().top
+                }
+                val baseline = firstGlyphY()
+                spacing.value = 24
+                host.render(viewport)
+                assertEquals(baseline, firstGlyphY(), 1.0)
+                spacing.value = Int.MAX_VALUE
+                host.render(viewport)
+                assertEquals("First", element.textContent)
+                assertEquals(baseline, firstGlyphY(), 1.0)
+            }
+        } finally {
+            root.parentNode?.removeChild(root)
         }
     }
 
