@@ -41,6 +41,24 @@ internal class InvalidComponentArgumentTest {
     }
 
     @Test
+    fun directInsetsKeepTheirCheckedTotals() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                InvalidComponentArgument(Config.empty),
+                """
+                import dev.s7a.strata.geometry.Insets
+                fun insets() {
+                    Insets(left = Int.MAX_VALUE, right = 1)
+                    Insets.symmetric(horizontal = Int.MAX_VALUE, vertical = 0)
+                    Insets.all(Int.MAX_VALUE)
+                    Insets(left = Int.MAX_VALUE, bottom = Int.MAX_VALUE)
+                }
+                """.trimIndent(),
+            )
+        assertEquals(3, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
     fun diagnosesOnlyProvableCycleFailures() {
         val findings =
             AuthoringRuleFixture.analyzePublic(
@@ -84,6 +102,9 @@ internal class InvalidComponentArgumentTest {
                     CycleButton(CycleButtonState(listOf(0)), width = width)
                     ProgressBar(-1.0)
                     Modifier.padding(left = Int.MAX_VALUE, top = Int.MAX_VALUE)
+                    Modifier.padding(Int.MAX_VALUE)
+                    Modifier.padding(horizontal = Int.MAX_VALUE, vertical = Int.MAX_VALUE)
+                    Modifier.padding(left = Int.MAX_VALUE, right = Int.MAX_VALUE)
                     Modifier.containerBackground(6)
                 }
                 """.trimIndent(),

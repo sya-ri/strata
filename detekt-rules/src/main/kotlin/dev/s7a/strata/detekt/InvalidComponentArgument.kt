@@ -37,7 +37,7 @@ internal class InvalidComponentArgument(
                 when {
                     FqName(name) == CHOICE_STATE -> invalidChoices(arguments)
                     name in SIZED_CALLS && hasEmptySize(arguments) -> "Supply positive preferred dimensions. The parent may still allocate zero space."
-                    else -> invalidNumbers(arguments, numeric.orEmpty())
+                    else -> invalidNumbers(arguments, numeric.orEmpty(), FqName(name) == INSET_TYPE)
                 }
             }
         if (reason != null) report(Finding(Entity.from(expression), reason))
@@ -46,6 +46,7 @@ internal class InvalidComponentArgument(
     private fun KaSession.invalidNumbers(
         arguments: Map<Name, KtExpression>,
         limits: Map<Name, ComponentArgumentLimits.Domain>,
+        checkedInsets: Boolean,
     ): String? {
         val numbers = mutableMapOf<Name, Double>()
         for ((parameter, limit) in limits) {
@@ -53,15 +54,19 @@ internal class InvalidComponentArgument(
             if (limit.accepts(value).not()) return "$parameter must be ${limit.description}."
             numbers[parameter] = value
         }
-        return incompatibleValues(numbers)
+        return incompatibleValues(numbers, checkedInsets)
     }
 
-    private fun incompatibleValues(numbers: Map<Name, Double>): String? {
+    private fun incompatibleValues(
+        numbers: Map<Name, Double>,
+        checkedInsets: Boolean,
+    ): String? {
         for ((lower, upper) in ORDERED) {
             val minimum = numbers[lower]
             val maximum = numbers[upper]
             if (minimum != null && maximum != null && maximum < minimum) return "$lower must not exceed $upper."
         }
+        if (checkedInsets.not()) return null
         for ((a, b) in INSETS) {
             if (Int.MAX_VALUE < (numbers[a] ?: 0.0) + (numbers[b] ?: 0.0)) return "$a and $b must add up to a representable inset."
         }
@@ -103,6 +108,7 @@ internal class InvalidComponentArgument(
         val INITIAL_VALUE = Name.identifier("initialValue")
         val LIST_FACTORIES = setOf(FqName("kotlin.collections.listOf"), FqName("kotlin.collections.emptyList"))
         val CHOICE_STATE = FqName("dev.s7a.strata.component.CycleButtonState")
+        val INSET_TYPE = FqName("dev.s7a.strata.geometry.Insets")
         val INT_SIZE = FqName("dev.s7a.strata.geometry.IntSize")
         val SIZED_CALLS =
             setOf(

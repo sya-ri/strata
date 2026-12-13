@@ -67,7 +67,7 @@ internal object ComponentArgumentLimits {
             put("dev.s7a.strata.geometry.Insets", sides)
             put("dev.s7a.strata.geometry.Insets.Companion.all", symmetric)
             put("dev.s7a.strata.geometry.Insets.Companion.symmetric", symmetric)
-            put("dev.s7a.strata.modifier.padding", sides + symmetric)
+            put("dev.s7a.strata.modifier.padding", sides + arguments(Domain.NonNegative, "horizontal", "vertical", "all"))
             put("dev.s7a.strata.modifier.tooltip", arguments(Domain.NonNegative, "delayMillis"))
             put("dev.s7a.strata.modifier.containerBackground", arguments(Domain.ContainerRows, "rows"))
             put("dev.s7a.strata.modifier.panZoom", arguments(Domain.ZoomStep, "zoomStep"))
