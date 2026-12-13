@@ -5714,12 +5714,19 @@
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public abstract fun open (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public abstract fun register (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)V
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public abstract interface class dev/s7a/strata/paper/PaperUiProvider {
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public fun openOrNull (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider#public fun tryRegister (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)Z
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider$DefaultImpls#public final class dev/s7a/strata/paper/PaperUiProvider$DefaultImpls {
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider$DefaultImpls#public static fun openOrNull (Ldev/s7a/strata/paper/PaperUiProvider;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/PaperUiProvider$DefaultImpls#public static fun tryRegister (Ldev/s7a/strata/paper/PaperUiProvider;Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)Z
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final class dev/s7a/strata/paper/Strata {
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun capabilities (Lorg/bukkit/entity/Player;)Ldev/s7a/strata/ui/UiClientCapabilities;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun execute (Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun install (Ldev/s7a/strata/paper/PaperUiProvider;)Ljava/lang/AutoCloseable;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun open (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun openOrNull (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun register (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)V
+:paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public final fun tryRegister (Lorg/bukkit/plugin/Plugin;Ldev/s7a/strata/projection/ProjectionType;)Z
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/Strata#public static final field INSTANCE Ldev/s7a/strata/paper/Strata;
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/UiDefinitionExtensionsKt#public final class dev/s7a/strata/paper/UiDefinitionExtensionsKt {
 :paper-api@Paper	:paper-api@Paper	jvm:dev/s7a/strata/paper/UiDefinitionExtensionsKt#public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/entity/Player;)Ldev/s7a/strata/ui/UiSession;

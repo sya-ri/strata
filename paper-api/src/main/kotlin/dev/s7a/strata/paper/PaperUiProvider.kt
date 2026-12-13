@@ -24,6 +24,23 @@ public interface PaperUiProvider {
     ): UiSession
 
     /**
+     * Opens only on a negotiated player owner. Providers without optional admission leave the factory untouched.
+     */
+    public fun openOrNull(
+        ownerPlugin: Plugin,
+        player: Player,
+        definition: () -> UiDefinition,
+    ): UiSession? = null
+
+    /**
+     * Attempts one registration without displacing a schema owner.
+     */
+    public fun tryRegister(
+        ownerPlugin: Plugin,
+        type: ProjectionType,
+    ): Boolean = false
+
+    /**
      * Enters an already-owned player's UI context without scheduling work or granting native region ownership.
      */
     public fun <T> execute(

@@ -19,6 +19,17 @@ internal class PaperUiAdapter : PaperUiProvider {
         definition: () -> UiDefinition,
     ) = PaperScreens.openUi(ownerPlugin, player, definition).uiSession
 
+    override fun openOrNull(
+        ownerPlugin: Plugin,
+        player: Player,
+        definition: () -> UiDefinition,
+    ) = PaperScreens.openUiOrNull(ownerPlugin, player, definition)?.uiSession
+
+    override fun tryRegister(
+        ownerPlugin: Plugin,
+        type: ProjectionType,
+    ): Boolean = PaperScreens.tryRegister(ownerPlugin, type)
+
     override fun <T> execute(
         player: Player,
         operation: () -> T,
