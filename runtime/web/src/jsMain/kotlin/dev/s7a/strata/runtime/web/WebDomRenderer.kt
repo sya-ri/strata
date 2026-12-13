@@ -258,7 +258,7 @@ internal class WebDomRenderer(
                 }
 
                 is DrawCommand.Platform -> {
-                    entries.add(nativeEntry(command, clips.lastOrNull()))
+                    nativeEntry(command, clips.lastOrNull())?.let(entries::add)
                 }
 
                 is DrawCommand.BlitImage -> {
@@ -339,12 +339,12 @@ internal class WebDomRenderer(
     private fun nativeEntry(
         command: DrawCommand.Platform,
         clip: FloatRect?,
-    ): Entry {
+    ): Entry? {
         val scaled = command.command as? WebScaledPresentation
         return when (val presentation = scaled?.presentation ?: command.command) {
             is WebPresentation -> Entry("n${presentation.identity}", presentation.kind.tag, command.bounds, clip, "", presentation, scaled = scaled)
             is WebEditorPresentation -> Entry("n${presentation.identity}", if (presentation.multiline) "textarea" else "input", command.bounds, clip, "", null, presentation, scaled = scaled)
-            else -> throw UnsupportedOperationException("The web renderer does not recognize this platform payload.")
+            else -> null
         }
     }
 

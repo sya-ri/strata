@@ -7024,8 +7024,10 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer#public abstract interface class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommandRenderer {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final class dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final fun render (Ljava/lang/Object;Ldev/s7a/strata/runtime/render/DrawCommand$Platform;)V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final fun supportedCommands (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public final fun validate (Ljava/util/List;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public fun <init> (Ljava/util/List;)V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands#public static synthetic fun supportedCommands$default (Ldev/s7a/strata/runtime/minecraft/MinecraftPlatformCommands;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/util/List;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding#public abstract fun observe (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding#public abstract fun snapshot ()Ldev/s7a/strata/runtime/minecraft/MinecraftPlayerSkinBinding$Snapshot;

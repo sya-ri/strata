@@ -53,11 +53,11 @@ internal class FabricMinecraftCanvasPresentation {
         val hasCanvas = commands.any { (it as? DrawCommand.Platform)?.command is NativeCanvasRequest }
         if (hasCanvas.not()) {
             val dispatch = MinecraftPlatformCommands(listOf(platformRenderer))
-            dispatch.validate(commands)
-            submit(commands, dispatch)
+            val supported = dispatch.supportedCommands(commands)
+            submit(supported, dispatch)
             if (releaseGeneration == generation) {
                 receipt = null
-                portable = commands
+                portable = supported
             }
             return
         }
@@ -69,10 +69,10 @@ internal class FabricMinecraftCanvasPresentation {
         try {
             val canvasRenderer = CanvasRenderer(device, prepared, drawCanvas)
             val dispatch = MinecraftPlatformCommands(listOf(platformRenderer, canvasRenderer))
-            dispatch.validate(prepared.drawCommands)
+            val supported = dispatch.supportedCommands(prepared.drawCommands)
             device.queue(prepared)
             queued = true
-            submit(prepared.drawCommands, dispatch)
+            submit(supported, dispatch)
             if (releaseGeneration == generation) {
                 receipt = prepared
                 portable = null

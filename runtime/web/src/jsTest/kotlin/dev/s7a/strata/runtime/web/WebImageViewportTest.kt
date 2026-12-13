@@ -16,7 +16,9 @@ import dev.s7a.strata.node.LayoutNode
 import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.Node
 import dev.s7a.strata.node.PaintNode
+import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.PaintScope
+import dev.s7a.strata.render.PlatformDrawCommand
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
@@ -36,6 +38,34 @@ import kotlin.test.assertIs
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class WebImageViewportTest {
+    @Test
+    fun unknownPayloadLeavesSurroundingPortableEntriesInOrder() {
+        val bounds = IntRect(0, 0, 4, 4)
+        val opaque = object : PlatformDrawCommand {}
+        val session =
+            createRuntimeUiSession {
+                ImageElement(Modifier) { scope ->
+                    scope.fillRectangle(bounds, ArgbColor(-1))
+                    scope.withClip(bounds) { scope.drawPlatform(opaque, bounds) }
+                    scope.fillRectangle(bounds, ArgbColor(-2))
+                }
+            }
+        val root = document.createElement("div") as HTMLElement
+        val renderer = WebDomRenderer(root)
+        try {
+            session.attach()
+            val frame = session.frame(Constraints.fixed(4, 4))
+            renderer.render(frame)
+            renderer.render(frame)
+            assertEquals(2, root.childElementCount)
+            assertEquals("d0", root.firstElementChild?.getAttribute("data-strata-node"))
+            assertEquals("d4", root.lastElementChild?.getAttribute("data-strata-node"))
+        } finally {
+            renderer.close()
+            session.close()
+        }
+    }
+
     @Test
     fun highZoomImagesAllocateOnlyTheirNestedVisibleClip() {
         for (density in 1..3) {

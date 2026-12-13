@@ -9,7 +9,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  *
  * Core retains the payload by reference and preserves its position in the ordered display list without inspecting it.
  * Implementations must be immutable snapshots that are safe to retain after the originating paint callback returns.
- * A backend that does not recognize an implementation must fail before producing partial output.
+ * A backend must preflight foreign payloads and either reject the complete output or omit unsupported payloads before submission.
  */
 @InternalStrataRuntimeApi
 public interface PlatformDrawCommand {

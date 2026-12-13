@@ -74,7 +74,12 @@ The headless adapter's fixed-viewport, clipping, source-over, scaling, PNG, and 
 `SampledImage` maps final physical pixel centers through its original fractional destination into the source image.
 It multiplies normalized source and tint channels without intermediate eight-bit rounding, discards samples below the alpha cutoff, and applies normalized floating-point source-over before final half-up quantization.
 The original source/destination mapping survives viewport clipping.
-Custom backends must implement every emitted command or reject unsupported commands before partial output; see [source compatibility](../reference/element-spi.md#source-compatibility).
+The Web presenter leaves unknown native payloads transparent.
+Fabric uses `MinecraftPlatformCommands.supportedCommands` to preflight the complete display list before submission.
+A payload with no matching renderer or several matches is transparent, and the optional callback identifies the command and its matching handlers.
+Strict `validate` still rejects either configuration, and renderer validity checks and drawing failures propagate normally.
+Custom backends must implement every emitted command or preflight unsupported commands before partial output.
+See [source compatibility](../reference/element-spi.md#source-compatibility).
 
 ## Native inventory overlays
 

@@ -3961,6 +3961,7 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommandRen
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommandRenderer#type:1537::
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommands#constructor:1:(Ljava/util/List;)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommands#method:17:render:(Ljava/lang/Object;Ldev/s7a/strata/runtime/render/DrawCommand$Platform;)V
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommands#method:17:supportedCommands:(Ljava/util/List;Lkotlin/jvm/functions/Function2;)Ljava/util/List;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommands#method:17:validate:(Ljava/util/List;)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlatformCommands#type:17:java.lang.Object:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.MinecraftPlayerHeadElementKt#type:17:java.lang.Object:

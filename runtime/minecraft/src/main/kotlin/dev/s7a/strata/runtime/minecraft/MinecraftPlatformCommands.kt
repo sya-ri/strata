@@ -31,6 +31,32 @@ public class MinecraftPlatformCommands<T>(
     }
 
     /**
+     * Preflights a live presentation and leaves unsupported or ambiguous payloads transparent.
+     * The original list is reused if every command has exactly one owner.
+     * [onRejected] receives each omitted command and its matching handlers in registration order.
+     * An empty list identifies an unknown payload, while multiple matches identify the conflicting handlers.
+     * Errors from a renderer checking ownership or lifetime still abort the batch before submission.
+     */
+    public fun supportedCommands(
+        commands: List<DrawCommand>,
+        onRejected: (DrawCommand.Platform, List<MinecraftPlatformCommandRenderer<T>>) -> Unit = { _, _ -> },
+    ): List<DrawCommand> {
+        var accepted: MutableList<DrawCommand>? = null
+        commands.forEachIndexed { index, command ->
+            if (command is DrawCommand.Platform) {
+                val matches = renderers.filter { it.accepts(command.command) }
+                if (matches.size != 1) {
+                    onRejected(command, matches)
+                    if (accepted == null) accepted = commands.subList(0, index).toMutableList()
+                    return@forEachIndexed
+                }
+            }
+            accepted?.add(command)
+        }
+        return accepted ?: commands
+    }
+
+    /**
      * Dispatches one validated command at its unchanged display-list position.
      *
      * @param target borrowed version-owned GUI context with the appropriate active clip.
