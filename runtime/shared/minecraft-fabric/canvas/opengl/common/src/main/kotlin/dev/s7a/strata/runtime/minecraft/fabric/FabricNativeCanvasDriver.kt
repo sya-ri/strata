@@ -24,6 +24,8 @@ import org.lwjgl.opengl.GL32
 @OptIn(InternalStrataRuntimeApi::class)
 @Suppress("TooGenericExceptionCaught")
 internal object FabricNativeCanvasDriver : NativeCanvasDriver {
+    override val maximumTextureSize: Int get() = GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE)
+
     private var topLeftProgram: FabricNativeCanvasGlProgram? = null
     private var bottomLeftProgram: FabricNativeCanvasGlProgram? = null
     private var compositionProgram: FabricNativeCanvasGlProgram? = null

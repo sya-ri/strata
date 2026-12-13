@@ -177,10 +177,12 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCa
 	public fun drainRetirements ()V
 	public abstract fun fence ()Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence;
 	public abstract fun finish ()V
+	public fun getMaximumTextureSize ()I
 }
 
 public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls {
 	public static fun drainRetirements (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)V
+	public static fun getMaximumTextureSize (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)I
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence : java/lang/AutoCloseable {

@@ -107,6 +107,7 @@ internal class NativeCanvasFixture : AutoCloseable {
      * Deterministic device implementation whose probes never wait or imply one another's completion.
      */
     internal class Driver : NativeCanvasDriver {
+        override var maximumTextureSize: Int = Int.MAX_VALUE
         val targets: MutableList<Target> = ArrayList()
         val fences: MutableList<Fence> = ArrayList()
         var allocationAttempts: Int = 0

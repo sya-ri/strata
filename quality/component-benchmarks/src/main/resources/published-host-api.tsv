@@ -7159,8 +7159,10 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public abstract fun finish ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public fun drainRetirements ()V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver#public fun getMaximumTextureSize ()I
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls#public static fun drainRetirements (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)V
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver$DefaultImpls#public static fun getMaximumTextureSize (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)I
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract fun isSignalled ()Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence : java/lang/AutoCloseable {

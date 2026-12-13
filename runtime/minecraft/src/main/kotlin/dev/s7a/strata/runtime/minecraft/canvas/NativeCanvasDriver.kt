@@ -15,6 +15,13 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 @InternalStrataRuntimeApi
 public interface NativeCanvasDriver {
     /**
+     * Largest physical texture axis supported by the active device, sampled before target allocation.
+     * Drivers without a smaller limit inherit the integer storage bound.
+     * A non-positive value defers all new captures for the current frame.
+     */
+    public val maximumTextureSize: Int get() = Int.MAX_VALUE
+
+    /**
      * Allocates one target set after its lifetime permit has already been reserved.
      *
      * @param physicalSize positive physical pixel extent, validated with checked arithmetic by the caller.

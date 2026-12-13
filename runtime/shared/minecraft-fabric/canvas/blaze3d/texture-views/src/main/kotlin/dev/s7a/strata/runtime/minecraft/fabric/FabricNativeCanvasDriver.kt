@@ -32,6 +32,8 @@ import java.util.OptionalInt
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal object FabricNativeCanvasDriver : NativeCanvasDriver {
+    override val maximumTextureSize: Int get() = fabricMinecraftMaximumTextureSize()
+
     private val topLeftPipeline = pipeline(MinecraftCanvasTextureOrigin.TopLeft)
     private val bottomLeftPipeline = pipeline(MinecraftCanvasTextureOrigin.BottomLeft)
 

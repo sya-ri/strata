@@ -4252,8 +4252,10 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver#m
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver#method:1025:fence:()Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasFence;
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver#method:1025:finish:()V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver#method:1:drainRetirements:()V
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver#method:1:getMaximumTextureSize:()I
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver#type:1537::
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver$DefaultImpls#method:9:drainRetirements:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)V
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver$DefaultImpls#method:9:getMaximumTextureSize:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)I
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDriver$DefaultImpls#type:25:java.lang.Object:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasFence#method:1025:close:()V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasFence#method:1025:isSignalled:()Z

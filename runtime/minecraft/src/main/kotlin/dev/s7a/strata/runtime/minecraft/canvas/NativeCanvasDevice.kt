@@ -93,7 +93,7 @@ public class NativeCanvasDevice(
      * Resolves native attachment requests after final layout, producing each attachment at most once.
      *
      * Every request is validated before any producer or drawing output is invoked.
-     * Unavailable permits or a producer returning no capture keep the exact previous token and snapshot; an initial canvas remains transparent.
+     * Oversized targets, unavailable permits or a producer returning no capture keep the exact previous token and snapshot; an initial canvas remains transparent.
      * The supplied command list and original runtime frame are never mutated.
      *
      * @param commands complete immutable core display list, including portable commands and clips.
@@ -111,13 +111,14 @@ public class NativeCanvasDevice(
             check(closed.not()) { "A closed native canvas device cannot prepare a frame." }
             check(batch == null) { "The previous native canvas GUI batch has not been consumed or cancelled." }
             require(0 < scale) { "Canvas GUI scale must be positive." }
-            val requests = validateRequests(commands, scale)
+            val requests = validateRequests(commands)
+            val maximum = if (requests.isEmpty()) 0 else driver.maximumTextureSize
             pollInternal()
             val prepared = LinkedHashMap<Attachment, TargetRecord?>()
             try {
                 requests.forEach { (attachment, size) ->
                     check(attachments[attachment.id] === attachment) { "Canvas attachment expired during preparation." }
-                    val candidate = prepareAttachment(attachment, size, scale, frameTime)
+                    val candidate = physicalSize(size, scale, maximum)?.let { prepareAttachment(attachment, size, it, frameTime) }
                     prepared[attachment] = candidate ?: attachment.committed
                 }
                 requests.keys.forEach { attachment ->
@@ -399,10 +400,7 @@ public class NativeCanvasDevice(
             Binding(attachment)
         }
 
-    private fun validateRequests(
-        commands: List<DrawCommand>,
-        scale: Int,
-    ): Map<Attachment, IntSize> {
+    private fun validateRequests(commands: List<DrawCommand>): Map<Attachment, IntSize> {
         val requests = LinkedHashMap<Attachment, IntSize>()
         var clips = 0
         commands.forEach { command ->
@@ -422,7 +420,6 @@ public class NativeCanvasDevice(
                             check(payload.deviceId == deviceId) { "Canvas request belongs to another native device." }
                             val attachment = checkNotNull(attachments[payload.attachmentId]) { "Canvas attachment is expired." }
                             val size = command.bounds.size
-                            physicalSize(size, scale)
                             val previous = requests.put(attachment, size)
                             check(previous == null || previous == size) { "One canvas attachment cannot use different extents in one presentation." }
                         }
@@ -445,10 +442,9 @@ public class NativeCanvasDevice(
     private fun prepareAttachment(
         attachment: Attachment,
         logicalSize: IntSize,
-        scale: Int,
+        size: IntSize,
         time: FrameTime,
     ): TargetRecord? {
-        val size = physicalSize(logicalSize, scale)
         val record = availableTarget(attachment, size) ?: return null
         check(attachments[attachment.id] === attachment) { "Canvas attachment expired before capture." }
         val producer = checkNotNull(record.owner.producer)
@@ -668,12 +664,13 @@ public class NativeCanvasDevice(
     private fun physicalSize(
         logical: IntSize,
         scale: Int,
-    ): IntSize {
-        require(0 < logical.width && 0 < logical.height) { "Native canvas extent must be positive." }
-        val width = Math.multiplyExact(logical.width, scale)
-        val height = Math.multiplyExact(logical.height, scale)
-        Math.multiplyExact(width, height)
-        return IntSize(width, height)
+        maximum: Int,
+    ): IntSize? {
+        val width = logical.width.toLong() * scale
+        val height = logical.height.toLong() * scale
+        if (maximum < width || maximum < height) return null
+        if (Int.MAX_VALUE < width * height) return null
+        return IntSize(width.toInt(), height.toInt())
     }
 
     private fun requireOwner() {
