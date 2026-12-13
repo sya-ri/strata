@@ -17,6 +17,28 @@ import org.junit.jupiter.api.Test
  */
 internal class RemoteClientStateLifecycleTest {
     @Test
+    fun primitiveExtensionKeysMatchTheirBoxedValuesAndReleaseOnlyRetiredTokens() {
+        val count = RemoteStateKey(Int::class)
+        val enabled = RemoteStateKey(Boolean::class)
+        val retired = mutableListOf<Any>()
+        val observed = mutableListOf<Any>()
+        RemoteClientStates(RemoteLimits()).use { states ->
+            states.update {
+                states.prepare(1, count, { 1234 }, observed::add, retired::add)
+                states.prepare(1, enabled, { true }, observed::add, retired::add)
+            }
+            assertEquals(1234, states.get(1, count))
+            assertEquals(true, states.get(1, enabled))
+            states.update {
+                states.prepare(1, count, { error("Recreated an existing value") }, observed::add)
+            }
+            assertEquals(listOf<Any>(1234, true, 1234), observed)
+            assertEquals(listOf<Any>(true), retired)
+        }
+        assertEquals(listOf<Any>(true, 1234), retired)
+    }
+
+    @Test
     fun recursionDoesNotRepollAndFailureRestoresTheFlushGuard() {
         var polls = 0
         var sequence = 0L

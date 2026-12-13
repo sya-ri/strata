@@ -38,7 +38,7 @@ internal class RemoteControl<S : Any, T : Any>(
             Editing(state, editor, editor::reconcile)
         }, {
             if (reconcile) it.reconcile(snapshot)
-            prepared = stateClass.java.cast(it.state)
+            prepared = stateClass.javaObjectType.cast(it.state)
         })
         return checkNotNull(prepared)
     }
@@ -49,7 +49,7 @@ internal class RemoteControl<S : Any, T : Any>(
     fun get(
         snapshot: RemoteBindingSnapshot,
         states: RemoteClientStates,
-    ): S = stateClass.java.cast(states.get(snapshot.identity, key).state)
+    ): S = stateClass.javaObjectType.cast(states.get(snapshot.identity, key).state)
 
     /**
      * Sends a shared value through the activated view's endpoint while retaining the source's single edit sequence.

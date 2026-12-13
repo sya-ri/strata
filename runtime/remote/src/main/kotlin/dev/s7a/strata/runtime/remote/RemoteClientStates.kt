@@ -67,7 +67,7 @@ public class RemoteClientStates internal constructor(
                     admitted
                 }
             retained.add(address)
-            update(key.type.java.cast(entry.value))
+            update(key.type.javaObjectType.cast(entry.value))
             check(phase == Phase.Preparing) { "Remote state closed during its update callback." }
         } finally {
             preparingEntry = false
@@ -83,7 +83,7 @@ public class RemoteClientStates internal constructor(
     ): T {
         checkOwner()
         check(phase == Phase.Idle) { "Remote state is not available for declaration evaluation." }
-        return key.type.java.cast(values.getValue(Key(identity, key)).value)
+        return key.type.javaObjectType.cast(values.getValue(Key(identity, key)).value)
     }
 
     /**
