@@ -169,6 +169,50 @@ internal class WebSemanticsTest {
     }
 
     @Test
+    fun aHandledSpacePressOwnsItsReleaseWithoutBlockingEditorsOrAccessibilityClicks() {
+        val root = document.createElement("div") as HTMLElement
+        document.body?.appendChild(root)
+        val state = TextFieldState()
+        var actions = 0
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Column {
+                        Stack(Modifier.size(80, 24).semantics(Semantics(UiText.Literal("Action"), SemanticsRole.Button)).onActivate { actions += 1 }) { Text("Action") }
+                        TextField(state, IntSize(90, 24))
+                    }
+                },
+                root,
+                IntSize(120, 100),
+            )
+
+        fun space(type: String) = KeyboardEvent(type, js("({code: 'Space', bubbles: true, cancelable: true})"))
+
+        try {
+            val button = root.querySelector("button") as HTMLButtonElement
+            val editor = root.querySelector("input") as HTMLElement
+            button.focus()
+            assertFalse(button.dispatchEvent(space("keydown")))
+            assertFalse(button.dispatchEvent(space("keydown")))
+            assertEquals(2, actions)
+            assertFalse(button.dispatchEvent(space("keyup")))
+            assertTrue(button.dispatchEvent(space("keyup")))
+            button.click()
+            assertEquals(3, actions)
+            assertFalse(button.dispatchEvent(space("keydown")))
+            window.dispatchEvent(Event("blur"))
+            assertTrue(button.dispatchEvent(space("keyup")))
+            editor.focus()
+            assertTrue(editor.dispatchEvent(space("keydown")))
+            assertTrue(editor.dispatchEvent(space("keyup")))
+            assertEquals(4, actions)
+        } finally {
+            host.close()
+            root.remove()
+        }
+    }
+
+    @Test
     fun composedActionsExposeNamesAndRetainNativeFocusThroughKeyedReorder() {
         val root = document.createElement("div") as HTMLElement
         document.body?.appendChild(root)

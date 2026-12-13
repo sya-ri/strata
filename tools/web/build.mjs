@@ -226,6 +226,14 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         assert.equal((await snapshot()).actions, 3);
         await action.evaluate(element => element.click());
         assert.equal((await snapshot()).actions, 4, 'Accessibility activation must dispatch exactly one common action');
+        if (touch) {
+            await action.focus();
+            const bounds = await action.boundingBox();
+            await page.keyboard.down('Space');
+            await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            await page.keyboard.up('Space');
+            assert.equal((await snapshot()).actions, 6, 'A tap during Space must not trigger a third action on key release');
+        }
         assert.ok(await page.locator('canvas').count() > 0);
         const family = await page.getByText('A日🙂', { exact: true }).evaluate(element => getComputedStyle(element).fontFamily);
         assert.ok(family.includes('StrataFixture'), 'The resource font must be the loaded fixture face');

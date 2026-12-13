@@ -40,6 +40,7 @@ internal class WebInputEvents(
     private val touchPriority = root.style.getPropertyPriority("touch-action")
     private var started = false
     private var pressed: Press? = null
+    private var spaceHandled = false
     private val blur = EventListener { transaction { reset() } }
     private val outsideRelease =
         EventListener { event ->
@@ -110,6 +111,7 @@ internal class WebInputEvents(
             root.style.setProperty("touch-action", originalTouchAction, touchPriority)
         }
         releasePointer()
+        spaceHandled = false
         runtime = null
         touch.close()
     }
@@ -250,11 +252,17 @@ internal class WebInputEvents(
 
     private fun keyboard(event: Event) {
         val key = event as? DomKey ?: return
-        if (key.isComposing || editor(event)?.hasAttribute("data-strata-composing") == true) return
         val code = WebKeyCodes.decode(key.code)
+        val down = WebDomEvent.decode(event.type) == WebDomEvent.KeyDown
+        val handledRelease = code == KeyCode.Space && down.not() && spaceHandled
+        if (code == KeyCode.Space) spaceHandled = false
+        if (key.isComposing || editor(event)?.hasAttribute("data-strata-composing") == true) return
         val modifiers = KeyboardModifiers(key.shiftKey, key.ctrlKey, key.altKey, key.metaKey)
-        val translated = if (WebDomEvent.decode(event.type) == WebDomEvent.KeyDown) KeyboardEvent.Press(code, 0, modifiers) else KeyboardEvent.Release(code, 0, modifiers)
-        if (session.dispatchKeyboard(translated) == InputResult.Consumed) event.preventDefault()
+        val translated = if (down) KeyboardEvent.Press(code, 0, modifiers) else KeyboardEvent.Release(code, 0, modifiers)
+        val consumed = session.dispatchKeyboard(translated) == InputResult.Consumed
+        if (code == KeyCode.Space && down) spaceHandled = consumed
+        // A tap can leave the native button active. Space release would then synthesize a second click.
+        if (consumed || handledRelease) event.preventDefault()
     }
 
     private fun focus(event: Event) {
@@ -356,6 +364,7 @@ internal class WebInputEvents(
 
     private fun reset() {
         releasePointer()
+        spaceHandled = false
         touch.close()
         session.resetInputState()
     }
