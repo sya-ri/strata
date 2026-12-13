@@ -2265,6 +2265,8 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ExecutionOwnerId#public static fun hashCode-impl (Ljava/lang/Object;)I
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ExecutionOwnerId#public static fun toString-impl (Ljava/lang/Object;)Ljava/lang/String;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/InternalStrataRuntimeApi#public abstract interface annotation class dev/s7a/strata/spi/InternalStrataRuntimeApi : java/lang/annotation/Annotation {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/InvalidUiDeclarationException#public final class dev/s7a/strata/spi/InvalidUiDeclarationException : java/lang/IllegalArgumentException {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/InvalidUiDeclarationException#public fun <init> (Ljava/lang/String;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/RuntimeExecutionOwner#public final class dev/s7a/strata/spi/RuntimeExecutionOwner {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/RuntimeExecutionOwner#public final fun run (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/RuntimeExecutionOwner#public fun <init> ()V
@@ -4607,6 +4609,8 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/ExecutionOwnerId|null[0]#final value class dev.s7a.strata.spi/ExecutionOwnerId {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/InternalStrataRuntimeApi.<init>|<init>(){}[0]#constructor <init>()
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/InternalStrataRuntimeApi|null[0]#open annotation class dev.s7a.strata.spi/InternalStrataRuntimeApi : kotlin/Annotation {
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/InvalidUiDeclarationException.<init>|<init>(kotlin.String){}[0]#constructor <init>(kotlin/String)
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/InvalidUiDeclarationException|null[0]#final class dev.s7a.strata.spi/InvalidUiDeclarationException : kotlin/IllegalArgumentException {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/RuntimeExecutionOwner.<init>|<init>(){}[0]#constructor <init>()
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/RuntimeExecutionOwner.Companion.current|current(){}[0]#final fun current(): dev.s7a.strata.spi/ExecutionOwnerId
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/RuntimeExecutionOwner.Companion|null[0]#final object Companion {

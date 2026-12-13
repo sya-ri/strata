@@ -287,8 +287,9 @@ public class UiTree(
      * A screen keeps its last admitted description on structural rejection, or starts with an inert root.
      * Extension failures after admission follow the ordinary poison and cleanup path.
      */
-    internal fun updateContent(description: Element) {
-        replace(description, recover = true)
+    internal fun updateContent(description: Element?) {
+        if (description == null && root != null) return
+        replace(description ?: evaluateComponentTree { Spacer() }, recover = true)
     }
 
     private fun replace(

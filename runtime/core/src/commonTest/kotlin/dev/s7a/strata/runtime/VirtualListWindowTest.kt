@@ -58,6 +58,37 @@ internal class VirtualListWindowTest {
     }
 
     @Test
+    fun invalidRowContentRetainsItsPositionAndOtherRows() {
+        val state = VirtualListState<Int>()
+        var count = 2
+        UiTree().use { tree ->
+            tree.update(
+                evaluateComponentTree {
+                    VirtualList({ 2 }, { it }, { it }, state, IntSize(30, 20), 10) { item ->
+                        repeat(if (item == 0) count else 1) {
+                            Spacer(Modifier.size(10, 10).semantics(Semantics(label = UiText.Literal("row $item"))))
+                        }
+                    }
+                },
+            )
+            tree.measure(Constraints.fixed(30, 20))
+            tree.layout()
+            assertEquals(
+                10,
+                tree
+                    .semantics()
+                    .single()
+                    .bounds.top,
+            )
+            count = 1
+            state.refresh()
+            tree.measure(Constraints.fixed(30, 20))
+            tree.layout()
+            assertEquals(listOf(0, 10), tree.semantics().map { it.bounds.top })
+        }
+    }
+
+    @Test
     fun missingOrAmbiguousRowsCannotPartiallyReplaceTheActiveWindow() {
         val state = VirtualListState<Int>()
         val rows = mutableListOf(1, 2, 3)

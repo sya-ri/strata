@@ -10,6 +10,7 @@ import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.size
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -168,20 +169,23 @@ internal class ObserveRegionTest {
     }
 
     @Test
-    fun emptyContentRespectsParentConstraintsAndMultipleRootsFailWithCleanup() {
+    fun emptyAndMultipleRootsRespectConstraintsAndRecoverWithoutResubscribing() {
         val source = ObserveTestSource(0)
         session { Observe(source) {} }.use { session ->
             session.attach()
             assertEquals(IntSize(5, 7), session.frame(Constraints.fixed(5, 7)).size)
         }
         session {
-            Observe(source) {
-                Spacer()
-                Spacer()
+            Observe(source) { value ->
+                Spacer(Modifier.size(3, 4))
+                if (value == 0) Spacer()
             }
         }.use { session ->
             session.attach()
-            assertThrows(IllegalArgumentException::class.java) { session.frame(Constraints()) }
+            assertEquals(IntSize.Zero, session.frame(Constraints()).size)
+            source.publish(1)
+            assertEquals(IntSize(3, 4), session.frame(Constraints()).size)
+            assertEquals(2, source.subscriptions)
         }
         assertEquals(source.subscriptions, source.releases)
     }

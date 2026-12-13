@@ -132,10 +132,14 @@ internal class DescriptionValidationRetainedTest {
         session.frame(Constraints.fixed(2, 2))
         val nodes = probe.nodes.toList()
         source.publish(true)
-        assertFailsWith<IllegalArgumentException> { session.frame(Constraints.fixed(2, 2)) }
+        assertEquals(IntSize.Zero, session.frame(Constraints()).size)
         assertEquals(nodes, probe.nodes)
+        assertEquals(0, source.releases)
+        source.publish(false)
+        session.frame(Constraints.fixed(2, 2))
+        assertEquals(nodes.size + 1, probe.nodes.size)
+        session.close()
         assertEquals(1, source.releases)
-        assertFailsWith<IllegalStateException> { session.frame(Constraints.fixed(2, 2)) }
         val cleaned = probe.trace.filterIsInstance<DescriptionValidationProbe.Event.Ownership>()
         session.close()
         assertEquals(cleaned, probe.trace.filterIsInstance<DescriptionValidationProbe.Event.Ownership>())

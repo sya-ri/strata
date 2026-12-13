@@ -255,6 +255,7 @@ public fun UiScope.Image(
  * Pixel sources render immediately.
  * Lookup sources are resolved asynchronously by the active runtime, publish only at a frame boundary, and ignore completions from superseded sources.
  * [loadingContent] and [failureContent] each emit zero or one root and are displayed only for their matching state.
+ * Multiple roots omit the corresponding presentation.
  *
  * @receiver active owner-thread screen scope.
  * @param source immutable pixels or a platform-neutral profile lookup.
@@ -351,7 +352,7 @@ private fun UiScope.emitPlayerHead(
  * @param modifier active behavior applied before built-in inventory handling.
  * @param key optional stable sibling identity.
  * @param content optional zero-or-one-root unbound item presentation.
- * @throws IllegalArgumentException when the unbound content emits multiple roots or a binding cannot be resolved.
+ * Multiple item roots leave the slot empty.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -782,10 +783,9 @@ public fun UiScope.Button(
  * @param selected externally owned selected state.
  * @param width requested logical width.
  * @param enabled whether enabled appearance, hover, and semantics are used.
- * @param indicator selected-state presentation.
+ * @param indicator selected-state presentation. A custom indicator is omitted unless it emits exactly one root.
  * @param modifier active behavior including caller-owned focus, activation, and pointer actions.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when a custom indicator does not emit exactly one root.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -801,7 +801,7 @@ public fun UiScope.Tab(
     checkUsable()
     val customIndicator =
         if (selected && indicator is TabSelectionIndicator.Custom) {
-            buildComponentTree(indicator.content)
+            buildOptionalComponentTree(indicator.content)
         } else {
             null
         }
@@ -880,11 +880,7 @@ private fun buildOptionalComponentTree(content: UiScope.() -> Unit): Element? {
     val scope = UiScope.createRoot()
     return try {
         scope.content()
-        when (scope.borrowChildElements().size) {
-            0 -> null
-            1 -> scope.rootElement()
-            else -> throw IllegalArgumentException("An optional component callback may emit at most one root element.")
-        }
+        scope.borrowChildElements().singleOrNull()
     } finally {
         scope.close()
     }

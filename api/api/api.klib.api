@@ -2637,6 +2637,10 @@ final class dev.s7a.strata.semantics/Semantics { // dev.s7a.strata.semantics/Sem
     final fun toString(): kotlin/String // dev.s7a.strata.semantics/Semantics.toString|toString(){}[0]
 }
 
+final class dev.s7a.strata.spi/InvalidUiDeclarationException : kotlin/IllegalArgumentException { // dev.s7a.strata.spi/InvalidUiDeclarationException|null[0]
+    constructor <init>(kotlin/String) // dev.s7a.strata.spi/InvalidUiDeclarationException.<init>|<init>(kotlin.String){}[0]
+}
+
 final class dev.s7a.strata.spi/RuntimeExecutionOwner { // dev.s7a.strata.spi/RuntimeExecutionOwner|null[0]
     constructor <init>() // dev.s7a.strata.spi/RuntimeExecutionOwner.<init>|<init>(){}[0]
 

@@ -2683,6 +2683,8 @@ api	Api	dev.s7a.strata.spi.ExecutionOwnerId#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.spi.ExecutionOwnerId$Companion#method:17:create-N0xS9Bg:(Ljava/lang/Object;)Ljava/lang/Object;
 api	Api	dev.s7a.strata.spi.ExecutionOwnerId$Companion#type:25:java.lang.Object:
 api	Api	dev.s7a.strata.spi.InternalStrataRuntimeApi#type:9729::java.lang.annotation.Annotation
+api	Api	dev.s7a.strata.spi.InvalidUiDeclarationException#constructor:1:(Ljava/lang/String;)V
+api	Api	dev.s7a.strata.spi.InvalidUiDeclarationException#type:17:java.lang.IllegalArgumentException:
 api	Api	dev.s7a.strata.spi.RuntimeExecutionOwner#constructor:1:()V
 api	Api	dev.s7a.strata.spi.RuntimeExecutionOwner#field:25:Companion:Ldev/s7a/strata/spi/RuntimeExecutionOwner$Companion;
 api	Api	dev.s7a.strata.spi.RuntimeExecutionOwner#method:17:run:(Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;

@@ -92,6 +92,25 @@ internal class DescriptionDepthTest {
         assertEquals(1, releases)
     }
 
+    @Test
+    fun rejectedRootCountPreservesObservationAndTheLastCompleteFrame() {
+        val count = mutableStateOf(0)
+        createRuntimeUiSession {
+            evaluateComponentTree {
+                repeat(count.value) { Spacer(Modifier.size(6, 5)) }
+            }
+        }.use { session ->
+            session.attach()
+            assertEquals(IntSize.Zero, session.frame(constraints).size)
+            count.value = 1
+            assertEquals(IntSize(6, 5), session.frame(constraints).size)
+            count.value = 2
+            assertEquals(IntSize(6, 5), session.frame(constraints).size)
+            count.value = 1
+            assertEquals(IntSize(6, 5), session.frame(constraints).size)
+        }
+    }
+
     private fun nested(wrappers: Int): Element {
         var tree = evaluateComponentTree { Spacer(Modifier.size(7, 6)) }
         repeat(wrappers) {

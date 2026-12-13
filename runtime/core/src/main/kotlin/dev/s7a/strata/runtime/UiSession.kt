@@ -14,6 +14,7 @@ import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.runtime.spi.RuntimeUiFrame
 import dev.s7a.strata.runtime.spi.createRuntimeUiFrameWithOwnedSemantics
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.InvalidUiDeclarationException
 import dev.s7a.strata.state.StateObservation
 import dev.s7a.strata.state.StateSource
 import dev.s7a.strata.ui.UiCloseReason
@@ -557,7 +558,14 @@ internal class UiSession(
         evaluatingContent = true
         val description =
             try {
-                stateObservation.evaluate(checkNotNull(retainedContent) { "Session content has already been released." })
+                val content = checkNotNull(retainedContent) { "Session content has already been released." }
+                stateObservation.evaluate {
+                    try {
+                        content()
+                    } catch (_: InvalidUiDeclarationException) {
+                        null
+                    }
+                }
             } finally {
                 evaluatingContent = false
             }

@@ -7,9 +7,11 @@ import dev.s7a.strata.action.ComponentActions
 import dev.s7a.strata.action.ListLoadRequest
 import dev.s7a.strata.component.DragScrollOptions
 import dev.s7a.strata.component.ScrollStateObserver
+import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.component.VirtualListController
 import dev.s7a.strata.component.VirtualListJump
 import dev.s7a.strata.component.VirtualListState
+import dev.s7a.strata.component.buildComponentTree
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementIdentity
 import dev.s7a.strata.element.ElementKey
@@ -39,6 +41,7 @@ import dev.s7a.strata.projection.ProjectionDragScrollOptions
 import dev.s7a.strata.projection.ProjectionScrollBinding
 import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.InvalidUiDeclarationException
 import dev.s7a.strata.state.StateObservation
 import dev.s7a.strata.node.Node as RetainedNode
 
@@ -197,7 +200,14 @@ internal class VirtualListElement(
             if (previous != null && StateObservation.compare { previous.key == itemKey }) {
                 return previous
             }
-            val (child, readsState) = StateObservation.captureReads { itemContent(item) }
+            val (child, readsState) =
+                StateObservation.captureReads {
+                    try {
+                        itemContent(item)
+                    } catch (_: InvalidUiDeclarationException) {
+                        buildComponentTree { Spacer() }
+                    }
+                }
             return CachedRow(
                 item = item,
                 key = itemKey,

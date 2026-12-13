@@ -100,6 +100,31 @@ internal class MinecraftContainerSlotTest {
     }
 
     @Test
+    fun ambiguousItemLeavesOnlyTheSlotAndItsHoverBehavior() {
+        val host =
+            host {
+                evaluateComponentTree {
+                    Slot {
+                        Text("first")
+                        Text("second")
+                    }
+                }
+            }
+        host.attach()
+        assertTrue(host.frame(IntSize(18, 18)).drawCommands.isEmpty())
+        host.dispatchPointer(PointerEvent.Move(IntOffset(5, 5)))
+        assertEquals(
+            2,
+            host
+                .frame(IntSize(18, 18))
+                .drawCommands
+                .filterIsInstance<DrawCommand.BlitImage>()
+                .size,
+        )
+        host.close()
+    }
+
+    @Test
     fun emptySlotIsCommandFreeUntilHoverAndUsesTheNativeExpandedHitRegion() {
         val back = image(IntSize(24, 24), 0xFF101010.toInt())
         val front = image(IntSize(24, 24), 0xFF202020.toInt())

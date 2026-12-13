@@ -3,10 +3,11 @@ package dev.s7a.strata.component
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.spi.ComponentEvaluator
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.InvalidUiDeclarationException
 
 /**
  * Immutable deferred callback adapter retaining a profile evaluator without retaining a callback-lifetime scope.
- * Each owner-thread evaluation creates a fresh scope, permits zero or one root, and propagates failures unchanged.
+ * Each owner-thread evaluation creates a fresh scope and retains no partial children on declaration rejection.
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class ObserveContent(
@@ -21,9 +22,16 @@ internal class ObserveContent(
         val collect: UiScope.() -> Unit = {
             Stack { content(values) }
         }
-        val children = (evaluator?.evaluate(collect) ?: buildComponentTree(collect)).children
-        require(children.size <= 1) { "Observe content must emit zero or one root; use Row or Column for multiple children." }
-        require(requireSingleRoot.not() || children.size == 1) { "A state-backed component must emit exactly one root." }
-        return children
+        val children =
+            try {
+                (evaluator?.evaluate(collect) ?: buildComponentTree(collect)).children
+            } catch (_: InvalidUiDeclarationException) {
+                emptyList()
+            }
+        return when {
+            children.size == 1 -> children
+            requireSingleRoot -> listOf(buildComponentTree { Spacer() })
+            else -> emptyList()
+        }
     }
 }

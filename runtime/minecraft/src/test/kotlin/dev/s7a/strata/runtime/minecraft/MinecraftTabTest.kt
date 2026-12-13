@@ -23,7 +23,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -107,7 +106,7 @@ internal class MinecraftTabTest {
     }
 
     @Test
-    fun customIndicatorRequiresExactlyOneRootOnlyWhenSelected() {
+    fun missingCustomIndicatorPreservesTheSelectedTabAndUnselectedContentStaysLazy() {
         val zero =
             host {
                 Tab(
@@ -116,7 +115,15 @@ internal class MinecraftTabTest {
                     indicator = TabSelectionIndicator.Custom { },
                 )
             }
-        assertThrows(IllegalArgumentException::class.java) { zero.attach() }
+        zero.attach()
+        val frame = zero.frame(IntSize(150, 20))
+        assertEquals(
+            SemanticsRole.Tab,
+            frame.semantics
+                .single()
+                .semantics.role,
+        )
+        assertTrue(frame.drawCommands.filterIsInstance<DrawCommand.FillRectangle>().isEmpty())
         zero.close()
 
         val ignored =

@@ -57,6 +57,10 @@ Repeated geometry passes reuse that list, and identity-equal descriptions skip r
 DeferredContentNode exposes pending evaluation separately from phase dirtiness, so evaluation runs before frame-cache selection without forcing measure or layout.
 Actual reconciled child differences determine pipeline invalidation.
 Transparent direct-source regions retain modifiers on the real primitive, forwarding parent data through ParentDataDelegateNode rather than moving focus or action ownership to a wrapper.
+If a screen callback emits zero or multiple roots, the session keeps its last admitted root or starts with an inert spacer.
+Reads in the rejected evaluation still schedule later updates.
+Multiple roots in an observed or optional region omit its content, and invalid list rows and state-backed children use an inert spacer.
+This recovery is limited to built-in declaration rejection before retained mutation.
 An observed region owns a fresh content scope per evaluation and at most one logical child, retaining input nodes through ordinary type and key matching.
 
 Performance collection stays outside the production session; see [measurement boundaries](render-monitoring.md).
