@@ -142,7 +142,8 @@ public fun Modifier.onScroll(
  * Other buttons continue ordinary dispatch. Captured coordinates may lie outside the modifier bounds.
  * Changing the button leaves an active gesture attached to its original subscription until release or cancellation.
  * A remote subscription change retires its endpoints, so that old gesture cannot invoke replacement handlers.
- * [onCancel] runs on the owner thread for interrupted gestures; it is not called for an ordinary release.
+ * [onCancel] runs on the owner thread for interrupted gestures and may clear caller-owned observable gesture state.
+ * An ordinary release does not call it.
  */
 public fun Modifier.onCapturedPointerEvent(
     button: PointerButton,

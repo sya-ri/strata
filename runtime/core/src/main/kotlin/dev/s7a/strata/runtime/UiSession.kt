@@ -64,7 +64,10 @@ internal class UiSession(
             },
             afterMutation = ::endStateMutation,
             invalidated = ::markDirty,
-            validateMutation = ::checkWritable,
+            validateMutation = {
+                // Terminal cancellation can still clear caller-owned state after session dependencies were released.
+                if (tree?.cancellingCapture != true) checkWritable()
+            },
         )
     private val bindings: MutableList<UiSessionBinding<*>> = ArrayList()
 
@@ -448,7 +451,7 @@ internal class UiSession(
      * Cancels captured pointer input and clears hover and focus without detaching this session.
      *
      * The execution owner may invoke this for window blur or an explicit native input reset while attached.
-     * It is a no-op before a successful frame, preserves the committed frame and retained node ownership, and does not permit session-state mutation from cleanup callbacks.
+     * It is a no-op before a successful frame, preserves the committed frame and retained node ownership, and permits pending state changes only from the capture cancellation event.
      *
      * @throws IllegalStateException when called from another execution owner, reentrantly, or while the session is not attached.
      * @throws Throwable when input cleanup fails; the exact primary failure is preserved while remaining cleanup is attempted and the session fails.
@@ -604,7 +607,7 @@ internal class UiSession(
         check(establishingBinding.not()) { "State access is not allowed during binding establishment." }
         check(evaluatingContent.not()) { "State mutation is not allowed during content evaluation." }
         val operation = operationKind
-        check(operation == null || operation === SessionOperation.Input || operation === SessionOperation.TaskFailure) {
+        check(operation == null || operation === SessionOperation.Input || operation === SessionOperation.TaskFailure || tree?.cancellingCapture == true) {
             "State mutation is not allowed during a session operation."
         }
         checkGenerationForStateAccess()
@@ -665,13 +668,13 @@ internal class UiSession(
         val ownedBindings = bindings.toList()
         bindings.clear()
         val retainedTree = tree
-        tree = null
         ownedBindings.forEach { binding ->
             closeBinding(binding, failures)
         }
         if (retainedTree != null) {
             failures.capture { retainedTree.close() }
         }
+        tree = null
         return failures.first
     }
 

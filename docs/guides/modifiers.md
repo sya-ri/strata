@@ -67,6 +67,8 @@ Use `onCapturedPointerEvent(onCancel, callback)` for gestures that continue outs
 It captures the button whose press it consumes, then receives moves and matching drags/releases exclusively, even outside ancestor clips.
 Other buttons, scrolling, and hover still use ordinary hit testing.
 A matching release clears capture; removal, unplacement, detach, close, failure, or input reset cancels it before disposal.
+Clear caller-owned gesture state such as a `mutableStateOf` drag flag in `onCancel`.
+The callback can also run after screen closure, so avoid reading session-local bindings there.
 Updating the callback at the same modifier position preserves capture.
 
 `onHover` reports enter/exit without consuming movement.

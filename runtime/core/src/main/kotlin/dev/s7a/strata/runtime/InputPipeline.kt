@@ -27,6 +27,12 @@ internal class InputPipeline(
     private val focusedInputPipeline: FocusedInputPipeline,
     private val synchronizeGeometry: (RetainedNode) -> Unit,
 ) {
+    /**
+     * True only while the previous capture owner receives its synchronous cancellation event.
+     */
+    var cancellingCapture: Boolean = false
+        private set
+
     private var capture: Capture? = null
     private var momentum: Momentum? = null
     private var frameTime: FrameTime? = null
@@ -312,7 +318,13 @@ internal class InputPipeline(
         stopMomentum()
         val captured = capture ?: return
         capture = null
-        if (captured.scroll == null) (captured.owner.node as PointerCaptureNode).onPointerCaptureCancelled(captured.button)
+        if (captured.scroll != null) return
+        cancellingCapture = true
+        try {
+            (captured.owner.node as PointerCaptureNode).onPointerCaptureCancelled(captured.button)
+        } finally {
+            cancellingCapture = false
+        }
     }
 
     /**

@@ -234,8 +234,10 @@ internal class Reconciler(
         val observation =
             retained.contentObservation ?: observationOwner()
                 ?.fork {
-                    deferred.invalidateObservedContent()
-                    pendingContent = true
+                    if (retained.cleanupStarted.not()) {
+                        deferred.invalidateObservedContent()
+                        pendingContent = true
+                    }
                 }?.also { retained.contentObservation = it }
         return observation?.evaluate(deferred::dynamicChildren) ?: deferred.dynamicChildren()
     }

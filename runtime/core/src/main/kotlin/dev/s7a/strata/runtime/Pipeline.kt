@@ -45,6 +45,12 @@ internal class Pipeline(
         InputPipeline(focusedInputPipeline) { root ->
             synchronizeInputGeometry(root, checkNotNull(root.effectiveRoot.measuredConstraints))
         }
+
+    /**
+     * Identifies the capture cancellation event within a larger layout or lifecycle operation.
+     */
+    val cancellingCapture: Boolean get() = inputPipeline.cancellingCapture
+
     private val semanticsPipeline = SemanticsPipeline(ownerGuard, focusedInputPipeline)
 
     /**

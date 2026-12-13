@@ -57,6 +57,12 @@ public class UiTree(
         Pipeline(ownerGuard, dirtyTracker) { retained, constraints ->
             reconciler.refreshConstrainedChildren(retained, constraints, validator)
         }
+
+    /**
+     * Identifies the capture cancellation event within a larger layout or lifecycle operation.
+     */
+    internal val cancellingCapture: Boolean get() = pipeline.cancellingCapture
+
     private val observedSources = ObservedSourceRegistry()
     private val lifecycle =
         LifecycleManager(registry, ownerGuard, dirtyTracker, callbackSession) { entry ->

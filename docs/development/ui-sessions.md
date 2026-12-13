@@ -149,7 +149,12 @@ The caller owns state independently of a screen.
 Detach retains content dependencies so changes made while detached are observed on reattachment; close or terminal failure releases all dependencies without disposing caller-owned state.
 Removing a branch follows ordinary retained-node cleanup and key identity rules; values that must survive removal belong outside that branch's node lifetime.
 State access is rejected from another thread or from arbitrary value-equality code.
-Writes during content evaluation, frame phases, lifecycle operations, and terminal cleanup fail before changing the value, including writes to values the screen has never read.
+Writes during content evaluation, frame phases, lifecycle operations and terminal cleanup fail before changing the value, including writes to values the screen has never read.
+The synchronous pointer capture cancellation event is a narrow exception.
+After capture clears, its owner may reset caller-owned observable gesture state even during removal, input reset, detach, close or failure.
+A surviving session consumes changes at the next cutoff.
+Terminal sessions have released their state dependencies and cannot resume or expose closed bindings.
+The event ends before hover, focus, detach or disposal callbacks run, including when cancellation throws.
 Input callbacks may write state, and throwing equality preserves the previous value and the original exception.
 
 ### Session-owned declarations
@@ -159,7 +164,7 @@ Their delegates may be read in `Created`, `Attached`, and `Detached`.
 A changed local value marks content dirty; assigning an equal value does not.
 Mutating an already-retained mutable value in place cannot be detected and therefore does not invalidate content.
 
-Local writes are accepted outside an active session operation, from pointer callbacks, and from the current task-failure handler.
+Local writes are accepted outside an active session operation, from pointer callbacks including cancellation while attached, and from the current task-failure handler.
 They are rejected during attach, content evaluation, reconciliation, lifecycle callbacks, frame pipelines, detach, binding establishment, and cleanup.
 This keeps declarative measure, layout, paint, and semantics work free from state mutation while preserving event-driven updates.
 

@@ -31,6 +31,7 @@ public fun Modifier.onPointerEvent(callback: UiSession.(PointerEvent, IntOffset)
  * Coordinates remain relative to the latest committed layout without clamping, while other buttons, scrolling, and hover use ordinary hit testing.
  * A matching release clears capture before [callback] and never calls [onCancel].
  * Removal, replacement, unplacement, input reset, detachment, close, and failure clear capture before calling [onCancel] once, before this entry is disposed.
+ * [onCancel] may clear caller-owned observable gesture state, including during terminal cancellation.
  * Updating callbacks in the same retained modifier position preserves capture and does not invalidate frame phases.
  * Both callbacks run on the owning tree thread; descriptions retain them until replacement or disposal.
  *
