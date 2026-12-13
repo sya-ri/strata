@@ -1,7 +1,6 @@
 package dev.s7a.strata.runtime
 
 import dev.s7a.strata.geometry.FloatRect
-import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.node.ClipChildrenNode
@@ -98,7 +97,7 @@ internal class PaintPipeline(
                     if (clipsChildren) add(DrawCommand.PopClip)
                     appendTransformed(retained.localOverlayCommands.orEmpty(), retained, this)
                 },
-                buildList { retained.rootOverlayCommands.orEmpty().forEach { add(translate(it, 0, 0)) } },
+                buildList { retained.rootOverlayCommands.orEmpty().forEach { transform(it, TreeTransform.Identity)?.let(::add) } },
             )
         retained.transformedPaint = commands
         return commands
@@ -164,7 +163,7 @@ internal class PaintPipeline(
     ) {
         commands.forEach { command ->
             if (command is LocalDrawCommand.ComposedBlits) {
-                val blits = if (retained.localToTree.integerTranslationOrNull() == null) command.original else command.commands
+                val blits = if (retained.localToTree.integerTranslation.not()) command.original else command.commands
                 blits.forEach { original -> transform(original, retained.localToTree)?.let(output::add) }
             } else {
                 transform(command, retained.localToTree)?.let(output::add)
@@ -176,10 +175,6 @@ internal class PaintPipeline(
         command: LocalDrawCommand,
         transform: TreeTransform,
     ): DrawCommand? {
-        val translation = transform.integerTranslationOrNull()
-        if (translation != null) {
-            return translate(command, translation.x, translation.y)
-        }
         return when (command) {
             is LocalDrawCommand.PushClip -> {
                 transformClip(command.bounds, transform)
@@ -190,6 +185,10 @@ internal class PaintPipeline(
             }
 
             is LocalDrawCommand.FillRectangle -> {
+                if (transform.integerTranslation) {
+                    val bounds = transform.enclosing(command.bounds)
+                    return if (bounds.width == 0 || bounds.height == 0) null else DrawCommand.FillRectangle(bounds, command.color)
+                }
                 transform.mapFractional(command.bounds).drawCommandOrNull { destination ->
                     DrawCommand.SampledImage(
                         SOLID_IMAGE,
@@ -202,15 +201,7 @@ internal class PaintPipeline(
             }
 
             is LocalDrawCommand.BlitImage -> {
-                transform.mapFractional(command.destination).drawCommandOrNull { destination ->
-                    DrawCommand.SampledImage(
-                        command.image,
-                        command.source.toFloatRect(),
-                        destination,
-                        ArgbColor(-1),
-                        0f,
-                    )
-                }
+                command.project(transform)
             }
 
             is LocalDrawCommand.SampledImage -> {
@@ -231,11 +222,7 @@ internal class PaintPipeline(
             }
 
             is LocalDrawCommand.Platform -> {
-                val destination = transform.mapFractional(command.bounds)
-                val payload =
-                    command.command.transformed(command.bounds, destination)
-                        ?: throw UnsupportedOperationException("Platform draw commands require an exact integer-translation child transform.")
-                DrawCommand.Platform(payload, transform.enclosing(command.bounds))
+                command.project(transform)
             }
         }
     }
@@ -245,7 +232,7 @@ internal class PaintPipeline(
         transform: TreeTransform,
     ): DrawCommand {
         val enclosing = transform.enclosing(bounds)
-        if (transform.integerTranslationOrNull() != null) return DrawCommand.PushClip(enclosing)
+        if (transform.integerTranslation) return DrawCommand.PushClip(enclosing)
         val exact = transform.mapFractional(bounds)
         val horizontal = exact.left.toDouble() == enclosing.left.toDouble() && exact.right.toDouble() == enclosing.right.toDouble()
         val vertical = exact.top.toDouble() == enclosing.top.toDouble() && exact.bottom.toDouble() == enclosing.bottom.toDouble()
@@ -255,50 +242,6 @@ internal class PaintPipeline(
             DrawCommand.PushFractionalClip(exact)
         }
     }
-
-    private fun translate(
-        command: LocalDrawCommand,
-        x: Int,
-        y: Int,
-    ): DrawCommand =
-        when (command) {
-            is LocalDrawCommand.PushClip -> {
-                DrawCommand.PushClip(command.bounds + IntOffset(x, y))
-            }
-
-            LocalDrawCommand.PopClip -> {
-                DrawCommand.PopClip
-            }
-
-            is LocalDrawCommand.FillRectangle -> {
-                DrawCommand.FillRectangle(command.bounds + IntOffset(x, y), command.color)
-            }
-
-            is LocalDrawCommand.BlitImage -> {
-                DrawCommand.BlitImage(command.image, command.source, command.destination + IntOffset(x, y))
-            }
-
-            is LocalDrawCommand.ComposedBlits -> {
-                error("Composed blits must expand before transformation.")
-            }
-
-            is LocalDrawCommand.SampledImage -> {
-                DrawCommand.SampledImage(
-                    command.image,
-                    command.source,
-                    command.destination + IntOffset(x, y),
-                    command.tint,
-                    command.alphaCutoff,
-                    command.orientation,
-                )
-            }
-
-            is LocalDrawCommand.Platform -> {
-                DrawCommand.Platform(command.command, command.bounds + IntOffset(x, y))
-            }
-        }
-
-    private fun IntRect.toFloatRect(): FloatRect = FloatRect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
     /**
      * Collects local commands for one retained node.
@@ -488,3 +431,40 @@ internal class PaintPipeline(
 }
 
 private inline fun FloatRect.drawCommandOrNull(create: (FloatRect) -> DrawCommand): DrawCommand? = if (width <= 0f || height <= 0f) null else create(this)
+
+private fun LocalDrawCommand.BlitImage.project(transform: TreeTransform): DrawCommand? {
+    if (transform.integerTranslation) {
+        val bounds = transform.enclosing(this.destination)
+        if (bounds.width == 0 || bounds.height == 0) return null
+        if (bounds.width == this.destination.width && bounds.height == this.destination.height) {
+            return DrawCommand.BlitImage(this.image, this.source, bounds)
+        }
+    }
+    val source = FloatRect(this.source.left.toFloat(), this.source.top.toFloat(), this.source.right.toFloat(), this.source.bottom.toFloat())
+    if (source.width == 0f || source.height == 0f) return null
+    return transform.mapFractional(this.destination).drawCommandOrNull { destination ->
+        DrawCommand.SampledImage(
+            this.image,
+            source,
+            destination,
+            ArgbColor(-1),
+            0f,
+        )
+    }
+}
+
+@OptIn(InternalStrataRuntimeApi::class)
+private fun LocalDrawCommand.Platform.project(transform: TreeTransform): DrawCommand? {
+    val bounds = transform.enclosing(this.bounds)
+    if (bounds.width == 0 || bounds.height == 0) return null
+    if (transform.integerTranslation) {
+        if (bounds.width != this.bounds.width || bounds.height != this.bounds.height) return null
+        return DrawCommand.Platform(this.command, bounds)
+    }
+    val destination = transform.mapFractional(this.bounds)
+    if (destination.width == 0f || destination.height == 0f) return null
+    val payload =
+        command.transformed(this.bounds, destination)
+            ?: throw UnsupportedOperationException("Platform draw commands require an exact integer-translation child transform.")
+    return DrawCommand.Platform(payload, bounds)
+}

@@ -127,7 +127,7 @@ internal class GridTrackLifecycleTest {
     }
 
     @Test
-    fun checkedAccumulatedPlacementOverflowClearsTheMeasuredDescendantGrid() {
+    fun placementBeyondTheLastCoordinateKeepsTracksUntilClose() {
         val tree = UiTree()
         tree.update(OffsetElement(grid(listOf(Leaf()))))
         tree.measure(Constraints())
@@ -138,9 +138,16 @@ internal class GridTrackLifecycleTest {
                 .get(tree) as RetainedNode
         val node = retained.children.single().node
         tracks(node).forEach { assertNotNull(it) }
-        assertThrows<ArithmeticException> { tree.layout() }
-        assertEquals(listOf(null, null), tracks(node))
+        tree.layout()
+        assertEquals(
+            0,
+            retained.children
+                .single()
+                .bounds.width,
+        )
+        tracks(node).forEach { assertNotNull(it) }
         tree.close()
+        assertEquals(listOf(null, null), tracks(node))
     }
 
     private fun primed(vararg leaves: Leaf): UiTree =

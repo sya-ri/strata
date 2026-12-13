@@ -101,7 +101,10 @@ Later or wrong-thread access fails and cannot mutate retained state.
 A clean pass may reuse retained placements without invoking the callback.
 Each measured child may be placed once using `placeChild`.
 Children that were not measured or were not placed are excluded from layout, paint, input, and semantics for that pass.
-Placement offsets and accumulated bounds use checked integer arithmetic.
+Placement offsets are integer coordinates.
+Accumulated bounds saturate at the integer limits, preserving the non-negative viewport when a full span cannot fit.
+A composed transform with an unrepresentable scale or origin collapses until the next valid placement.
+A drawing destination that loses its extent at output precision is omitted, and a collapsed clip remains empty until its matching pop.
 
 `ChildTransformNode.childTransform(index)` may supply a finite positive uniform `ChildTransform` for each placed direct child.
 The runtime scales child-local coordinates, then adds the transform offset and child's ordinary integer placement, so the mapping is `placement + offset + childLocal * scale`.

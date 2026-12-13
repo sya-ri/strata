@@ -312,7 +312,7 @@ internal class ChildTransformPipelineTest {
     }
 
     @Test
-    fun nonemptyPortableDrawingFailsWhenFloatPrecisionCannotRepresentItsExtent() {
+    fun collapsedPortableDrawingIsOmittedWhenFloatPrecisionCannotRepresentItsExtent() {
         val probe = LeafProbe()
         probe.paint = { scope -> scope.fillRectangle(IntRect(0, 0, 1, 1), CONTENT) }
         val root =
@@ -324,17 +324,13 @@ internal class ChildTransformPipelineTest {
             )
         val tree = laidOut(root)
 
-        val failure = assertThrows(IllegalArgumentException::class.java) { tree.paint() }
-        assertEquals(
-            "Transformed horizontal drawing extent must be representable as a Float.",
-            failure.message,
-        )
-        assertEquals(TreeState.Poisoned, tree.state)
+        assertEquals(emptyList<DrawCommand>(), tree.paint())
+        assertEquals(TreeState.Active, tree.state)
         tree.close()
     }
 
     @Test
-    fun nonemptyBoundsFailDuringLayoutWhenDoublePrecisionCannotRepresentTheirExtent() {
+    fun boundsCollapseWithoutPoisoningWhenDoublePrecisionCannotRepresentTheirExtent() {
         val root =
             TransformElement(
                 size = ROOT_SIZE,
@@ -346,12 +342,9 @@ internal class ChildTransformPipelineTest {
         tree.update(root)
         tree.measure(Constraints.fixed(ROOT_SIZE.width, ROOT_SIZE.height))
 
-        val failure = assertThrows(IllegalArgumentException::class.java) { tree.layout() }
-        assertEquals(
-            "Transformed horizontal bounds extent must be representable as a Double.",
-            failure.message,
-        )
-        assertEquals(TreeState.Poisoned, tree.state)
+        tree.layout()
+        assertEquals(emptyList<DrawCommand>(), tree.paint())
+        assertEquals(TreeState.Active, tree.state)
         tree.close()
     }
 
