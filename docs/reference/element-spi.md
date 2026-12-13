@@ -153,6 +153,7 @@ Pointer dispatch happens after layout.
 The tree tests exact transformed half-open node bounds and visits reverse paint order, so the deepest and latest-painted node receives the event first.
 A delivered pointer position is inverse-mapped through the node's latest accumulated transform and floored on each axis to produce its local logical `IntOffset`.
 A delivered drag keeps its tree-coordinate position but inverse-scales its displacement into the receiving node's local logical units; scroll displacement remains in adapter-normalized wheel units.
+Captured positions saturate at the nearest representable integer coordinate and inverse-scaled drag and pan deltas saturate at the largest finite magnitude.
 A child can receive an event outside its parent's bounds unless that parent implements `ClipChildrenNode`.
 The marker skips the clipped effective descendant subtree for pointer hit testing and hover while retaining ordinary hit testing for the clipping node itself.
 An ignored result continues dispatch and a consumed result stops it.

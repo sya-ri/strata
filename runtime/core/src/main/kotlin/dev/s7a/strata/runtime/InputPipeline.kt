@@ -109,7 +109,7 @@ internal class InputPipeline(
         if (ancestorAllowsHit.not() || retained.contains(gesture.position).not()) return InputResult.Ignored
         val localGesture =
             when (gesture) {
-                is PointerGesture.Pan -> gesture.copy(deltaX = gesture.deltaX / retained.localToTree.scale, deltaY = gesture.deltaY / retained.localToTree.scale)
+                is PointerGesture.Pan -> gesture.copy(deltaX = retained.localToTree.localDelta(gesture.deltaX), deltaY = retained.localToTree.localDelta(gesture.deltaY))
                 is PointerGesture.Zoom -> gesture
             }
         return input.onPointerGesture(localGesture, retained.localToTree.localPosition(gesture.position))
@@ -453,6 +453,8 @@ internal class InputPipeline(
     }
 }
 
+private fun TreeTransform.localDelta(delta: Double): Double = (delta / scale).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+
 private fun eventFor(
     retained: RetainedEntry,
     event: PointerEvent,
@@ -461,8 +463,8 @@ private fun eventFor(
     return PointerEvent.Drag(
         position = event.position,
         button = event.button,
-        deltaX = event.deltaX / retained.localToTree.scale,
-        deltaY = event.deltaY / retained.localToTree.scale,
+        deltaX = retained.localToTree.localDelta(event.deltaX),
+        deltaY = retained.localToTree.localDelta(event.deltaY),
     )
 }
 

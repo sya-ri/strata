@@ -141,16 +141,15 @@ internal data class TreeTransform(
     /**
      * Inverse-maps one root-coordinate pointer position and floors it to the containing local logical cell.
      *
-     * The result is intentionally not clamped so captured pointer delivery preserves out-of-bounds coordinates.
+     * Capture preserves out-of-bounds coordinates up to the nearest representable integer endpoint.
      *
      * @param position root-coordinate pointer position.
      * @return floored local logical position.
-     * @throws ArithmeticException when an inverse-mapped coordinate is outside the Int range.
      */
     fun localPosition(position: IntOffset): IntOffset =
         IntOffset(
-            checkedFloor((position.x.toDouble() - offset.x) / scale),
-            checkedFloor((position.y.toDouble() - offset.y) / scale),
+            floor((position.x.toDouble() - offset.x) / scale).toInt(),
+            floor((position.y.toDouble() - offset.y) / scale).toInt(),
         )
 
     /**

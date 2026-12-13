@@ -166,7 +166,7 @@ internal class WebInputEvents(
                     val last = previous
                     previous = at
                     val held = pressed
-                    if (last != null && held != null) PointerEvent.Drag(at, held, (at.x - last.x).toDouble(), (at.y - last.y).toDouble()) else PointerEvent.Move(at)
+                    if (last != null && held != null) PointerEvent.Drag(at, held, at.x.toDouble() - last.x, at.y.toDouble() - last.y) else PointerEvent.Move(at)
                 }
             }
         deliverPointer(event, translated)
@@ -194,7 +194,10 @@ internal class WebInputEvents(
                 2 -> root.clientHeight / 9.0
                 else -> 1.0 / 9.0
             }
-        if (session.dispatchPointer(PointerEvent.Scroll(position(wheel), wheel.deltaX * unit, wheel.deltaY * unit)) == InputResult.Consumed) event.preventDefault()
+        if (wheel.deltaX.isFinite().not() || wheel.deltaY.isFinite().not()) return
+        val dx = (wheel.deltaX * unit).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+        val dy = (wheel.deltaY * unit).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE)
+        if (session.dispatchPointer(PointerEvent.Scroll(position(wheel), dx, dy)) == InputResult.Consumed) event.preventDefault()
     }
 
     private fun keyboard(event: Event) {

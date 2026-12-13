@@ -30,8 +30,8 @@ internal class ScrollGesture(
     ): Drag? {
         return when (val current = phase) {
             is Phase.Pending -> {
-                val dx = (position.x.toDouble() - current.press.position.x) / scale
-                val dy = (position.y.toDouble() - current.press.position.y) / scale
+                val dx = displacement(position.x.toDouble() - current.press.position.x, scale)
+                val dy = displacement(position.y.toDouble() - current.press.position.y, scale)
                 if (options.dragThreshold <= abs(dx) || options.dragThreshold <= abs(dy)) current.tapEnabled = false
                 if (current.hit.node is HorizontalDragNode && options.dragThreshold <= abs(dx) && abs(dy) < abs(dx)) {
                     phase = Phase.Finished
@@ -45,7 +45,7 @@ internal class ScrollGesture(
             }
 
             is Phase.Dragging -> {
-                val delta = (current.position.y.toDouble() - position.y) / scale
+                val delta = displacement(current.position.y.toDouble() - position.y, scale)
                 current.position = position
                 current.velocity.add(delta, time)
                 Drag.Scroll(delta)
@@ -56,6 +56,11 @@ internal class ScrollGesture(
             }
         }
     }
+
+    private fun displacement(
+        pixels: Double,
+        scale: Double,
+    ): Double = (pixels / scale).coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())
 
     /**
      * Finishes recognition without retaining the original press or item after release.
@@ -70,8 +75,8 @@ internal class ScrollGesture(
         phase = Phase.Finished
         return when (current) {
             is Phase.Pending -> {
-                val dx = abs(position.x.toDouble() - current.press.position.x) / scale
-                val dy = abs(position.y.toDouble() - current.press.position.y) / scale
+                val dx = abs(displacement(position.x.toDouble() - current.press.position.x, scale))
+                val dy = abs(displacement(position.y.toDouble() - current.press.position.y, scale))
                 if (current.tapEnabled && dx < options.dragThreshold && dy < options.dragThreshold) {
                     Release.Tap(current.press, current.hit)
                 } else {
@@ -212,4 +217,9 @@ internal class ScrollGesture(
 internal fun secondsBetween(
     start: Long,
     end: Long,
-): Double = (end.toDouble() - start.toDouble()) / 1_000_000_000.0
+): Double =
+    if (end < start) {
+        -(start.toULong() - end.toULong()).toDouble() / 1_000_000_000.0
+    } else {
+        (end.toULong() - start.toULong()).toDouble() / 1_000_000_000.0
+    }

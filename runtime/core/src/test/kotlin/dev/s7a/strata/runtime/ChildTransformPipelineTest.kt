@@ -19,6 +19,7 @@ import dev.s7a.strata.input.KeyCode
 import dev.s7a.strata.input.KeyboardEvent
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.input.PointerGesture
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
@@ -179,6 +180,31 @@ internal class ChildTransformPipelineTest {
         assertEquals(1, transformReads)
         tree.layout()
         assertEquals(1, transformReads)
+        tree.close()
+    }
+
+    @Test
+    fun finitePanAndCapturedDragKeepTheirDirectionBeyondTheLocalCoordinateRange() {
+        val probe = LeafProbe()
+        probe.pointerHandler = { _, _ -> InputResult.Consumed }
+        val root =
+            TransformElement(
+                size = ROOT_SIZE,
+                childPlacement = IntOffset.Zero,
+                childTransform = ChildTransform(0.25),
+                children = listOf(LeafElement(IntSize(8, 8), probe)),
+            )
+        val tree = laidOut(root)
+        val pan = PointerGesture.Pan(IntOffset.Zero, Double.MAX_VALUE, -Double.MAX_VALUE)
+        assertEquals(InputResult.Consumed, tree.dispatchPointerGesture(pan))
+        assertEquals(pan, probe.gesture)
+        val button = PointerButton.Primary
+        tree.dispatchPointer(PointerEvent.Press(IntOffset.Zero, button))
+        val outside = IntOffset(Int.MIN_VALUE, Int.MAX_VALUE)
+        val drag = PointerEvent.Drag(outside, button, -Double.MAX_VALUE, Double.MAX_VALUE)
+        assertEquals(InputResult.Consumed, tree.dispatchPointer(drag))
+        assertEquals(PointerObservation(drag, outside), probe.pointerObservations.last())
+        tree.dispatchPointer(PointerEvent.Release(outside, button))
         tree.close()
     }
 
@@ -587,6 +613,14 @@ internal class ChildTransformPipelineTest {
             return probe.pointerHandler(event, localPosition)
         }
 
+        override fun onPointerGesture(
+            gesture: PointerGesture,
+            localPosition: IntOffset,
+        ): InputResult {
+            probe.gesture = gesture
+            return InputResult.Consumed
+        }
+
         override fun onPointerCaptureAcquired(button: PointerButton) {
             probe.captureAcquisitions.add(button)
         }
@@ -607,6 +641,7 @@ internal class ChildTransformPipelineTest {
     ) {
         var paint: (PaintScope) -> Unit = { }
         var rootOverlay: (RootOverlayPaintScope) -> Unit = { }
+        var gesture: PointerGesture? = null
         var pointerHandler: (PointerEvent, IntOffset) -> InputResult = { _, _ -> InputResult.Ignored }
         val pointerObservations: MutableList<PointerObservation> = ArrayList()
         val captureAcquisitions: MutableList<PointerButton> = ArrayList()

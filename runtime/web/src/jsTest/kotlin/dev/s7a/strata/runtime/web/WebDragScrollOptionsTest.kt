@@ -10,6 +10,7 @@ import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.modifier.Modifier
@@ -19,6 +20,11 @@ import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.ui.UiDefinition
+import kotlinx.browser.document
+import org.w3c.dom.HTMLElement
+import org.w3c.dom.events.WheelEvent
+import org.w3c.dom.events.WheelEventInit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -27,6 +33,36 @@ import kotlin.test.assertTrue
  * Verifies that Web primary-pointer scrolling uses the same configured recognition and inertia as core.
  */
 internal class WebDragScrollOptionsTest {
+    @Test
+    fun nativePageWheelConversionSaturatesBeforeTheRuntimeEventIsConstructed() {
+        val root = document.createElement("div") as HTMLElement
+        checkNotNull(document.body).appendChild(root)
+        val scroll = ScrollState()
+        val definition =
+            UiDefinition {
+                ScrollArea(scroll) { Spacer(Modifier.size(20, 200)) }
+            }
+        val host = mountWeb(definition, root, IntSize(100, 60))
+        try {
+            val bounds = root.getBoundingClientRect()
+            val init =
+                WheelEventInit(
+                    clientX = bounds.left.toInt() + 4,
+                    clientY = bounds.top.toInt() + 4,
+                    deltaY = Double.MAX_VALUE,
+                    deltaMode = 2,
+                    cancelable = true,
+                )
+            val wheel = WheelEvent("wheel", init)
+            root.dispatchEvent(wheel)
+            assertTrue(wheel.defaultPrevented)
+            assertEquals(scroll.metrics.maximumOffset, scroll.metrics.offset)
+        } finally {
+            host.close()
+            root.remove()
+        }
+    }
+
     @Test
     fun insetAndWheelMovementSaturateAtTheRepresentableContentRange() {
         val scroll = ScrollState()
