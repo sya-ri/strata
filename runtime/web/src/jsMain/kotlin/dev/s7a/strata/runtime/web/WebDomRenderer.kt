@@ -161,7 +161,7 @@ internal class WebDomRenderer(
             checkMarkup(element.getAttribute("data-strata-node") == entry.identity && element.tagName.lowercase() == entry.tag) {
                 "Initial web HTML does not match the screen's retained identities and element kinds."
             }
-            checkMarkup(entry.editor != null || element.textContent == entry.presentation?.label.orEmpty()) {
+            checkMarkup(entry.editor != null || element.textContent == entry.presentation?.displayLabel.orEmpty()) {
                 "Initial web HTML does not match the screen's initial text; the screen factory must be deterministic."
             }
             checkInitialControl(element, entry)
@@ -262,7 +262,7 @@ internal class WebDomRenderer(
         }
         textStyle(element, presentation)
         style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
-        if (element.textContent != presentation?.label.orEmpty()) element.textContent = presentation?.label.orEmpty()
+        if (element.textContent != presentation?.displayLabel.orEmpty()) element.textContent = presentation?.displayLabel.orEmpty()
         if (element is HTMLButtonElement) {
             presentation?.slider?.let { slider ->
                 element.setAttribute("aria-valuemin", slider.minimum.toString())

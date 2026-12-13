@@ -477,7 +477,15 @@ internal class MinecraftMultilineTextTest {
         }
         for (separator in listOf('\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')) {
             createMinecraftUiHost(ScreenDefinition(UiText.Literal("Single")) { Text("A${separator}B") }, MinecraftProfileFixture.create()).use { host ->
-                assertThrows(IllegalArgumentException::class.java) { host.attach() }
+                host.attach()
+                val frame = host.frame(IntSize(40, 20))
+                assertEquals(
+                    UiText.Literal("A${separator}B"),
+                    frame.semantics
+                        .single()
+                        .semantics.label,
+                )
+                assertEquals(4, frame.drawCommands.filterIsInstance<DrawCommand.BlitImage>().size)
             }
         }
     }

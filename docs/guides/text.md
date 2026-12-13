@@ -61,7 +61,7 @@ Wrapping, cursor movement and hit testing use the same advances, while editing a
 Fabric resolves translations and their typed arguments with the active client language during declaration.
 A later declaration samples the language again.
 For translations without a resolver the common Minecraft runtime uses the declared literal fallback or key.
-Hard breaks from a translation display as spaces in a single-line label.
+Minecraft displays the legacy formatting marker as a replacement character instead of interpreting inline formatting.
 Opaque leaves or native text graphs exceeding 64 levels of nesting or 65,536 parts and argument visits use a replacement character.
 Composite labels that exceed 65,536 visited parts or 1,048,576 UTF-16 units resolve to a single replacement character.
 Nesting beyond 64 levels flattens the semantic label while preserving the effective fonts in the display text.
@@ -105,8 +105,9 @@ Default Text and `TextLayout.SingleLine` request the natural size of one line.
 A larger allocation leaves the text at its start.
 A smaller allocation clips the visible glyphs without shortening the semantic label.
 This also applies when text grows after an update or a parent gives it a smaller slot.
-Single-line text rejects hard line breaks.
-Use `TextLayout.Multiline` to accept them and measure against the parent's available width; CRLF counts as one break.
+Each hard break character, including those in a translation, displays as a space in single-line text.
+Use `TextLayout.Multiline` to start new lines and measure against the parent's available width.
+CRLF counts as one break in multiline text.
 The original UiText remains the semantic label even when presentation omits content.
 
 | Wrap policy | Behavior |

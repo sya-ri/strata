@@ -25,7 +25,6 @@ import dev.s7a.strata.text.UiText
 import dev.s7a.strata.text.withFont
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -34,13 +33,13 @@ import org.junit.jupiter.api.Test
  */
 internal class MinecraftResourceTextTest {
     @Test
-    fun resourceTextRejectsLineSeparatorsAcrossFontWrappersAndConcatenation() {
+    fun resourceTextDisplaysLineSeparatorsAsSpacesAcrossFontWrappersAndConcatenation() {
         val font = ResourceId("test", "single_line")
         val snapshot =
             FontTestResources.snapshot(
                 FontTestResources.font(
                     "test:single_line",
-                    """{"type":"space","advances":{"A":1,"\u200D":0,"\u2066":0,"🙂":2,"\u2069":0}}""",
+                    """{"type":"space","advances":{"A":1," ":4,"\uFFFD":3,"\u200D":0,"\u2066":0,"🙂":2,"\u2069":0}}""",
                 ),
             )
         MinecraftFontEngine(snapshot, { FontTestBackend() }).use { engine ->
@@ -53,12 +52,16 @@ internal class MinecraftResourceTextTest {
                     )
                 for (text in variants) {
                     for (logicalOrder in listOf(false, true)) {
-                        assertThrows(IllegalArgumentException::class.java) {
-                            MinecraftTextRun.createFonts(text, engine, font, ArgbColor(-1), null, logicalOrder)
-                        }
+                        val run = MinecraftTextRun.createFonts(text, engine, font, ArgbColor(-1), null, logicalOrder)
+                        assertEquals(IntSize(if (text is UiText.WithFont) 4 else 7, 9), run.size)
+                        assertEquals(text, run.text)
                     }
                 }
             }
+            val marker = UiText.Literal("\u00A7A")
+            val replacement = MinecraftTextRun.createFonts(marker, engine, font, ArgbColor(-1), null)
+            assertEquals(IntSize(4, 9), replacement.size)
+            assertEquals(marker, replacement.text)
             val formatted = UiText.Literal("A\u200D\u2066🙂\u2069")
             val run = MinecraftTextRun.createFonts(formatted, engine, font, ArgbColor(-1), null)
             assertEquals(IntSize(3, 9), run.size)
@@ -245,15 +248,6 @@ internal class MinecraftResourceTextTest {
             }
         val run =
             MinecraftFontEngine(snapshot, { shapingBackend }).use { engine ->
-                assertThrows(IllegalArgumentException::class.java) {
-                    MinecraftTextRun.createFonts(
-                        UiText.Literal("\u00A7a"),
-                        engine,
-                        ResourceId("test", "shaped"),
-                        ArgbColor(-1),
-                        null,
-                    )
-                }
                 MinecraftTextRun.createFonts(
                     UiText.Literal("\u0644\u0627A"),
                     engine,

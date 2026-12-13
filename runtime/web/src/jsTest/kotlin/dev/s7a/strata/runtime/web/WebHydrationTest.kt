@@ -27,6 +27,24 @@ internal class WebHydrationTest {
     private val viewport = IntSize(320, 100)
 
     @Test
+    fun singleLineDisplaySurvivesHtmlParsingWithOriginalSemanticText() {
+        val root = document.createElement("div") as HTMLElement
+        val label = "A\r\nB\u2028C\u0000D"
+
+        fun screen() = UiDefinition { Text(label) }
+        root.innerHTML = renderWebHtml(screen(), viewport)
+        val initial = checkNotNull(root.firstElementChild)
+        assertEquals("A  B C\uFFFDD", initial.textContent)
+        val host = mountWeb(screen(), root, viewport)
+        try {
+            assertSame(initial, root.firstElementChild)
+            assertEquals(label, initial.getAttribute("aria-label"))
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
     fun serializedHtmlKeepsNativeIdentityWhenConnectedToFreshState() {
         val root = document.createElement("div") as HTMLElement
         root.innerHTML = initialHtml()

@@ -13,7 +13,7 @@ import dev.s7a.strata.text.withFont
  * The value owns no renderer, profile, native resource, or historical text.
  *
  * @property text full semantic value, flattened for deeply nested compositions.
- * @property value flattened logical text before shaping or hard-break normalization.
+ * @property value flattened display text before shaping, preserving breaks in multiline content.
  */
 internal class MinecraftTextContent private constructor(
     @get:JvmSynthetic
@@ -105,7 +105,6 @@ internal class MinecraftTextContent private constructor(
          * @param multiline permits mandatory Unicode hard breaks when true.
          * @param translate optional host lookup for one translation leaf, invoked only during declaration.
          * @return detached immutable content without any font-resource ownership.
-         * @throws IllegalArgumentException for legacy formatting or hard breaks in a single-line literal.
          */
         @JvmSynthetic
         internal fun create(
@@ -138,7 +137,7 @@ internal class MinecraftTextContent private constructor(
 
                     else -> {
                         if (first == null) first = part.font
-                        val literal = displayValue(next, translate, multiline)
+                        val literal = displayValue(next, translate)
                         if (text !is UiText.Literal && 1_048_576 - value.length < literal.length) return replacement(font)
                         append(literal, part.font, multiline, value, fonts)
                     }
@@ -172,7 +171,6 @@ internal class MinecraftTextContent private constructor(
         private fun displayValue(
             text: UiText,
             translate: ((UiText.Translated) -> String?)?,
-            multiline: Boolean,
         ): String =
             when (text) {
                 is UiText.Literal -> {
@@ -180,12 +178,10 @@ internal class MinecraftTextContent private constructor(
                 }
 
                 is UiText.Translated -> {
-                    val resolved =
-                        translate?.invoke(text) ?: when (val fallback = text.fallback) {
-                            TranslationFallback.UseKey -> text.key
-                            is TranslationFallback.Literal -> fallback.value
-                        }
-                    if (multiline) resolved.replace('\u00A7', '\uFFFD') else singleLineTranslation(resolved)
+                    translate?.invoke(text) ?: when (val fallback = text.fallback) {
+                        TranslationFallback.UseKey -> text.key
+                        is TranslationFallback.Literal -> fallback.value
+                    }
                 }
 
                 is UiText.Platform -> {
@@ -197,15 +193,18 @@ internal class MinecraftTextContent private constructor(
                 }
             }
 
-        private fun singleLineTranslation(text: String): String =
-            buildString(text.length) {
-                for (character in text) {
-                    when {
-                        isHardBreak(character.code) -> append(' ')
-                        character == '\u00A7' -> append('\uFFFD')
-                        else -> append(character)
-                    }
-                }
+        /**
+         * Preserves UTF-16 offsets while mapping unsupported display characters without interpreting formatting codes.
+         */
+        @JvmSynthetic
+        internal fun displayCodePoint(
+            codePoint: Int,
+            multiline: Boolean = false,
+        ): Int =
+            when {
+                codePoint == 0xA7 || codePoint in 0xD800..0xDFFF -> 0xFFFD
+                multiline.not() && isHardBreak(codePoint) -> 0x20
+                else -> codePoint
             }
 
         private fun append(
@@ -218,9 +217,7 @@ internal class MinecraftTextContent private constructor(
             var offset = 0
             while (offset < text.length) {
                 val codePoint = text.codePointAt(offset)
-                require(codePoint != 0xA7 && (multiline || isHardBreak(codePoint).not())) { "Legacy formatting and single-line hard breaks are unsupported." }
-                val scalar = if (codePoint in 0xD800..0xDFFF) 0xFFFD else codePoint
-                value.appendCodePoint(scalar)
+                value.appendCodePoint(displayCodePoint(codePoint, multiline))
                 val count = Character.charCount(codePoint)
                 repeat(count) { fonts.add(font) }
                 offset += count

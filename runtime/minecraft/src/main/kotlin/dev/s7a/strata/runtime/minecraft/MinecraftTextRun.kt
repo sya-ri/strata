@@ -438,7 +438,6 @@ internal class MinecraftTextRun private constructor(
          * @param shadow optional shadow tint; null omits shadow drawing.
          * @param logicalOrder bypasses display shaping and reordering, preserving the scalar sequence used by native EditBox.
          * @return immutable positioned text with the native nine-pixel line height and a non-negative projection of its native logical width.
-         * @throws IllegalArgumentException for legacy formatting or hard breaks in single-line input.
          */
         @JvmSynthetic
         internal fun createFonts(
@@ -593,7 +592,6 @@ internal class MinecraftTextRun private constructor(
          * @param text unresolved value supplied by the application.
          * @param glyphAt synchronous lookup for one printable-ASCII glyph; the callback is never retained.
          * @return a natural-size printable-ASCII text run.
-         * @throws IllegalArgumentException for legacy formatting or hard breaks in single-line input.
          */
         private fun create(
             text: UiText,
@@ -610,9 +608,8 @@ internal class MinecraftTextRun private constructor(
             var forwardAdvances = true
             while (offset < literal.length) {
                 val scalar = literal.codePointAt(offset)
-                require(scalar != 0xA7 && MinecraftTextContent.isHardBreak(scalar).not()) { "Legacy formatting and single-line hard breaks are unsupported." }
                 offset += Character.charCount(scalar)
-                val codePoint = MinecraftTextRenderer.compatibilityCodePoint(scalar)
+                val codePoint = MinecraftTextRenderer.compatibilityCodePoint(MinecraftTextContent.displayCodePoint(scalar))
                 if (codePoint == 0x20) {
                     cursor = (cursor.toLong() + 4L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 } else {

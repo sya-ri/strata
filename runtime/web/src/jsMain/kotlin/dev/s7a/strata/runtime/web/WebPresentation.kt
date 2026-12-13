@@ -28,6 +28,17 @@ internal data class WebPresentation(
     val checked: Boolean? = null,
     val slider: Slider? = null,
 ) : PlatformDrawCommand {
+    /**
+     * Native text written to the DOM and compared during hydration.
+     * Multiline layout has already inserted its breaks. HTML parsing drops literal NULs and normalizes carriage returns.
+     */
+    val displayLabel: String =
+        (if (lineHeight == null) label.replace(singleLineBreak, " ") else label).replace('\u0000', '\uFFFD')
+
+    private companion object {
+        val singleLineBreak = Regex("[\n\r\u000B\u000C\u0085\u2028\u2029]")
+    }
+
     override fun withoutInput(): PlatformDrawCommand = copy(displayOnly = true)
 
     override fun transformed(

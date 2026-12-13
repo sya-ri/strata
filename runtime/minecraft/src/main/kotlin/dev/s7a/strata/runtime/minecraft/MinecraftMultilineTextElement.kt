@@ -145,7 +145,6 @@ private class MinecraftMultilineTextElement(
  * @param modifier active behavior around the logical text extent.
  * @param key optional stable sibling identity.
  * @return immutable description; each retained node owns and disposes its independent current layout.
- * @throws IllegalArgumentException for malformed Unicode, unresolved text, or legacy formatting markers.
  */
 @JvmSynthetic
 internal fun createMinecraftMultilineTextElement(

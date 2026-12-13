@@ -376,13 +376,13 @@ public fun UiScope.Slot(
 
 /**
  * Emits one single-line profile-backed text component.
+ * [TextLayout.SingleLine] controls clipping and the display of line separators.
  *
  * @receiver active owner-thread screen scope.
  * @param text unresolved text retained for drawing and semantics.
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -402,7 +402,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -426,7 +425,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -448,7 +446,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.Text(
@@ -473,7 +470,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active layout and behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the active profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support the requested layout.
  */
@@ -515,7 +511,6 @@ public fun UiScope.Text(
  * @param style profile-backed color and shadow policy.
  * @param modifier active layout and behavior applied to the text.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the active profile cannot render [text].
  * @throws IllegalStateException when no runtime screen evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support the requested layout.
  */

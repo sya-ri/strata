@@ -12,7 +12,7 @@ public sealed interface TextLayout {
     /**
      * Requests the natural size of one line and clips overflow within the allocated space.
      * Additional space leaves the text at the start, and semantics retain the full label.
-     * Explicit line separators require [Multiline].
+     * Each explicit line separator displays as a space. Use [Multiline] to start a new line.
      */
     public data object SingleLine : TextLayout
 

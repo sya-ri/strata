@@ -559,7 +559,8 @@ internal class WebComponentRuntime(
         val canvas = document.createElement("canvas") as HTMLCanvasElement
         val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
         context.font = font
-        val measured = ceil(context.measureText(label).width).toInt()
+        val presentation = WebPresentation(0, kind, label, enabled, style, font = font)
+        val measured = ceil(context.measureText(presentation.displayLabel).width).toInt()
         val size =
             IntSize(
                 width ?: measured,
@@ -571,7 +572,7 @@ internal class WebComponentRuntime(
                     24
                 },
             )
-        return WebPrimitiveElement(WebPresentation(0, kind, label, enabled, style, font = font), size, ::allocateIdentity, modifier, key)
+        return WebPrimitiveElement(presentation, size, ::allocateIdentity, modifier, key)
     }
 
     /**
