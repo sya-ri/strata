@@ -682,9 +682,11 @@ dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:enqueue:(Ljava/lang/
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:join:(Ljava/lang/Object;)V
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:open:(Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/screen/ScreenDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:open:(Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
+dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:openOrNull:(Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:ownerDisabled:(Ljava/lang/Object;)V
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:register:(Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)V
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:tick:()V
+dev.s7a.strata.runtime.remote.RemoteScreenService#method:17:tryRegister:(Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Z
 dev.s7a.strata.runtime.remote.RemoteScreenService#method:1:close:()V
 dev.s7a.strata.runtime.remote.RemoteScreenService#type:17:java.lang.Object:java.lang.AutoCloseable
 dev.s7a.strata.runtime.remote.RemoteScreenService$WhenMappings#type:4121:java.lang.Object:

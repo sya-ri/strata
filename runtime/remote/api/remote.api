@@ -688,9 +688,11 @@ public final class dev/s7a/strata/runtime/remote/RemoteScreenService : java/lang
 	public final fun join (Ljava/lang/Object;)V
 	public final fun open (Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/screen/ScreenDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 	public final fun open (Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
+	public final fun openOrNull (Ljava/lang/Object;Ljava/lang/Object;Ldev/s7a/strata/ui/UiDefinition;)Ldev/s7a/strata/runtime/remote/RemoteScreenSession;
 	public final fun ownerDisabled (Ljava/lang/Object;)V
 	public final fun register (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)V
 	public final fun tick ()V
+	public final fun tryRegister (Ljava/lang/Object;Ldev/s7a/strata/projection/ProjectionType;)Z
 }
 
 public final class dev/s7a/strata/runtime/remote/RemoteScreenSession : java/lang/AutoCloseable {

@@ -11,6 +11,7 @@ import dev.s7a.strata.modifier.size
 import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.RuntimeExecutionOwner
 import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.PlatformText
 import dev.s7a.strata.text.UiText
@@ -20,6 +21,7 @@ import dev.s7a.strata.ui.UiDefinition
 import dev.s7a.strata.ui.UiPresentation
 import dev.s7a.strata.ui.UiSessionStatus
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -180,6 +182,80 @@ internal class RemoteLifecycleEventTest {
             assertTrue(original.uiSession.status is UiSessionStatus.Closed)
             assertEquals(65, notifications)
             assertEquals(RemoteFailure.ResourceLimit, (failures.single() as RemoteProtocolException).reason)
+        }
+    }
+
+    @Test
+    fun optionalAdmissionPreservesOwnershipAndTheLiveScreenOnUnavailableTitles() {
+        val owner = Any()
+        val type = ProjectionType(ResourceId("test", "extra"))
+        val definition = UiDefinition { Spacer() }
+        RemoteScreenService<Unit, Any>(RemoteEndpoint.Server, { _, _ -> }, { throw it }).use { service ->
+            assertNull(service.openOrNull(owner, Unit, definition))
+            assertTrue(service.tryRegister(owner, type))
+            assertFalse(service.tryRegister(Any(), type))
+            service.close()
+            assertNull(service.openOrNull(owner, Unit, definition))
+            assertFalse(service.tryRegister(owner, type))
+        }
+        Host().use { fixture ->
+            val screen = checkNotNull(fixture.service.openOrNull(owner, Unit, definition))
+            assertNull(fixture.service.openOrNull(owner, Unit, definition))
+            assertEquals(screen.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            val unavailable = UiDefinition(title = UiText.Platform(object : PlatformText {})) { error("Rejected title evaluated.") }
+            val failed = checkNotNull(fixture.service.openOrNull(owner, Unit, unavailable))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.UnsupportedType), failed.status)
+            val malformed = UiDefinition(title = UiText.Literal("\uD800")) { error("Malformed title evaluated.") }
+            val invalid = checkNotNull(fixture.service.openOrNull(owner, Unit, malformed))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.InvalidMessage), invalid.status)
+            assertEquals(RemoteSessionStatus.Open, screen.status)
+            assertTrue(fixture.drain().isEmpty())
+            assertEquals(listOf(failed.identity, invalid.identity), fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().map { it.identity })
+        }
+    }
+
+    @Test
+    fun optionalOwnerAndIdentityRejectionDoNotConsumeDefinitions() {
+        val owner = Any()
+        val extension = ProjectionType(ResourceId("test", "owner"))
+        val definition = UiDefinition { Spacer() }
+        Host().use { fixture ->
+            RuntimeExecutionOwner().run {
+                assertNull(fixture.service.openOrNull(owner, Unit, definition))
+                assertFalse(fixture.service.tryRegister(owner, extension))
+            }
+            assertTrue(fixture.service.tryRegister(owner, extension))
+            fixture.service.javaClass.getDeclaredField("nextSession").apply {
+                isAccessible = true
+                setLong(fixture.service, Long.MAX_VALUE)
+            }
+            assertNull(fixture.service.openOrNull(owner, Unit, definition))
+            assertTrue(fixture.drain().isEmpty())
+        }
+        Host().use { fresh ->
+            assertEquals(RemoteSessionStatus.Open, fresh.service.openOrNull(owner, Unit, definition)?.status)
+        }
+    }
+
+    @Test
+    fun optionalReentrantOpeningsStopBeforeConsumingTheExcessDefinition() {
+        Host(RemotePacket.limits.copy(hudSessions = 0)).use { fixture ->
+            var events = 0
+            var rejected: UiDefinition? = null
+            val owner = Any()
+            fixture.listener = { event ->
+                if (event is RemoteLifecycleEvent.Closed) {
+                    events++
+                    val next = UiDefinition(presentation = UiPresentation.Hud) { Spacer() }
+                    if (fixture.service.openOrNull(owner, Unit, next) == null) rejected = next
+                }
+            }
+            fixture.service.open(owner, Unit, UiDefinition(presentation = UiPresentation.Hud) { Spacer() })
+            assertEquals(65, events)
+            fixture.listener = {}
+            Host().use { fresh ->
+                assertEquals(RemoteSessionStatus.Open, fresh.service.openOrNull(owner, Unit, checkNotNull(rejected))?.status)
+            }
         }
     }
 

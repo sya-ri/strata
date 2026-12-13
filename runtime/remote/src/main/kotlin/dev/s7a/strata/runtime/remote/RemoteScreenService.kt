@@ -3,15 +3,18 @@
 package dev.s7a.strata.runtime.remote
 
 import dev.s7a.strata.projection.ProjectionType
+import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.runtime.spi.RuntimeUiControl
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.spi.RuntimeExecutionOwner
 import dev.s7a.strata.ui.UiCategory
 import dev.s7a.strata.ui.UiDefinition
+import dev.s7a.strata.ui.UiDefinitionPayload
 import dev.s7a.strata.ui.UiPresentation
 import dev.s7a.strata.ui.UiRejection
 import dev.s7a.strata.ui.UiSessionStatus
+import java.nio.charset.CharacterCodingException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -79,8 +82,21 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         type: ProjectionType,
     ) {
         checkOpen()
-        require((type in types).not() && (type in extensions).not()) { "A remote schema is already registered: $type." }
+        require(tryRegister(owner, type)) { "A remote schema is already registered: $type." }
+    }
+
+    /**
+     * Registers a schema for future connections without replacing an existing owner.
+     * Returns false on another execution owner, after shutdown or for a duplicate schema.
+     */
+    public fun tryRegister(
+        owner: Owner,
+        type: ProjectionType,
+    ): Boolean {
+        if (RuntimeExecutionOwner.current() != this.owner || closed) return false
+        if (type in types || type in extensions) return false
         extensions[type] = owner
+        return true
     }
 
     /**
@@ -96,9 +112,34 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         checkOpen()
         admitTransition()
         requireRemoteCapacity(nextSession < Long.MAX_VALUE, "Remote screen identity space is exhausted.")
-        val settings = RemoteUiSettings(definition.presentation, definition.category, definition.inputPolicy, definition.visibility, definition.hudOrder)
+        return openTransferred(owner, player, definition.transfer(), preflightTitle = false)
+    }
+
+    /**
+     * Returns null before transfer on a wrong execution owner, missing negotiation, shutdown, exhausted admission budget or unavailable definition.
+     * Once accepted, [RemoteScreenSession.status] reports negotiation, title and declaration failures.
+     * Listener and application failures keep the service's ordinary reporting contract.
+     */
+    public fun openOrNull(
+        owner: Owner,
+        player: Player,
+        definition: UiDefinition,
+    ): RemoteScreenSession? {
+        if (RuntimeExecutionOwner.current() != this.owner || closed) return null
+        if (peers[player]?.connection?.capabilities == null || nextSession == Long.MAX_VALUE || canTransition().not()) return null
+        val content = definition.transferOrNull() ?: return null
+        admitTransition()
+        return openTransferred(owner, player, content, preflightTitle = true)
+    }
+
+    private fun openTransferred(
+        owner: Owner,
+        player: Player,
+        content: UiDefinitionPayload,
+        preflightTitle: Boolean,
+    ): RemoteScreenSession {
+        val settings = RemoteUiSettings(content.presentation, content.category, content.inputPolicy, content.visibility, content.hudOrder)
         val handle = RemoteScreenSession(nextSession++, settings)
-        val content = definition.transfer()
         val peer = peers[player]
         val capabilities = peer?.connection?.capabilities
         if (peer == null || capabilities == null) {
@@ -118,6 +159,7 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         }
         transition(admitted = true) {
             if (handle.status is RemoteSessionStatus.Closed) return@transition
+            val title = if (preflightTitle) checkedTitle(player, owner, handle, content, capabilities.limits) ?: return@transition else null
             if (settings.presentation == UiPresentation.Screen && peers[player] === peer) peer.closeForeground(RemoteFailure.Replaced)
             if (peers[player] !== peer) {
                 closeUnopened(player, owner, handle, settings.category, RemoteFailure.Disconnected)
@@ -130,7 +172,7 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
             val runtime = RemoteComponentRuntime()
             val session =
                 runCatching {
-                    RemoteServerSession(handle.identity, RemoteTextCodec.encode(content.title), capabilities.types.intersect(types + extensions.keys), capabilities.limits, peer::send, content.pausesGame, eventSession = handle.uiSession, controller = handle.controls, settings = settings) {
+                    RemoteServerSession(handle.identity, title ?: RemoteTextCodec.encode(content.title), capabilities.types.intersect(types + extensions.keys), capabilities.limits, peer::send, content.pausesGame, eventSession = handle.uiSession, controller = handle.controls, settings = settings) {
                         runtime.evaluate(content.content)
                     }
                 }.getOrElse { failure ->
@@ -143,6 +185,26 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         }
         return handle
     }
+
+    private fun checkedTitle(
+        player: Player,
+        owner: Owner,
+        handle: RemoteScreenSession,
+        content: UiDefinitionPayload,
+        limits: RemoteLimits,
+    ): ProjectionValue? =
+        runCatching {
+            RemoteTextCodec.encode(content.title).also { RemoteValueCodec(limits).encode(it) }
+        }.getOrElse { failure ->
+            val reason =
+                when (failure) {
+                    is RemoteProtocolException -> failure.reason
+                    is CharacterCodingException -> RemoteFailure.InvalidMessage
+                    else -> failUnopened(player, owner, handle, content.category, failure)
+                }
+            closeUnopened(player, owner, handle, content.category, reason)
+            null
+        }
 
     /**
      * Processes a bounded number of frames, then commits state and flushes bounded output for each player.
@@ -386,10 +448,11 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         check(closed.not()) { "Remote service is closed." }
     }
 
+    private fun canTransition(): Boolean = dispatchDepth == 0 || transitionCount < 64
+
     private fun admitTransition() {
-        if (dispatchDepth != 0 && 64 <= transitionCount++) {
-            throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Too many UI transitions in one event.")
-        }
+        requireRemoteCapacity(canTransition(), "Too many UI transitions in one event.")
+        if (dispatchDepth != 0) transitionCount++
     }
 
     private fun transition(

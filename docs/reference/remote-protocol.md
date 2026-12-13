@@ -145,6 +145,11 @@ This derived presentation cache preserves Canvas source identity across unrelate
 Registrations are optional for local-only components and modifiers.
 A remote screen requiring an absent projection or unsupported schema fails explicitly before it can become a supported screen.
 Plugin disable, disconnect, screen replacement, native container replacement, decoding failure, handler failure, and resource limits release the corresponding owner references and transfer queues.
+Use `RemoteScreenService.tryRegister` to admit a new exact server schema without replacing an existing registration.
+`RemoteScreenService.openOrNull` preserves an available definition when the owner, peer, connection or transition budget cannot admit it.
+It returns null for those cases and for a previously consumed definition.
+Once a handle exists, inspect its status.
+An invalid or unsupported title terminates the new handle before foreground replacement and before content evaluation.
 Closing the shared service permanently rejects new players, schemas, and definitions before terminal listeners run; definitions rejected before admission remain available to another host.
 Connection replacement also respects this cutoff if a disconnection listener closes the service.
 A screen replacement listener may retire the connection; an already admitted opening then closes without evaluating its content.
