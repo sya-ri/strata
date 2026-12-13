@@ -188,6 +188,19 @@ internal class MinecraftMultilineTextTest {
     }
 
     @Test
+    fun aClippedHorizontalAxisKeepsTheRepresentableInkOfExtremelySpacedLines() {
+        overhangRenderer().use { renderer ->
+            val constraints = Constraints(maxWidth = 4)
+            val policy = TextLayout.Multiline(TextWrap.None, lineSpacing = Int.MAX_VALUE - 18)
+            val commands = commands(UiText.Literal("A\nA"), renderer, policy, constraints)
+            assertEquals(IntRect(0, 0, 4, Int.MAX_VALUE), commands.filterIsInstance<DrawCommand.PushClip>().single().bounds)
+            val image = rasterizeHeadless(commands, IntSize(20, 20))
+            assertEquals(0xFF404040.toInt(), image.argbAt(3, 13))
+            assertEquals(0, image.argbAt(4, 13))
+        }
+    }
+
+    @Test
     fun finiteAxesClipAtTheActualViewportAndKeepOtherAxisOverhang() {
         overhangRenderer().use { renderer ->
             for (overflow in TextOverflow.entries) {

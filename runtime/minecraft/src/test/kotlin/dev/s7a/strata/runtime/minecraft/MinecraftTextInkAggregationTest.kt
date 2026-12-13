@@ -172,14 +172,17 @@ internal class MinecraftTextInkAggregationTest {
     }
 
     @Test
-    fun checkedTranslationAndClipOverflowStillFailAtTheOriginalBoundary() {
+    fun invalidLineTranslationsStayCheckedAndExpandedClipsRespectPortableLimits() {
         val run = legacy("A")
         val empty = sampled("", emptyMap())
         assertThrows(ArithmeticException::class.java) { layout(listOf(run, empty, run), Int.MAX_VALUE).inkBounds() }
         bounds(layout(listOf(run, empty, empty), Int.MAX_VALUE).inkBounds(), 0.0, 0.0, 9.0, 9.0)
         val glyph = MinecraftFontGlyph(1f, -1f, -3e9f, 2f, -2e9f, image)
         val extreme = layout(listOf(sampled("A", mapOf('A'.code to glyph))))
-        assertThrows(ArithmeticException::class.java) { MinecraftMultilineTextViewport.clipBounds(extreme, Constraints(maxWidth = 1)) }
+        assertEquals(IntRect(0, 9 - Int.MAX_VALUE, 1, 9), MinecraftMultilineTextViewport.clipBounds(extreme, Constraints(maxWidth = 1)))
+        val wide = MinecraftFontGlyph(1f, -3e9f, -1f, 3e9f, 2f, image)
+        val horizontal = layout(listOf(sampled("A", mapOf('A'.code to wide))))
+        assertEquals(IntRect(0, 0, Int.MAX_VALUE, 1), MinecraftMultilineTextViewport.clipBounds(horizontal, Constraints(maxHeight = 1)))
     }
 
     @Test

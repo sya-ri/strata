@@ -19,7 +19,7 @@ internal object MinecraftMultilineTextViewport {
      * @param layout current detached lines and conservative glyph bounds.
      * @param constraints parent constraints used for this layout.
      * @return local clip including unconstrained overhang, or null for naturally fitting text.
-     * @throws ArithmeticException when the required expanded clip is outside portable integer geometry.
+     * If the ink spans more than a portable rectangle can hold, the non-negative viewport takes priority.
      */
     @JvmSynthetic
     internal fun clipBounds(
@@ -34,14 +34,10 @@ internal object MinecraftMultilineTextViewport {
             constraints.maxHeight != Int.MAX_VALUE &&
                 (constraints.minHeight == constraints.maxHeight || constraints.maxHeight.toDouble() < ink.bottom || constraints.maxHeight < layout.size.height)
         if (clipX.not() && clipY.not()) return null
-        val left = if (clipX) 0 else integerFloor(minOf(0.0, ink.left))
-        val top = if (clipY) 0 else integerFloor(minOf(0.0, ink.top))
-        val right = if (clipX) constraints.maxWidth else integerCeil(maxOf(layout.size.width.toDouble(), ink.right))
-        val bottom = if (clipY) constraints.maxHeight else integerCeil(maxOf(layout.size.height.toDouble(), ink.bottom))
+        val right = if (clipX) constraints.maxWidth else ceil(maxOf(layout.size.width.toDouble(), ink.right)).toInt()
+        val bottom = if (clipY) constraints.maxHeight else ceil(maxOf(layout.size.height.toDouble(), ink.bottom)).toInt()
+        val left = if (clipX) 0 else floor(ink.left).toInt().coerceIn(right - Int.MAX_VALUE, 0)
+        val top = if (clipY) 0 else floor(ink.top).toInt().coerceIn(bottom - Int.MAX_VALUE, 0)
         return IntRect(left, top, right, bottom)
     }
-
-    private fun integerFloor(value: Double): Int = Math.toIntExact(floor(value).toLong())
-
-    private fun integerCeil(value: Double): Int = Math.toIntExact(ceil(value).toLong())
 }

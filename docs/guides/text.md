@@ -122,7 +122,9 @@ Word wrapping is not a language-specific line-breaking engine.
 Nonbreaking spaces are not preferred breaks; whitespace and insertion offsets are preserved.
 Lines have a nine-pixel logical height plus non-negative `lineSpacing` between them.
 `maxLines` limits visible lines; `TextOverflow.Clip` clips to the viewport, and `Ellipsis` adds `...` only when it fits.
-Natural text preserves glyph overhang; constrained text clips at its actual viewport, with no lines visible at zero height.
+Natural text preserves glyph overhang.
+Constrained text clips at its actual viewport, with no lines visible at zero height.
+If the ink on the other axis spans more than a single integer rectangle can represent, the clip preserves the non-negative part of the viewport first.
 
 ## Multiline editing
 
