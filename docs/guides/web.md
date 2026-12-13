@@ -58,7 +58,8 @@ Cancellation, window blur and close release captured input.
 Wheel input is normalized before shared scroll or map navigation.
 Touch taps use pointer events and native editors request the browser's own text input.
 Navigation uses the common PointerGesture protocol: one-finger swipes pan maps or scroll lists, and two-finger pinches magnify maps.
-The host waits until release before activating a tap and checks that the finger is still over the same control.
+The host waits until release before activating a tap and checks that the same input targets remain under the finger in the same order.
+This includes controls behind overlays that can pass the press through.
 Swiping a row, crossing into a neighboring row or moving another action under a stationary finger does not activate it.
 Native editors keep their own touch selection and scrolling behavior.
 A connected TextArea contributes its measured range to the shared scroll state.

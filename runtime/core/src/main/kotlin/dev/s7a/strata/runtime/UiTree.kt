@@ -422,13 +422,13 @@ public class UiTree(
         }
 
     /**
-     * Identifies the current hit without letting a deferred native gesture retain a node or callback.
+     * Identifies input candidates without letting a deferred native gesture retain a node or callback.
      */
-    internal fun pointerTargetAt(position: IntOffset): Long? =
+    internal fun pointerTargetsAt(position: IntOffset): List<Long> =
         pipelineOperation {
-            val retainedRoot = root ?: return@pipelineOperation null
+            val retainedRoot = root ?: return@pipelineOperation emptyList()
             pipeline.requirePlacedRoot(retainedRoot)
-            pipeline.pointerTargetAt(retainedRoot, position)?.let(::declarationId)
+            pipeline.pointerTargetsAt(retainedRoot, position).snapshotMap(::declarationId)
         }
 
     /**

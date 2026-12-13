@@ -3286,7 +3286,7 @@ core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:dispatch:(Ldev/s7a/stra
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:dispatchGesture:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/input/PointerGesture;)Ldev/s7a/strata/input/InputResult;
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:entryWillCleanup:(Ldev/s7a/strata/runtime/RetainedEntry;)V
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:getCancellingCapture:()Z
-core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:inputHit:(Ldev/s7a/strata/runtime/RetainedEntry;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/runtime/RetainedEntry;
+core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:inputHits:(Ldev/s7a/strata/runtime/RetainedEntry;Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:layoutCommitted:(Ldev/s7a/strata/runtime/RetainedNode;)V
 core	Core	dev.s7a.strata.runtime.InputPipeline#method:17:stopMomentum:()V
 core	Core	dev.s7a.strata.runtime.InputPipeline#type:17:java.lang.Object:
@@ -3423,7 +3423,7 @@ core	Core	dev.s7a.strata.runtime.Pipeline#method:17:hasPendingMeasure:(Ldev/s7a/
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:layout:(Ldev/s7a/strata/runtime/RetainedNode;)V
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:measure:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/geometry/IntSize;
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:paint:(Ldev/s7a/strata/runtime/RetainedNode;)Ljava/util/List;
-core	Core	dev.s7a.strata.runtime.Pipeline#method:17:pointerTargetAt:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/runtime/RetainedEntry;
+core	Core	dev.s7a.strata.runtime.Pipeline#method:17:pointerTargetsAt:(Ldev/s7a/strata/runtime/RetainedNode;Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:releaseRetainedReferences:()V
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:requireMeasuredRoot:(Ldev/s7a/strata/runtime/RetainedNode;)V
 core	Core	dev.s7a.strata.runtime.Pipeline#method:17:requirePlacedRoot:(Ldev/s7a/strata/runtime/RetainedNode;)V
@@ -3595,7 +3595,7 @@ core	Core	dev.s7a.strata.runtime.ScopeGuard#constructor:1:(Ldev/s7a/strata/runti
 core	Core	dev.s7a.strata.runtime.ScopeGuard#method:17:check:()V
 core	Core	dev.s7a.strata.runtime.ScopeGuard#method:17:close:()V
 core	Core	dev.s7a.strata.runtime.ScopeGuard#type:17:java.lang.Object:
-core	Core	dev.s7a.strata.runtime.ScrollGesture#constructor:1:(Ljava/lang/Object;Ldev/s7a/strata/component/DragScrollOptions$Enabled;Ldev/s7a/strata/input/PointerEvent$Press;Ldev/s7a/strata/runtime/RetainedEntry;Ljava/lang/Long;Z)V
+core	Core	dev.s7a.strata.runtime.ScrollGesture#constructor:1:(Ljava/lang/Object;Ldev/s7a/strata/component/DragScrollOptions$Enabled;Ldev/s7a/strata/input/PointerEvent$Press;Ljava/util/List;Ljava/lang/Long;Z)V
 core	Core	dev.s7a.strata.runtime.ScrollGesture#field:25:MAXIMUM_RELEASE_PAUSE:D
 core	Core	dev.s7a.strata.runtime.ScrollGesture#field:25:MAXIMUM_VELOCITY:D
 core	Core	dev.s7a.strata.runtime.ScrollGesture#method:17:drag:(Ldev/s7a/strata/geometry/IntOffset;DLjava/lang/Long;)Ldev/s7a/strata/runtime/ScrollGesture$Drag;
@@ -3604,11 +3604,11 @@ core	Core	dev.s7a.strata.runtime.ScrollGesture#method:17:references:(Ldev/s7a/st
 core	Core	dev.s7a.strata.runtime.ScrollGesture#method:17:release:(Ldev/s7a/strata/geometry/IntOffset;DLjava/lang/Long;D)Ldev/s7a/strata/runtime/ScrollGesture$Release;
 core	Core	dev.s7a.strata.runtime.ScrollGesture#type:17:java.lang.Object:
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag#type:1545::
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#constructor:1:(Ldev/s7a/strata/input/PointerEvent$Press;Ldev/s7a/strata/runtime/RetainedEntry;)V
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#constructor:1:(Ldev/s7a/strata/input/PointerEvent$Press;Ljava/util/List;)V
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:component1:()Ldev/s7a/strata/input/PointerEvent$Press;
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:component2:()Ldev/s7a/strata/runtime/RetainedEntry;
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:copy:(Ldev/s7a/strata/input/PointerEvent$Press;Ldev/s7a/strata/runtime/RetainedEntry;)Ldev/s7a/strata/runtime/ScrollGesture$Drag$Horizontal;
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:getHit:()Ldev/s7a/strata/runtime/RetainedEntry;
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:component2:()Ljava/util/List;
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:copy:(Ldev/s7a/strata/input/PointerEvent$Press;Ljava/util/List;)Ldev/s7a/strata/runtime/ScrollGesture$Drag$Horizontal;
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:getHits:()Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:17:getPress:()Ldev/s7a/strata/input/PointerEvent$Press;
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:1:equals:(Ljava/lang/Object;)Z
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Drag$Horizontal#method:1:hashCode:()I
@@ -3636,11 +3636,11 @@ core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Momentum#method:1:equals:
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Momentum#method:1:hashCode:()I
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Momentum#method:1:toString:()Ljava/lang/String;
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Momentum#type:25:java.lang.Object:dev.s7a.strata.runtime.ScrollGesture$Release
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#constructor:1:(Ldev/s7a/strata/input/PointerEvent$Press;Ldev/s7a/strata/runtime/RetainedEntry;)V
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#constructor:1:(Ldev/s7a/strata/input/PointerEvent$Press;Ljava/util/List;)V
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:component1:()Ldev/s7a/strata/input/PointerEvent$Press;
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:component2:()Ldev/s7a/strata/runtime/RetainedEntry;
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:copy:(Ldev/s7a/strata/input/PointerEvent$Press;Ldev/s7a/strata/runtime/RetainedEntry;)Ldev/s7a/strata/runtime/ScrollGesture$Release$Tap;
-core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:getHit:()Ldev/s7a/strata/runtime/RetainedEntry;
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:component2:()Ljava/util/List;
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:copy:(Ldev/s7a/strata/input/PointerEvent$Press;Ljava/util/List;)Ldev/s7a/strata/runtime/ScrollGesture$Release$Tap;
+core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:getHits:()Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:17:getPress:()Ldev/s7a/strata/input/PointerEvent$Press;
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:1:equals:(Ljava/lang/Object;)Z
 core	Core	dev.s7a.strata.runtime.ScrollGesture$Release$Tap#method:1:hashCode:()I
@@ -3721,7 +3721,7 @@ core	Core	dev.s7a.strata.runtime.UiSession#method:17:frame$dev_s7a_strata_core:(
 core	Core	dev.s7a.strata.runtime.UiSession#method:17:getLifecycleState$dev_s7a_strata_core:()Ldev/s7a/strata/runtime/UiSessionState;
 core	Core	dev.s7a.strata.runtime.UiSession#method:17:getScreenScope$dev_s7a_strata_core:()Lkotlinx/coroutines/CoroutineScope;
 core	Core	dev.s7a.strata.runtime.UiSession#method:17:getTextInputFocus$dev_s7a_strata_core:()Ldev/s7a/strata/runtime/spi/RuntimeTextInputFocus;
-core	Core	dev.s7a.strata.runtime.UiSession#method:17:pointerTargetAt$dev_s7a_strata_core:(Ldev/s7a/strata/geometry/IntOffset;)Ljava/lang/Long;
+core	Core	dev.s7a.strata.runtime.UiSession#method:17:pointerTargetsAt$dev_s7a_strata_core:(Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.UiSession#method:17:projectDeclarations$dev_s7a_strata_core:(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 core	Core	dev.s7a.strata.runtime.UiSession#method:17:resetInputState$dev_s7a_strata_core:()V
 core	Core	dev.s7a.strata.runtime.UiSession#method:17:state$dev_s7a_strata_core:(Ljava/lang/Object;)Lkotlin/properties/ReadWriteProperty;
@@ -3797,7 +3797,7 @@ core	Core	dev.s7a.strata.runtime.UiTree#method:17:layout:()V
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:measure:(Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/geometry/IntSize;
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:ownedSemantics$dev_s7a_strata_core:()Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:paint:()Ljava/util/List;
-core	Core	dev.s7a.strata.runtime.UiTree#method:17:pointerTargetAt$dev_s7a_strata_core:(Ldev/s7a/strata/geometry/IntOffset;)Ljava/lang/Long;
+core	Core	dev.s7a.strata.runtime.UiTree#method:17:pointerTargetsAt$dev_s7a_strata_core:(Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:projectDeclarations$dev_s7a_strata_core:(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:refreshObservedContent$dev_s7a_strata_core:()V
 core	Core	dev.s7a.strata.runtime.UiTree#method:17:semantics:()Ljava/util/List;
@@ -4015,7 +4015,7 @@ core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:focusSemantics
 core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:frame:(Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:frame:(Ldev/s7a/strata/geometry/Constraints;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:getTextInputFocus:()Ldev/s7a/strata/runtime/spi/RuntimeTextInputFocus;
-core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:pointerTargetAt:(Ldev/s7a/strata/geometry/IntOffset;)Ljava/lang/Long;
+core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:pointerTargetsAt:(Ldev/s7a/strata/geometry/IntOffset;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:projectDeclarations:(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#method:1025:resetInputState:()V
 core	Core	dev.s7a.strata.runtime.spi.RuntimeUiSession#type:1537::java.lang.AutoCloseable

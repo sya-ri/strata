@@ -34,8 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Exercises recognized navigation through the real committed tree on JVM and JavaScript.
@@ -219,19 +218,21 @@ internal class PointerGestureTest {
             }
         }.use { session ->
             session.attach()
-            assertNull(session.pointerTargetAt(top))
+            assertTrue(session.pointerTargetsAt(top).isEmpty())
             session.frame(Constraints.fixed(80, 40))
-            val first = assertNotNull(session.pointerTargetAt(top))
-            val second = assertNotNull(session.pointerTargetAt(next))
+            val first = session.pointerTargetsAt(top)
+            val second = session.pointerTargetsAt(next)
+            assertTrue(first.isNotEmpty())
+            assertTrue(second.isNotEmpty())
             assertNotEquals(first, second)
             state.scrollState.scrollTo(10.0)
-            assertEquals(second, session.pointerTargetAt(top))
-            assertNull(session.pointerTargetAt(IntOffset(5, 40)))
+            assertEquals(second, session.pointerTargetsAt(top))
+            assertTrue(session.pointerTargetsAt(IntOffset(5, 40)).isEmpty())
             assertEquals(0, actions)
             session.detach()
-            assertFailsWith<IllegalStateException> { session.pointerTargetAt(top) }
+            assertFailsWith<IllegalStateException> { session.pointerTargetsAt(top) }
             session.attach()
-            assertNull(session.pointerTargetAt(top))
+            assertTrue(session.pointerTargetsAt(top).isEmpty())
         }
     }
 

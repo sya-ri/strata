@@ -8,6 +8,7 @@ import dev.s7a.strata.component.DragScrollOptions
 import dev.s7a.strata.component.ScrollArea
 import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.Stack
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
@@ -16,6 +17,7 @@ import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
@@ -67,16 +69,28 @@ internal class WebDragScrollOptionsTest {
 
     @Test
     fun aDeferredTouchCannotActivateADifferentRowAfterMovementOrReorder() {
+        checkDeferredRow(withOverlay = false)
+    }
+
+    @Test
+    fun aHoverOverlayCannotMaskChangesToTheRowUnderATouch() {
+        checkDeferredRow(withOverlay = true)
+    }
+
+    private fun checkDeferredRow(withOverlay: Boolean) {
         val root = document.createElement("div") as HTMLElement
         val reverse = mutableStateOf(false)
         val actions = mutableListOf<Int>()
         val runtime = WebComponentRuntime()
         createRuntimeUiSession {
             ComponentRuntimeBridge.evaluate(runtime) {
-                Column {
-                    for (id in if (reverse.value) listOf(2, 1) else listOf(1, 2)) {
-                        Spacer(Modifier.size(60, 20).onActivate { actions += id }, key = ElementKey(id))
+                Stack {
+                    Column {
+                        for (id in if (reverse.value) listOf(2, 1) else listOf(1, 2)) {
+                            Spacer(Modifier.size(60, 20).onActivate { actions += id }, key = ElementKey(id))
+                        }
                     }
+                    if (withOverlay) Spacer(Modifier.size(60, 40).onHover {})
                 }
             }
         }.use { session ->

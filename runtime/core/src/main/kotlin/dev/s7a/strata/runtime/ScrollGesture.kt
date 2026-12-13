@@ -7,18 +7,18 @@ import dev.s7a.strata.node.HorizontalDragNode
 import kotlin.math.abs
 
 /**
- * Owns one deferred tap or vertical drag, releasing its original hit target when scrolling starts.
+ * Owns one deferred tap or vertical drag, releasing the original input candidates when scrolling starts.
  * Distances are converted from tree coordinates into viewport-local logical pixels.
  */
 internal class ScrollGesture(
     val identity: Any,
     private val options: DragScrollOptions.Enabled,
     press: PointerEvent.Press,
-    hit: RetainedEntry,
+    hits: List<RetainedEntry>,
     time: Long?,
     tapEnabled: Boolean,
 ) {
-    private var phase: Phase = Phase.Pending(press, hit, time, tapEnabled)
+    private var phase: Phase = Phase.Pending(press, hits, time, tapEnabled)
 
     /**
      * Chooses vertical scrolling or horizontal capture after the local motion threshold, or keeps waiting.
@@ -33,9 +33,9 @@ internal class ScrollGesture(
                 val dx = displacement(position.x.toDouble() - current.press.position.x, scale)
                 val dy = displacement(position.y.toDouble() - current.press.position.y, scale)
                 if (options.dragThreshold <= abs(dx) || options.dragThreshold <= abs(dy)) current.tapEnabled = false
-                if (current.hit.node is HorizontalDragNode && options.dragThreshold <= abs(dx) && abs(dy) < abs(dx)) {
+                if (current.hits.first().node is HorizontalDragNode && options.dragThreshold <= abs(dx) && abs(dy) < abs(dx)) {
                     phase = Phase.Finished
-                    return Drag.Horizontal(current.press, current.hit)
+                    return Drag.Horizontal(current.press, current.hits)
                 }
                 if (abs(dy) < options.dragThreshold) return null
                 val velocity = Velocity(current.time)
@@ -78,7 +78,7 @@ internal class ScrollGesture(
                 val dx = abs(displacement(position.x.toDouble() - current.press.position.x, scale))
                 val dy = abs(displacement(position.y.toDouble() - current.press.position.y, scale))
                 if (current.tapEnabled && dx < options.dragThreshold && dy < options.dragThreshold) {
-                    Release.Tap(current.press, current.hit)
+                    Release.Tap(current.press, current.hits)
                 } else {
                     Release.Cancelled
                 }
@@ -97,7 +97,7 @@ internal class ScrollGesture(
     /**
      * Detects cleanup of an item whose press has not yet been delivered.
      */
-    fun references(entry: RetainedEntry): Boolean = (phase as? Phase.Pending)?.hit === entry
+    fun references(entry: RetainedEntry): Boolean = (phase as? Phase.Pending)?.hits?.contains(entry) == true
 
     /**
      * The winning drag recognizer for one pointer sequence.
@@ -115,7 +115,7 @@ internal class ScrollGesture(
          */
         data class Horizontal(
             val press: PointerEvent.Press,
-            val hit: RetainedEntry,
+            val hits: List<RetainedEntry>,
         ) : Drag
     }
 
@@ -124,11 +124,11 @@ internal class ScrollGesture(
      */
     sealed interface Release {
         /**
-         * A stationary tap whose original target must still be the current hit.
+         * A stationary tap whose input candidates must still match in dispatch order.
          */
         data class Tap(
             val press: PointerEvent.Press,
-            val hit: RetainedEntry,
+            val hits: List<RetainedEntry>,
         ) : Release
 
         /**
@@ -147,7 +147,7 @@ internal class ScrollGesture(
     private sealed interface Phase {
         class Pending(
             val press: PointerEvent.Press,
-            val hit: RetainedEntry,
+            val hits: List<RetainedEntry>,
             val time: Long?,
             var tapEnabled: Boolean,
         ) : Phase

@@ -18,6 +18,7 @@ import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.onTrailingItemsRequested
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.runtime.FrameTime
@@ -122,13 +123,25 @@ internal class MinecraftTouchScrollTest {
 
     @Test
     fun aMovingRowCannotReplayAPressOnItsNewNeighbor() {
+        checkMovingRow(withOverlay = false)
+    }
+
+    @Test
+    fun aHoverOverlayDoesNotLetADeferredTapReachAnotherRow() {
+        checkMovingRow(withOverlay = true)
+    }
+
+    private fun checkMovingRow(withOverlay: Boolean) {
         val state = ScrollState()
         val clicks = mutableListOf<Int>()
         val definition =
             UiDefinition("Scrolling between press and release") {
                 ScrollArea(state, Modifier.size(100, 60)) {
-                    Column {
-                        repeat(6) { index -> Button("Row $index", width = 80, modifier = Modifier.onActivate { clicks.add(index) }) }
+                    Stack {
+                        Column {
+                            repeat(6) { index -> Button("Row $index", width = 80, modifier = Modifier.onActivate { clicks.add(index) }) }
+                        }
+                        if (withOverlay) Spacer(Modifier.size(80, 120).onHover {})
                     }
                 }
             }

@@ -42,7 +42,7 @@ internal class RuntimeUiSessionBridgeApiContractTest {
                 "frame",
                 "frame",
                 "dispatchPointer",
-                "pointerTargetAt",
+                "pointerTargetsAt",
                 "dispatchPointerGesture",
                 "focusAt",
                 "focusSemantics",
@@ -165,8 +165,8 @@ internal class RuntimeUiSessionBridgeApiContractTest {
         assertEquals(listOf(Function1::class.java), byName.getValue("projectDeclarations").parameterTypes.toList())
         assertEquals(Void.TYPE, byName.getValue("dispatchAction").returnType)
         assertEquals(listOf(Function0::class.java), byName.getValue("dispatchAction").parameterTypes.toList())
-        assertEquals(Long::class.javaObjectType, byName.getValue("pointerTargetAt").returnType)
-        assertEquals(listOf(IntOffset::class.java), byName.getValue("pointerTargetAt").parameterTypes.toList())
+        assertEquals(List::class.java, byName.getValue("pointerTargetsAt").returnType)
+        assertEquals(listOf(IntOffset::class.java), byName.getValue("pointerTargetsAt").parameterTypes.toList())
         assertEquals(Void.TYPE, byName.getValue("focusAt").returnType)
         assertEquals(listOf(IntOffset::class.java), byName.getValue("focusAt").parameterTypes.toList())
         assertEquals(InputResult::class.java, byName.getValue("focusSemantics").returnType)

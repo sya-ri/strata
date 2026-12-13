@@ -396,9 +396,9 @@ internal class UiSession(
     internal fun dispatchPointer(event: PointerEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchPointer(event) }
 
     /**
-     * Resolves the hit under the committed input boundary without acquiring focus or consuming a press.
+     * Resolves input candidates under the committed input boundary without acquiring focus or consuming a press.
      */
-    internal fun pointerTargetAt(position: IntOffset): Long? = withInputTree(null) { it.pointerTargetAt(position) }
+    internal fun pointerTargetsAt(position: IntOffset): List<Long> = withInputTree(emptyList()) { it.pointerTargetsAt(position) }
 
     /**
      * Dispatches one keyboard event through the most recently committed attached tree.

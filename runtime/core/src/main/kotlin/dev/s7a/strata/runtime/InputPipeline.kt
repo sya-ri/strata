@@ -18,7 +18,7 @@ import kotlin.math.abs
  * Dispatches pointer events through laid-out retained nodes and owns one captured gesture.
  *
  * The enclosing tree serializes every operation on its owner thread.
- * One capture holds its owner and button, plus a pending hit or drag recognizer for touch scrolling.
+ * One capture holds its owner and button, plus pending input candidates or a drag recognizer for touch scrolling.
  * One released fling retains only its viewport and bounded motion until interruption, completion, or cleanup.
  * Callback failures propagate unchanged after the capture reference has been cleared when appropriate.
  */
@@ -88,32 +88,14 @@ internal class InputPipeline(
         gesture: PointerGesture,
     ): InputResult {
         stopMomentum()
-        return dispatchGestureNode(root.effectiveRoot, gesture, ancestorAllowsHit = true)
-    }
-
-    private fun dispatchGestureNode(
-        retained: RetainedEntry,
-        gesture: PointerGesture,
-        ancestorAllowsHit: Boolean,
-    ): InputResult {
-        val descendantsAllowHit = ancestorAllowsHit && ((retained.node is ClipChildrenNode).not() || retained.containsBounds(gesture.position))
-        if (descendantsAllowHit) {
-            for (index in (0 until retained.effectiveChildCount).reversed()) {
-                val child = retained.effectiveChildAt(index)
-                if (child.placed) {
-                    val result = dispatchGestureNode(child, gesture, ancestorAllowsHit = true)
-                    if (result == InputResult.Consumed) return result
+        return dispatchHits(root.effectiveRoot, gesture.position) { retained, input ->
+            val localGesture =
+                when (gesture) {
+                    is PointerGesture.Pan -> gesture.copy(deltaX = retained.localToTree.localDelta(gesture.deltaX), deltaY = retained.localToTree.localDelta(gesture.deltaY))
+                    is PointerGesture.Zoom -> gesture
                 }
-            }
+            input.onPointerGesture(localGesture, retained.localToTree.localPosition(gesture.position))
         }
-        val input = retained.node as? PointerInputNode ?: return InputResult.Ignored
-        if (ancestorAllowsHit.not() || retained.hitsPointer(gesture.position).not()) return InputResult.Ignored
-        val localGesture =
-            when (gesture) {
-                is PointerGesture.Pan -> gesture.copy(deltaX = retained.localToTree.localDelta(gesture.deltaX), deltaY = retained.localToTree.localDelta(gesture.deltaY))
-                is PointerGesture.Zoom -> gesture
-            }
-        return input.onPointerGesture(localGesture, retained.localToTree.localPosition(gesture.position))
     }
 
     /**
@@ -174,11 +156,18 @@ internal class InputPipeline(
         press: PointerEvent.Press,
         stopped: RetainedEntry?,
     ): Boolean {
-        val hit = inputHit(root.effectiveRoot, press.position) ?: return false
-        val viewport = scrollAncestor(hit, press.position) ?: return false
+        // Stop after the first hit on the ordinary path. Only a deferred press needs the remaining candidates.
+        var candidate: RetainedEntry? = null
+        val hits = mutableListOf<RetainedEntry>()
+        dispatchHits(root.effectiveRoot, press.position) { entry, _ ->
+            if (hits.isEmpty()) candidate = scrollAncestor(entry, press.position) ?: return@dispatchHits InputResult.Consumed
+            hits.add(entry)
+            InputResult.Ignored
+        }
+        val viewport = candidate ?: return false
         val input = viewport.node as DragScrollNode
         val options = checkNotNull(input.dragScrollOptions as? DragScrollOptions.Enabled)
-        capture = Capture(viewport, press.button, ScrollGesture(input.dragScrollIdentity, options, press, hit, frameTime?.nanoseconds, stopped !== viewport))
+        capture = Capture(viewport, press.button, ScrollGesture(input.dragScrollIdentity, options, press, hits, frameTime?.nanoseconds, stopped !== viewport))
         return true
     }
 
@@ -189,7 +178,16 @@ internal class InputPipeline(
         if (event is PointerEvent.Press && event.button === PointerButton.Primary) {
             focusedInputPipeline.acquireFromPointer(root, event.position)
         }
-        return dispatchNode(root.effectiveRoot, event, ancestorAllowsHit = true)
+        return dispatchHits(root.effectiveRoot, event.position) { retained, input ->
+            val result = input.onPointerEvent(eventFor(retained, event), localPosition(retained, event))
+            if (result === InputResult.Consumed && event is PointerEvent.Press) {
+                if (capture == null && input is PointerCaptureNode) {
+                    capture = Capture(retained, event.button)
+                    input.onPointerCaptureAcquired(event.button)
+                }
+            }
+            result
+        }
     }
 
     private fun dispatchScroll(
@@ -209,7 +207,7 @@ internal class InputPipeline(
                 }
 
                 is ScrollGesture.Drag.Horizontal -> {
-                    if (inputHit(root.effectiveRoot, drag.press.position) === drag.hit) {
+                    if (inputHits(root.effectiveRoot, drag.press.position) == drag.hits) {
                         capture = null
                         dispatchDirect(root, drag.press)
                         synchronizeGeometry(root)
@@ -245,8 +243,8 @@ internal class InputPipeline(
             is ScrollGesture.Release.Tap -> {
                 // The press is replayed at its original coordinates, which may now belong to another row.
                 val start = release.press.position
-                val sameStart = start == event.position || inputHit(root.effectiveRoot, start) === release.hit
-                if (sameStart && captured.owner.hitsPointer(event.position) && inputHit(root.effectiveRoot, event.position) === release.hit) {
+                val sameStart = start == event.position || inputHits(root.effectiveRoot, start) == release.hits
+                if (sameStart && captured.owner.hitsPointer(event.position) && inputHits(root.effectiveRoot, event.position) == release.hits) {
                     dispatchDirect(root, release.press)
                     synchronizeGeometry(root)
                     dispatch(root, event)
@@ -267,21 +265,19 @@ internal class InputPipeline(
     }
 
     /**
-     * Finds the topmost pointer target for deferred activation without delivering an event.
-     * Only clipping ancestors restrict the search for a descendant.
+     * Snapshots candidates in dispatch order without invoking their actions.
+     * A topmost observer can ignore the press and let a different row beneath it receive the event.
      */
-    fun inputHit(
+    fun inputHits(
         retained: RetainedEntry,
         position: IntOffset,
-    ): RetainedEntry? {
-        if (retained.node !is ClipChildrenNode || retained.containsBounds(position)) {
-            for (index in (0 until retained.effectiveChildCount).reversed()) {
-                val child = retained.effectiveChildAt(index)
-                if (child.placed) inputHit(child, position)?.let { return it }
+    ): List<RetainedEntry> =
+        buildList {
+            dispatchHits(retained, position) { entry, _ ->
+                add(entry)
+                InputResult.Ignored
             }
         }
-        return retained.takeIf { it.node is PointerInputNode && it.hitsPointer(position) }
-    }
 
     private fun scrollAncestor(
         hit: RetainedEntry,
@@ -388,37 +384,19 @@ internal class InputPipeline(
         }
     }
 
-    private fun dispatchNode(
+    private fun dispatchHits(
         retained: RetainedEntry,
-        event: PointerEvent,
-        ancestorAllowsHit: Boolean,
+        position: IntOffset,
+        visit: (RetainedEntry, PointerInputNode) -> InputResult,
     ): InputResult {
-        val descendantsAllowHit =
-            ancestorAllowsHit &&
-                ((retained.node is ClipChildrenNode).not() || retained.containsBounds(event.position))
-        if (descendantsAllowHit) {
+        if (retained.node !is ClipChildrenNode || retained.containsBounds(position)) {
             for (index in (0 until retained.effectiveChildCount).reversed()) {
                 val child = retained.effectiveChildAt(index)
-                if (child.placed) {
-                    val result = dispatchNode(child, event, ancestorAllowsHit = true)
-                    if (result === InputResult.Consumed) {
-                        return result
-                    }
-                }
+                if (child.placed && dispatchHits(child, position, visit) === InputResult.Consumed) return InputResult.Consumed
             }
         }
-        val input = retained.node as? PointerInputNode
-        if (input != null && ancestorAllowsHit && retained.hitsPointer(event.position)) {
-            val result = input.onPointerEvent(eventFor(retained, event), localPosition(retained, event))
-            if (result === InputResult.Consumed && event is PointerEvent.Press) {
-                if (capture == null && input is PointerCaptureNode) {
-                    capture = Capture(retained, event.button)
-                    input.onPointerCaptureAcquired(event.button)
-                }
-            }
-            return result
-        }
-        return InputResult.Ignored
+        val input = retained.node as? PointerInputNode ?: return InputResult.Ignored
+        return if (retained.hitsPointer(position)) visit(retained, input) else InputResult.Ignored
     }
 
     private fun localPosition(
