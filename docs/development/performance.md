@@ -764,7 +764,11 @@ The retained remote corpus measures this path separately for idle projection, on
 
 `RemoteClientStates` owns an ordered list of its current editable entries under the same execution owner as the authoritative entry map.
 Each list item is the existing entry record, keyed by its remote identity and trusted state type; distinct keys sharing one value retain distinct callbacks.
-Admission adds an editable record once, retirement removes obsolete membership before release callbacks, and terminal close clears membership before releasing values.
+Each update counts distinct identity and type pairs in the next declaration, including reused entries.
+Preparation holds at most one previous and one incoming collection, each independently bounded by the negotiated entry limit.
+Fresh entries join the polling order only after retirement succeeds.
+A failed update releases unpublished entries, and terminal close clears current and staged ownership before invoking releases.
+Existing values may have been updated in place, so a failed preparation still terminates the affected client session.
 The list is bounded by current admitted entries and the negotiated collection limit; it caches capability membership, never authoritative values or edit results.
 If retirement throws, membership is rebuilt from the remaining authoritative entries in their original admission order before the same primary failure is rethrown.
 Every current editable value is still polled, and recursive polling, owner isolation, irreversible terminal close and callback failure semantics remain unchanged.

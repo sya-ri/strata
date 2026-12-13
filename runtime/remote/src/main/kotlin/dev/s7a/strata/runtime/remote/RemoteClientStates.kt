@@ -9,6 +9,8 @@ import dev.s7a.strata.spi.RuntimeExecutionOwner
  * Execution-owner-confined presentation-state store bounded by the current decoded screen and its negotiated entry limit.
  * Keys combine a remote identity and a trusted type token; removed identities and terminal screens release their entries.
  * Preparation runs before declaration evaluation, so incoming values never mutate state from a render callback.
+ * The admitted and incoming sets each fit one negotiated limit. Fresh entries are staged until retirement succeeds.
+ * Failed preparation discards staged ownership. A session failure still closes the store because a reused value may have changed.
  * Editable membership uses the same keys and admission order, contains only current entries, and is cleared before release callbacks.
  * Every current editable entry is polled, including distinct keys sharing a value; membership never caches authoritative values.
  */
@@ -18,6 +20,7 @@ public class RemoteClientStates internal constructor(
     private val owner = RuntimeExecutionOwner.current()
     private val values = mutableMapOf<Key, Entry>()
     private val retained = mutableSetOf<Key>()
+    private val staged = mutableMapOf<Key, Entry>()
     private val editable: MutableList<EditableEntry> = ArrayList()
     private var phase = Phase.Idle
     private var flushing = false
@@ -43,9 +46,11 @@ public class RemoteClientStates internal constructor(
         preparingEntry = true
         try {
             val address = Key(identity, key)
+            if (retained.size == limits.collectionEntries && (address in retained).not()) {
+                throw RemoteProtocolException(RemoteFailure.ResourceLimit, "Too many retained remote values.")
+            }
             val entry =
-                values[address] ?: run {
-                    require(values.size < limits.collectionEntries) { "Too many retained remote values." }
+                values[address] ?: staged[address] ?: run {
                     val value = create()
                     if (phase != Phase.Preparing) {
                         release(value)
@@ -58,8 +63,7 @@ public class RemoteClientStates internal constructor(
                         } else {
                             Entry(value, onRelease)
                         }
-                    values[address] = admitted
-                    if (admitted is EditableEntry) editable.add(admitted)
+                    staged[address] = admitted
                     admitted
                 }
             retained.add(address)
@@ -104,6 +108,7 @@ public class RemoteClientStates internal constructor(
     /**
      * Runs one complete preparation phase and retires presentation entries omitted by the next declaration.
      */
+    @Suppress("TooGenericExceptionCaught") // Every factory, update or release failure must discard unpublished entries before propagation.
     internal fun update(prepare: () -> Unit) {
         checkOwner()
         check(phase == Phase.Idle && flushing.not()) { "Remote state preparation cannot reenter another store operation." }
@@ -114,6 +119,19 @@ public class RemoteClientStates internal constructor(
             check(phase == Phase.Preparing) { "Remote state closed during preparation." }
             phase = Phase.Retiring
             retireEntries()
+            staged.forEach { (address, entry) ->
+                values[address] = entry
+                if (entry is EditableEntry) editable.add(entry)
+            }
+            staged.clear()
+        } catch (failure: Throwable) {
+            if (staged.isNotEmpty()) {
+                phase = Phase.Retiring
+                val discarded = staged.values.toList()
+                staged.clear()
+                releaseEntries(discarded, failure)
+            }
+            throw failure
         } finally {
             retained.clear()
             if (phase != Phase.Closed) phase = Phase.Idle
@@ -124,11 +142,19 @@ public class RemoteClientStates internal constructor(
         checkOwner()
         if (phase == Phase.Closed) return
         phase = Phase.Closed
-        val retiring = values.values.toList()
+        val retiring = values.values + staged.values
         values.clear()
+        staged.clear()
         editable.clear()
         retained.clear()
-        var failure: Throwable? = null
+        releaseEntries(retiring, null)?.let { throw it }
+    }
+
+    private fun releaseEntries(
+        retiring: List<Entry>,
+        initialFailure: Throwable?,
+    ): Throwable? {
+        var failure = initialFailure
         retiring.forEach { entry ->
             runCatching(entry.release).exceptionOrNull()?.let { caught ->
                 val primary = failure
@@ -139,7 +165,7 @@ public class RemoteClientStates internal constructor(
                 }
             }
         }
-        failure?.let { throw it }
+        return failure
     }
 
     private fun checkOwner() {

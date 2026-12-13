@@ -117,7 +117,56 @@ internal class RemoteClientLifetimeTest {
     }
 
     @Test
-    fun preparationFailureReleasesExistingAndNewStateAndClosesTheSession() {
+    fun aFullClientPatchReplacesThirtyOneIdentitiesWithoutAnIntermediateEmptyScreen() {
+        val released = mutableListOf<Long>()
+        val outgoing = mutableListOf<RemoteMessage>()
+        val registry = RemoteRegistry()
+        val key = RemoteStateKey(Owned::class)
+        val limits = RemoteLimits(collectionEntries = 32, treeNodes = 32)
+        registry.element(TYPE, { requireNotNull(it as? ProjectionValue.Integer).value }, { start, context ->
+            for (id in start until start + 31) {
+                context.states.prepare(id, key, { Owned(id) }, {}, { released.add(it.identity) })
+            }
+        }) { _, context -> evaluateComponentTree { Spacer(context.modifier, context.key) } }
+        val first = tree(listOf(node(1, 1)))
+        val next = tree(listOf(node(1, 32)))
+        val snapshot = RemoteMessage.Snapshot(1, 1, ProjectionValue.Absent, first)
+        RemoteClientSession(snapshot, registry, limits, outgoing::add).use { client ->
+            client.receive(RemoteMessage.Update(1, 1, 2, RemotePatch.between(first, next)))
+            assertEquals(RemoteSessionStatus.Open, client.status)
+            assertEquals(listOf(RemoteMessage.Applied(1, 1), RemoteMessage.Applied(1, 2)), outgoing)
+            assertEquals((1L..31L).toList(), released)
+        }
+        assertEquals((1L..62L).toList(), released)
+    }
+
+    @Test
+    fun excessTypedStateDoesNotAcknowledgeOrAllocateTheRejectedKey() {
+        val released = mutableListOf<Long>()
+        val outgoing = mutableListOf<RemoteMessage>()
+        val registry = RemoteRegistry()
+        val key = RemoteStateKey(Owned::class)
+        val limits = RemoteLimits(collectionEntries = 2, treeNodes = 2)
+        registry.element(TYPE, { requireNotNull(it as? ProjectionValue.Integer).value }, { count, context ->
+            for (id in 1L..count) {
+                context.states.prepare(id, key, { Owned(id) }, {}, { released.add(it.identity) })
+            }
+        }) { _, context -> evaluateComponentTree { Spacer(context.modifier, context.key) } }
+        val first = tree(listOf(node(1, 1)))
+        val next = tree(listOf(node(1, 3)))
+        val snapshot = RemoteMessage.Snapshot(1, 1, ProjectionValue.Absent, first)
+        RemoteClientSession(snapshot, registry, limits, outgoing::add).use { client ->
+            val update = RemoteMessage.Update(1, 1, 2, RemotePatch.between(first, next))
+            val failure = assertThrows(RemoteProtocolException::class.java) { client.receive(update) }
+            assertEquals(RemoteFailure.ResourceLimit, failure.reason)
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), client.status)
+            assertEquals(listOf(RemoteMessage.Applied(1, 1), RemoteMessage.Close(1, RemoteFailure.ResourceLimit)), outgoing)
+        }
+        assertEquals(listOf(2L, 1L), released)
+    }
+
+    @Test
+    fun preparationFailureDiscardsUnpublishedStateBeforeClosingTheSession() {
         val released = mutableListOf<Long>()
         val outgoing = mutableListOf<RemoteMessage>()
         val failure = IllegalStateException("extension preparation failed")
@@ -131,7 +180,7 @@ internal class RemoteClientLifetimeTest {
         val client = RemoteClientSession(RemoteMessage.Snapshot(1, 1, ProjectionValue.Absent, first), registry, send = outgoing::add)
         val next = tree(listOf(node(1, 1, listOf(2)), node(2, 2)))
         assertSame(failure, assertThrows(IllegalStateException::class.java) { client.receive(RemoteMessage.Update(1, 1, 2, RemotePatch.between(first, next))) })
-        assertEquals(listOf(1L, 2L), released)
+        assertEquals(listOf(2L, 1L), released)
         assertEquals(RemoteSessionStatus.Closed(RemoteFailure.InvalidMessage), client.status)
         assertEquals(listOf(RemoteMessage.Applied(1, 1)), outgoing.filterIsInstance<RemoteMessage.Applied>())
         assertEquals(RemoteFailure.InvalidMessage, outgoing.filterIsInstance<RemoteMessage.Close>().single().reason)
@@ -177,7 +226,7 @@ internal class RemoteClientLifetimeTest {
                 client.receive(RemoteMessage.Update(1, 1, 2, RemotePatch.between(first, next)))
             },
         )
-        assertEquals(listOf(2L, 1L, 3L), released)
+        assertEquals(listOf(2L, 3L, 1L), released)
         assertEquals(RemoteSessionStatus.Closed(RemoteFailure.InvalidMessage), client.status)
         assertEquals(RemoteFailure.InvalidMessage, outgoing.filterIsInstance<RemoteMessage.Close>().single().reason)
         client.close()

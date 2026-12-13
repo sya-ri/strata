@@ -51,7 +51,7 @@ internal class RemoteClientStateLifecycleTest {
     }
 
     @Test
-    fun caughtRetirementFailureKeepsRemainingEditorsInOriginalOrder() {
+    fun retirementFailureDiscardsUnpublishedEditorsAndKeepsSurvivorsInOriginalOrder() {
         val states = RemoteClientStates(RemoteLimits())
         val failure = IllegalStateException("first retirement failed")
         val polls = mutableListOf<Int>()
@@ -77,11 +77,11 @@ internal class RemoteClientStateLifecycleTest {
                     }
                 },
             )
-            assertEquals(listOf(1), releases)
+            assertEquals(listOf(1, 4), releases)
             states.flushEdits(NO_ACTIONS)
-            assertEquals(listOf(2, 2, 4), polls)
+            assertEquals(listOf(2, 2), polls)
         }
-        assertEquals(listOf(1, 2, 3, 5, 4), releases)
+        assertEquals(listOf(1, 4, 2, 3, 5), releases)
         assertThrows(IllegalStateException::class.java) { states.flushEdits(NO_ACTIONS) }
     }
 

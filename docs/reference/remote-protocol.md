@@ -109,7 +109,11 @@ An extension chooses a namespaced `ProjectionType` and positive schema version.
 Its declaration projection supplies detached properties and typed `ProjectionAction` or `ProjectionBinding` endpoints.
 `RemoteRegistry.element`, `modifier`, and `statefulModifier` register trusted decoders and client factories; custom semantics roles register an explicit role projection type.
 Client preparation owns derived values in `RemoteClientStates`, keyed by remote identity plus a trusted `RemoteStateKey`.
-Preparation prunes omitted entries; supplied release callbacks run on retirement and terminal cleanup, including partial preparation failures.
+The negotiated collection limit covers distinct typed keys in the incoming declaration, independently of the previous declaration.
+Preparing the same pair twice reuses one value and applies both updates in order.
+Preparation prunes omitted entries before adding fresh entries to the active set.
+On failure the store releases unpublished values first, then session cleanup releases surviving values in their original admission order.
+An excessive declaration reports `ResourceLimit` and receives no applied acknowledgement.
 The client session also retains decoded factory captures for the current tree only.
 Their keys are retained component/modifier identity, exact schema, and immutable wire properties; changed properties or retired identities replace them, and terminal close clears the tree.
 This derived presentation cache preserves Canvas source identity across unrelated updates without caching authoritative server models or input values.

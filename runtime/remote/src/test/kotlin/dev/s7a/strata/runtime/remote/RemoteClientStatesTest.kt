@@ -119,6 +119,68 @@ internal class RemoteClientStatesTest {
     }
 
     @Test
+    fun disjointUpdatesFitTheirOwnNegotiatedLimitAndRetireEachGeneration() {
+        val released = mutableListOf<Int>()
+        val polls = mutableListOf<Int>()
+        val limits = RemoteLimits(collectionEntries = 32, treeNodes = 32)
+        RemoteClientStates(limits).use { states ->
+            repeat(3) { generation ->
+                val range = (generation * 31 + 1)..((generation + 1) * 31)
+                states.update {
+                    for (id in range) {
+                        states.prepare(id.toLong(), EDITABLE, { RemoteEditableValue { polls += id } }, {}, { released += id })
+                    }
+                    states.prepare(range.first.toLong(), EDITABLE, { error("Must reuse the staged value") }, {})
+                }
+                assertEquals(31, entries(states).size)
+                assertEquals((1..(generation * 31)).toList(), released)
+                polls.clear()
+                states.flushEdits(NO_ACTIONS)
+                assertEquals(range.toList(), polls)
+            }
+        }
+        assertEquals((1..93).toList(), released)
+    }
+
+    @Test
+    fun mixedTypedKeysChargeOnceAndAnExcessiveDeclarationReleasesOnlyUnpublishedEntries() {
+        val retained = RemoteEditableValue {}
+        val discarded = RemoteEditableValue { error("An unpublished editor was polled") }
+        val retired = mutableListOf<Int>()
+        val releaseFailure = IllegalStateException("release")
+        RemoteClientStates(RemoteLimits(collectionEntries = 2, treeNodes = 2)).use { states ->
+            states.update {
+                states.prepare(1, EDITABLE, { retained }, {}, { retired += 1 })
+                states.prepare(1, PASSIVE, ::Any, {}, { retired += 2 })
+            }
+            val failure =
+                assertThrows(RemoteProtocolException::class.java) {
+                    states.update {
+                        states.prepare(2, EDITABLE, { discarded }, {}, {
+                            retired += 3
+                            throw releaseFailure
+                        })
+                        states.prepare(3, PASSIVE, ::Any, {}, { retired += 4 })
+                        states.prepare(3, PASSIVE, { error("Must reuse") }, {})
+                        states.prepare(1, EDITABLE, { error("Must retain") }, { error("Excess key was updated") })
+                    }
+                }
+            assertEquals(RemoteFailure.ResourceLimit, failure.reason)
+            assertEquals(listOf(releaseFailure), failure.suppressed.toList())
+            assertEquals(listOf(3, 4), retired)
+            assertEquals(2, entries(states).size)
+            assertEquals(listOf(retained), membership(states))
+            assertSame(retained, states.get(1, EDITABLE))
+            states.update {
+                states.prepare(2, PASSIVE, ::Any, {}, { retired += 5 })
+                states.prepare(1, EDITABLE, { error("Must retain") }, {})
+            }
+            assertEquals(listOf(3, 4, 2), retired)
+        }
+        assertEquals(listOf(3, 4, 2, 1, 5), retired)
+    }
+
+    @Test
     fun repeatedChurnRetainsOnlyCurrentEntriesAndNeverHistoricalValues() {
         RemoteClientStates(RemoteLimits()).use { states ->
             repeat(1_000) { generation ->
