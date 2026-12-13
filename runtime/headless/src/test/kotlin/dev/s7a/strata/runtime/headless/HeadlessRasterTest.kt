@@ -9,6 +9,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -37,6 +38,22 @@ internal class HeadlessRasterTest {
             }
 
         assertEquals("Headless rendering does not support platform draw commands.", failure.message)
+    }
+
+    @Test
+    fun optionalRasterPreflightsExactOutputAndCannotReturnAPartialImage() {
+        val viewport = IntSize(2, 2)
+        val bounds = IntRect(0, 0, 2, 2)
+        val fill = DrawCommand.FillRectangle(bounds, ArgbColor(-1))
+        val commands = listOf(fill)
+        assertNull(rasterizeHeadlessOrNull(commands, viewport, scale = 2, maxPixels = 15))
+        assertNull(rasterizeHeadlessOrNull(commands, IntSize(Int.MAX_VALUE, Int.MAX_VALUE), Int.MAX_VALUE))
+        assertNull(rasterizeHeadlessOrNull(commands, viewport, scale = 0))
+        assertNull(rasterizeHeadlessOrNull(commands + DrawCommand.Platform(TestPlatformCommand, bounds), viewport))
+        assertNull(rasterizeHeadlessOrNull(commands + DrawCommand.PushClip(bounds), viewport))
+        assertNull(rasterizeHeadlessOrNull(commands + DrawCommand.PopClip, viewport))
+        val image = checkNotNull(rasterizeHeadlessOrNull(commands, viewport, scale = 2, maxPixels = 16))
+        assertArrayEquals(rasterizeHeadless(commands, viewport, 2).copyArgb(), image.copyArgb())
     }
 
     @Test

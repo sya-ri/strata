@@ -13,6 +13,8 @@ Use the [API reference](https://gh.s7a.dev/strata/) for factory and provider sig
 `UiScope.Canvas(source, size, modifier, key)` stretches the complete source image with nearest sampling.
 `canvasSource(DrawImage)` and `canvasSource(StateSource<DrawImage>)` need only the platform-neutral API.
 DrawImage owns immutable straight-ARGB pixels independent of the caller's array; replacing its pixel extent updates paint without changing the declared destination.
+For dynamic dimensions, `createDrawImageOrNull` checks the pixel count before copying or generating pixels.
+It returns null on an array size mismatch or when the image exceeds the chosen `maxPixels` budget, which defaults to 16,777,216.
 
 `canvasSource(StateSource<DrawImage>)` observes immutable frames that may arrive from any thread.
 Observers enqueue revisions; timed and untimed host frames commit them before painting.

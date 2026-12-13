@@ -22,6 +22,10 @@ See the [API reference](https://gh.s7a.dev/strata/) for signatures.
 Pass a positive logical viewport and a positive integer output scale.
 Physical image dimensions are the checked product of each logical dimension and that scale.
 The renderer validates dimensions before element creation or lifecycle callbacks, and arithmetic overflow fails before allocation.
+For a live preview, use `renderHeadlessOrNull` or `rasterizeHeadlessOrNull` with a physical `maxPixels` budget.
+Both default to 16,777,216 pixels and return null for invalid dimensions, oversized output, unsupported native commands or unbalanced clips.
+The original functions remain strict for exact acceptance evidence.
+Callback or cleanup failures still propagate.
 
 A Minecraft-style screen also needs a complete immutable profile.
 Offline font tools can assemble [resource snapshots](fonts.md) from caller-supplied archives, resource packs, and indexed assets.

@@ -2541,6 +2541,10 @@ public abstract interface class dev/s7a/strata/render/DrawImage {
 public final class dev/s7a/strata/render/DrawImages {
 	public static final fun createDrawImage (Ldev/s7a/strata/geometry/IntSize;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/render/DrawImage;
 	public static final fun createDrawImage (Ldev/s7a/strata/geometry/IntSize;[I)Ldev/s7a/strata/render/DrawImage;
+	public static final fun createDrawImageOrNull (Ldev/s7a/strata/geometry/IntSize;ILkotlin/jvm/functions/Function2;)Ldev/s7a/strata/render/DrawImage;
+	public static final fun createDrawImageOrNull (Ldev/s7a/strata/geometry/IntSize;[II)Ldev/s7a/strata/render/DrawImage;
+	public static synthetic fun createDrawImageOrNull$default (Ldev/s7a/strata/geometry/IntSize;ILkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/s7a/strata/render/DrawImage;
+	public static synthetic fun createDrawImageOrNull$default (Ldev/s7a/strata/geometry/IntSize;[IIILjava/lang/Object;)Ldev/s7a/strata/render/DrawImage;
 	public static final synthetic fun createOwnedDrawImage (Ldev/s7a/strata/geometry/IntSize;[I)Ldev/s7a/strata/render/DrawImage;
 }
 

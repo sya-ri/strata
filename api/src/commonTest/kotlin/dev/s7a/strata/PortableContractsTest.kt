@@ -11,6 +11,7 @@ import dev.s7a.strata.internal.platform.scalarAt
 import dev.s7a.strata.layout.ParentDataKey
 import dev.s7a.strata.projection.ProjectionType
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.render.createDrawImageOrNull
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.resource.parseUuid
 import dev.s7a.strata.semantics.SemanticsRole
@@ -20,6 +21,7 @@ import dev.s7a.strata.state.mutableStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 /**
  * Runs deterministic low-level portability contracts on JVM and JavaScript.
@@ -57,6 +59,21 @@ internal class PortableContractsTest {
         val image = createDrawImage(IntSize(2, 2), intArrayOf(1, 2, 3, 4))
         assertEquals(4, image.argbAt(1, 1))
         assertFailsWith<IllegalArgumentException> { image.argbAt(2, 1) }
+    }
+
+    @Test
+    fun dynamicImagesPreflightStorageAndPreserveValidSnapshots() {
+        val size = IntSize(2, 2)
+        val pixels = intArrayOf(1, 2, 3, 4)
+        assertNull(createDrawImageOrNull(size, intArrayOf()))
+        assertNull(createDrawImageOrNull(size, pixels, maxPixels = 3))
+        assertNull(createDrawImageOrNull(IntSize(Int.MAX_VALUE, Int.MAX_VALUE)) { _, _ -> error("Too large") })
+        assertNull(createDrawImageOrNull(size, maxPixels = 3) { _, _ -> error("Over budget") })
+        val image = checkNotNull(createDrawImageOrNull(size, pixels, maxPixels = 4))
+        pixels.fill(0)
+        assertEquals(image, createDrawImageOrNull(size, maxPixels = 4) { x, y -> y * 2 + x + 1 })
+        assertEquals(IntSize.Zero, createDrawImageOrNull(IntSize.Zero, maxPixels = 0) { _, _ -> error("Empty") }?.size)
+        assertFailsWith<IllegalStateException> { createDrawImageOrNull(size) { _, _ -> error("Producer failure") } }
     }
 
     @Test

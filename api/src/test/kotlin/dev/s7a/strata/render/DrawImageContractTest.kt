@@ -295,13 +295,21 @@ internal class DrawImageContractTest {
             factory.declaredMethods.filter { method ->
                 Modifier.isPublic(method.modifiers) && method.isSynthetic.not()
             }
-        assertEquals(2, methods.size)
+        assertEquals(4, methods.size)
         methods.forEach { method ->
-            assertEquals("createDrawImage", method.name)
             assertTrue(Modifier.isStatic(method.modifiers))
             assertEquals(DrawImage::class.java, method.returnType)
         }
-        assertEquals(setOf(listOf(IntSize::class.java, IntArray::class.java), listOf(IntSize::class.java, Function2::class.java)), methods.map { it.parameterTypes.toList() }.toSet())
+        val limit = Int::class.javaPrimitiveType
+        assertEquals(
+            setOf(
+                "createDrawImage" to listOf(IntSize::class.java, IntArray::class.java),
+                "createDrawImage" to listOf(IntSize::class.java, Function2::class.java),
+                "createDrawImageOrNull" to listOf(IntSize::class.java, IntArray::class.java, limit),
+                "createDrawImageOrNull" to listOf(IntSize::class.java, limit, Function2::class.java),
+            ),
+            methods.map { it.name to it.parameterTypes.toList() }.toSet(),
+        )
     }
 
     private fun emptyImage(size: IntSize): DrawImage = createDrawImage(size, intArrayOf())
