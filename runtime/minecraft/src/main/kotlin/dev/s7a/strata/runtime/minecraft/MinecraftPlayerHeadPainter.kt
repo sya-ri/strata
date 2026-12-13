@@ -41,21 +41,33 @@ internal class MinecraftPlayerHeadPainter {
         val left = (scope.size.width - size) / 2
         val top = (scope.size.height - size) / 2
         val destination = FloatRect(left.toFloat(), top.toFloat(), (left + size).toFloat(), (top + size).toFloat())
+
+        fun layer(
+            image: DrawImage,
+            source: FloatRect,
+        ) {
+            // Float coordinates can collapse a small centered head in a very wide or tall allocation.
+            val horizontal = destination.left.toDouble() == left.toDouble() && destination.right.toDouble() == (left + size).toDouble()
+            val vertical = destination.top.toDouble() == top.toDouble() && destination.bottom.toDouble() == (top + size).toDouble()
+            if (horizontal && vertical) {
+                scope.sampledImage(image, source, destination, alphaCutoff = 0f)
+            } else {
+                val region = IntRect(source.left.toInt(), source.top.toInt(), source.right.toInt(), source.bottom.toInt())
+                scope.blitImage(image, region, IntRect(left, top, left + size, top + size))
+            }
+        }
+
         if (size % SOURCE_EXTENT == 0 || MAX_FILTERED_EXTENT < size) {
             clear()
-            scope.sampledImage(skin, sampledFaceSource, destination, alphaCutoff = 0f)
-            if (showHat) {
-                scope.sampledImage(skin, sampledHatSource, destination, alphaCutoff = 0f)
-            }
+            layer(skin, sampledFaceSource)
+            if (showHat) layer(skin, sampledHatSource)
             return
         }
 
         prepare(skin, size)
         val source = FloatRect(0f, 0f, size.toFloat(), size.toFloat())
-        scope.sampledImage(checkNotNull(cachedFace), source, destination, alphaCutoff = 0f)
-        if (showHat) {
-            scope.sampledImage(checkNotNull(cachedHat), source, destination, alphaCutoff = 0f)
-        }
+        layer(checkNotNull(cachedFace), source)
+        if (showHat) layer(checkNotNull(cachedHat), source)
     }
 
     /**

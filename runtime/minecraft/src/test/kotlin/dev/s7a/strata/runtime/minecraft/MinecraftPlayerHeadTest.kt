@@ -14,6 +14,7 @@ import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.UiTree
 import dev.s7a.strata.runtime.headless.rasterizeHeadless
+import dev.s7a.strata.runtime.headless.rasterizeHeadlessRegion
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
@@ -112,6 +113,27 @@ internal class MinecraftPlayerHeadTest {
             val replacedSize = tree.paint().single() as DrawCommand.SampledImage
             assertNotSame(replacedSkin.image, replacedSize.image)
             assertEquals(IntSize(11, 11), replacedSize.image.size)
+        }
+    }
+
+    @Test
+    fun extremeAspectRatiosKeepTheCenteredRegionRepresentableAndRecover() {
+        for (extent in listOf(1, 8)) {
+            val wide = IntSize(2_000_000_000, extent)
+            val tall = IntSize(extent, 2_000_000_000)
+            legacyHost(testSkin(), showHat = true, size = 8).use { host ->
+                host.attach()
+                for (size in listOf(wide, tall)) {
+                    val frame = host.frame(size)
+                    val left = (size.width - extent) / 2
+                    val top = (size.height - extent) / 2
+                    val center = IntRect(left, top, left + extent, top + extent)
+                    val image = rasterizeHeadlessRegion(frame.drawCommands, center, 1)
+                    assertEquals(0xFF7F0080.toInt(), image.argbAt(0, 0))
+                    assertEquals(0xFF7F0080.toInt(), image.argbAt(extent - 1, extent - 1))
+                }
+                assertEquals(2, host.frame(IntSize(8, 8)).drawCommands.size)
+            }
         }
     }
 
