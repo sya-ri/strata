@@ -109,12 +109,7 @@ internal class RemoteVirtualListElement(
                         return InputResult.Ignored
                     }
                 }
-            if (delta.isFinite()) {
-                current.state.scrollBy(delta)
-                val context = current.context
-                context.states.flushEdits(context.actions)
-                context.actions.send(current.properties.demand, BuiltinProjection.VirtualList.type, ProjectionValue.Real(delta.coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())))
-            }
+            if (delta.isFinite()) scrollByDrag(delta)
             return InputResult.Consumed
         }
 
@@ -128,12 +123,14 @@ internal class RemoteVirtualListElement(
             get() = current.state.metricsFor(checkNotNull(observation)).canScroll
 
         override fun scrollByDrag(delta: Double): Double {
-            val previous = current.state.metricsFor(checkNotNull(observation)).offset
-            current.state.scrollBy(delta)
+            val origin = checkNotNull(observation)
+            val previous = current.state.metricsFor(origin).offset
+            val moved = current.state.scrollBy(delta, origin) - previous
+            if (moved != 0.0) invalidate(DirtyMask.of(DirtyPhase.Layout))
             val context = current.context
             context.states.flushEdits(context.actions)
             context.actions.send(current.properties.demand, BuiltinProjection.VirtualList.type, ProjectionValue.Real(delta.coerceIn(-Int.MAX_VALUE.toDouble(), Int.MAX_VALUE.toDouble())))
-            return current.state.metricsFor(checkNotNull(observation)).offset - previous
+            return moved
         }
 
         fun update(next: RemoteVirtualListElement): DirtyMask {

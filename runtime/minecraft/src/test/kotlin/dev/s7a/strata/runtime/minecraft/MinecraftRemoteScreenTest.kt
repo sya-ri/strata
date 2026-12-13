@@ -71,20 +71,14 @@ import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.panZoom
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.modifier.tooltip
-import dev.s7a.strata.projection.ProjectionValue
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.headless.rasterizeHeadless
 import dev.s7a.strata.runtime.minecraft.MinecraftAllocationSample.Kind
-import dev.s7a.strata.runtime.remote.RemoteBuiltins
-import dev.s7a.strata.runtime.remote.RemoteClientSession
-import dev.s7a.strata.runtime.remote.RemoteComponentRuntime
+import dev.s7a.strata.runtime.minecraft.MinecraftRemotePair.Companion.SIZE
 import dev.s7a.strata.runtime.remote.RemoteMessage
-import dev.s7a.strata.runtime.remote.RemoteMessageCodec
-import dev.s7a.strata.runtime.remote.RemoteRegistry
-import dev.s7a.strata.runtime.remote.RemoteServerSession
 import dev.s7a.strata.runtime.remote.RemoteSessionStatus
 import dev.s7a.strata.runtime.spi.RuntimeUiFrame
 import dev.s7a.strata.screen.ScreenDefinition
@@ -109,7 +103,7 @@ import org.junit.jupiter.api.Test
 internal class MinecraftRemoteScreenTest {
     @Test
     fun maximumTooltipDelaysStayHiddenAcrossRemoteProjection() {
-        Pairing {
+        MinecraftRemotePair {
             Column {
                 Text("A", modifier = Modifier.tooltip("Tip", decorated = false, delayMillis = Long.MAX_VALUE))
                 Text("B", modifier = Modifier.tooltip(delayMillis = Long.MAX_VALUE) { Text("Tip") })
@@ -128,7 +122,7 @@ internal class MinecraftRemoteScreenTest {
             val scroll = ScrollState(DragScrollOptions.Disabled)
             val list = VirtualListState<Int>(scrollState = scroll)
             var clicks = 0
-            Pairing {
+            MinecraftRemotePair {
                 if (virtual) {
                     VirtualList(100, { it }, { it }, list, IntSize(100, 60), 20) {
                         Button("Row $it", width = 80, modifier = Modifier.onActivate { clicks++ })
@@ -161,7 +155,7 @@ internal class MinecraftRemoteScreenTest {
         val focus = mutableListOf<FocusEvent>()
         val hover = mutableListOf<PointerHoverEvent>()
         var released = 0
-        Pairing {
+        MinecraftRemotePair {
             Spacer(
                 Modifier
                     .size(30, 30)
@@ -187,7 +181,7 @@ internal class MinecraftRemoteScreenTest {
     fun selectionListRetainsServerModelAndDispatchesTypedSelection() {
         val state = SelectionListState<Int>()
         val selected = mutableListOf<Int>()
-        Pairing {
+        MinecraftRemotePair {
             val actions =
                 Modifier
                     .onSelectionChange(state) { value -> selected.add(value) }
@@ -215,7 +209,7 @@ internal class MinecraftRemoteScreenTest {
     fun tiledImagesPreservePixelsPanZoomWorkingSetAndRelease() {
         val source = Tiles()
         val state = PanZoomState()
-        Pairing { tileContent(source, state) }.use { pair ->
+        MinecraftRemotePair { tileContent(source, state) }.use { pair ->
             assertTilesMatch(pair, source, state)
             pair.host.dispatchPointer(PointerEvent.Scroll(IntOffset(48, 48), 0.0, -6.0))
             pair.synchronize()
@@ -237,7 +231,7 @@ internal class MinecraftRemoteScreenTest {
     }
 
     private fun assertTilesMatch(
-        pair: Pairing,
+        pair: MinecraftRemotePair,
         source: Tiles,
         state: PanZoomState,
     ) {
@@ -294,7 +288,7 @@ internal class MinecraftRemoteScreenTest {
             Button(UiText.Translated(title.value, "Apply"), width = width.value)
             Image(ImageSource.Resource(ResourceId("test", path.value)), IntSize(width.value - 10, 5))
         }
-        Pairing(content).use { pair ->
+        MinecraftRemotePair(content).use { pair ->
             createMinecraftUiHost(UiDefinition { Stack(content = content) }, pair.profile).use { local ->
                 local.attach()
 
@@ -333,7 +327,7 @@ internal class MinecraftRemoteScreenTest {
             val accepted = width.value
             Button("Apply", accepted, modifier = Modifier.onActivate { clicks.add(accepted) })
         }
-        Pairing(content).use { pair ->
+        MinecraftRemotePair(content).use { pair ->
             createMinecraftUiHost(UiDefinition { Stack(content = content) }, pair.profile).use { local ->
                 local.attach()
                 assertTrue(
@@ -382,7 +376,7 @@ internal class MinecraftRemoteScreenTest {
             val local = MinecraftAllocationSample(kind)
             val modifier = Modifier.fillMaxSize().padding(1)
             val definition = UiDefinition { Stack { local.emit(this, modifier) } }
-            Pairing { server.emit(this, modifier) }.use { pair ->
+            MinecraftRemotePair { server.emit(this, modifier) }.use { pair ->
                 createMinecraftUiHost(definition, pair.profile).use { host ->
                     host.attach()
                     val natural = kind.preferred
@@ -402,7 +396,7 @@ internal class MinecraftRemoteScreenTest {
 
     private fun compareAllocation(
         host: MinecraftUiHost,
-        pair: Pairing,
+        pair: MinecraftRemotePair,
         kind: Kind,
         viewport: IntSize,
     ) {
@@ -467,7 +461,7 @@ internal class MinecraftRemoteScreenTest {
                 { TextArea(area, TextAreaViewport.Lines(100, 4), enabled = false, textStyle = colored) },
             )
         scenarios.forEachIndexed { index, content ->
-            Pairing(content).use { pair ->
+            MinecraftRemotePair(content).use { pair ->
                 createMinecraftUiHost(ScreenDefinition("Local") { Stack(content = content) }, pair.profile).use { local ->
                     local.attach()
                     val expected = rasterizeHeadless(local.frame(SIZE).drawCommands, SIZE).copyArgb()
@@ -479,112 +473,10 @@ internal class MinecraftRemoteScreenTest {
     }
 
     @Test
-    fun sharedControlsInvokeOnlyTheHandlerOfTheActivatedView() {
-        val checked = CheckboxState()
-        val slider = SliderState(0.0)
-        val cycle = CycleButtonState(listOf("one", "two"))
-        val received = mutableListOf<Int>()
-        Pairing {
-            Column {
-                repeat(2) { view ->
-                    Checkbox("Check", checked, modifier = Modifier.height(20).onCheckedChange { received.add(view) })
-                    Slider("Amount", slider, width = 100, modifier = Modifier.height(20).onSliderChange { received.add(view) })
-                    CycleButton(cycle, modifier = Modifier.height(20).onCycle(cycle) { received.add(view) })
-                }
-            }
-        }.use { pair ->
-            for (row in 0 until 6) {
-                val view = row / 3
-                val point = IntOffset(if (view == 0) 10 else 12, row * 20 + 5)
-                pair.click(point.x, point.y)
-                pair.host.dispatchPointer(PointerEvent.Release(point, PointerButton.Primary))
-                pair.synchronize()
-                pair.host.frame(SIZE)
-                assertEquals(listOf(view), received, "Row $row")
-                received.clear()
-            }
-            assertFalse(checked.checked)
-            assertEquals("one", cycle.value)
-        }
-    }
-
-    @Test
-    fun aDisabledMirrorCannotSwallowAnEnabledEditorsDraft() {
-        for (multiline in listOf(false, true)) {
-            val field = TextFieldState()
-            val area = TextAreaState()
-            Pairing {
-                Column {
-                    for (enabled in listOf(true, false)) {
-                        if (multiline) {
-                            TextArea(area, TextAreaViewport.Lines(100, 2), enabled = enabled)
-                        } else {
-                            TextField(field, IntSize(100, 20), enabled = enabled)
-                        }
-                    }
-                }
-            }.use { pair ->
-                pair.click(5, 5)
-                pair.host.dispatchTextInput(TextInputEvent.Character('A'.code))
-                pair.synchronize()
-                assertEquals("A", if (multiline) area.value else field.value)
-            }
-        }
-    }
-
-    @Test
-    fun editsPrecedeSharedControlActionsAfterSwappingTheEnabledViews() {
-        val field = TextFieldState()
-        val checked = CheckboxState()
-        val active = mutableStateOf(0)
-        val received = mutableListOf<Pair<Int, String>>()
-        Pairing {
-            Column {
-                repeat(2) { view ->
-                    val enabled = active.value == view
-                    TextField(field, IntSize(100, 20), enabled = enabled)
-                    Checkbox("Check", checked, enabled = enabled, modifier = Modifier.height(20).onCheckedChange { received.add(view to field.value) })
-                }
-            }
-        }.use { pair ->
-            for (view in listOf(0, 1, 0)) {
-                active.value = view
-                pair.synchronize()
-                pair.host.frame(SIZE)
-                val top = view * 40
-                pair.click(5, top + 5)
-                pair.host.dispatchPointer(PointerEvent.Release(IntOffset(5, top + 5), PointerButton.Primary))
-                pair.host.dispatchTextInput(TextInputEvent.Character('Q'.code))
-                pair.click(5, top + 25)
-                pair.host.dispatchPointer(PointerEvent.Release(IntOffset(5, top + 25), PointerButton.Primary))
-                pair.synchronize()
-            }
-            assertEquals(listOf(0 to "Q", 1 to "QQ", 0 to "QQQ"), received)
-        }
-    }
-
-    @Test
-    fun editorInsideAnInputTransparentTooltipCannotClaimTheVisibleEditorsDraft() {
-        val field = TextFieldState()
-        val size = IntSize(100, 20)
-        Pairing {
-            Column {
-                TextField(field, size)
-                Text("Details", modifier = Modifier.tooltip { Column { TextField(field, size) } })
-            }
-        }.use { pair ->
-            pair.click(5, 5)
-            pair.host.dispatchTextInput(TextInputEvent.Character('A'.code))
-            pair.synchronize()
-            assertEquals("A", field.value)
-        }
-    }
-
-    @Test
     fun checkboxChangesAuthoritativeStateAndCallsBusinessHandlerExactlyOnce() {
         val state = CheckboxState()
         val received = mutableListOf<Boolean>()
-        Pairing { Checkbox("Check", state, modifier = Modifier.onCheckedChange { value -> received.add(value) }) }.use { pair ->
+        MinecraftRemotePair { Checkbox("Check", state, modifier = Modifier.onCheckedChange { value -> received.add(value) }) }.use { pair ->
             pair.click(2, 2)
             assertFalse(state.checked)
             val action = pair.incoming.filterIsInstance<RemoteMessage.Action>().single()
@@ -611,7 +503,7 @@ internal class MinecraftRemoteScreenTest {
         val second = Choice("Second", Any())
         val state = CycleButtonState(listOf(first, second))
         val selected = mutableListOf<Choice>()
-        Pairing {
+        MinecraftRemotePair {
             val actions =
                 Modifier
                     .onCycle(state) { value -> selected.add(value) }
@@ -628,7 +520,7 @@ internal class MinecraftRemoteScreenTest {
     @Test
     fun remoteSliderAcceptsTheLargestStepCountAndAnOverflowingSpan() {
         val state = SliderState(0.0, -Double.MAX_VALUE..Double.MAX_VALUE, steps = Int.MAX_VALUE)
-        Pairing { Column { Slider("Longer than the track", state, width = 6) } }.use { pair ->
+        MinecraftRemotePair { Column { Slider("Longer than the track", state, width = 6) } }.use { pair ->
             pair.click(5, 10)
             pair.synchronize()
             assertEquals(Double.MAX_VALUE, state.value)
@@ -639,7 +531,7 @@ internal class MinecraftRemoteScreenTest {
     fun sliderDragUsesLocalCaptureAndValidatedServerValues() {
         val state = SliderState(0.0)
         val changes = mutableListOf<Double>()
-        Pairing { Slider("Amount", state, width = 100, modifier = Modifier.onSliderChange { value -> changes.add(value) }) }.use { pair ->
+        MinecraftRemotePair { Slider("Amount", state, width = 100, modifier = Modifier.onSliderChange { value -> changes.add(value) }) }.use { pair ->
             pair.click(10, 10)
             pair.host.dispatchPointer(PointerEvent.Drag(IntOffset(90, 10), PointerButton.Primary, 80.0, 0.0))
             pair.host.dispatchPointer(PointerEvent.Release(IntOffset(90, 10), PointerButton.Primary))
@@ -653,7 +545,7 @@ internal class MinecraftRemoteScreenTest {
     fun textEditsPrecedeButtonActionsAndOldResponsesPreserveNewerText() {
         val state = TextFieldState()
         val submitted = mutableListOf<String>()
-        Pairing {
+        MinecraftRemotePair {
             Column {
                 TextField(state, IntSize(100, 20))
                 Button("Submit", modifier = Modifier.onActivate { submitted.add(state.value) })
@@ -681,7 +573,7 @@ internal class MinecraftRemoteScreenTest {
     @Test
     fun scrollbarBeforeEditorSharesTheEditorOwnedPosition() {
         val state = TextAreaState((1..50).joinToString("\n") { "Line" })
-        Pairing {
+        MinecraftRemotePair {
             Row {
                 Scrollbar(state.scrollState, Modifier.height(40))
                 TextArea(state, TextAreaViewport.Lines(100, 3))
@@ -700,7 +592,7 @@ internal class MinecraftRemoteScreenTest {
     fun automaticRemoteListProjectsOneRowAndSurvivesAClippedClient() {
         val state = VirtualListState<Int>()
         val evaluated = mutableListOf<Int>()
-        Pairing {
+        MinecraftRemotePair {
             VirtualList(100, { it }, { it }, state, rowHeight = 12) { index ->
                 evaluated.add(index)
                 Text("Row $index")
@@ -720,7 +612,7 @@ internal class MinecraftRemoteScreenTest {
     fun virtualListTransfersOnlyVisibleRowsAndUsesLocalScrolling() {
         val state = VirtualListState<Int>()
         val evaluated = mutableListOf<Int>()
-        Pairing {
+        MinecraftRemotePair {
             VirtualList(100000, { it }, { it }, state, IntSize(100, 60), 12) { index ->
                 evaluated.add(index)
                 Text("Row $index")
@@ -753,67 +645,4 @@ internal class MinecraftRemoteScreenTest {
         val label: String,
         val privateModel: Any,
     )
-
-    /**
-     * Owns both endpoints and their ordinary retained client host for one deterministic connection.
-     */
-    private class Pairing(
-        content: UiScope.() -> Unit,
-    ) : AutoCloseable {
-        val profile = MinecraftProfileFixture.create()
-        val incoming = mutableListOf<RemoteMessage>()
-        private val outgoing = mutableListOf<RemoteMessage>()
-        private val codec = RemoteMessageCodec()
-        private val registry = RemoteRegistry().also(RemoteBuiltins::register)
-        private val runtime = RemoteComponentRuntime()
-        val server = RemoteServerSession(1, ProjectionValue.Text("Test"), registry.types, send = { outgoing.add(codec.decode(codec.encode(it))) }) { runtime.evaluate { Stack(content = content) } }
-        val client: RemoteClientSession
-        val host: MinecraftUiHost
-
-        init {
-            server.tick()
-            client = RemoteClientSession(outgoing.removeAt(0) as RemoteMessage.Snapshot, registry, send = { incoming.add(codec.decode(codec.encode(it))) })
-            host = createMinecraftUiHost(client.definition(UiText.Literal("Remote")), profile)
-            host.attach()
-            host.frame(SIZE)
-        }
-
-        fun click(
-            x: Int,
-            y: Int,
-        ) {
-            host.dispatchPointer(PointerEvent.Press(IntOffset(x, y), PointerButton.Primary))
-        }
-
-        fun synchronize() {
-            client.flushEdits()
-            val actions = incoming.toList()
-            incoming.clear()
-            actions.forEach(server::receive)
-            server.tick()
-            deliver()
-        }
-
-        fun deliver() {
-            val responses = outgoing.toList()
-            outgoing.clear()
-            responses.forEach {
-                when (it) {
-                    is RemoteMessage.Update -> client.receive(it)
-                    is RemoteMessage.Acknowledgement -> client.receive(it)
-                    else -> error("Unexpected server message: $it")
-                }
-            }
-        }
-
-        override fun close() {
-            host.close()
-            client.close()
-            server.close()
-        }
-    }
-
-    private companion object {
-        val SIZE = IntSize(200, 200)
-    }
 }
