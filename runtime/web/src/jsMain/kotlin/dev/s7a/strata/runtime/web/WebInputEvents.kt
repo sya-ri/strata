@@ -37,17 +37,20 @@ internal class WebInputEvents(
     private val listeners = LinkedHashMap<WebDomEvent, EventListener>()
     private val originalTabIndex = root.getAttribute("tabindex")
     private val originalTouchAction = root.style.getPropertyValue("touch-action")
+    private val touchPriority = root.style.getPropertyPriority("touch-action")
+    private var started = false
     private var pressed: PointerButton? = null
     private var previous: IntOffset? = null
     private val blur = EventListener { transaction { reset() } }
     private val windowFocus =
         EventListener {
+            val target = root.ownerDocument?.activeElement as? HTMLElement ?: return@EventListener
+            if (root.contains(target).not()) return@EventListener
             transaction {
-                val target = root.ownerDocument?.activeElement as? HTMLElement
-                val identity = target?.getAttribute("data-strata-owner")?.toLongOrNull()
+                val identity = target.getAttribute("data-strata-owner")?.toLongOrNull()
                 if (identity != null) {
                     session.focusSemantics(identity)
-                } else if (target?.hasAttribute("data-strata-editor") == true) {
+                } else if (target.hasAttribute("data-strata-editor")) {
                     focusEditor(target)
                 }
             }
@@ -63,6 +66,7 @@ internal class WebInputEvents(
      * Installs only after initial markup has been validated and painted.
      */
     fun start() {
+        started = true
         root.tabIndex = -1
         root.style.setProperty("touch-action", "none")
         listen(WebDomEvent.PointerDown, ::pointer)
@@ -91,8 +95,11 @@ internal class WebInputEvents(
         listeners.clear()
         window.removeEventListener("blur", blur)
         window.removeEventListener("focus", windowFocus)
-        if (originalTabIndex == null) root.removeAttribute("tabindex") else root.setAttribute("tabindex", originalTabIndex)
-        root.style.setProperty("touch-action", originalTouchAction)
+        if (started) {
+            started = false
+            if (originalTabIndex == null) root.removeAttribute("tabindex") else root.setAttribute("tabindex", originalTabIndex)
+            root.style.setProperty("touch-action", originalTouchAction, touchPriority)
+        }
         pressed = null
         previous = null
         runtime = null

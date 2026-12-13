@@ -18,6 +18,15 @@ import dev.s7a.strata.ui.UiSession
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
 
+// Track live mounts on this browser agent without adding a DOM attribute or retaining the root here.
+private val mountedRoots: dynamic = js("new WeakSet()")
+
+private fun HTMLElement.isMounted(): Boolean = mountedRoots.has(this) as Boolean
+
+private fun HTMLElement.checkAvailable() {
+    check(isMounted().not()) { "A Web host already owns this root." }
+}
+
 /**
  * Owns one browser-agent retained session and the contents of a caller-owned DOM root.
  * The host polls frames through requestAnimationFrame; unchanged frames reuse the current DOM without rebuilding it.
@@ -115,17 +124,27 @@ public class WebUiHost internal constructor(
     internal fun closeResources() {
         if (closed) return
         closed = true
-        request?.let(window::cancelAnimationFrame)
+        val animation = request
         request = null
-        events.close()
         lastFrame = null
-        val primary = runCatching { session.close() }.exceptionOrNull()
-        val cleanup = runCatching { renderer.close() }.exceptionOrNull()
-        if (primary != null) {
-            if (cleanup != null && cleanup !== primary) primary.addSuppressed(cleanup)
-            throw primary
+        var primary: Throwable? = null
+
+        fun release(action: () -> Unit) {
+            runCatching(action).exceptionOrNull()?.let { failure ->
+                val previous = primary
+                if (previous == null) {
+                    primary = failure
+                } else if (previous !== failure) {
+                    previous.addSuppressed(failure)
+                }
+            }
         }
-        if (cleanup != null) throw cleanup
+        release { animation?.let(window::cancelAnimationFrame) }
+        release(events::close)
+        release(session::close)
+        release(renderer::close)
+        mountedRoots.delete(root)
+        primary?.let { throw it }
     }
 
     private fun <T> guarded(action: () -> T): T =
@@ -190,6 +209,7 @@ internal fun createWebHost(
     require(definition.presentation == UiPresentation.Screen) {
         "The Web runtime supports Screen presentation."
     }
+    root.checkAvailable()
     val runtime = WebComponentRuntime(theme, resources)
     val transferred = definition.transfer()
     var host: WebUiHost? = null
@@ -203,7 +223,10 @@ internal fun createWebHost(
             }
         }, close = { host?.closeResources() })
     val session = createRuntimeUiSession(controls) { ComponentRuntimeBridge.evaluate(runtime, transferred.content) }
-    return WebUiHost(root, session, viewport, controls, theme, runtime).also { host = it }
+    return WebUiHost(root, session, viewport, controls, theme, runtime).also {
+        host = it
+        mountedRoots.add(root)
+    }
 }
 
 /**
@@ -221,7 +244,7 @@ public fun mountWeb(
 
 /**
  * Attempts a browser mount when the presentation or preexisting HTML is selected dynamically.
- * A HUD returns null without transferring [definition].
+ * A HUD or an already mounted root returns null without transferring [definition].
  * A markup mismatch consumes [definition], closes the attempted session and leaves the supplied children intact.
  * Use a fresh screen definition for a retry. Application, lifecycle, DOM and cleanup failures still propagate.
  */
@@ -232,7 +255,7 @@ public fun mountWebOrNull(
     resources: WebUiResources = WebUiResources(),
     theme: WebTheme = WebTheme.Native,
 ): WebUiHost? {
-    if (definition.presentation != UiPresentation.Screen) return null
+    if (definition.presentation != UiPresentation.Screen || root.isMounted()) return null
     return try {
         mountWeb(definition, root, viewport, resources, theme)
     } catch (mismatch: WebDomRenderer.HydrationMismatch) {
@@ -250,7 +273,7 @@ public fun mountWeb(
     definition: ScreenDefinition,
     root: HTMLElement,
     viewport: IntSize,
-): WebUiHost = mountWeb(definition.asUiDefinition(), root, viewport)
+): WebUiHost = mountWeb(definition, root, viewport, WebTheme.Native)
 
 /**
  * Compatibility overload for mounting a themed screen.
@@ -262,4 +285,7 @@ public fun mountWeb(
     root: HTMLElement,
     viewport: IntSize,
     theme: WebTheme,
-): WebUiHost = mountWeb(definition.asUiDefinition(), root, viewport, theme)
+): WebUiHost {
+    root.checkAvailable()
+    return mountWeb(definition.asUiDefinition(), root, viewport, theme)
+}

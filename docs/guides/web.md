@@ -23,11 +23,11 @@ This guide describes the development sources; check the matching release documen
 
 Call `mountWeb(definition, root, viewport)` on the browser agent and retain the returned host for the screen's lifetime.
 The host exclusively owns the root's children until close.
-Use `mountWebOrNull` to handle unsupported HUD presentation or initial HTML that differs from the new screen.
-It leaves the existing DOM intact in both cases.
+Use `mountWebOrNull` to handle unsupported HUD presentation, a root that already has a live host, or initial HTML that differs from the new screen.
+It leaves the existing DOM intact in all three cases.
 Native editors must match the serialized and live values, enabled state, length limit and input type or wrapping mode.
 Generated fragments and standalone documents preserve leading blank lines in a TextArea.
-A HUD remains available for another host.
+A HUD or a definition offered to a busy root remains available for another host.
 A mismatched screen has already transferred its definition, so retry with a fresh one.
 Application callbacks and cleanup failures still propagate.
 Update caller-owned state or publish source revisions; the next animation frame commits them through the shared retained engine.
@@ -117,6 +117,7 @@ Browser-native IME candidate decoration is owned by the browser and operating sy
 
 Images remain immutable borrowed snapshots.
 The caller owns prepared font handles and must close them after all borrowing hosts close.
+Closing a host restores the root’s previous layout styles, touch policy and tab index before another screen can mount there.
 Host close cancels animation, removes native listeners, releases state and tile observations, removes owned DOM and releases references to the resource snapshot.
 A new resource-pack generation requires a new prepared snapshot and host; ordinary asynchronous data revisions retain the current host.
 

@@ -37,6 +37,11 @@ internal class WebDomRenderer(
     private var initialized = false
     private var stylesheet: HTMLElement? = null
     private val originalTheme = root.getAttribute("data-strata-theme-root")
+    private val hadStyle = root.hasAttribute("style")
+    private val originalLayout =
+        listOf("position", "width", "height").associateWith { property ->
+            root.style.getPropertyValue(property) to root.style.getPropertyPriority(property)
+        }
 
     /**
      * Applies one detached frame in paint order, preserving matching native element identity across reordering.
@@ -113,6 +118,9 @@ internal class WebDomRenderer(
         stylesheet = null
         resources = null
         if (initialized) {
+            originalLayout.forEach { (property, value) -> root.style.setProperty(property, value.first, value.second) }
+            // Reading the attribute first makes deferred inline style mutations visible to removal.
+            if (hadStyle.not() && root.style.length == 0 && root.hasAttribute("style")) root.removeAttribute("style")
             if (originalTheme == null) root.removeAttribute("data-strata-theme-root") else root.setAttribute("data-strata-theme-root", originalTheme)
         }
     }

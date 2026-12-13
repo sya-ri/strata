@@ -55,7 +55,8 @@ internal class WebProfileSurfaceTest {
             assertSame(progress, root.firstElementChild)
             assertTrue(progress.hasAttribute("value"))
             assertEquals("0%", progress.getAttribute("aria-valuetext"))
-            assertNull(mountWebOrNull(UiDefinition { LoadingIndicator() }, root, viewport))
+            val snapshot = root.cloneNode(true) as HTMLElement
+            assertNull(mountWebOrNull(UiDefinition { LoadingIndicator() }, snapshot, viewport))
             loading.value = true
             host.render(viewport)
             assertFalse(progress.hasAttribute("value"))
