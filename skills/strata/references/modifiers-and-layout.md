@@ -1316,6 +1316,7 @@ method dev.s7a.strata.component.PanZoomState.centerOn(dev.s7a.strata.geometry.Do
 method dev.s7a.strata.component.PanZoomState.collapse$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomStateObserver): void
 method dev.s7a.strata.component.PanZoomState.contentToLocal$dev_s7a_strata_api(dev.s7a.strata.geometry.DoubleOffset, dev.s7a.strata.component.PanZoomMetrics): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.contentToLocal(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.forInput$dev_s7a_strata_api(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.forViewport$dev_s7a_strata_api(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.getMaximumZoom(): double
 method dev.s7a.strata.component.PanZoomState.getMetrics(): dev.s7a.strata.component.PanZoomMetrics
@@ -1323,9 +1324,11 @@ method dev.s7a.strata.component.PanZoomState.getMinimumZoom(): double
 method dev.s7a.strata.component.PanZoomState.localToContent(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.observe(kotlin.jvm.functions.Function1): dev.s7a.strata.component.PanZoomStateObserver
 method dev.s7a.strata.component.PanZoomState.panBy(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.panFrom$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomMetrics, dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.reset(): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.updateGeometry(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit, dev.s7a.strata.component.PanZoomStateObserver): void
 method dev.s7a.strata.component.PanZoomState.zoomBy(double, dev.s7a.strata.geometry.DoubleOffset): double
+method dev.s7a.strata.component.PanZoomState.zoomFrom$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomMetrics, double, dev.s7a.strata.geometry.DoubleOffset): double
 method dev.s7a.strata.component.PanZoomState.zoomTo(double, dev.s7a.strata.geometry.DoubleOffset): double
 ```
 
