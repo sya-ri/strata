@@ -21,6 +21,7 @@ import dev.s7a.strata.layout.MeasureScope
 import dev.s7a.strata.layout.SpacerElement
 import dev.s7a.strata.layout.VerticalAlignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.PanZoomModifier
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.node.ClipChildrenNode
 import dev.s7a.strata.node.DeclarationProjectionNode
@@ -66,7 +67,7 @@ internal class TiledImageElement private constructor(
         identity = key?.let(ElementIdentity::Keyed) ?: ElementIdentity.Positional,
         type = TYPE,
         children = children,
-        modifier = modifier,
+        modifier = PanZoomModifier.bindViewport(modifier, state, bounds, fit),
     ) {
     /**
      * Retained clipped overlay layout and publisher of local viewport geometry.

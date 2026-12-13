@@ -75,9 +75,16 @@ public class PanZoomState(
      * @throws IllegalStateException when called from another execution owner.
      * @throws Throwable when a state observer fails after the new metrics are committed.
      */
-    public fun panBy(delta: DoubleOffset): DoubleOffset {
-        checkOwner()
-        val center = currentMetrics.center
+    public fun panBy(delta: DoubleOffset): DoubleOffset = panFrom(metrics, delta)
+
+    /**
+     * Applies a content-space drag relative to the receiving view's visible center.
+     */
+    internal fun panFrom(
+        view: PanZoomMetrics,
+        delta: DoubleOffset,
+    ): DoubleOffset {
+        val center = view.center
         return centerOn(DoubleOffset((center.x + delta.x).saturated(), (center.y + delta.y).saturated()))
     }
 
@@ -143,11 +150,28 @@ public class PanZoomState(
     public fun zoomTo(
         zoom: Double,
         anchor: DoubleOffset? = null,
+    ): Double = zoomFrom(metrics, zoom, anchor)
+
+    /**
+     * Keeps the anchor in the receiving view's coordinate space before applying the reference viewport's bounds.
+     */
+    internal fun zoomFrom(
+        view: PanZoomMetrics,
+        zoom: Double,
+        anchor: DoubleOffset?,
     ): Double {
         checkOwner()
         require(zoom.isFinite() && 0.0 < zoom) { "Zoom must be finite and positive." }
         val nextZoom = zoom.coerceIn(minimumZoom, maximumZoom)
-        val next = withZoom(currentMetrics, nextZoom, anchor)
+        val reference = currentMetrics
+        if (nextZoom == reference.zoom) return reference.zoom
+        val local = withZoom(view, nextZoom, anchor)
+        val next =
+            if (view === reference) {
+                local
+            } else {
+                buildMetrics(local.center, nextZoom, reference.contentBounds, reference.viewportSize, reference.fit)
+            }
         publish(next, origin = null)
         return next.zoom
     }
@@ -279,6 +303,20 @@ public class PanZoomState(
         viewports[origin.token] = next
         centerRequested = true
         if (viewports.keys.first() === origin.token) publish(next, origin.token)
+    }
+
+    /**
+     * Uses local coordinates for a matching live view. Independent controls use the reference transform.
+     */
+    internal fun forInput(
+        bounds: LongRect,
+        size: IntSize,
+        fit: PanZoomFit,
+    ): PanZoomMetrics {
+        checkOwner()
+        if (viewports.size < 2) return currentMetrics
+        val measured = viewports.values.any { it.contentBounds == bounds && it.viewportSize == size && it.fit == fit }
+        return if (measured) forViewport(bounds, size, fit) else currentMetrics
     }
 
     /**

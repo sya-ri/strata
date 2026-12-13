@@ -79,7 +79,10 @@ An interactive overlay that consumes a primary press prevents the later pan modi
 
 `Modifier.panZoom` uses the generic captured-pointer contract.
 A consumed primary press captures subsequent drag and matching release outside bounds and clips; cancel, removal, detach, close, window input reset, and failure end the gesture once.
-Wheel zoom preserves the content coordinate under the pointer, and programmatic controls use the same `PanZoomState` operations.
+A `panZoom` modifier on a tiled image uses that view’s measured scale and fit for dragging, wheel zoom and pinch gestures.
+Place the modifier inside padding or scaling modifiers so its bounds match the image viewport.
+Independent controls use the reference viewport.
+Zoom preserves the content coordinate under the pointer where the shared bounds allow it.
 
 Rotation, tilt, inertia, multi-touch gestures, arbitrary subtree scaling, marker models, selection, route finding, and editing are outside the component contract.
 
