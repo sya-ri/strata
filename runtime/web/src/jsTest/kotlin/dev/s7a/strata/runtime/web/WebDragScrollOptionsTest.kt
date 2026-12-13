@@ -35,38 +35,59 @@ import kotlin.test.assertTrue
  */
 internal class WebDragScrollOptionsTest {
     @Test
-    fun capturedTouchMovementKeepsItsDirectionAcrossTheWholeCoordinateRange() {
+    fun capturedTouchMovementKeepsItsDirectionAcrossTheWholeCoordinateRange() =
+        withTouchScroll { scroll, taps ->
+            send("pointerdown", 10)
+            send("pointermove", Int.MIN_VALUE)
+            assertEquals(scroll.metrics.maximumOffset, scroll.metrics.offset)
+            send("pointermove", Int.MAX_VALUE)
+            assertEquals(0.0, scroll.metrics.offset)
+            send("pointerup", 10)
+            assertEquals(scroll.metrics.maximumOffset, scroll.metrics.offset)
+            assertTrue(taps.isEmpty())
+        }
+
+    @Test
+    fun aTouchReleaseIncludesMovementAfterTheLastPointerSample() =
+        withTouchScroll { scroll, taps ->
+            send("pointerdown", 50)
+            send("pointerup", 10)
+            assertTrue(taps.isEmpty())
+            assertEquals(40.0, scroll.metrics.offset)
+            send("pointerdown", 50)
+            send("pointermove", 43)
+            send("pointerup", 40)
+            assertEquals(50.0, scroll.metrics.offset)
+            send("pointerdown", 20)
+            send("pointerup", 18)
+            assertEquals(listOf(IntOffset(10, 18)), taps)
+        }
+
+    private fun WebTouchGestures.send(
+        type: String,
+        y: Int,
+    ) {
+        val event = Event(type)
+        event.asDynamic().pointerId = 1
+        event.asDynamic().pointerType = "touch"
+        assertTrue(handle(event, IntOffset(10, y)))
+    }
+
+    private fun withTouchScroll(action: WebTouchGestures.(ScrollState, List<IntOffset>) -> Unit) {
         val root = document.createElement("div") as HTMLElement
         val scroll = ScrollState()
+        val taps = mutableListOf<IntOffset>()
         val runtime = WebComponentRuntime()
-        val session =
-            createRuntimeUiSession {
-                ComponentRuntimeBridge.evaluate(runtime) {
-                    ScrollArea(scroll) { Spacer(Modifier.size(20, 200)) }
-                }
+        createRuntimeUiSession {
+            ComponentRuntimeBridge.evaluate(runtime) {
+                ScrollArea(scroll) { Spacer(Modifier.size(20, 200)) }
             }
-        try {
+        }.use { session ->
             session.attach()
             session.frame(Constraints.fixed(100, 60), FrameTime(0))
-            WebTouchGestures(root, session) { error("A pan must not tap.") }.use { touch ->
-                fun send(
-                    type: String,
-                    y: Int,
-                ) {
-                    val event = Event(type)
-                    event.asDynamic().pointerId = 1
-                    event.asDynamic().pointerType = "touch"
-                    assertTrue(touch.handle(event, IntOffset(10, y)))
-                }
-                send("pointerdown", 10)
-                send("pointermove", Int.MIN_VALUE)
-                assertEquals(scroll.metrics.maximumOffset, scroll.metrics.offset)
-                send("pointermove", Int.MAX_VALUE)
-                assertEquals(0.0, scroll.metrics.offset)
-                send("pointerup", 10)
+            WebTouchGestures(root, session) { taps.add(it) }.use { touch ->
+                touch.action(scroll, taps)
             }
-        } finally {
-            session.close()
         }
     }
 

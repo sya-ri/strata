@@ -128,7 +128,10 @@ internal class WebTouchGestures(
         id: Int,
         position: IntOffset,
     ) {
-        if (positions.remove(id) == null) return
+        val last = positions[id] ?: return
+        // A browser can deliver the final displacement only on pointerup.
+        if (last != position) move(id, position)
+        positions.remove(id)
         if (positions.isEmpty()) {
             if (navigating.not()) tap(position)
             origin = null
