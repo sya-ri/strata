@@ -62,6 +62,22 @@ internal class ComponentActionTypeTest {
     }
 
     @Test
+    fun aReadOnlyKotlinCollectionSkipsMutableHandlersEvenWithTheSameRuntimeClass() {
+        val seen = mutableListOf<String>()
+        val actions =
+            Modifier
+                .onCycle<List<*>> { seen.add("read") }
+                .onCycle<MutableList<*>> { seen.add("write") }
+                .onSelectionChange<MutableMap<*, *>> { seen.add("map") }
+                .actionDispatcher()
+        assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.Cycle, emptyList<Int>()))
+        assertEquals(ActionResult.Ignored, actions.dispatch(session, ComponentActions.SelectionChange, emptyMap<Int, Int>()))
+        assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.Cycle, mutableListOf<Int>()))
+        assertEquals(ActionResult.Consumed, actions.dispatch(session, ComponentActions.SelectionChange, mutableMapOf<Int, Int>()))
+        assertEquals(listOf("read", "write", "map"), seen)
+    }
+
+    @Test
     fun handlerFailuresAreNeverClassifiedAsTypeMismatches() {
         val failure = ClassCastException("callback")
         val actions = Modifier.onCycle<Int> { throw failure }.actionDispatcher()

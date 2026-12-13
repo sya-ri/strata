@@ -29,7 +29,10 @@ public fun Modifier.onSliderChange(action: UiSession.(Double) -> Unit): Modifier
  * For parameterized values or generic forwarding use the state overload. Erased concrete type arguments install no handler.
  */
 @JvmName("onCycleTyped")
-public inline fun <reified T : Any> Modifier.onCycle(noinline action: UiSession.(T) -> Unit): Modifier = onRemoteComponentAction(ComponentActions.Cycle, type = typeOf<T>(), action = action)
+public inline fun <reified T : Any> Modifier.onCycle(noinline action: UiSession.(T) -> Unit): Modifier {
+    if (typeOf<T>().arguments.any { it.type != null }) return this
+    return onRemoteComponentAction(ComponentActions.Cycle, accepts = { it is T }, action = action)
+}
 
 /**
  * Consumes changes only from [state], preserving its exact value type across generic wrappers and shared modifiers.
@@ -44,7 +47,10 @@ public fun <T : Any> Modifier.onCycle(
  * For parameterized keys or generic forwarding use the state overload. Erased concrete type arguments install no handler.
  */
 @JvmName("onSelectionChangeTyped")
-public inline fun <reified K : Any> Modifier.onSelectionChange(noinline action: UiSession.(K) -> Unit): Modifier = onRemoteComponentAction(ComponentActions.SelectionChange, type = typeOf<K>(), action = action)
+public inline fun <reified K : Any> Modifier.onSelectionChange(noinline action: UiSession.(K) -> Unit): Modifier {
+    if (typeOf<K>().arguments.any { it.type != null }) return this
+    return onRemoteComponentAction(ComponentActions.SelectionChange, accepts = { it is K }, action = action)
+}
 
 /**
  * Consumes changes only from [state], preserving its exact row key type through generic wrappers.

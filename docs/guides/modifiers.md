@@ -68,6 +68,9 @@ Use this form for generic wrappers and values such as `List<String>`.
 The type-only overload cannot verify erased type arguments and adds no handler for such values.
 Recompile existing clients to enable runtime type checks.
 The JVM compatibility bridges for previously compiled calls retain their original erased dispatch contract.
+When recompiling Java source that calls the old two-argument JVM methods, pass the matching state as the second argument before the callback.
+The type-only Kotlin overload uses Kotlin runtime type tests, including collection mutability markers.
+A runtime type check cannot guarantee that an arbitrary collection implementation accepts mutations.
 
 ## Pointer input and capture
 

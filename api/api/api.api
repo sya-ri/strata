@@ -2015,8 +2015,8 @@ public final class dev/s7a/strata/modifier/PointerInputExtensionsKt {
 }
 
 public final class dev/s7a/strata/modifier/RemoteComponentActionExtensionsKt {
-	public static final synthetic fun onRemoteComponentAction (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Ljava/lang/Object;Lkotlin/reflect/KType;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
-	public static synthetic fun onRemoteComponentAction$default (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Ljava/lang/Object;Lkotlin/reflect/KType;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/s7a/strata/modifier/Modifier;
+	public static final synthetic fun onRemoteComponentAction (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Ldev/s7a/strata/modifier/Modifier;
+	public static synthetic fun onRemoteComponentAction$default (Ldev/s7a/strata/modifier/Modifier;Ldev/s7a/strata/action/ActionKey;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/s7a/strata/modifier/Modifier;
 }
 
 public abstract interface class dev/s7a/strata/modifier/RootOverlayModifierElement : dev/s7a/strata/modifier/ModifierElement {
