@@ -29,7 +29,10 @@ One observer failure does not prevent the remaining live observers from invalida
 The source instance, its nonempty half-open `LongRect` bounds and the finest-to-coarsest `TiledImageLevel` list define a generation.
 Changing the declared geometry releases observations before requesting a new working set.
 Replace the source instance to restart revision histories with unchanged geometry.
-Every bound edge must convert to `Double` and back without rounding, and each mathematical axis midpoint must be exactly representable as `Double`, because navigation exposes its center and coordinate conversions as `DoubleOffset`; inexact geometry beyond that precision is rejected during declaration instead of failing during measurement or silently dropping edge tiles.
+Every bound edge and mathematical axis midpoint must be exactly representable as a `Double` because navigation uses `DoubleOffset`.
+A declaration with an empty or inexact extent, an invalid level sequence, or an overflowing edge tile reserves its preferred size but displays no tiles or overlays.
+Correct the geometry and re-evaluate the declaration to restore the view.
+The remote decoder rejects malformed geometry before allocating tile resources.
 
 Each level declares an exact tile pixel size and a positive number of content units represented by one source pixel.
 The tile content extent is the checked product of those values.

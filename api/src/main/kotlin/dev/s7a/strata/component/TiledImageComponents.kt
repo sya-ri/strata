@@ -18,14 +18,13 @@ import dev.s7a.strata.modifier.Modifier
  * @receiver active owner-thread screen scope.
  * @param source externally owned source whose identity and geometry define a generation.
  * @param state caller-owned navigation state shared by one or more viewports.
- * @param size preferred positive logical viewport size. An empty allocation releases tile observations.
+ * @param size preferred logical viewport size. An empty allocation releases tile observations.
  * @param fit base transform used at zoom one.
  * @param cachePolicy bounded attachment-owned tile working-set policy.
  * @param modifier active behavior applied around the complete clipped viewport.
  * @param key optional stable sibling identity.
  * @param content fixed-size overlay children in source content coordinates.
- * @throws IllegalArgumentException when size, exactly representable source bounds, levels, alignment, or cache limits are invalid.
- * @throws ArithmeticException when source grid extents or edge-tile envelopes exceed the [Long] coordinate space.
+ * Invalid source bounds, level alignment or grid envelopes leave a transparent allocation without tile requests or overlays.
  * @throws IllegalStateException when either callback scope has escaped its callback or constructing thread.
  * @throws Throwable when [content] or a source geometry getter fails; retained session work may later propagate state observer, tile subscription, or observation-release failures.
  */
@@ -40,7 +39,6 @@ public fun UiScope.TiledImage(
     content: TiledImageScope.() -> Unit = {},
 ) {
     checkUsable()
-    require(0 < size.width && 0 < size.height) { "Tiled image viewport dimensions must be positive." }
     val scope = TiledImageScope.create()
     val parent =
         try {

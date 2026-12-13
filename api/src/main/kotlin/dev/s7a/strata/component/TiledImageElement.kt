@@ -18,8 +18,10 @@ import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.layout.HorizontalAlignment
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.layout.MeasureScope
+import dev.s7a.strata.layout.SpacerElement
 import dev.s7a.strata.layout.VerticalAlignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.size
 import dev.s7a.strata.node.ClipChildrenNode
 import dev.s7a.strata.node.DeclarationProjectionNode
 import dev.s7a.strata.node.DirtyMask
@@ -262,7 +264,7 @@ internal class TiledImageElement private constructor(
          * @param modifier active viewport behavior.
          * @param key optional stable sibling identity.
          * @param overlays immutable direct overlay snapshot.
-         * @return one immutable tiled-image element.
+         * @return one immutable tiled-image element or a transparent allocation for unusable source geometry.
          */
         internal fun create(
             source: TiledImageSource,
@@ -276,7 +278,9 @@ internal class TiledImageElement private constructor(
         ): Element {
             val bounds = source.bounds
             val levels = source.levels.toList()
-            validateGeometry(bounds, levels, destinationSize)
+            if (canPresent(bounds, levels, destinationSize).not()) {
+                return SpacerElement(key, modifier.size(destinationSize.width, destinationSize.height))
+            }
             return TiledImageElement(
                 source,
                 bounds,
@@ -347,6 +351,21 @@ internal class TiledImageElement private constructor(
                 previous = level
             }
         }
+
+        // Keep source getters, consumer callbacks and strict wire decoding outside the local presentation fallback.
+        private fun canPresent(
+            bounds: LongRect,
+            levels: List<TiledImageLevel>,
+            size: IntSize,
+        ): Boolean =
+            try {
+                validateGeometry(bounds, levels, size)
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            } catch (_: ArithmeticException) {
+                false
+            }
 
         private fun contentWidth(level: TiledImageLevel): Long = level.tilePixelSize.width * level.contentUnitsPerPixel
 

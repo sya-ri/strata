@@ -1280,7 +1280,7 @@ method dev.s7a.strata.component.PanZoomMetrics.toString(): java.lang.String
 
 ### PanZoomState
 
-Caller-owned owner-thread transform with bounded pan, anchored zoom, coordinate conversion, and one live viewport geometry owner.
+Caller-owned owner-thread transform with bounded pan, anchored zoom, coordinate conversion, and independent viewport geometry.
 
 #### `PanZoomState`
 
@@ -1307,7 +1307,10 @@ constructor dev.s7a.strata.component.PanZoomState()
 constructor dev.s7a.strata.component.PanZoomState(dev.s7a.strata.geometry.DoubleOffset, double, double, double)
 constructor dev.s7a.strata.component.PanZoomState(dev.s7a.strata.geometry.DoubleOffset, double, double, double, int, kotlin.jvm.internal.DefaultConstructorMarker)
 method dev.s7a.strata.component.PanZoomState.centerOn(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.collapse$dev_s7a_strata_api(dev.s7a.strata.component.PanZoomStateObserver): void
+method dev.s7a.strata.component.PanZoomState.contentToLocal$dev_s7a_strata_api(dev.s7a.strata.geometry.DoubleOffset, dev.s7a.strata.component.PanZoomMetrics): dev.s7a.strata.geometry.DoubleOffset
 method dev.s7a.strata.component.PanZoomState.contentToLocal(dev.s7a.strata.geometry.DoubleOffset): dev.s7a.strata.geometry.DoubleOffset
+method dev.s7a.strata.component.PanZoomState.forViewport$dev_s7a_strata_api(dev.s7a.strata.geometry.LongRect, dev.s7a.strata.geometry.IntSize, dev.s7a.strata.component.PanZoomFit): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.getMaximumZoom(): double
 method dev.s7a.strata.component.PanZoomState.getMetrics(): dev.s7a.strata.component.PanZoomMetrics
 method dev.s7a.strata.component.PanZoomState.getMinimumZoom(): double

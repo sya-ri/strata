@@ -3,10 +3,12 @@
 package dev.s7a.strata.runtime
 
 import dev.s7a.strata.component.PanZoomState
+import dev.s7a.strata.component.TiledImage
 import dev.s7a.strata.component.TiledImageCachePolicy
 import dev.s7a.strata.component.TiledImageLevel
 import dev.s7a.strata.component.TiledImageTile
 import dev.s7a.strata.component.TiledImageTileId
+import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.DoubleOffset
 import dev.s7a.strata.geometry.FloatRect
@@ -16,6 +18,7 @@ import dev.s7a.strata.geometry.LongRect
 import dev.s7a.strata.runtime.RecordingTileSource.TileFrames
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
@@ -26,6 +29,36 @@ import org.junit.jupiter.api.Test
  * Checks level selection, bounded observations, and recovery after unavailable tile revisions.
  */
 internal class TiledImagePlanningTest : TiledImageFixture() {
+    @Test
+    fun aBadSourceGenerationCanBeReplacedWithoutClosingTheSession() {
+        val level = TiledImageLevel(IntSize(8, 8), 1L)
+        val size = IntSize(8, 8)
+        val constraints = Constraints(maxWidth = 10, maxHeight = 10)
+        val valid =
+            RecordingTileSource(LongRect(0L, 0L, 8L, 8L), listOf(level)) {
+                TiledImageTile.Ready(image(level.tilePixelSize, 0xFF123456.toInt()))
+            }
+        val invalid = RecordingTileSource(valid.bounds, listOf(level, level)) { error("Unusable grid") }
+        val source = mutableStateOf(valid)
+        val state = PanZoomState()
+        UiSession(TestOwnerDispatcher()) {
+            evaluateComponentTree { TiledImage(source.value, state, size) }
+        }.use { session ->
+            session.attach()
+            val initial = session.frame(constraints)
+            assertEquals(1, samples(initial).size)
+            source.value = invalid
+            val blank = session.frame(constraints)
+            assertEquals(initial.size, blank.size)
+            assertTrue(samples(blank).isEmpty())
+            assertEquals(0, valid.activeSubscriptions)
+            assertTrue(invalid.requests.isEmpty())
+            source.value = valid
+            assertEquals(1, samples(session.frame(constraints)).size)
+        }
+        assertEquals(0, valid.activeSubscriptions)
+    }
+
     @Test
     fun sharedNavigationUsesLocalDestinationsAndPromotesTheNextViewport() {
         val level = TiledImageLevel(IntSize(8, 8), 1L)
