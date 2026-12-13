@@ -469,6 +469,6 @@ private fun eventFor(
 }
 
 private fun RetainedEntry.contains(position: IntOffset): Boolean {
-    if (localToTree.integerTranslation.not() && (node as? PointerInputNode)?.requiresIntegerTranslation == true) return false
-    return localToTree.contains(measuredSize, position)
+    val acceptsTransform = localToTree.integerTranslation || (node as? PointerInputNode)?.requiresIntegerTranslation != true
+    return acceptsTransform && localToTree.contains(measuredSize, position)
 }

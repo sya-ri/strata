@@ -39,8 +39,7 @@ public class VirtualListState<K : Any>(
      */
     public fun jumpToIndex(index: Int): Boolean {
         checkOwner()
-        if (index < 0) return false
-        return request(VirtualListJump.Index(index))
+        return 0 <= index && request(VirtualListJump.Index(index))
     }
 
     /**
