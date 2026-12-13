@@ -4,6 +4,7 @@ package dev.s7a.strata.modifier
 
 import dev.s7a.strata.component.UiScope
 import dev.s7a.strata.component.buildComponentTree
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
@@ -24,7 +25,7 @@ public fun Modifier.tooltip(
     text: UiText,
     delayMillis: Long = 500L,
 ): Modifier {
-    require(0L <= delayMillis) { "Tooltip delay must be non-negative." }
+    requireUiArgument(0L <= delayMillis, "Tooltip delay must be non-negative.")
     return ComponentRuntimeBridge.current().tooltip(this, text, delayMillis)
 }
 
@@ -47,7 +48,7 @@ public fun Modifier.tooltip(
     decorated: Boolean,
     delayMillis: Long = 500L,
 ): Modifier {
-    require(0L <= delayMillis) { "Tooltip delay must be non-negative." }
+    requireUiArgument(0L <= delayMillis, "Tooltip delay must be non-negative.")
     return ComponentRuntimeBridge.current().tooltip(this, text, decorated, delayMillis)
 }
 
@@ -78,7 +79,7 @@ public fun Modifier.tooltip(
     decorated: Boolean = true,
     content: UiScope.() -> Unit,
 ): Modifier {
-    require(0L <= delayMillis) { "Tooltip delay must be non-negative." }
+    requireUiArgument(0L <= delayMillis, "Tooltip delay must be non-negative.")
     val root = buildComponentTree(content)
     return ComponentRuntimeBridge.current().tooltip(this, root, decorated, delayMillis)
 }

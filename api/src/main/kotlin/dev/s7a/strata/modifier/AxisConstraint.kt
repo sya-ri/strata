@@ -1,5 +1,6 @@
 package dev.s7a.strata.modifier
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.projection.ProjectionFields
 import dev.s7a.strata.projection.ProjectionValue
 
@@ -75,7 +76,7 @@ internal sealed interface AxisConstraint {
         val value: Int,
     ) : AxisConstraint {
         init {
-            require(0 <= value) { "Exact size must be non-negative." }
+            requireUiArgument(0 <= value, "Exact size must be non-negative.")
         }
 
         override fun resolve(
@@ -99,9 +100,9 @@ internal sealed interface AxisConstraint {
         val max: Int,
     ) : AxisConstraint {
         init {
-            require(0 <= min) { "Minimum size must be non-negative." }
-            require(0 <= max) { "Maximum size must be non-negative." }
-            require(min <= max) { "Minimum size must not exceed maximum size." }
+            requireUiArgument(0 <= min, "Minimum size must be non-negative.")
+            requireUiArgument(0 <= max, "Maximum size must be non-negative.")
+            requireUiArgument(min <= max, "Minimum size must not exceed maximum size.")
         }
 
         override fun resolve(

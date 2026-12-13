@@ -92,6 +92,7 @@ import dev.s7a.strata.state.StateRevision
 import dev.s7a.strata.state.StateSnapshot
 import dev.s7a.strata.state.StateSource
 import dev.s7a.strata.state.StateSubscription
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.ui.UiDefinition
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -281,6 +282,55 @@ internal class MinecraftRemoteScreenTest {
         }
 
         private fun snapshot(id: TiledImageTileId): StateSnapshot<TiledImageTile> = StateSnapshot(StateRevision(revision), TiledImageTile.Ready(createDrawImage(IntSize(16, 16), IntArray(256) { color or (id.column * 16L + id.row).toInt() })))
+    }
+
+    @Test
+    fun rejectedControlArgumentsKeepTheLastCompleteLocalAndRemoteAction() {
+        val width = mutableStateOf(0)
+        val clicks = mutableListOf<Int>()
+        val content: UiScope.() -> Unit = {
+            val accepted = width.value
+            Button("Apply", accepted, modifier = Modifier.onActivate { clicks.add(accepted) })
+        }
+        Pairing(content).use { pair ->
+            createMinecraftUiHost(UiDefinition { Stack(content = content) }, pair.profile).use { local ->
+                local.attach()
+                assertTrue(
+                    pair.host
+                        .frame(SIZE)
+                        .semantics
+                        .isEmpty(),
+                )
+                assertTrue(local.frame(SIZE).semantics.isEmpty())
+                for ((next, expected) in listOf(80 to 80, -1 to 80, 60 to 60)) {
+                    width.value = next
+                    pair.synchronize()
+                    val remoteFrame = pair.host.frame(SIZE)
+                    val localFrame = local.frame(SIZE)
+                    assertEquals(
+                        expected,
+                        remoteFrame.semantics
+                            .single()
+                            .bounds.size.width,
+                    )
+                    assertEquals(
+                        expected,
+                        localFrame.semantics
+                            .single()
+                            .bounds.size.width,
+                    )
+                    assertArrayEquals(
+                        rasterizeHeadless(localFrame.drawCommands, SIZE).copyArgb(),
+                        rasterizeHeadless(remoteFrame.drawCommands, SIZE).copyArgb(),
+                    )
+                    local.dispatchPointer(PointerEvent.Press(IntOffset(2, 2), PointerButton.Primary))
+                    pair.click(2, 2)
+                    pair.synchronize()
+                    assertEquals(listOf(expected, expected), clicks)
+                    clicks.clear()
+                }
+            }
+        }
     }
 
     @Test

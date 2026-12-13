@@ -20,7 +20,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -124,7 +123,10 @@ internal class MinecraftPlayerHeadTest {
             assertTrue(wrongSource.frame(IntSize(24, 24)).drawCommands.isEmpty())
         }
         legacyHost(testSkin(), showHat = true, size = 0).use { wrongSize ->
-            assertThrows(IllegalArgumentException::class.java) { wrongSize.attach() }
+            wrongSize.attach()
+            val rejected = wrongSize.frame(IntSize(24, 24))
+            assertTrue(rejected.drawCommands.isEmpty())
+            assertTrue(rejected.semantics.isEmpty())
         }
         val skin = testSkin()
         legacyHost(skin, showHat = true, size = 1025).use { oversizedFiltered ->

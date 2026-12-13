@@ -1,6 +1,7 @@
 package dev.s7a.strata.component
 
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 
 /**
  * Describes one immutable resolution level in a tiled raster source.
@@ -19,8 +20,8 @@ public data class TiledImageLevel(
     public val contentUnitsPerPixel: Long,
 ) {
     init {
-        require(0 < tilePixelSize.width && 0 < tilePixelSize.height) { "Tiled image tile dimensions must be positive." }
-        require(0 < contentUnitsPerPixel) { "Tiled image content units per pixel must be positive." }
+        requireUiArgument(0 < tilePixelSize.width && 0 < tilePixelSize.height, "Tiled image tile dimensions must be positive.")
+        requireUiArgument(0 < contentUnitsPerPixel, "Tiled image content units per pixel must be positive.")
         if (Long.MAX_VALUE / contentUnitsPerPixel < maxOf(tilePixelSize.width, tilePixelSize.height).toLong()) {
             throw ArithmeticException("Tile content extent exceeds Long.MAX_VALUE.")
         }

@@ -1,6 +1,7 @@
 package dev.s7a.strata.component
 
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 
 /**
  * Immutable outer viewport requested by a multiline text editor.
@@ -21,8 +22,8 @@ public sealed interface TextAreaViewport {
         public val lines: Int,
     ) : TextAreaViewport {
         init {
-            require(0 < width) { "Text area width must be positive." }
-            require(0 < lines) { "Text area visible line count must be positive." }
+            requireUiArgument(0 < width, "Text area width must be positive.")
+            requireUiArgument(0 < lines, "Text area visible line count must be positive.")
         }
     }
 
@@ -36,7 +37,7 @@ public sealed interface TextAreaViewport {
         public val size: IntSize,
     ) : TextAreaViewport {
         init {
-            require(0 < size.width && 0 < size.height) { "Text area size must be positive." }
+            requireUiArgument(0 < size.width && 0 < size.height, "Text area size must be positive.")
         }
     }
 }

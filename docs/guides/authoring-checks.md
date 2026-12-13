@@ -434,6 +434,10 @@ fun UiScope.compactButton() {
 ```
 
 This check covers constant dimensions, ranges, layout spacing, scroll and zoom parameters, slot indices, delays, list geometry and simple literal cycle options.
+When an argument such as a control width, row height, spacing or tooltip delay becomes invalid at runtime, a screen keeps its last accepted declaration and actions.
+An initial rejected declaration has no interactive content.
+A subsequent valid update can replace it.
+The [session contract](../development/ui-sessions.md) explains how observed regions and list rows handle rejected declarations.
 It leaves dynamic expressions to runtime validation.
 A constrained single-line label is valid and clips to its allocation.
 The rule never infers glyph widths from character counts or treats shared editor and list states as ownership errors.

@@ -1,6 +1,7 @@
 package dev.s7a.strata.modifier
 
 import dev.s7a.strata.geometry.Insets
+import dev.s7a.strata.internal.requireUiArgument
 
 /**
  * Adds checked distances around the virtual child.
@@ -53,12 +54,15 @@ public fun Modifier.padding(
     top: Int = 0,
     right: Int = 0,
     bottom: Int = 0,
-): Modifier =
-    padding(
+): Modifier {
+    requireUiArgument(0 <= left && 0 <= right, "Horizontal padding must be non-negative.")
+    requireUiArgument(0 <= top && 0 <= bottom, "Vertical padding must be non-negative.")
+    return padding(
         Insets(
             left = left,
             top = top,
-            right = minOf(right, Int.MAX_VALUE - left.coerceAtLeast(0)),
-            bottom = minOf(bottom, Int.MAX_VALUE - top.coerceAtLeast(0)),
+            right = minOf(right, Int.MAX_VALUE - left),
+            bottom = minOf(bottom, Int.MAX_VALUE - top),
         ),
     )
+}

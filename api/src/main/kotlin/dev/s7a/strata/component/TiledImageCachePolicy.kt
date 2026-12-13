@@ -1,5 +1,7 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * Bounds one retained tiled-image attachment's current tile working set.
  *
@@ -20,9 +22,9 @@ public data class TiledImageCachePolicy(
     public val overscanTiles: Int = 1,
 ) {
     init {
-        require(0 < maxEntries) { "Tiled image cache entries must be positive." }
-        require(0 < maxBytes) { "Tiled image cache bytes must be positive." }
-        require(0 <= overscanTiles) { "Tiled image overscan must be non-negative." }
+        requireUiArgument(0 < maxEntries, "Tiled image cache entries must be positive.")
+        requireUiArgument(0 < maxBytes, "Tiled image cache bytes must be positive.")
+        requireUiArgument(0 <= overscanTiles, "Tiled image overscan must be non-negative.")
     }
 
     /**

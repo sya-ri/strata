@@ -1,5 +1,7 @@
 package dev.s7a.strata.text
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * Immutable line layout requested by a displayed text component.
  *
@@ -34,8 +36,8 @@ public sealed interface TextLayout {
         public val lineSpacing: Int = 0,
     ) : TextLayout {
         init {
-            require(0 < maxLines) { "Text maximum line count must be positive." }
-            require(0 <= lineSpacing) { "Text line spacing must be non-negative." }
+            requireUiArgument(0 < maxLines, "Text maximum line count must be positive.")
+            requireUiArgument(0 <= lineSpacing, "Text line spacing must be non-negative.")
         }
     }
 }

@@ -32,7 +32,6 @@ import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -207,7 +206,10 @@ internal class MinecraftTextFieldTest {
             assertEquals(0xFFE0E0E0.toInt(), rasterizeHeadless(restored.drawCommands, fieldSize).argbAt(4, 6))
         }
         val invalid = host(state, size = IntSize(0, 15))
-        assertThrows(IllegalArgumentException::class.java) { invalid.attach() }
+        invalid.attach()
+        val rejected = invalid.frame(IntSize(80, 20))
+        assertTrue(rejected.drawCommands.isEmpty())
+        assertTrue(rejected.semantics.isEmpty())
         invalid.close()
     }
 

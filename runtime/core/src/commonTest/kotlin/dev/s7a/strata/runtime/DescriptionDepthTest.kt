@@ -2,16 +2,23 @@
 
 package dev.s7a.strata.runtime
 
+import dev.s7a.strata.component.Grid
 import dev.s7a.strata.component.Observe
+import dev.s7a.strata.component.Row
 import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.component.Stack
+import dev.s7a.strata.component.UiScope
+import dev.s7a.strata.component.VirtualList
+import dev.s7a.strata.component.VirtualListState
 import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.size
+import dev.s7a.strata.modifier.widthIn
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateRevision
@@ -108,6 +115,39 @@ internal class DescriptionDepthTest {
             assertEquals(IntSize(6, 5), session.frame(constraints).size)
             count.value = 1
             assertEquals(IntSize(6, 5), session.frame(constraints).size)
+        }
+    }
+
+    @Test
+    fun invalidLayoutArgumentsRejectTheWholeCandidateBeforeReplacingAnySibling() {
+        val rows = VirtualListState<Int>()
+        val invalid =
+            listOf<UiScope.() -> Unit>(
+                { Grid(columns = 0) {} },
+                { Row(spacing = -1) {} },
+                { Row { Spacer(Modifier.weight(Float.NaN)) } },
+                { Spacer(Modifier.padding(-1)) },
+                { Spacer(Modifier.widthIn(min = 4, max = 3)) },
+                { VirtualList(listOf(1), { it }, rows, rowHeight = 0) { Spacer() } },
+            )
+        for (reject in invalid) {
+            assertFailsWith<IllegalArgumentException> { evaluateComponentTree(reject) }
+            val width = mutableStateOf(6)
+            createRuntimeUiSession {
+                evaluateComponentTree {
+                    Stack {
+                        Spacer(Modifier.size(width.value, 5))
+                        if (width.value == 8) reject()
+                    }
+                }
+            }.use { session ->
+                session.attach()
+                assertEquals(IntSize(6, 5), session.frame(constraints).size)
+                width.value = 8
+                assertEquals(IntSize(6, 5), session.frame(constraints).size)
+                width.value = 10
+                assertEquals(IntSize(10, 5), session.frame(constraints).size)
+            }
         }
     }
 

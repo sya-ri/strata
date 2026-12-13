@@ -5,6 +5,7 @@ package dev.s7a.strata.component
 import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.VirtualListElement
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.actionDispatcher
@@ -153,6 +154,11 @@ private fun <T : Any, K : Any> UiScope.emitVirtualList(
     content: UiScope.(T) -> Unit,
 ) {
     checkUsable()
+    requireUiArgument(0 < rowHeight, "VirtualList row height must be positive.")
+    requireUiArgument(0 < scrollRate, "VirtualList scroll rate must be positive.")
+    if (viewportSize != null) {
+        requireUiArgument(0 < viewportSize.width && 0 < viewportSize.height, "VirtualList viewport size must be positive.")
+    }
     val initialItemCount = itemCount().coerceAtLeast(0)
     val evaluator = ComponentRuntimeBridge.currentOrNull()?.retainEvaluator()
     val factory: (Any) -> Element = { raw ->

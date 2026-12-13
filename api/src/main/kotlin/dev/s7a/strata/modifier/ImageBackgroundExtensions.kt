@@ -6,6 +6,7 @@ import dev.s7a.strata.component.ImageScale
 import dev.s7a.strata.component.ImageSource
 import dev.s7a.strata.component.NineSliceCenterMode
 import dev.s7a.strata.geometry.Insets
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlin.jvm.JvmName
@@ -83,4 +84,7 @@ public fun Modifier.menuBackground(): Modifier = ComponentRuntimeBridge.current(
 @OptIn(InternalStrataRuntimeApi::class)
 public fun Modifier.containerBackground(
     rows: Int = 3,
-): Modifier = ComponentRuntimeBridge.current().containerBackground(this, rows)
+): Modifier {
+    requireUiArgument(rows in 1..6, "Container background rows must be from one through six.")
+    return ComponentRuntimeBridge.current().containerBackground(this, rows)
+}

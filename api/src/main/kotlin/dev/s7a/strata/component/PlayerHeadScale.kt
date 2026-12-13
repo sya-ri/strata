@@ -1,5 +1,7 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
+
 /**
  * A positive integer scale for one eight-by-eight Minecraft player-head layer.
  *
@@ -12,8 +14,8 @@ public data class PlayerHeadScale(
     public val factor: Int,
 ) {
     init {
-        require(0 < factor) { "PlayerHead scale factor must be positive." }
-        require(factor <= Int.MAX_VALUE / SOURCE_SIZE) { "PlayerHead scaled size must fit in Int." }
+        requireUiArgument(0 < factor, "PlayerHead scale factor must be positive.")
+        requireUiArgument(factor <= Int.MAX_VALUE / SOURCE_SIZE, "PlayerHead scaled size must fit in Int.")
     }
 
     /**

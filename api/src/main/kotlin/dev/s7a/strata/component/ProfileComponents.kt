@@ -7,6 +7,7 @@ import dev.s7a.strata.element.Element
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
@@ -39,7 +40,8 @@ public fun UiScope.ProgressBar(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(progress.isFinite()) { "Progress must be finite." }
+    requireUiArgument(progress.isFinite(), "Progress must be finite.")
+    requireUiArgument(0 < size.width && 0 < size.height, "ProgressBar size must be positive.")
     element(ComponentRuntimeBridge.current().progressBar(progress.coerceIn(0.0, 1.0), size, modifier, key))
 }
 
@@ -60,6 +62,7 @@ public fun UiScope.LoadingIndicator(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "LoadingIndicator size must be positive.")
     element(ComponentRuntimeBridge.current().loadingIndicator(size, modifier, key))
 }
 
@@ -86,6 +89,7 @@ public fun UiScope.Checkbox(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Checkbox width must be positive.")
     element(ComponentRuntimeBridge.current().checkbox(label, state, width, enabled, modifier, key))
 }
 
@@ -140,6 +144,7 @@ public fun <T : Any> UiScope.CycleButton(
     label: (T) -> UiText = { value -> UiText.Literal(state.formatKnownMember(value)) },
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "CycleButton width must be positive.")
     val labels = state.values.map(label)
     element(ComponentRuntimeBridge.current().cycleButton(state, labels, width, enabled, modifier, key, scrollEnabled))
 }
@@ -167,6 +172,7 @@ public fun UiScope.Slider(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Slider width must be positive.")
     element(ComponentRuntimeBridge.current().slider(label, state, width, enabled, modifier, key))
 }
 
@@ -327,9 +333,9 @@ private fun UiScope.emitPlayerHead(
     failureContent: (UiScope.() -> Unit)?,
 ) {
     checkUsable()
+    requireUiArgument(0 < size, "PlayerHead size must be positive.")
     val loading = loadingContent?.let(::buildOptionalComponentTree)
     val failure = failureContent?.let(::buildOptionalComponentTree)
-    require(0 < size) { "PlayerHead size must be positive." }
     if (source is PlayerSkinSource.Pixels && source.skin.size != IntSize(64, 64)) {
         Stack(modifier.size(size, size), key, Alignment.Center) {
             if (failure != null) element(failure)
@@ -586,6 +592,7 @@ public fun UiScope.TextField(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "TextField size must be positive.")
     element(ComponentRuntimeBridge.current().textField(state, size, enabled, textStyle, modifier, key))
 }
 
@@ -640,6 +647,7 @@ public fun UiScope.TextField(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "TextField size must be positive.")
     element(ComponentRuntimeBridge.current().textField(state, size, enabled, textStyle, font, modifier, key))
 }
 
@@ -678,7 +686,7 @@ public fun UiScope.TextArea(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 <= lineSpacing) { "Text area line spacing must be non-negative." }
+    requireUiArgument(0 <= lineSpacing, "Text area line spacing must be non-negative.")
     element(ComponentRuntimeBridge.current().textArea(state, viewport, enabled, textStyle, wrap, lineSpacing, modifier, key))
 }
 
@@ -717,7 +725,7 @@ public fun UiScope.TextArea(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 <= lineSpacing) { "Text area line spacing must be non-negative." }
+    requireUiArgument(0 <= lineSpacing, "Text area line spacing must be non-negative.")
     element(ComponentRuntimeBridge.current().textArea(state, viewport, enabled, textStyle, font, wrap, lineSpacing, modifier, key))
 }
 
@@ -745,6 +753,7 @@ public fun UiScope.Button(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Button width must be positive.")
     element(ComponentRuntimeBridge.current().button(label, width, enabled, modifier, key))
 }
 
@@ -799,6 +808,7 @@ public fun UiScope.Tab(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < width, "Tab width must be positive.")
     val customIndicator =
         if (selected && indicator is TabSelectionIndicator.Custom) {
             buildOptionalComponentTree(indicator.content)
@@ -847,7 +857,7 @@ public fun UiScope.ScrollArea(
     content: UiScope.() -> Unit,
 ) {
     checkUsable()
-    require(0 < scrollRate) { "Scroll rate must be positive." }
+    requireUiArgument(0 < scrollRate, "Scroll rate must be positive.")
     val child = buildComponentTree(content)
     element(ComponentRuntimeBridge.current().scrollArea(state, child, scrollRate, modifier, key))
 }

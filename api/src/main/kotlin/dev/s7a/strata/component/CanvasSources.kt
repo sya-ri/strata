@@ -1,5 +1,6 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.state.StateRevision
 import dev.s7a.strata.state.StateSnapshot
@@ -18,7 +19,7 @@ import dev.s7a.strata.state.StateSubscription
  * @throws IllegalArgumentException when the image has an empty extent.
  */
 public fun canvasSource(image: DrawImage): CanvasSource {
-    require(0 < image.size.width && 0 < image.size.height) { "Canvas source dimensions must be positive." }
+    requireUiArgument(0 < image.size.width && 0 < image.size.height, "Canvas source dimensions must be positive.")
     return CpuCanvasSource { StateSubscription(StateSnapshot(StateRevision(0), image)) {} }
 }
 

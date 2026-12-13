@@ -1,5 +1,6 @@
 package dev.s7a.strata.component
 
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.RowAlignmentParentData
 import dev.s7a.strata.layout.VerticalAlignment
 import dev.s7a.strata.layout.WeightParentData
@@ -29,7 +30,7 @@ public sealed class RowScope private constructor() : UiScope() {
         fill: Boolean = true,
     ): Modifier {
         checkUsable()
-        require(weight.isFinite() && 0 < weight) { "Weight must be positive and finite." }
+        requireUiArgument(weight.isFinite() && 0 < weight, "Weight must be positive and finite.")
         return then(WeightParentData.Element(WeightParentData.Data(weight, fill)))
     }
 

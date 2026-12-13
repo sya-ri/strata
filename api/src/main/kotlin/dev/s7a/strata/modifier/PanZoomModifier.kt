@@ -7,6 +7,7 @@ import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.input.PointerGesture
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.ModifierNode
 import dev.s7a.strata.node.PointerCaptureNode
@@ -205,6 +206,6 @@ internal object PanZoomModifier {
         )
 
     private fun validateZoomStep(value: Double) {
-        require(value.isFinite() && 1.0 < value) { "Pan-and-zoom scroll step must be finite and greater than one." }
+        requireUiArgument(value.isFinite() && 1.0 < value, "Pan-and-zoom scroll step must be finite and greater than one.")
     }
 }

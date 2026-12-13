@@ -61,7 +61,11 @@ Repeated geometry passes reuse that list, and identity-equal descriptions skip r
 DeferredContentNode exposes pending evaluation separately from phase dirtiness, so evaluation runs before frame-cache selection without forcing measure or layout.
 Actual reconciled child differences determine pipeline invalidation.
 Transparent direct-source regions retain modifiers on the real primitive, forwarding parent data through ParentDataDelegateNode rather than moving focus or action ownership to a wrapper.
-If a screen callback emits zero or multiple roots, the session keeps its last admitted root or starts with an inert spacer.
+If a screen callback emits zero or multiple roots or rejects a built-in argument during construction, the session keeps its last admitted root or starts with an inert spacer.
+The retained declaration and its callbacks advance together.
+Direct construction still reports an illegal argument.
+The session recognizes only `InvalidUiDeclarationException`, raised before resource acquisition or retained mutation.
+Ordinary exceptions from application code, state ownership checks or extension callbacks follow the failure path.
 Reads in the rejected evaluation still schedule later updates.
 Multiple roots in an observed or optional region omit its content, and invalid list rows and state-backed children use an inert spacer.
 This recovery is limited to built-in declaration rejection before retained mutation.

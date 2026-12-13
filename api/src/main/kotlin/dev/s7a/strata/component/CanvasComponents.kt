@@ -4,6 +4,7 @@ package dev.s7a.strata.component
 
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.modifier.Modifier
 
 /**
@@ -29,6 +30,6 @@ public fun UiScope.Canvas(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 < size.width && 0 < size.height) { "Canvas destination dimensions must be positive." }
+    requireUiArgument(0 < size.width && 0 < size.height, "Canvas destination dimensions must be positive.")
     element(CanvasElement(source, size, modifier, key))
 }

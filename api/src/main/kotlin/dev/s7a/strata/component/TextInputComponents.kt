@@ -4,6 +4,7 @@ package dev.s7a.strata.component
 
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.ComponentRuntimeBridge
@@ -48,6 +49,7 @@ public fun UiScope.TextField(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "TextField size must be positive.")
     element(ComponentRuntimeBridge.current().textField(state, size, appearance, enabled, textStyle, modifier, key))
 }
 
@@ -91,6 +93,7 @@ public fun UiScope.TextField(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
+    requireUiArgument(0 < size.width && 0 < size.height, "TextField size must be positive.")
     element(ComponentRuntimeBridge.current().textField(state, size, appearance, enabled, textStyle, font, modifier, key))
 }
 
@@ -115,7 +118,7 @@ public fun UiScope.TextArea(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 <= lineSpacing) { "Text area line spacing must be non-negative." }
+    requireUiArgument(0 <= lineSpacing, "Text area line spacing must be non-negative.")
     element(ComponentRuntimeBridge.current().textArea(state, viewport, appearance, enabled, textStyle, wrap, lineSpacing, modifier, key))
 }
 
@@ -141,6 +144,6 @@ public fun UiScope.TextArea(
     key: ElementKey<*>? = null,
 ) {
     checkUsable()
-    require(0 <= lineSpacing) { "Text area line spacing must be non-negative." }
+    requireUiArgument(0 <= lineSpacing, "Text area line spacing must be non-negative.")
     element(ComponentRuntimeBridge.current().textArea(state, viewport, appearance, enabled, textStyle, font, wrap, lineSpacing, modifier, key))
 }

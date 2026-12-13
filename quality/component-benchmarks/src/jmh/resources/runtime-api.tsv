@@ -1226,6 +1226,8 @@ api	Api	dev.s7a.strata.input.TextInputEvent$Preedit#type:25:java.lang.Object:dev
 api	Api	dev.s7a.strata.internal.IntegerConversionsKt#method:25:toIntExact:(J)I
 api	Api	dev.s7a.strata.internal.IntegerConversionsKt#method:25:toLayoutInt:(J)I
 api	Api	dev.s7a.strata.internal.IntegerConversionsKt#type:17:java.lang.Object:
+api	Api	dev.s7a.strata.internal.UiArgumentsKt#method:25:requireUiArgument:(ZLjava/lang/String;)V
+api	Api	dev.s7a.strata.internal.UiArgumentsKt#type:17:java.lang.Object:
 api	Api	dev.s7a.strata.internal.platform.EvaluationContext#constructor:1:()V
 api	Api	dev.s7a.strata.internal.platform.EvaluationContext#method:17:getCurrent:()Ljava/lang/Object;
 api	Api	dev.s7a.strata.internal.platform.EvaluationContext#method:17:setCurrent:(Ljava/lang/Object;)V

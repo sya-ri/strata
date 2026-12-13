@@ -3,6 +3,7 @@
 package dev.s7a.strata.component
 
 import dev.s7a.strata.element.ElementKey
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.layout.Arrangement
 import dev.s7a.strata.layout.FlowRowElement
@@ -39,7 +40,7 @@ public fun UiScope.Row(
     content: RowScope.() -> Unit,
 ) {
     checkUsable()
-    require(0 <= spacing) { "Linear layout spacing must be non-negative." }
+    requireUiArgument(0 <= spacing, "Linear layout spacing must be non-negative.")
     val scope = RowScope.create()
     val parent =
         try {
@@ -89,8 +90,8 @@ public fun UiScope.FlowRow(
     content: FlowRowScope.() -> Unit,
 ) {
     checkUsable()
-    require(0 <= horizontalSpacing) { "FlowRow horizontal spacing must be non-negative." }
-    require(0 <= verticalSpacing) { "FlowRow vertical spacing must be non-negative." }
+    requireUiArgument(0 <= horizontalSpacing, "FlowRow horizontal spacing must be non-negative.")
+    requireUiArgument(0 <= verticalSpacing, "FlowRow vertical spacing must be non-negative.")
     val scope = FlowRowScope.create()
     val parent =
         try {
@@ -134,7 +135,7 @@ public fun UiScope.Column(
     content: ColumnScope.() -> Unit,
 ) {
     checkUsable()
-    require(0 <= spacing) { "Linear layout spacing must be non-negative." }
+    requireUiArgument(0 <= spacing, "Linear layout spacing must be non-negative.")
     val scope = ColumnScope.create()
     val parent =
         try {
@@ -216,9 +217,9 @@ public fun UiScope.Grid(
     content: GridScope.() -> Unit,
 ) {
     checkUsable()
-    require(0 < columns) { "Grid columns must be positive." }
-    require(0 <= horizontalSpacing) { "Grid horizontal spacing must be non-negative." }
-    require(0 <= verticalSpacing) { "Grid vertical spacing must be non-negative." }
+    requireUiArgument(0 < columns, "Grid columns must be positive.")
+    requireUiArgument(0 <= horizontalSpacing, "Grid horizontal spacing must be non-negative.")
+    requireUiArgument(0 <= verticalSpacing, "Grid vertical spacing must be non-negative.")
     val scope = GridScope.create()
     val parent =
         try {

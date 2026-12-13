@@ -1,6 +1,7 @@
 package dev.s7a.strata.modifier
 
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.Alignment
 
 /**
@@ -30,6 +31,6 @@ public fun Modifier.scaleToFit(
     contentAlignment: Alignment = Alignment.Center,
     allowUpscaling: Boolean = false,
 ): Modifier {
-    require(0 < contentSize.width && 0 < contentSize.height) { "Scale-to-fit content dimensions must be positive." }
+    requireUiArgument(0 < contentSize.width && 0 < contentSize.height, "Scale-to-fit content dimensions must be positive.")
     return then(ScaleToFitModifier.Element(contentSize, contentAlignment, allowUpscaling))
 }
