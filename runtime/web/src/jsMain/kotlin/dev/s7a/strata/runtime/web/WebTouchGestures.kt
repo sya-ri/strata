@@ -4,6 +4,7 @@ package dev.s7a.strata.runtime.web
 
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.input.PointerGesture
+import dev.s7a.strata.runtime.spi.RuntimePointerTarget
 import dev.s7a.strata.runtime.spi.RuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.w3c.dom.HTMLElement
@@ -22,7 +23,7 @@ internal class WebTouchGestures(
 ) : AutoCloseable {
     private val positions = LinkedHashMap<Int, IntOffset>()
     private var origin: IntOffset? = null
-    private var tapTargets: List<Long> = emptyList()
+    private var tapTargets: List<RuntimePointerTarget> = emptyList()
     private var navigating = false
 
     /**

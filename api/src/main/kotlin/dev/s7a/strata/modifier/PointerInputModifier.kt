@@ -2,11 +2,13 @@ package dev.s7a.strata.modifier
 
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.input.InputResult
+import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.ModifierNode
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.node.PointerInputNode
 import dev.s7a.strata.projection.DeclarationProjection
@@ -48,18 +50,22 @@ internal object PointerInputModifier {
         /**
          * Handles press events.
          *
+         * @property button fixed subscription filter, or null for all buttons.
          * @property callback callback receiving the typed event and modifier-local position.
          */
         data class Press(
+            val button: PointerButton?,
             val callback: UiSession.(PointerEvent.Press, IntOffset) -> InputResult,
         ) : Action
 
         /**
          * Handles release events.
          *
+         * @property button fixed subscription filter, or null for all buttons.
          * @property callback callback receiving the typed event and modifier-local position.
          */
         data class Release(
+            val button: PointerButton?,
             val callback: UiSession.(PointerEvent.Release, IntOffset) -> InputResult,
         ) : Action
 
@@ -115,10 +121,25 @@ internal object PointerInputModifier {
         initialAction: Action,
     ) : ModifierNode(),
         PointerInputNode,
+        PointerButtonFilterNode,
         PointerHoverNode,
         LifecycleNode {
         private var action: Action = initialAction
         private var hovered: Boolean = false
+
+        override fun acceptsPointerPress(button: PointerButton): Boolean =
+            when (val current = action) {
+                is Action.Every -> true
+                is Action.Press -> current.button == null || current.button == button
+                else -> false
+            }
+
+        override fun acceptsPointerRelease(button: PointerButton): Boolean =
+            when (val current = action) {
+                is Action.Every -> true
+                is Action.Release -> current.button == null || current.button == button
+                else -> false
+            }
 
         override fun onPointerEvent(
             event: PointerEvent,

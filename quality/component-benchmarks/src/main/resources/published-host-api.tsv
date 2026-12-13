@@ -1814,6 +1814,12 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ParentDataModifierNode#public abstract fun getParentDataKey ()Ldev/s7a/strata/layout/ParentDataKey;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ParentDataModifierNode#public abstract fun parentData ()Ljava/lang/Object;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ParentDataModifierNode#public abstract interface class dev/s7a/strata/node/ParentDataModifierNode {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode#public abstract interface class dev/s7a/strata/node/PointerButtonFilterNode {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode#public fun acceptsPointerPress (Ldev/s7a/strata/input/PointerButton;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode#public fun acceptsPointerRelease (Ldev/s7a/strata/input/PointerButton;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls#public final class dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls {
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls#public static fun acceptsPointerPress (Ldev/s7a/strata/node/PointerButtonFilterNode;Ldev/s7a/strata/input/PointerButton;)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls#public static fun acceptsPointerRelease (Ldev/s7a/strata/node/PointerButtonFilterNode;Ldev/s7a/strata/input/PointerButton;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public abstract fun onPointerCaptureCancelled (Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public abstract interface class dev/s7a/strata/node/PointerCaptureNode : dev/s7a/strata/node/PointerInputNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public fun onPointerCaptureAcquired (Ldev/s7a/strata/input/PointerButton;)V
@@ -4235,6 +4241,9 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ParentDataModifierNode.parentDataKey|{}parentDataKey[0]#abstract val parentDataKey
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ParentDataModifierNode.parentData|parentData(){}[0]#abstract fun parentData(): #A
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ParentDataModifierNode|null[0]#abstract interface <#A: kotlin/Any> dev.s7a.strata.node/ParentDataModifierNode {
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerPress|acceptsPointerPress(dev.s7a.strata.input.PointerButton){}[0]#open fun acceptsPointerPress(dev.s7a.strata.input/PointerButton): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerRelease|acceptsPointerRelease(dev.s7a.strata.input.PointerButton){}[0]#open fun acceptsPointerRelease(dev.s7a.strata.input/PointerButton): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerButtonFilterNode|null[0]#abstract interface dev.s7a.strata.node/PointerButtonFilterNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureAcquired|onPointerCaptureAcquired(dev.s7a.strata.input.PointerButton){}[0]#open fun onPointerCaptureAcquired(dev.s7a.strata.input/PointerButton)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureCancelled|onPointerCaptureCancelled(dev.s7a.strata.input.PointerButton){}[0]#abstract fun onPointerCaptureCancelled(dev.s7a.strata.input/PointerButton)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode|null[0]#abstract interface dev.s7a.strata.node/PointerCaptureNode : dev.s7a.strata.node/PointerInputNode {
@@ -6021,6 +6030,19 @@
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getElement ()Ldev/s7a/strata/modifier/ModifierElement;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getIdentity ()J
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getProjection ()Ldev/s7a/strata/projection/DeclarationProjection;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final class dev/s7a/strata/runtime/spi/RuntimePointerTarget {
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component1 ()J
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component2 ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component3 ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun copy (JZZ)Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun getAcceptsPress ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun getAcceptsRelease ()Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun getIdentity ()J
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun <init> (JZZ)V
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun equals (Ljava/lang/Object;)Z
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun hashCode ()I
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public fun toString ()Ljava/lang/String;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public static synthetic fun copy$default (Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;JZZILjava/lang/Object;)Ldev/s7a/strata/runtime/spi/RuntimePointerTarget;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeTextInputFocus#public final class dev/s7a/strata/runtime/spi/RuntimeTextInputFocus {
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiControl#public final class dev/s7a/strata/runtime/spi/RuntimeUiControl {
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiControl#public final fun component1 ()J
@@ -6245,6 +6267,21 @@
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration.projection.<get-projection>|<get-projection>(){}[0]#final fun <get-projection>(): dev.s7a.strata.projection/DeclarationProjection<*>?
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration.projection|{}projection[0]#final val projection
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration|null[0]#final class dev.s7a.strata.runtime.spi/RuntimeDeclaration {
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.<init>|<init>(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]#constructor <init>(kotlin/Long, kotlin/Boolean, kotlin/Boolean)
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress.<get-acceptsPress>|<get-acceptsPress>(){}[0]#final fun <get-acceptsPress>(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress|{}acceptsPress[0]#final val acceptsPress
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsRelease.<get-acceptsRelease>|<get-acceptsRelease>(){}[0]#final fun <get-acceptsRelease>(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsRelease|{}acceptsRelease[0]#final val acceptsRelease
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.component1|component1(){}[0]#final fun component1(): kotlin/Long
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.component2|component2(){}[0]#final fun component2(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.component3|component3(){}[0]#final fun component3(): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.copy|copy(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]#final fun copy(kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.s7a.strata.runtime.spi/RuntimePointerTarget
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.equals|equals(kotlin.Any?){}[0]#final fun equals(kotlin/Any?): kotlin/Boolean
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.hashCode|hashCode(){}[0]#final fun hashCode(): kotlin/Int
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.identity.<get-identity>|<get-identity>(){}[0]#final fun <get-identity>(): kotlin/Long
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.identity|{}identity[0]#final val identity
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.toString|toString(){}[0]#final fun toString(): kotlin/String
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget|null[0]#final class dev.s7a.strata.runtime.spi/RuntimePointerTarget {
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeTextInputFocus|null[0]#final class dev.s7a.strata.runtime.spi/RuntimeTextInputFocus
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiControl.<init>|<init>(kotlin.Long;dev.s7a.strata.ui.UiPresentation;dev.s7a.strata.ui.UiInputPolicy;dev.s7a.strata.ui.UiInteractionMode){}[0]#constructor <init>(kotlin/Long, dev.s7a.strata.ui/UiPresentation, dev.s7a.strata.ui/UiInputPolicy, dev.s7a.strata.ui/UiInteractionMode)
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiControl.component1|component1(){}[0]#final fun component1(): kotlin/Long
@@ -6309,7 +6346,7 @@
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.focusSemantics|focusSemantics(kotlin.Long){}[0]#abstract fun focusSemantics(kotlin/Long): dev.s7a.strata.input/InputResult
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints){}[0]#abstract fun frame(dev.s7a.strata.geometry/Constraints): dev.s7a.strata.runtime.spi/RuntimeUiFrame
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints;dev.s7a.strata.runtime.FrameTime){}[0]#abstract fun frame(dev.s7a.strata.geometry/Constraints, dev.s7a.strata.runtime/FrameTime): dev.s7a.strata.runtime.spi/RuntimeUiFrame
-:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.pointerTargetsAt|pointerTargetsAt(dev.s7a.strata.geometry.IntOffset){}[0]#abstract fun pointerTargetsAt(dev.s7a.strata.geometry/IntOffset): kotlin.collections/List<kotlin/Long>
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.pointerTargetsAt|pointerTargetsAt(dev.s7a.strata.geometry.IntOffset){}[0]#abstract fun pointerTargetsAt(dev.s7a.strata.geometry/IntOffset): kotlin.collections/List<dev.s7a.strata.runtime.spi/RuntimePointerTarget>
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.projectDeclarations|projectDeclarations(kotlin.Function1<dev.s7a.strata.runtime.spi.RuntimeDeclaration,0:0>){0§<kotlin.Any?>}[0]#abstract fun <#A1: kotlin/Any?> projectDeclarations(kotlin/Function1<dev.s7a.strata.runtime.spi/RuntimeDeclaration, #A1>): #A1
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.resetInputState|resetInputState(){}[0]#abstract fun resetInputState()
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.textInputFocus.<get-textInputFocus>|<get-textInputFocus>(){}[0]#abstract fun <get-textInputFocus>(): dev.s7a.strata.runtime.spi/RuntimeTextInputFocus?

@@ -14,10 +14,11 @@ internal class ScrollGesture(
     val identity: Any,
     private val options: DragScrollOptions.Enabled,
     press: PointerEvent.Press,
-    hits: List<RetainedEntry>,
+    hits: List<PointerHit>,
     time: Long?,
     tapEnabled: Boolean,
 ) {
+    private val horizontal = hits.first { it.acceptsPress }.entry.node is HorizontalDragNode
     private var phase: Phase = Phase.Pending(press, hits, time, tapEnabled)
 
     /**
@@ -33,7 +34,7 @@ internal class ScrollGesture(
                 val dx = displacement(position.x.toDouble() - current.press.position.x, scale)
                 val dy = displacement(position.y.toDouble() - current.press.position.y, scale)
                 if (options.dragThreshold <= abs(dx) || options.dragThreshold <= abs(dy)) current.tapEnabled = false
-                if (current.hits.first().node is HorizontalDragNode && options.dragThreshold <= abs(dx) && abs(dy) < abs(dx)) {
+                if (horizontal && options.dragThreshold <= abs(dx) && abs(dy) < abs(dx)) {
                     phase = Phase.Finished
                     return Drag.Horizontal(current.press, current.hits)
                 }
@@ -97,7 +98,7 @@ internal class ScrollGesture(
     /**
      * Detects cleanup of an item whose press has not yet been delivered.
      */
-    fun references(entry: RetainedEntry): Boolean = (phase as? Phase.Pending)?.hits?.contains(entry) == true
+    fun references(entry: RetainedEntry): Boolean = (phase as? Phase.Pending)?.hits?.any { it.entry === entry } == true
 
     /**
      * The winning drag recognizer for one pointer sequence.
@@ -115,7 +116,7 @@ internal class ScrollGesture(
          */
         data class Horizontal(
             val press: PointerEvent.Press,
-            val hits: List<RetainedEntry>,
+            val hits: List<PointerHit>,
         ) : Drag
     }
 
@@ -128,7 +129,7 @@ internal class ScrollGesture(
          */
         data class Tap(
             val press: PointerEvent.Press,
-            val hits: List<RetainedEntry>,
+            val hits: List<PointerHit>,
         ) : Release
 
         /**
@@ -147,7 +148,7 @@ internal class ScrollGesture(
     private sealed interface Phase {
         class Pending(
             val press: PointerEvent.Press,
-            val hits: List<RetainedEntry>,
+            val hits: List<PointerHit>,
             val time: Long?,
             var tapEnabled: Boolean,
         ) : Phase

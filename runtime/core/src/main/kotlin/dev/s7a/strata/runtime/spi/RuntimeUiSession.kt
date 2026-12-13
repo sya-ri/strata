@@ -121,14 +121,14 @@ public sealed interface RuntimeUiSession : AutoCloseable {
     public fun dispatchPointer(event: PointerEvent): InputResult
 
     /**
-     * Returns the tree-local identities of the pointer input candidates at [position] in dispatch order.
+     * Returns tree-local identities and primary button eligibility for the pointer candidates at [position] in dispatch order.
      * Compare the complete lists on contact and release before dispatching a deferred tap.
      * A candidate can ignore the press and pass it to the next one.
      * Each identity survives a keyed move and expires on removal.
      * The list is empty before the first frame or when no input node matches.
      * Geometry, ownership and failure handling follow [dispatchPointer].
      */
-    public fun pointerTargetsAt(position: IntOffset): List<Long>
+    public fun pointerTargetsAt(position: IntOffset): List<RuntimePointerTarget>
 
     /**
      * Delivers adapter-recognized navigation without a press, activation or focus transition.

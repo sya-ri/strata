@@ -156,6 +156,7 @@ Configure primary-pointer dragging through the immutable sealed `DragScrollOptio
 A scrollable region defers a tap until release.
 If scrolling or a layout change puts another target under the initial press, the pending tap or horizontal slider drag is cancelled.
 The runtime compares all overlapping input candidates in dispatch order because a foreground observer can let the press through to the row beneath it.
+An overlay that listens only for hover, movement or other mouse buttons leaves the primary drag with the underlying list or slider.
 The existing `ScrollState()` and `ScrollState(initialOffset)` calls retain their defaults: dragging and inertia enabled, a four-local-pixel drag threshold, and an exponential decay rate of 9 per second.
 Larger decay rates stop sooner; the threshold and decay rate must be finite and positive.
 `Disabled` has no threshold or inertia fields; `Enabled` owns a threshold and an `Inertia.Disabled` or `Inertia.Enabled` policy.

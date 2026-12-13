@@ -52,7 +52,7 @@ public fun Modifier.onCapturedPointerEvent(
  * @return this chain with one appended active press handler.
  * @throws Throwable when [callback] fails during dispatch.
  */
-public fun Modifier.onPress(callback: UiSession.(PointerEvent.Press, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Press(callback)))
+public fun Modifier.onPress(callback: UiSession.(PointerEvent.Press, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Press(null, callback)))
 
 /**
  * Runs [action] for every primary pointer press that hits this modifier and consumes the event.
@@ -71,7 +71,7 @@ public fun Modifier.onPress(action: UiSession.() -> Unit): Modifier = onPress(In
  * @return this chain with one appended active release handler.
  * @throws Throwable when [callback] fails during dispatch.
  */
-public fun Modifier.onRelease(callback: UiSession.(PointerEvent.Release, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Release(callback)))
+public fun Modifier.onRelease(callback: UiSession.(PointerEvent.Release, IntOffset) -> InputResult): Modifier = then(PointerInputModifier.Element(PointerInputModifier.Action.Release(null, callback)))
 
 /**
  * Runs [action] for every pointer release that hits this modifier and consumes the event.

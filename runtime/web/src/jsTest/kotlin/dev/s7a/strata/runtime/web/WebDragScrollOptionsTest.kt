@@ -13,11 +13,15 @@ import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.onHover
+import dev.s7a.strata.modifier.onPointerEvent
+import dev.s7a.strata.modifier.onPress
+import dev.s7a.strata.modifier.onRelease
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
@@ -68,16 +72,57 @@ internal class WebDragScrollOptionsTest {
         }
 
     @Test
-    fun aDeferredTouchCannotActivateADifferentRowAfterMovementOrReorder() {
-        checkDeferredRow(withOverlay = false)
+    fun aTouchStartedOnAHoverObserverCannotPressItsReplacementHandler() {
+        checkReplacementHandler { modifier, activate -> modifier.onPress { activate() } }
     }
 
     @Test
-    fun aHoverOverlayCannotMaskChangesToTheRowUnderATouch() {
-        checkDeferredRow(withOverlay = true)
+    fun aTouchStartedOnAHoverObserverCannotReleaseOnItsReplacementHandler() {
+        checkReplacementHandler { modifier, activate -> modifier.onRelease { activate() } }
     }
 
-    private fun checkDeferredRow(withOverlay: Boolean) {
+    private fun checkReplacementHandler(handler: (Modifier, () -> Unit) -> Modifier) {
+        val root = document.createElement("div") as HTMLElement
+        val interactive = mutableStateOf(false)
+        val runtime = WebComponentRuntime()
+        var actions = 0
+        createRuntimeUiSession {
+            ComponentRuntimeBridge.evaluate(runtime) {
+                val layer = Modifier.size(60, 20)
+                Spacer(if (interactive.value) handler(layer) { actions++ } else layer.onHover {})
+            }
+        }.use { session ->
+            session.attach()
+            val constraints = Constraints.fixed(60, 20)
+            session.frame(constraints)
+            WebTouchGestures(root, session) { position ->
+                session.dispatchPointer(PointerEvent.Press(position, PointerButton.Primary))
+                session.dispatchPointer(PointerEvent.Release(position, PointerButton.Primary))
+            }.use { touch ->
+                touch.send("pointerdown", 10)
+                interactive.value = true
+                session.frame(constraints)
+                touch.send("pointerup", 10)
+                assertEquals(0, actions)
+                touch.send("pointerdown", 10)
+                touch.send("pointerup", 10)
+                assertEquals(1, actions)
+            }
+        }
+    }
+
+    @Test
+    fun aDeferredTouchCannotActivateADifferentRowAfterMovementOrReorder() {
+        checkDeferredRow(null)
+    }
+
+    @Test
+    fun passiveAndIgnoringOverlaysCannotMaskChangesToTheRowUnderATouch() {
+        checkDeferredRow(Modifier.onHover {})
+        checkDeferredRow(Modifier.onPointerEvent { _, _ -> InputResult.Ignored })
+    }
+
+    private fun checkDeferredRow(overlay: Modifier?) {
         val root = document.createElement("div") as HTMLElement
         val reverse = mutableStateOf(false)
         val actions = mutableListOf<Int>()
@@ -90,7 +135,7 @@ internal class WebDragScrollOptionsTest {
                             Spacer(Modifier.size(60, 20).onActivate { actions += id }, key = ElementKey(id))
                         }
                     }
-                    if (withOverlay) Spacer(Modifier.size(60, 40).onHover {})
+                    if (overlay != null) Spacer(Modifier.size(60, 40).then(overlay))
                 }
             }
         }.use { session ->
@@ -194,6 +239,39 @@ internal class WebDragScrollOptionsTest {
             session.frame(constraints, FrameTime(1))
         } finally {
             session.close()
+        }
+    }
+
+    @Test
+    fun observingHoverOutsideTheViewportDoesNotTurnASwipeIntoAPress() {
+        val scroll = ScrollState()
+        val runtime = WebComponentRuntime()
+        var presses = 0
+        var transitions = 0
+        createRuntimeUiSession {
+            ComponentRuntimeBridge.evaluate(runtime) {
+                Stack {
+                    ScrollArea(scroll, Modifier.size(100, 60)) {
+                        Column {
+                            Button("Row", width = 80, modifier = Modifier.onActivate { presses++ })
+                            Spacer(Modifier.size(80, 180))
+                        }
+                    }
+                    Spacer(Modifier.size(100, 60).onHover { transitions++ })
+                }
+            }
+        }.use { session ->
+            session.attach()
+            session.frame(Constraints.fixed(100, 60))
+            val start = IntOffset(20, 10)
+            val end = IntOffset(20, -10)
+            session.dispatchPointer(PointerEvent.Move(start))
+            session.dispatchPointer(PointerEvent.Press(start, PointerButton.Primary))
+            session.dispatchPointer(PointerEvent.Drag(end, PointerButton.Primary, 0.0, -20.0))
+            session.dispatchPointer(PointerEvent.Release(end, PointerButton.Primary))
+            assertEquals(2, transitions)
+            assertEquals(0, presses)
+            assertEquals(20.0, scroll.metrics.offset)
         }
     }
 

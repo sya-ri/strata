@@ -60,6 +60,7 @@ Touch taps use pointer events and native editors request the browser's own text 
 Navigation uses the common PointerGesture protocol: one-finger swipes pan maps or scroll lists, and two-finger pinches magnify maps.
 The host waits until release before activating a tap and checks that the same input targets remain under the finger in the same order.
 This includes controls behind overlays that can pass the press through.
+Changing a hover observer into a press or release handler while the finger is down cancels the tap.
 Swiping a row, crossing into a neighboring row or moving another action under a stationary finger does not activate it.
 Native editors keep their own touch selection and scrolling behavior.
 A connected TextArea contributes its measured range to the shared scroll state.

@@ -115,7 +115,7 @@ internal class Pipeline(
     fun pointerTargetsAt(
         root: RetainedNode,
         position: IntOffset,
-    ): List<RetainedEntry> = inputPipeline.inputHits(root.effectiveRoot, position)
+    ): List<PointerHit> = inputPipeline.inputHits(root.effectiveRoot, position)
 
     /**
      * Dispatches recognized navigation without changing pointer focus or capture.

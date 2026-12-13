@@ -559,6 +559,11 @@ abstract interface dev.s7a.strata.node/ParentDataDelegateNode { // dev.s7a.strat
         abstract fun <get-parentDataChild>(): kotlin/Int? // dev.s7a.strata.node/ParentDataDelegateNode.parentDataChild.<get-parentDataChild>|<get-parentDataChild>(){}[0]
 }
 
+abstract interface dev.s7a.strata.node/PointerButtonFilterNode { // dev.s7a.strata.node/PointerButtonFilterNode|null[0]
+    open fun acceptsPointerPress(dev.s7a.strata.input/PointerButton): kotlin/Boolean // dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerPress|acceptsPointerPress(dev.s7a.strata.input.PointerButton){}[0]
+    open fun acceptsPointerRelease(dev.s7a.strata.input/PointerButton): kotlin/Boolean // dev.s7a.strata.node/PointerButtonFilterNode.acceptsPointerRelease|acceptsPointerRelease(dev.s7a.strata.input.PointerButton){}[0]
+}
+
 abstract interface dev.s7a.strata.node/PointerCaptureNode : dev.s7a.strata.node/PointerInputNode { // dev.s7a.strata.node/PointerCaptureNode|null[0]
     abstract fun onPointerCaptureCancelled(dev.s7a.strata.input/PointerButton) // dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureCancelled|onPointerCaptureCancelled(dev.s7a.strata.input.PointerButton){}[0]
     open fun onPointerCaptureAcquired(dev.s7a.strata.input/PointerButton) // dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureAcquired|onPointerCaptureAcquired(dev.s7a.strata.input.PointerButton){}[0]

@@ -24,6 +24,7 @@ import dev.s7a.strata.node.LayoutNode
 import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.Node
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
 import dev.s7a.strata.node.PointerHitTestNode
 import dev.s7a.strata.node.PointerHoverNode
@@ -108,6 +109,28 @@ internal class InputDispatchTest {
         assertEquals(InputResult.Consumed, tree.dispatchPointer(release))
         assertEquals(release to IntOffset(3, 1), probe.events.last())
         tree.close()
+    }
+
+    @Test
+    fun aThirdPartyButtonFilterLeavesHoverAndCapturedReleaseIntact() {
+        val probe = CaptureProbe()
+        UiTree().use { tree ->
+            tree.update(PlacementElement(CaptureElement(probe)))
+            layout(tree)
+            val inside = IntOffset(3, 3)
+            probe.declinedButton = PointerButton.Secondary
+            assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Secondary)))
+            assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Release(inside, PointerButton.Secondary)))
+            assertEquals(0, probe.events.size)
+            tree.dispatchPointer(PointerEvent.Move(inside))
+            assertEquals(true, probe.hovered)
+            assertEquals(InputResult.Consumed, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Primary)))
+            probe.declinedButton = PointerButton.Primary
+            val release = PointerEvent.Release(IntOffset(-1, -1), PointerButton.Primary)
+            assertEquals(InputResult.Consumed, tree.dispatchPointer(release))
+            assertEquals(release, probe.events.last().first)
+            assertEquals(InputResult.Ignored, tree.dispatchPointer(PointerEvent.Press(inside, PointerButton.Primary)))
+        }
     }
 
     @Test
@@ -299,6 +322,7 @@ internal class InputDispatchTest {
         val disposeFailure: Throwable? = null,
         val area: IntRect? = null,
     ) {
+        var declinedButton: PointerButton? = null
         var hovered = false
         var focused = false
         val events: MutableList<Pair<PointerEvent, IntOffset>> = ArrayList()
@@ -328,6 +352,7 @@ internal class InputDispatchTest {
         PointerCaptureNode,
         PointerHitTestNode,
         PointerHoverNode,
+        PointerButtonFilterNode,
         FocusTargetNode,
         LifecycleNode {
         override val acceptsFocus: Boolean get() = probe.area != null
@@ -339,6 +364,10 @@ internal class InputDispatchTest {
         override fun onPointerHover(hovered: Boolean) {
             probe.hovered = hovered
         }
+
+        override fun acceptsPointerPress(button: PointerButton): Boolean = probe.declinedButton != button
+
+        override fun acceptsPointerRelease(button: PointerButton): Boolean = probe.declinedButton != button
 
         override fun acceptsPointer(
             localPosition: IntOffset,

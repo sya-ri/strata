@@ -38,7 +38,7 @@ public fun Modifier.onPress(
 ): Modifier =
     then(
         PointerInputModifier.Element(
-            PointerInputModifier.Action.Press { event, position ->
+            PointerInputModifier.Action.Press(button) { event, position ->
                 if (DeclaredInputProjection.matches(event, button)) {
                     action(event, position)
                     propagation
@@ -62,7 +62,7 @@ public fun Modifier.onRelease(
 ): Modifier =
     then(
         PointerInputModifier.Element(
-            PointerInputModifier.Action.Release { event, position ->
+            PointerInputModifier.Action.Release(button) { event, position ->
                 if (DeclaredInputProjection.matches(event, button)) {
                     action(event, position)
                     propagation

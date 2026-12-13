@@ -10,6 +10,7 @@ import dev.s7a.strata.input.PointerGesture
 import dev.s7a.strata.input.TextInputEvent
 import dev.s7a.strata.runtime.platform.currentThread
 import dev.s7a.strata.runtime.spi.RuntimeDeclaration
+import dev.s7a.strata.runtime.spi.RuntimePointerTarget
 import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.runtime.spi.RuntimeUiFrame
 import dev.s7a.strata.runtime.spi.createRuntimeUiFrameWithOwnedSemantics
@@ -398,7 +399,7 @@ internal class UiSession(
     /**
      * Resolves input candidates under the committed input boundary without acquiring focus or consuming a press.
      */
-    internal fun pointerTargetsAt(position: IntOffset): List<Long> = withInputTree(emptyList()) { it.pointerTargetsAt(position) }
+    internal fun pointerTargetsAt(position: IntOffset): List<RuntimePointerTarget> = withInputTree(emptyList()) { it.pointerTargetsAt(position) }
 
     /**
      * Dispatches one keyboard event through the most recently committed attached tree.

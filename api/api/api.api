@@ -2250,6 +2250,16 @@ public abstract interface class dev/s7a/strata/node/ParentDataModifierNode {
 	public abstract fun parentData ()Ljava/lang/Object;
 }
 
+public abstract interface class dev/s7a/strata/node/PointerButtonFilterNode {
+	public fun acceptsPointerPress (Ldev/s7a/strata/input/PointerButton;)Z
+	public fun acceptsPointerRelease (Ldev/s7a/strata/input/PointerButton;)Z
+}
+
+public final class dev/s7a/strata/node/PointerButtonFilterNode$DefaultImpls {
+	public static fun acceptsPointerPress (Ldev/s7a/strata/node/PointerButtonFilterNode;Ldev/s7a/strata/input/PointerButton;)Z
+	public static fun acceptsPointerRelease (Ldev/s7a/strata/node/PointerButtonFilterNode;Ldev/s7a/strata/input/PointerButton;)Z
+}
+
 public abstract interface class dev/s7a/strata/node/PointerCaptureNode : dev/s7a/strata/node/PointerInputNode {
 	public fun onPointerCaptureAcquired (Ldev/s7a/strata/input/PointerButton;)V
 	public abstract fun onPointerCaptureCancelled (Ldev/s7a/strata/input/PointerButton;)V

@@ -16,6 +16,7 @@ import dev.s7a.strata.node.StateObserverNode
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.runtime.semantics.SemanticsEntry
 import dev.s7a.strata.runtime.spi.RuntimeDeclaration
+import dev.s7a.strata.runtime.spi.RuntimePointerTarget
 import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.StateObservation
@@ -424,11 +425,13 @@ public class UiTree(
     /**
      * Identifies input candidates without letting a deferred native gesture retain a node or callback.
      */
-    internal fun pointerTargetsAt(position: IntOffset): List<Long> =
+    internal fun pointerTargetsAt(position: IntOffset): List<RuntimePointerTarget> =
         pipelineOperation {
             val retainedRoot = root ?: return@pipelineOperation emptyList()
             pipeline.requirePlacedRoot(retainedRoot)
-            pipeline.pointerTargetsAt(retainedRoot, position).snapshotMap(::declarationId)
+            pipeline.pointerTargetsAt(retainedRoot, position).snapshotMap { hit ->
+                RuntimePointerTarget(declarationId(hit.entry), hit.acceptsPress, hit.acceptsRelease)
+            }
         }
 
     /**

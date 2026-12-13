@@ -9,6 +9,7 @@ import dev.s7a.strata.input.PointerGesture
 import dev.s7a.strata.node.ClipChildrenNode
 import dev.s7a.strata.node.DragScrollNode
 import dev.s7a.strata.node.HorizontalDragNode
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
 import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.node.PointerInputNode
@@ -156,12 +157,15 @@ internal class InputPipeline(
         press: PointerEvent.Press,
         stopped: RetainedEntry?,
     ): Boolean {
-        // Stop after the first hit on the ordinary path. Only a deferred press needs the remaining candidates.
+        // A release-only listener still belongs to the tap, but cannot decide which control receives the press.
         var candidate: RetainedEntry? = null
-        val hits = mutableListOf<RetainedEntry>()
-        dispatchHits(root.effectiveRoot, press.position) { entry, _ ->
-            if (hits.isEmpty()) candidate = scrollAncestor(entry, press.position) ?: return@dispatchHits InputResult.Consumed
-            hits.add(entry)
+        val hits = mutableListOf<PointerHit>()
+        dispatchHits(root.effectiveRoot, press.position) { entry, input ->
+            val hit = input.primaryHit(entry) ?: return@dispatchHits InputResult.Ignored
+            if (candidate == null && hit.acceptsPress) {
+                candidate = scrollAncestor(entry, press.position) ?: return@dispatchHits InputResult.Consumed
+            }
+            hits.add(hit)
             InputResult.Ignored
         }
         val viewport = candidate ?: return false
@@ -169,6 +173,22 @@ internal class InputPipeline(
         val options = checkNotNull(input.dragScrollOptions as? DragScrollOptions.Enabled)
         capture = Capture(viewport, press.button, ScrollGesture(input.dragScrollIdentity, options, press, hits, frameTime?.nanoseconds, stopped !== viewport))
         return true
+    }
+
+    private fun PointerInputNode.primaryHit(entry: RetainedEntry): PointerHit? {
+        if (this !is PointerButtonFilterNode) return PointerHit(entry, acceptsPress = true, acceptsRelease = true)
+        val press = acceptsPointerPress(PointerButton.Primary)
+        val release = acceptsPointerRelease(PointerButton.Primary)
+        return if (press || release) PointerHit(entry, press, release) else null
+    }
+
+    private fun PointerInputNode.acceptsEvent(event: PointerEvent): Boolean {
+        if (this !is PointerButtonFilterNode) return true
+        return when (event) {
+            is PointerEvent.Press -> acceptsPointerPress(event.button)
+            is PointerEvent.Release -> acceptsPointerRelease(event.button)
+            else -> true
+        }
     }
 
     private fun dispatchDirect(
@@ -179,6 +199,7 @@ internal class InputPipeline(
             focusedInputPipeline.acquireFromPointer(root, event.position)
         }
         return dispatchHits(root.effectiveRoot, event.position) { retained, input ->
+            if (input.acceptsEvent(event).not()) return@dispatchHits InputResult.Ignored
             val result = input.onPointerEvent(eventFor(retained, event), localPosition(retained, event))
             if (result === InputResult.Consumed && event is PointerEvent.Press) {
                 if (capture == null && input is PointerCaptureNode) {
@@ -271,10 +292,10 @@ internal class InputPipeline(
     fun inputHits(
         retained: RetainedEntry,
         position: IntOffset,
-    ): List<RetainedEntry> =
+    ): List<PointerHit> =
         buildList {
-            dispatchHits(retained, position) { entry, _ ->
-                add(entry)
+            dispatchHits(retained, position) { entry, input ->
+                input.primaryHit(entry)?.let(::add)
                 InputResult.Ignored
             }
         }

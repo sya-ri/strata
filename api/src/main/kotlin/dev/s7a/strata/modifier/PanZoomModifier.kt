@@ -15,6 +15,7 @@ import dev.s7a.strata.internal.requireUiArgument
 import dev.s7a.strata.layout.LayoutScope
 import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.ModifierNode
+import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
 import dev.s7a.strata.projection.BuiltinProjection
 import dev.s7a.strata.projection.DeclarationProjection
@@ -108,7 +109,8 @@ internal object PanZoomModifier {
     internal class Node(
         initial: Element,
     ) : ModifierNode(),
-        PointerCaptureNode {
+        PointerCaptureNode,
+        PointerButtonFilterNode {
         private var element: Element = initial
         private var capturedButton: PointerButton? = null
         private var size = IntSize.Zero
@@ -151,12 +153,14 @@ internal object PanZoomModifier {
             capturedButton = button
         }
 
+        override fun acceptsPointerPress(button: PointerButton): Boolean = button == element.panButton && capturedButton == null
+
         override fun onPointerEvent(
             event: PointerEvent,
             localPosition: IntOffset,
         ): InputResult =
             when (event) {
-                is PointerEvent.Press -> beginPan(event)
+                is PointerEvent.Press -> if (acceptsPointerPress(event.button)) InputResult.Consumed else InputResult.Ignored
                 is PointerEvent.Drag -> continuePan(event)
                 is PointerEvent.Release -> endPan(event)
                 is PointerEvent.Scroll -> zoom(event, localPosition)
@@ -177,13 +181,6 @@ internal object PanZoomModifier {
             element = current
             return DirtyMask.None
         }
-
-        private fun beginPan(event: PointerEvent.Press): InputResult =
-            if (event.button == element.panButton && capturedButton == null) {
-                InputResult.Consumed
-            } else {
-                InputResult.Ignored
-            }
 
         private fun continuePan(event: PointerEvent.Drag): InputResult {
             if (capturedButton != event.button) return InputResult.Ignored
