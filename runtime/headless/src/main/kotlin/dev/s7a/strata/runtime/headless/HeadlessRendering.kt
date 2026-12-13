@@ -146,14 +146,13 @@ public fun renderHeadlessOrNull(
 
 @OptIn(InternalStrataRuntimeApi::class)
 private inline fun snapshotCommands(
-    commands: List<DrawCommand>,
+    commands: List<DrawCommand?>,
     reject: (String) -> Nothing,
 ): List<DrawCommand> {
     var clipDepth = 0
     val snapshot =
         commands.map { command ->
-            val checkedCommand: DrawCommand? = command
-            if (checkedCommand == null) reject("Unsupported or null draw command.")
+            val checkedCommand = command ?: reject("Unsupported or null draw command.")
             when (checkedCommand) {
                 is DrawCommand.Platform -> {
                     reject("Headless rendering does not support platform draw commands.")
@@ -254,9 +253,9 @@ private object HeadlessImplementation {
         scale: Int,
         maxPixels: Int,
     ): Boolean {
-        if (width == 0 || height == 0 || scale <= 0) return false
-        // Each scaled axis fits in Long. Their product may not.
-        return width.toLong() * scale <= maxPixels.toLong() / (height.toLong() * scale)
+        val positive = 0 < width && 0 < height && 0 < scale
+        // Check the product by division only after ruling out an empty scaled axis.
+        return positive && width.toLong() * scale <= maxPixels.toLong() / (height.toLong() * scale)
     }
 
     private fun snapshotCommands(commands: List<DrawCommand>): List<DrawCommand> = snapshotCommands(commands) { throw IllegalArgumentException(it) }
