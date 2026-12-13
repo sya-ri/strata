@@ -57,6 +57,9 @@ The client retains native control state by source identity and trusted type toke
 It flushes pending edits before a business action and before accepting an incoming update.
 An older acknowledgement does not replace a newer local draft; a server replacement generation supersedes pending edits.
 Equal confirmed text does not assign the native editor again, preserving its retained editing state.
+Views of a shared source use one draft and edit sequence.
+Checkbox, slider and cycle actions use the endpoint of the view that received input.
+Disabled views and tooltip contents cannot replace a live input endpoint for deferred edits.
 
 Input modifier projections declare their event variants, optional key/button filters, fixed propagation result, and typed server endpoints before input occurs.
 The client installs only those subscriptions and checks their filters before sending an event.

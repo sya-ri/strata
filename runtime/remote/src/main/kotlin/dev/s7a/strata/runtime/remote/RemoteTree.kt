@@ -11,12 +11,18 @@ public class RemoteTree(
 ) {
     public val nodes: Map<Long, RemoteNode>
 
+    /**
+     * Component identities inside input-transparent overlays, including their descendants.
+     */
+    internal val overlayNodes: Set<Long>
+
     init {
         requireRemoteCapacity(nodes.size <= limits.treeNodes, "Remote tree exceeds its node limit.")
         val index = nodes.associateBy { it.declaration.identity }
         require(index.size == nodes.size) { "Duplicate remote component identity." }
         var visited = 0
         val identities = HashSet<Long>()
+        val overlays = HashSet<Long>()
         val pendingIdentities = LongArray(maxOf(1, nodes.size))
         val pendingDepths = IntArray(pendingIdentities.size)
         var pending = 1
@@ -33,6 +39,8 @@ public class RemoteTree(
             node.modifiers.forEach { require(identities.add(it.identity)) { "Duplicate remote modifier identity." } }
             requireRemoteCapacity(identities.size <= limits.collectionEntries, "Remote declaration count exceeds its limit.")
             require(node.overlays.keys.all { key -> node.modifiers.any { it.identity == key } }) { "Overlay owner is not a modifier of this node." }
+            overlays.addAll(node.overlays.values)
+            if (identity in overlays) overlays.addAll(node.children)
             val descendants = node.children + node.overlays.values
             requireRemoteCapacity(descendants.size <= limits.treeNodes, "Remote child count exceeds its limit.")
             require(descendants.size <= index.size - visited - pending) { "Remote tree has excess child references." }
@@ -44,6 +52,7 @@ public class RemoteTree(
         }
         require(visited == index.size) { "Remote tree contains unreachable records." }
         this.nodes = index
+        overlayNodes = overlays
     }
 
     override fun equals(other: Any?): Boolean = other is RemoteTree && root == other.root && nodes == other.nodes

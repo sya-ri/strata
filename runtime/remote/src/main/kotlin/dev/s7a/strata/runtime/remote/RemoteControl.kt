@@ -26,15 +26,18 @@ internal class RemoteControl<S : Any, T : Any>(
         snapshot: RemoteBindingSnapshot,
         create: (T) -> S,
         context: RemotePreparationContext,
+        enabled: Boolean = true,
     ): S {
         val initial = decode(snapshot.value)
+        // Read-only mirrors need the same native state, but cannot take over the endpoint used by deferred edits.
+        val reconcile = (enabled && context.inOverlay.not()) || context.states.prepared(snapshot.identity, key).not()
         var prepared: S? = null
         context.states.prepare(snapshot.identity, key, {
             val state = create(initial)
             val editor = RemoteEditingState(state, type, snapshot, decode, encode, read, write)
             Editing(state, editor, editor::reconcile)
         }, {
-            it.reconcile(snapshot)
+            if (reconcile) it.reconcile(snapshot)
             prepared = stateClass.java.cast(it.state)
         })
         return checkNotNull(prepared)
@@ -49,6 +52,18 @@ internal class RemoteControl<S : Any, T : Any>(
     ): S = stateClass.java.cast(states.get(snapshot.identity, key).state)
 
     /**
+     * Sends a shared value through the activated view's endpoint while retaining the source's single edit sequence.
+     */
+    fun onChange(
+        snapshot: RemoteBindingSnapshot,
+        context: RemoteElementContext,
+    ): () -> Unit {
+        val editing = context.states.get(snapshot.identity, key)
+        val actions = RemoteClientActions { _, schema, value -> context.actions.send(snapshot.endpoint, schema, value) }
+        return { editing.flushEdits(actions) }
+    }
+
+    /**
      * Returns decoded properties with separate preparation and declaration callbacks.
      * Creating a native state is deferred until the complete incoming tree has passed decoding.
      */
@@ -57,11 +72,12 @@ internal class RemoteControl<S : Any, T : Any>(
         create: (T) -> S,
         render: (S, RemoteElementContext) -> Element,
         prepareState: (S, RemotePreparationContext) -> Unit = { _, _ -> },
+        enabled: Boolean = true,
     ): Specification {
         decode(snapshot.value)
         return Specification(
             prepare = { context ->
-                prepareState(prepare(snapshot, create, context), context)
+                prepareState(prepare(snapshot, create, context, enabled), context)
             },
             render = { context -> render(get(snapshot, context.states), context) },
         )

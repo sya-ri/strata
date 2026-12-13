@@ -168,6 +168,18 @@ public class RemoteClientStates internal constructor(
         return failure
     }
 
+    /**
+     * Returns whether a previous view has already prepared this source in the current declaration.
+     */
+    internal fun prepared(
+        identity: Long,
+        key: RemoteStateKey<*>,
+    ): Boolean {
+        checkOwner()
+        check(phase == Phase.Preparing) { "Remote bindings can only be selected during preparation." }
+        return Key(identity, key) in retained
+    }
+
     private fun checkOwner() {
         check(RuntimeExecutionOwner.current() == owner) { "Remote presentation state belongs to another execution owner." }
     }

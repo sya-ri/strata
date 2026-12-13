@@ -479,6 +479,108 @@ internal class MinecraftRemoteScreenTest {
     }
 
     @Test
+    fun sharedControlsInvokeOnlyTheHandlerOfTheActivatedView() {
+        val checked = CheckboxState()
+        val slider = SliderState(0.0)
+        val cycle = CycleButtonState(listOf("one", "two"))
+        val received = mutableListOf<Int>()
+        Pairing {
+            Column {
+                repeat(2) { view ->
+                    Checkbox("Check", checked, modifier = Modifier.height(20).onCheckedChange { received.add(view) })
+                    Slider("Amount", slider, width = 100, modifier = Modifier.height(20).onSliderChange { received.add(view) })
+                    CycleButton(cycle, modifier = Modifier.height(20).onCycle(cycle) { received.add(view) })
+                }
+            }
+        }.use { pair ->
+            for (row in 0 until 6) {
+                val view = row / 3
+                val point = IntOffset(if (view == 0) 10 else 12, row * 20 + 5)
+                pair.click(point.x, point.y)
+                pair.host.dispatchPointer(PointerEvent.Release(point, PointerButton.Primary))
+                pair.synchronize()
+                pair.host.frame(SIZE)
+                assertEquals(listOf(view), received, "Row $row")
+                received.clear()
+            }
+            assertFalse(checked.checked)
+            assertEquals("one", cycle.value)
+        }
+    }
+
+    @Test
+    fun aDisabledMirrorCannotSwallowAnEnabledEditorsDraft() {
+        for (multiline in listOf(false, true)) {
+            val field = TextFieldState()
+            val area = TextAreaState()
+            Pairing {
+                Column {
+                    for (enabled in listOf(true, false)) {
+                        if (multiline) {
+                            TextArea(area, TextAreaViewport.Lines(100, 2), enabled = enabled)
+                        } else {
+                            TextField(field, IntSize(100, 20), enabled = enabled)
+                        }
+                    }
+                }
+            }.use { pair ->
+                pair.click(5, 5)
+                pair.host.dispatchTextInput(TextInputEvent.Character('A'.code))
+                pair.synchronize()
+                assertEquals("A", if (multiline) area.value else field.value)
+            }
+        }
+    }
+
+    @Test
+    fun editsPrecedeSharedControlActionsAfterSwappingTheEnabledViews() {
+        val field = TextFieldState()
+        val checked = CheckboxState()
+        val active = mutableStateOf(0)
+        val received = mutableListOf<Pair<Int, String>>()
+        Pairing {
+            Column {
+                repeat(2) { view ->
+                    val enabled = active.value == view
+                    TextField(field, IntSize(100, 20), enabled = enabled)
+                    Checkbox("Check", checked, enabled = enabled, modifier = Modifier.height(20).onCheckedChange { received.add(view to field.value) })
+                }
+            }
+        }.use { pair ->
+            for (view in listOf(0, 1, 0)) {
+                active.value = view
+                pair.synchronize()
+                pair.host.frame(SIZE)
+                val top = view * 40
+                pair.click(5, top + 5)
+                pair.host.dispatchPointer(PointerEvent.Release(IntOffset(5, top + 5), PointerButton.Primary))
+                pair.host.dispatchTextInput(TextInputEvent.Character('Q'.code))
+                pair.click(5, top + 25)
+                pair.host.dispatchPointer(PointerEvent.Release(IntOffset(5, top + 25), PointerButton.Primary))
+                pair.synchronize()
+            }
+            assertEquals(listOf(0 to "Q", 1 to "QQ", 0 to "QQQ"), received)
+        }
+    }
+
+    @Test
+    fun editorInsideAnInputTransparentTooltipCannotClaimTheVisibleEditorsDraft() {
+        val field = TextFieldState()
+        val size = IntSize(100, 20)
+        Pairing {
+            Column {
+                TextField(field, size)
+                Text("Details", modifier = Modifier.tooltip { Column { TextField(field, size) } })
+            }
+        }.use { pair ->
+            pair.click(5, 5)
+            pair.host.dispatchTextInput(TextInputEvent.Character('A'.code))
+            pair.synchronize()
+            assertEquals("A", field.value)
+        }
+    }
+
+    @Test
     fun checkboxChangesAuthoritativeStateAndCallsBusinessHandlerExactlyOnce() {
         val state = CheckboxState()
         val received = mutableListOf<Boolean>()
