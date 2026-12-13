@@ -39,9 +39,15 @@ internal class WebInputEvents(
     private val originalTouchAction = root.style.getPropertyValue("touch-action")
     private val touchPriority = root.style.getPropertyPriority("touch-action")
     private var started = false
-    private var pressed: PointerButton? = null
-    private var previous: IntOffset? = null
+    private var pressed: Press? = null
     private val blur = EventListener { transaction { reset() } }
+    private val outsideRelease =
+        EventListener { event ->
+            // An unconsumed press does not take capture and may end over an unrelated element.
+            val held = pressed ?: return@EventListener
+            val mouse = event as? MouseEvent ?: return@EventListener
+            if (held.id == (event.asDynamic().pointerId as? Int) && held.button == mouse.pointerButton()) pressed = null
+        }
     private val windowFocus =
         EventListener {
             val target = root.ownerDocument?.activeElement as? HTMLElement ?: return@EventListener
@@ -72,8 +78,8 @@ internal class WebInputEvents(
         listen(WebDomEvent.PointerDown, ::pointer)
         listen(WebDomEvent.PointerMove, ::pointer)
         listen(WebDomEvent.PointerUp, ::pointer)
-        listen(WebDomEvent.PointerCancel, { reset() })
-        listen(WebDomEvent.LostCapture, { if (pressed != null) reset() })
+        listen(WebDomEvent.PointerCancel, ::cancelPointer)
+        listen(WebDomEvent.LostCapture, ::cancelPointer)
         listen(WebDomEvent.Wheel, ::wheel)
         listen(WebDomEvent.KeyDown, ::keyboard)
         listen(WebDomEvent.KeyUp, ::keyboard)
@@ -87,6 +93,7 @@ internal class WebInputEvents(
         listen(WebDomEvent.FocusOut, { reset() })
         listen(WebDomEvent.Scroll, ::scroll, capture = true)
         window.addEventListener("blur", blur)
+        window.addEventListener(WebDomEvent.PointerUp.nativeName, outsideRelease)
         window.addEventListener("focus", windowFocus)
     }
 
@@ -94,14 +101,14 @@ internal class WebInputEvents(
         listeners.forEach { (type, listener) -> root.removeEventListener(type.nativeName, listener, type == WebDomEvent.Scroll) }
         listeners.clear()
         window.removeEventListener("blur", blur)
+        window.removeEventListener(WebDomEvent.PointerUp.nativeName, outsideRelease)
         window.removeEventListener("focus", windowFocus)
         if (started) {
             started = false
             if (originalTabIndex == null) root.removeAttribute("tabindex") else root.setAttribute("tabindex", originalTabIndex)
             root.style.setProperty("touch-action", originalTouchAction, touchPriority)
         }
-        pressed = null
-        previous = null
+        releasePointer()
         runtime = null
         touch.close()
     }
@@ -151,50 +158,77 @@ internal class WebInputEvents(
 
     private fun pointer(event: Event) {
         val mouse = event as? MouseEvent ?: return
+        val held = pressed
+        val id = event.asDynamic().pointerId as? Int
+        if (held != null && held.id != id) return
         val at = position(mouse)
         if (editor(event) == null && touch.handle(event, at)) return
-        val button =
-            when (val code = mouse.button.toInt()) {
-                0 -> PointerButton.Primary
-                1 -> PointerButton.Middle
-                2 -> PointerButton.Secondary
-                else -> PointerButton.Auxiliary(maxOf(0, code))
-            }
-        val translated =
-            when (WebDomEvent.decode(event.type)) {
-                WebDomEvent.PointerDown -> {
-                    pressed = button
-                    previous = at
-                    if (editor(event) == null) root.focus()
-                    PointerEvent.Press(at, button)
-                }
+        if (touch.active) return
+        val translated = mouse.translatePointer(id, at) ?: return
+        deliverPointer(event, translated, id)
+    }
 
-                WebDomEvent.PointerUp -> {
-                    pressed = null
-                    previous = null
-                    PointerEvent.Release(at, button)
-                }
-
-                else -> {
-                    val last = previous
-                    previous = at
-                    val held = pressed
-                    if (last != null && held != null) PointerEvent.Drag(at, held, at.x.toDouble() - last.x, at.y.toDouble() - last.y) else PointerEvent.Move(at)
-                }
-            }
-        deliverPointer(event, translated)
+    private fun MouseEvent.translatePointer(
+        id: Int?,
+        at: IntOffset,
+    ): PointerEvent? {
+        val held = pressed
+        val type = WebDomEvent.decode(this.type)
+        if (type == WebDomEvent.PointerMove) return held?.drag(at) ?: PointerEvent.Move(at)
+        val button = pointerButton()
+        if (held != null && held.button != button) return null
+        if (type == WebDomEvent.PointerUp) {
+            pressed = null
+            return PointerEvent.Release(at, button)
+        }
+        pressed = Press(id, button, at)
+        if (editor(this) == null) root.focus()
+        return PointerEvent.Press(at, button)
     }
 
     private fun deliverPointer(
         event: Event,
         translated: PointerEvent,
+        id: Int?,
     ) {
         val result = session.dispatchPointer(translated)
         if (result != InputResult.Consumed || editor(event) != null) return
         event.preventDefault()
-        if (WebDomEvent.decode(event.type) == WebDomEvent.PointerDown) {
-            val pointerId = event.asDynamic().pointerId
-            if (pointerId != null) root.asDynamic().setPointerCapture(pointerId)
+        if (translated !is PointerEvent.Press) return
+        if (id != null && event.isTrusted && root.isConnected) {
+            root.asDynamic().setPointerCapture(id)
+        }
+    }
+
+    private fun MouseEvent.pointerButton(): PointerButton =
+        when (val code = button.toInt()) {
+            0 -> PointerButton.Primary
+            1 -> PointerButton.Middle
+            2 -> PointerButton.Secondary
+            else -> PointerButton.Auxiliary(maxOf(0, code))
+        }
+
+    private fun cancelPointer(event: Event) {
+        val id = event.asDynamic().pointerId as? Int
+        val held = pressed
+        if (held != null && held.id == id) reset() else touch.cancel(id)
+    }
+
+    private fun releasePointer() {
+        val id = pressed?.id
+        pressed = null
+        if (id != null && root.asDynamic().hasPointerCapture(id) as Boolean) root.asDynamic().releasePointerCapture(id)
+    }
+
+    private class Press(
+        val id: Int?,
+        val button: PointerButton,
+        private var previous: IntOffset,
+    ) {
+        fun drag(at: IntOffset): PointerEvent.Drag {
+            val last = previous
+            previous = at
+            return PointerEvent.Drag(at, button, at.x.toDouble() - last.x, at.y.toDouble() - last.y)
         }
     }
 
@@ -320,8 +354,7 @@ internal class WebInputEvents(
     private fun node(element: HTMLElement): WebEditorElement.Node? = element.getAttribute("data-strata-editor")?.toIntOrNull()?.let { runtime?.editors?.get(it) }
 
     private fun reset() {
-        pressed = null
-        previous = null
+        releasePointer()
         touch.close()
         session.resetInputState()
     }

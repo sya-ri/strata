@@ -50,7 +50,9 @@ Transparent operation surfaces leave focus visuals to the common definition's pa
 Button surfaces use native buttons following the [browser button accessibility contract](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role); pointer, keyboard and accessibility activation route through common input behavior.
 
 Pointer coordinates account for CSS scaling of the root.
-Pointer capture preserves an active drag outside its initial bounds; cancellation, window blur and close reset held input.
+Pointer capture preserves an active drag outside its initial bounds.
+Another pointer or button does not take over the drag.
+Cancellation, window blur and close release captured input.
 Wheel input is normalized before shared scroll or map navigation.
 Touch taps use pointer events and native editors request the browser's own text input.
 Navigation uses the common PointerGesture protocol: one-finger swipes pan maps or scroll lists, and two-finger pinches magnify maps.

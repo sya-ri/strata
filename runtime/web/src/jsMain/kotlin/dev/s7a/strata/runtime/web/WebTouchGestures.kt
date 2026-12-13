@@ -25,6 +25,18 @@ internal class WebTouchGestures(
     private var navigating = false
 
     /**
+     * An ongoing touch gesture owns the session pointer until the last contact ends.
+     */
+    val active: Boolean get() = positions.isNotEmpty()
+
+    /**
+     * A lost contact abandons the whole gesture without synthesizing a tap.
+     */
+    fun cancel(id: Int?) {
+        if (id == null || id in positions) close()
+    }
+
+    /**
      * Decodes native touch pointers and returns true when this recognizer owns their delivery.
      * Native editors bypass this recognizer so the browser retains text selection and keyboard behavior.
      */
