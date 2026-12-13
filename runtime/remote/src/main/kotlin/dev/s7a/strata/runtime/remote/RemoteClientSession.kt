@@ -311,8 +311,8 @@ public class RemoteClientSession(
     ): Long {
         checkActive()
         return guarded {
+            requireRemoteMessage(0 < endpoint) { "Invalid remote event endpoint." }
             states.flushEdits(actions)
-            require(0 < endpoint) { "Invalid remote event endpoint." }
             requireRemoteCapacity(nextSequence < Long.MAX_VALUE, "Remote action sequence space is exhausted.")
             val sequence = nextSequence++
             checkNotNull(outgoing)(RemoteMessage.Action(identity, sequence, endpoint, type, value))

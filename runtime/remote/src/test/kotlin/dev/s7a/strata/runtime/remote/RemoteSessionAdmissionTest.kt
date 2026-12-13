@@ -93,6 +93,26 @@ internal class RemoteSessionAdmissionTest {
     }
 
     @Test
+    fun invalidLocalEndpointCannotFlushPendingEdits() {
+        val sent = mutableListOf<RemoteMessage>()
+        var actions: RemoteClientActions? = null
+        var polls = 0
+        val registry =
+            registry({
+                actions = it
+                polls++
+                if (1 < polls) it.send(1, type, ProjectionValue.Absent)
+            }, {})
+        RemoteClientSession(snapshot, registry, send = sent::add).use { client ->
+            client.flushEdits()
+            assertThrows(RemoteProtocolException::class.java) { checkNotNull(actions).send(0, type, ProjectionValue.Absent) }
+            assertEquals(1, polls)
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.InvalidMessage), client.status)
+            assertEquals(listOf(RemoteMessage.Applied(1, 1), RemoteMessage.Close(1, RemoteFailure.InvalidMessage)), sent)
+        }
+    }
+
+    @Test
     fun invalidReceiptsCloseAndReleaseClientStateWithoutAcceptingUnsentSequences() {
         for (sequence in listOf(0L, 1L)) {
             rejected { it.receive(RemoteMessage.Acknowledgement(1, sequence, 1)) }
