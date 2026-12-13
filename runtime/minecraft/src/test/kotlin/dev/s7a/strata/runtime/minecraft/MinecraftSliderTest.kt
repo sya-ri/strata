@@ -43,6 +43,33 @@ internal class MinecraftSliderTest {
     }
 
     @Test
+    fun collapsedTrackStopsTheCurrentDragUntilAnotherPress() {
+        val state = SliderState(0.5)
+        host(100, state).use { host ->
+            val size = IntSize(100, 20)
+            val start = IntOffset(4, 0)
+            val end = IntOffset(96, 0)
+            val drag = PointerEvent.Drag(end, PointerButton.Primary, 92.0, 0.0)
+            val release = PointerEvent.Release(end, PointerButton.Primary)
+            host.attach()
+            host.frame(size)
+            host.dispatchPointer(PointerEvent.Press(start, PointerButton.Primary))
+            assertEquals(0.0, state.value)
+            host.frame(IntSize(100, 0))
+            host.dispatchPointer(drag)
+            assertEquals(0.0, state.value)
+            host.frame(size)
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(0.0, state.value)
+            host.dispatchPointer(PointerEvent.Press(start, PointerButton.Primary))
+            host.dispatchPointer(drag)
+            host.dispatchPointer(release)
+            assertEquals(1.0, state.value)
+        }
+    }
+
+    @Test
     fun legacyAtlasBorderRetainsExactSourceAndDestinationSlices() {
         val host = host(width = 150)
         host.attach()

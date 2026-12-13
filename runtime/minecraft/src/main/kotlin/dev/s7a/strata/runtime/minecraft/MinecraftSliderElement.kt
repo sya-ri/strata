@@ -99,7 +99,7 @@ private class MinecraftSliderElement private constructor(
         ): IntSize {
             check(scope.childCount == 0) { "Minecraft Slider cannot have children." }
             val size = constraints.constrain(IntSize(width, HEIGHT))
-            if (trackWidth != size.width) dragging = false
+            if (trackWidth != size.width || size.height == 0) dragging = false
             trackWidth = size.width
             return size
         }
