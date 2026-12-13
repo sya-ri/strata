@@ -165,6 +165,34 @@ internal class VirtualListWindowTest {
     }
 
     @Test
+    fun defaultKeyLookupsOnlyReadTheAdmittedPrefix() {
+        for (snapshot in listOf(false, true)) {
+            val keys = mutableListOf<Int>()
+            val state = VirtualListState<Int>()
+            val rowHeight = Int.MAX_VALUE / 2
+            val read = { index: Int -> index.also(keys::add) }
+            UiTree().use { tree ->
+                tree.update(
+                    evaluateComponentTree {
+                        if (snapshot) {
+                            VirtualList(listOf(0, 1, 2, 3), read, state, rowHeight = rowHeight) { Spacer() }
+                        } else {
+                            VirtualList(Int.MAX_VALUE, { it }, read, state, IntSize(20, 8), rowHeight) { Spacer() }
+                        }
+                    },
+                )
+                tree.measure(Constraints.fixed(20, 8))
+                tree.layout()
+                keys.clear()
+                assertFalse(state.jumpToKey(3))
+                assertEquals(listOf(0, 1), keys)
+                assertTrue(state.jumpToKey(1))
+                assertEquals(rowHeight.toDouble(), state.scrollState.metrics.offset)
+            }
+        }
+    }
+
+    @Test
     fun aRowContentBugIsNotADataLookupMiss() {
         UiTree().use { tree ->
             tree.update(

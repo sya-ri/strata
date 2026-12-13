@@ -88,6 +88,8 @@ Declaration-only remote hosts project a one-row window at the available width by
 Supply an explicit viewport for a larger remote window.
 The client can clip it further or leave additional space beyond the projected rows.
 Page sources longer than `Int.MAX_VALUE / rowHeight` rows because only that prefix fits the logical scroll range.
+The default key lookup scans only this prefix.
+For large sources, provide an indexed `indexOfKey` to avoid a linear scan.
 A list shows no rows when the window would require more than 4,096 rows including overscan, or when a lookup encounters missing data or duplicate keys.
 Use a smaller viewport or call `refresh()` after correcting the data.
 Errors from row content still propagate to the UI owner.

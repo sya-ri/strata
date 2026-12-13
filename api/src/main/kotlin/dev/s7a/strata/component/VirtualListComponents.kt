@@ -32,7 +32,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * @param itemCount non-negative known source size.
  * @param itemAt indexed item accessor called only for materialized rows.
  * @param keyAt stable key accessor called only for materialized rows and key validation.
- * @param indexOfKey optional efficient key resolver; the default scans keys without materializing row content.
+ * @param indexOfKey optional efficient key resolver; the default scans only the admitted rows without materializing row content.
  * @param state caller-owned navigation and shared scroll state.
  * @param viewportSize preferred positive viewport size, constrained by its parent.
  * @param rowHeight positive fixed logical row height.
@@ -50,7 +50,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
     state: VirtualListState<K>,
     viewportSize: IntSize,
     rowHeight: Int,
-    indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } },
+    indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } },
     scrollRate: Int = 10,
     canLoadLeading: Boolean = false,
     canLoadTrailing: Boolean = false,
@@ -234,7 +234,6 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
         state = state,
         viewportSize = viewportSize,
         rowHeight = rowHeight,
-        indexOfKey = { target -> snapshot.indexOfFirst { item -> keyOf(item) == target }.takeIf { index -> 0 <= index } },
         scrollRate = scrollRate,
         canLoadLeading = canLoadLeading,
         canLoadTrailing = canLoadTrailing,
@@ -265,7 +264,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
  * @param itemCount non-negative known source size.
  * @param itemAt indexed item accessor called only for materialized rows.
  * @param keyAt stable key accessor called only for materialized rows and key validation.
- * @param indexOfKey optional efficient key resolver; the default scans keys without materializing row content.
+ * @param indexOfKey optional efficient key resolver; the default scans only the admitted rows without materializing row content.
  * @param state caller-owned navigation and shared scroll state.
  * @param rowHeight positive fixed logical row height.
  * @param scrollRate positive wheel multiplier.
@@ -281,7 +280,7 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
     keyAt: (Int) -> K,
     state: VirtualListState<K>,
     rowHeight: Int,
-    indexOfKey: (K) -> Int? = { target -> (0 until itemCount).firstOrNull { index -> keyAt(index) == target } },
+    indexOfKey: (K) -> Int? = { target -> (0 until minOf(itemCount, Int.MAX_VALUE / rowHeight)).firstOrNull { index -> keyAt(index) == target } },
     scrollRate: Int = 10,
     canLoadLeading: Boolean = false,
     canLoadTrailing: Boolean = false,
@@ -411,7 +410,6 @@ public fun <T : Any, K : Any> UiScope.VirtualList(
         keyAt = { index -> keyOf(snapshot[index]) },
         state = state,
         rowHeight = rowHeight,
-        indexOfKey = { target -> snapshot.indexOfFirst { item -> keyOf(item) == target }.takeIf { index -> 0 <= index } },
         scrollRate = scrollRate,
         canLoadLeading = canLoadLeading,
         canLoadTrailing = canLoadTrailing,
