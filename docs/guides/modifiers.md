@@ -110,7 +110,8 @@ Each runtime supports its ordinary component capabilities inside the tooltip; re
 
 ## Keyboard focus and text input
 
-`focusable` accepts keyboard/text focus; `initialFocus` requests the single unambiguous target after layout.
+`focusable` accepts keyboard and text focus.
+When there is no current owner after layout, the first placed component in logical tree order that accepts focus and requests `initialFocus` receives it.
 A primary press focuses the deepest accepting target in its hit path, preferring later-painted siblings.
 Focus survives ordinary reconciliation and clears on detach or owner removal.
 

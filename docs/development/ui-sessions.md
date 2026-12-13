@@ -196,7 +196,7 @@ Focused keyboard handlers receive each event before traversal, so only an ignore
 Candidates must accept focus and intersect the root viewport plus every ancestor child clip, excluding clipped VirtualList overscan rows.
 A placed current owner remains focused while clip-hidden and continues receiving ordinary focused input, but explicit Tab moves to a visible candidate.
 Removing or unmaterializing that owner clears focus without stable-key reacquisition; the next forward or reverse Tab starts at the first or last currently eligible owner.
-An unambiguous placed `initialFocus` request applies after layout whenever the tree has no owner, including a newly opened screen or reattachment after focus-clearing detach; focus never transfers from a replaced screen into its successor.
+The first accepting placed `initialFocus` request in logical tree order applies after layout whenever the tree has no owner, including a newly opened screen or reattachment after focus-clearing detach; focus never transfers from a replaced screen into its successor.
 Every Enter or Space `Press` that reaches a focused `onActivate` node, including repeats, invokes its action, while its false enabled overload contributes no pointer, keyboard, focus, or action reference.
 Detach cancels active pointer capture, emits exit for active pointer-hover observers, clears focused ownership, invalidates the committed-frame marker, and retains the tree and state.
 Captured input follows the [Element SPI](../reference/element-spi.md#paint-input-and-semantics); session detach and input reset cancel it even while nodes remain retained.

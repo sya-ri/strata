@@ -315,19 +315,22 @@ internal class FocusedInputModifierTest {
     }
 
     @Test
-    fun duplicateInitialTargetsFailLayoutAndCallbackFailurePreservesIdentity() {
+    fun duplicateInitialTargetsChooseTheFirstAndCallbackFailurePreservesIdentity() {
+        val focused = ArrayList<Int>()
         val duplicate = UiTree()
         duplicate.update(
             evaluateComponentTree {
                 Row {
-                    Spacer(modifier = Modifier.size(10, 10).initialFocus())
-                    Spacer(modifier = Modifier.size(10, 10).initialFocus())
+                    repeat(2) { index ->
+                        Spacer(modifier = Modifier.size(10, 10).initialFocus().onFocusChanged { if (it == FocusEvent.Gained) focused.add(index) })
+                    }
                 }
             },
         )
         duplicate.measure(Constraints.fixed(20, 10))
-        assertThrows(IllegalStateException::class.java) { duplicate.layout() }
-        assertEquals(TreeState.Poisoned, duplicate.state)
+        duplicate.layout()
+        assertEquals(listOf(0), focused)
+        assertEquals(TreeState.Active, duplicate.state)
         duplicate.close()
 
         val primary = IllegalArgumentException("focused callback")

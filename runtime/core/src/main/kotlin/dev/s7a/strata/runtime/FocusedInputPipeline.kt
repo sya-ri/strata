@@ -68,7 +68,7 @@ internal class FocusedInputPipeline(
         private set
 
     /**
-     * Reconciles retained focus after layout and applies one unambiguous initial-focus request.
+     * Reconciles retained focus after layout and applies the first eligible initial-focus request in logical order.
      *
      * @param root current logical root after placement.
      */
@@ -78,10 +78,8 @@ internal class FocusedInputPipeline(
         if (current != null && owners.contains(current).not()) {
             releaseRetainedReferences()
         }
-        val requested = owners.filter(::requestsInitialFocus)
-        check(requested.size <= 1) { "A retained tree may have at most one placed initial focus target." }
         if (focusedOwner == null) {
-            requested.singleOrNull()?.let(::setFocusedOwner)
+            owners.firstOrNull(::requestsInitialFocus)?.let(::setFocusedOwner)
         } else {
             reconcileFocusTargets(checkNotNull(focusedOwner))
         }
