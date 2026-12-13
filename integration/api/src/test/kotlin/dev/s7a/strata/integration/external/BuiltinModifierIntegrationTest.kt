@@ -179,9 +179,9 @@ internal class BuiltinModifierIntegrationTest {
     }
 
     @Test
-    fun horizontalAndVerticalPaddingOverflowRetiresNodesExactlyOnce() {
-        assertPaddingOverflow(width = Int.MAX_VALUE, height = 4, insets = Insets(left = 1))
-        assertPaddingOverflow(width = 4, height = Int.MAX_VALUE, insets = Insets(top = 1))
+    fun horizontalAndVerticalPaddingSaturateAndLeaveTheTreeUsableUntilClose() {
+        assertSaturatedPadding(width = Int.MAX_VALUE, height = 4, insets = Insets(left = 1))
+        assertSaturatedPadding(width = 4, height = Int.MAX_VALUE, insets = Insets(top = 1))
     }
 
     @Test
@@ -505,7 +505,7 @@ internal class BuiltinModifierIntegrationTest {
         return size
     }
 
-    private fun assertPaddingOverflow(
+    private fun assertSaturatedPadding(
         width: Int,
         height: Int,
         insets: Insets,
@@ -515,8 +515,16 @@ internal class BuiltinModifierIntegrationTest {
         tree.update(element(probe = probe, width = width, height = height, modifier = Modifier.padding(insets)))
         val node = probe.componentNodes.getValue(ExternalNodeId.Root)
 
-        assertThrows(ArithmeticException::class.java) { tree.measure(Constraints()) }
-        assertEquals(TreeState.Poisoned, tree.state)
+        assertEquals(IntSize(width, height), tree.measure(Constraints()))
+        tree.layout()
+        assertEquals(IntRect(insets.left, insets.top, width, height), tree.semantics().single().bounds)
+        node.invalidateForTest(DirtyPhase.Paint)
+        assertEquals(IntSize(5, 6), tree.measure(Constraints.fixed(5, 6)))
+        tree.layout()
+        assertEquals(IntRect(insets.left, insets.top, 5, 6), tree.semantics().single().bounds)
+        assertEquals(TreeState.Active, tree.state)
+        tree.close()
+        assertEquals(TreeState.Closed, tree.state)
         assertEquals(
             listOf(
                 ExternalLifecycleEvent.Attach(ExternalNodeId.Root),
@@ -526,9 +534,9 @@ internal class BuiltinModifierIntegrationTest {
             probe.lifecycle,
         )
         assertThrows(IllegalStateException::class.java) { node.invalidateForTest(DirtyPhase.Paint) }
-        val lifecycleAfterFailure = probe.lifecycle.toList()
+        val lifecycleAfterClose = probe.lifecycle.toList()
         tree.close()
-        assertEquals(lifecycleAfterFailure, probe.lifecycle)
+        assertEquals(lifecycleAfterClose, probe.lifecycle)
         assertThrows(IllegalStateException::class.java) { node.invalidateForTest(DirtyPhase.Paint) }
     }
 

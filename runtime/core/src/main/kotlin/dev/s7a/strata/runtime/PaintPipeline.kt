@@ -187,7 +187,10 @@ internal class PaintPipeline(
             is LocalDrawCommand.FillRectangle -> {
                 if (transform.integerTranslation) {
                     val bounds = transform.enclosing(command.bounds)
-                    return if (bounds.width == 0 || bounds.height == 0) null else DrawCommand.FillRectangle(bounds, command.color)
+                    // Keep empty rectangles authored by a caller in the detached display list.
+                    if (bounds.width == 0 && 0 < command.bounds.width) return null
+                    if (bounds.height == 0 && 0 < command.bounds.height) return null
+                    return DrawCommand.FillRectangle(bounds, command.color)
                 }
                 transform.mapFractional(command.bounds).drawCommandOrNull { destination ->
                     DrawCommand.SampledImage(
