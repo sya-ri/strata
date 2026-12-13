@@ -50,7 +50,7 @@ internal class UiTextCompositionTest {
             return text
         }
         var expected = 31 * UiText.Literal("A").hashCode() + font.hashCode()
-        repeat(40) { expected = 31 * (31 + expected) + expected }
+        repeat(40) { expected += 31 * (31 + expected) }
         val first = repeated("A")
         assertEquals(expected, first.hashCode())
         assertEquals(first, repeated("A"))
