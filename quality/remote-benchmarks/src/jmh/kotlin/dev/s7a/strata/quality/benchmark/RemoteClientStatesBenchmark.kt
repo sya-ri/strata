@@ -260,8 +260,9 @@ public open class RemoteClientStatesBenchmark {
          */
         public fun verifyWork() {
             val maps = countTraversal()
-            val indexed = maps.size == 2
-            val expectedVisits = if (indexed) editableCount else entries
+            // Detect the polling list directly because staging changes the map count even when polling is unchanged.
+            val index = maps.filterIsInstance<VisitList<*>>().singleOrNull()
+            val expectedVisits = if (index == null) entries else editableCount
             tracing = true
 
             fun operation(
@@ -275,6 +276,8 @@ public open class RemoteClientStatesBenchmark {
                 run()
                 check(polls - beforePolls == editableCount.toLong())
                 check(maps.sumOf { it.visits } == expectedVisits.toLong())
+                if (index != null) check(index.size == editableCount && index.visits == editableCount.toLong())
+                check(maps.filterIsInstance<VisitMap<*, *>>().sumOf { it.size } == entries)
                 check(trace.size == expectedActions)
                 check(trace.map { it.sequence } == (1..expectedActions).map { beforeSequence + it })
             }
