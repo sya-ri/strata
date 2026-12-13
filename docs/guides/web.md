@@ -45,6 +45,17 @@ Screen definitions may retain their Minecraft input policy, including Movement.
 The browser preserves that policy as session metadata and has no gameplay forwarding target.
 HUD presentation and game interaction modes remain unsupported.
 
+## Resolve visible and accessible text
+
+Use `WebUiResources.withTextResolver` to supply one synchronous resolver for translated and platform text in both presentation and ARIA attributes.
+Pass equivalent resource snapshots to `renderWebHtml` or `renderWebDocument` and `mountWeb` to keep generated markup and native identities aligned.
+The resolver receives each translated leaf with its typed arguments intact, or an opaque platform leaf.
+Keep it deterministic and independent of live session state because it also runs during DOM presentation.
+Return null when a lookup is unavailable.
+Translations then display the declared literal fallback or the key.
+Unresolved opaque text displays the Unicode replacement character.
+The same fallback bounds composed labels that exceed 65,536 visited nodes or 1,048,576 UTF-16 code units.
+
 ## Prepare resources
 
 `WebUiResources` is a caller-owned immutable snapshot of decoded images, explicitly loaded fonts and an optional skin-source resolver.
@@ -66,6 +77,7 @@ Cross-origin responses must permit the application's origin, and the deployment'
 Use `WebFont.load(family, url)` to prepare a browser font before creating a resource snapshot.
 Register it under the ResourceId used by `UiText.WithFont` or an editor's `font` argument; `defaultFont` supplies the application's ordinary font.
 The same prepared face supplies measurement and native drawing.
+A missing or released font uses the prepared default or the selected theme for new declarations.
 Use `WebFont.measure` for application-owned text layout that must use that prepared face.
 Supply complete glyph coverage for every language the application accepts; selecting a family without those glyphs permits the browser's ordinary fallback and does not establish resource-font parity.
 Native theme defaults are browser fonts, so a resource-font application must explicitly supply its default font.

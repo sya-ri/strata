@@ -17,10 +17,11 @@ public class WebFont private constructor(
     private val fontCss: String,
 ) : AutoCloseable {
     private var closed = false
-    internal val css: String get() {
-        check(closed.not()) { "The prepared Web font is closed." }
-        return fontCss
-    }
+
+    /**
+     * A released face is unavailable for new declarations.
+     */
+    internal val availableCss: String? get() = if (closed) null else fontCss
 
     /**
      * Measures one string in logical pixels with this prepared face on the browser agent.
@@ -29,7 +30,7 @@ public class WebFont private constructor(
     public fun measure(text: String): Int {
         val canvas = document.createElement("canvas") as HTMLCanvasElement
         val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
-        context.font = css
+        context.font = checkNotNull(availableCss) { "The prepared Web font is closed." }
         val width = ceil(context.measureText(text).width)
         require(width.isFinite() && 0.0 <= width && width <= Int.MAX_VALUE) { "Web text width is not representable." }
         return width.toInt()

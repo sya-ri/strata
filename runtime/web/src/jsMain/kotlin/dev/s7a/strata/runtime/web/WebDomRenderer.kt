@@ -68,7 +68,7 @@ internal class WebDomRenderer(
             owned.add(element)
             element.setAttribute("data-strata-theme", theme.token)
             update(element, entry, frame.size, budget)
-            WebSemanticsDom.update(element, entry.semantic, entry.proxy)
+            WebSemanticsDom.update(element, entry.semantic, entry.proxy, checkNotNull(resources))
             applyInputPolicy(element, entry)
             element.style.zIndex = entry.order.toString()
             val activeEditor = entry.editor != null && (root.ownerDocument?.activeElement === element || element.hasAttribute("data-strata-composing"))

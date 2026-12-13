@@ -29,9 +29,20 @@ public fun renderWebHtml(
     definition: UiDefinition,
     viewport: IntSize,
     theme: WebTheme,
+): String = renderWebHtml(definition, viewport, WebUiResources(), theme)
+
+/**
+ * Renders initial markup with the same prepared resources and text resolver used by [mountWeb].
+ * The caller owns the resource handles throughout rendering and cleanup.
+ */
+public fun renderWebHtml(
+    definition: UiDefinition,
+    viewport: IntSize,
+    resources: WebUiResources,
+    theme: WebTheme = WebTheme.Native,
 ): String {
     val root = document.createElement("div") as HTMLElement
-    return createWebHost(definition, root, viewport, theme).use { host ->
+    return createWebHost(definition, root, viewport, theme, resources).use { host ->
         host.prepare()
         root.innerHTML
     }
@@ -67,9 +78,21 @@ public fun renderWebDocument(
     title: String,
     scriptUrl: String,
     theme: WebTheme,
+): String = renderWebDocument(definition, viewport, title, scriptUrl, WebUiResources(), theme)
+
+/**
+ * Renders a document with prepared resources. Client startup must use equivalent resources and the same theme.
+ */
+public fun renderWebDocument(
+    definition: UiDefinition,
+    viewport: IntSize,
+    title: String,
+    scriptUrl: String,
+    resources: WebUiResources,
+    theme: WebTheme = WebTheme.Native,
 ): String {
     require(scriptUrl.isNotBlank()) { "The application script URL must not be blank." }
-    val initialHtml = renderWebHtml(definition, viewport, theme)
+    val initialHtml = renderWebHtml(definition, viewport, resources, theme)
     val output = document.implementation.createHTMLDocument(title)
     val head = requireNotNull(output.head)
     val charset = output.createElement("meta")

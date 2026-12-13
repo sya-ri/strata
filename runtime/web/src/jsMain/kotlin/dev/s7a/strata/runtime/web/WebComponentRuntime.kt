@@ -40,7 +40,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.spi.TooltipModifier
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.TextWrap
-import dev.s7a.strata.text.TranslationFallback
 import dev.s7a.strata.text.UiText
 import kotlinx.browser.document
 import org.w3c.dom.CanvasRenderingContext2D
@@ -135,7 +134,7 @@ internal class WebComponentRuntime(
         style: TextStyle,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = primitive(resolve(text), WebPresentation.Kind.Text, style, true, null, modifier, key, fontOf(text))
+    ): Element = primitive(resources.resolveText(text), WebPresentation.Kind.Text, style, true, null, modifier, key, fontOf(text))
 
     override fun text(
         text: UiText,
@@ -146,7 +145,7 @@ internal class WebComponentRuntime(
     ): Element =
         when (layout) {
             TextLayout.SingleLine -> text(text, style, modifier, key)
-            is TextLayout.Multiline -> WebTextElement(resolve(text), fontOf(text), if (resources.defaultFont == null) 24 else 9, style, layout, this, modifier, key)
+            is TextLayout.Multiline -> WebTextElement(resources.resolveText(text), fontOf(text), if (resources.defaultFont?.availableCss == null) 24 else 9, style, layout, this, modifier, key)
         }
 
     override fun button(
@@ -155,7 +154,7 @@ internal class WebComponentRuntime(
         enabled: Boolean,
         modifier: Modifier,
         key: ElementKey<*>?,
-    ): Element = primitive(resolve(label), WebPresentation.Kind.Button, TextStyle.Normal, enabled, width, modifier, key)
+    ): Element = primitive(resources.resolveText(label), WebPresentation.Kind.Button, TextStyle.Normal, enabled, width, modifier, key)
 
     override fun textField(
         state: TextFieldState,
@@ -344,7 +343,7 @@ internal class WebComponentRuntime(
             }
         }
 
-    private fun resolveFont(font: ResourceId): String = checkNotNull(resources.fonts[font]) { "Web resource font is not registered: $font" }.css
+    private fun resolveFont(font: ResourceId): String = resources.fonts[font]?.availableCss ?: resources.defaultFont?.availableCss ?: theme.font
 
     private fun editor(
         state: WebEditorState,
@@ -492,7 +491,7 @@ internal class WebComponentRuntime(
         rows: Int,
     ): Modifier = throw UnsupportedOperationException("Web capability is unavailable: containerBackground")
 
-    private val editingFont: String get() = resources.defaultFont?.css ?: theme.font.replace("16px", "9px")
+    private val editingFont: String get() = resources.defaultFont?.availableCss ?: theme.font.replace("16px", "9px")
 
     private var nextIdentity = 0
 
@@ -504,7 +503,7 @@ internal class WebComponentRuntime(
         width: Int?,
         modifier: Modifier,
         key: ElementKey<*>?,
-        font: String = resources.defaultFont?.css ?: theme.font,
+        font: String = resources.defaultFont?.availableCss ?: theme.font,
     ): Element {
         val canvas = document.createElement("canvas") as HTMLCanvasElement
         val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
@@ -515,7 +514,7 @@ internal class WebComponentRuntime(
                 width ?: measured,
                 if (kind == WebPresentation.Kind.Button) {
                     32
-                } else if (resources.defaultFont != null) {
+                } else if (resources.defaultFont?.availableCss != null) {
                     9
                 } else {
                     24
@@ -533,34 +532,6 @@ internal class WebComponentRuntime(
         return nextIdentity
     }
 
-    private fun resolve(text: UiText): String =
-        when (text) {
-            is UiText.Literal -> {
-                text.value
-            }
-
-            is UiText.Concatenated -> {
-                text.parts.joinToString("") { resolve(it) }
-            }
-
-            is UiText.Translated -> {
-                require(text.arguments.isEmpty()) { "Web translations with arguments require a text resolver." }
-                when (val fallback = text.fallback) {
-                    TranslationFallback.UseKey -> text.key
-                    is TranslationFallback.Literal -> fallback.value
-                }
-            }
-
-            is UiText.WithFont -> {
-                resolveFont(text.font)
-                resolve(text.text)
-            }
-
-            is UiText.Platform -> {
-                throw UnsupportedOperationException("Web platform text requires a text resolver.")
-            }
-        }
-
     private val unavailableImage = createDrawImage(IntSize.Zero, intArrayOf())
 
     private fun DrawImage.hasCenter(border: Insets): Boolean = border.left + border.right < size.width && border.top + border.bottom < size.height
@@ -574,9 +545,13 @@ internal class WebComponentRuntime(
             is ImageSource.Resource -> resources.images[source.id] ?: unavailableImage
         }
 
-    private fun fontOf(text: UiText): String =
-        when (text) {
-            is UiText.WithFont -> resolveFont(text.font)
-            else -> resources.defaultFont?.css ?: theme.font
+    private fun fontOf(text: UiText): String {
+        var current = text
+        var font: ResourceId? = null
+        while (current is UiText.WithFont) {
+            font = current.font
+            current = current.text
         }
+        return font?.let(::resolveFont) ?: resources.defaultFont?.availableCss ?: theme.font
+    }
 }
