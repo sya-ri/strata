@@ -75,6 +75,7 @@ public fun Modifier.onTrailingItemsRequested(action: UiSession.(ListLoadRequest)
  * Only recompiled clients supply runtime type evidence.
  */
 @Deprecated("Recompile against onCycle with a concrete type or its state overload.", level = DeprecationLevel.HIDDEN)
+@Suppress("unused") // Existing JVM bytecode links to this name without a Kotlin source reference.
 @JvmName("onCycle")
 internal fun <T : Any> Modifier.legacyOnCycle(action: UiSession.(T) -> Unit): Modifier = onRemoteComponentAction(ComponentActions.Cycle, action = action)
 
@@ -83,5 +84,6 @@ internal fun <T : Any> Modifier.legacyOnCycle(action: UiSession.(T) -> Unit): Mo
  * Only recompiled clients supply runtime type evidence.
  */
 @Deprecated("Recompile against onSelectionChange with a concrete type or its state overload.", level = DeprecationLevel.HIDDEN)
+@Suppress("unused") // Existing JVM bytecode links to this name without a Kotlin source reference.
 @JvmName("onSelectionChange")
 internal fun <K : Any> Modifier.legacyOnSelectionChange(action: UiSession.(K) -> Unit): Modifier = onRemoteComponentAction(ComponentActions.SelectionChange, action = action)
