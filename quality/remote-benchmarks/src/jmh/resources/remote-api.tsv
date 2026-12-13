@@ -741,6 +741,7 @@ dev.s7a.strata.runtime.remote.RemoteStateKey#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTextCodec#field:25:INSTANCE:Ldev/s7a/strata/runtime/remote/RemoteTextCodec;
 dev.s7a.strata.runtime.remote.RemoteTextCodec#method:17:decode:(Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/text/UiText;
 dev.s7a.strata.runtime.remote.RemoteTextCodec#method:17:encode:(Ldev/s7a/strata/text/UiText;)Ldev/s7a/strata/projection/ProjectionValue;
+dev.s7a.strata.runtime.remote.RemoteTextCodec#method:17:encodeOrNull:(Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;)Ldev/s7a/strata/projection/ProjectionValue;
 dev.s7a.strata.runtime.remote.RemoteTextCodec#type:17:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTextCodec$WhenMappings#type:4121:java.lang.Object:
 dev.s7a.strata.runtime.remote.RemoteTileSource#constructor:1:(JLdev/s7a/strata/geometry/LongRect;Ljava/util/List;)V

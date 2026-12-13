@@ -755,6 +755,8 @@ public final class dev/s7a/strata/runtime/remote/RemoteTextCodec {
 	public static final field INSTANCE Ldev/s7a/strata/runtime/remote/RemoteTextCodec;
 	public final fun decode (Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/text/UiText;
 	public final fun encode (Ldev/s7a/strata/text/UiText;)Ldev/s7a/strata/projection/ProjectionValue;
+	public final fun encodeOrNull (Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;)Ldev/s7a/strata/projection/ProjectionValue;
+	public static synthetic fun encodeOrNull$default (Ldev/s7a/strata/runtime/remote/RemoteTextCodec;Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;ILjava/lang/Object;)Ldev/s7a/strata/projection/ProjectionValue;
 }
 
 public final class dev/s7a/strata/runtime/remote/RemoteTree {

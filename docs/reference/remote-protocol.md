@@ -41,6 +41,15 @@ The owning server handle orders it with server-originated controls.
 Rejected switches retain the applied presentation; terminal close supersedes controls.
 `Close` carries a detached typed reason.
 
+## Portable text
+
+The encoder flattens adjacent concatenations, unwraps singleton groups and keeps the innermost directly nested font.
+Translation arguments retain their types except that non-finite floats and doubles use the strings `NaN`, `Infinity` or `-Infinity`.
+The wire format continues to accept only finite real numbers.
+`RemoteTextCodec.encodeOrNull` checks one normalized value against the requested structure, time and byte limits before a caller submits it.
+An enclosing declaration or message can still exceed the aggregate budget.
+Opaque platform text requires a registered extension.
+
 ## Editing and local behavior
 
 Bindings identify the server source, its replacement generation, the last accepted editing sequence, the authoritative value, and the current endpoint.

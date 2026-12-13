@@ -6878,7 +6878,9 @@
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final class dev/s7a/strata/runtime/remote/RemoteTextCodec {
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final fun decode (Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/text/UiText;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final fun encode (Ldev/s7a/strata/text/UiText;)Ldev/s7a/strata/projection/ProjectionValue;
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public final fun encodeOrNull (Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;)Ldev/s7a/strata/projection/ProjectionValue;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public static final field INSTANCE Ldev/s7a/strata/runtime/remote/RemoteTextCodec;
+:runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTextCodec#public static synthetic fun encodeOrNull$default (Ldev/s7a/strata/runtime/remote/RemoteTextCodec;Ldev/s7a/strata/text/UiText;Ldev/s7a/strata/runtime/remote/RemoteLimits;ILjava/lang/Object;)Ldev/s7a/strata/projection/ProjectionValue;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTree#public final class dev/s7a/strata/runtime/remote/RemoteTree {
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTree#public final fun getNodes ()Ljava/util/Map;
 :runtime:remote@Jvm	:runtime:remote@Jvm	jvm:dev/s7a/strata/runtime/remote/RemoteTree#public final fun getRoot ()J
