@@ -126,38 +126,52 @@ internal class WebDomRenderer(
         element.parentNode?.removeChild(element)
     }
 
+    /**
+     * Identifies only rejected initial markup, before the renderer takes ownership of any supplied children.
+     */
+    internal class HydrationMismatch(
+        message: String,
+    ) : IllegalStateException(message)
+
+    private inline fun checkMarkup(
+        matches: Boolean,
+        message: () -> String,
+    ) {
+        if (matches.not()) throw HydrationMismatch(message())
+    }
+
     @Suppress("CyclomaticComplexMethod") // Validate every native kind before mutating generated markup.
     private fun adoptInitialDom(entries: List<Entry>) {
-        check(originalTheme == null || originalTheme == theme.token) { "Initial web root does not match the requested theme." }
+        checkMarkup(originalTheme == null || originalTheme == theme.token) { "Initial web root does not match the requested theme." }
         if (root.hasChildNodes().not()) return
         val initial = (0 until root.childNodes.length).map { index -> checkNotNull(root.childNodes.item(index)) }
         val elements = initial.filterIsInstance<HTMLElement>()
-        check(initial.all { it is HTMLElement || (it is Text && it.data.isBlank()) }) {
+        checkMarkup(initial.all { it is HTMLElement || (it is Text && it.data.isBlank()) }) {
             "Initial web HTML contains unexpected text outside retained elements."
         }
-        check(elements.size == entries.size) { "Initial web HTML does not match the screen's element count." }
+        checkMarkup(elements.size == entries.size) { "Initial web HTML does not match the screen's element count." }
         val adopted = LinkedHashMap<String, HTMLElement>()
         entries.zip(elements).forEach { (entry, element) ->
-            check((element.getAttribute("data-strata-theme") ?: WebTheme.Native.token) == theme.token) {
+            checkMarkup((element.getAttribute("data-strata-theme") ?: WebTheme.Native.token) == theme.token) {
                 "Initial web HTML does not match the requested theme."
             }
-            check((0 until element.childNodes.length).all { element.childNodes.item(it) is Text }) {
+            checkMarkup((0 until element.childNodes.length).all { element.childNodes.item(it) is Text }) {
                 "Initial web HTML contains unexpected nested markup inside a retained element."
             }
-            check(element.getAttribute("data-strata-node") == entry.identity && element.tagName.lowercase() == entry.tag) {
+            checkMarkup(element.getAttribute("data-strata-node") == entry.identity && element.tagName.lowercase() == entry.tag) {
                 "Initial web HTML does not match the screen's retained identities and element kinds."
             }
-            check(entry.editor != null || element.textContent == entry.presentation?.label.orEmpty()) {
+            checkMarkup(entry.editor != null || element.textContent == entry.presentation?.label.orEmpty()) {
                 "Initial web HTML does not match the screen's initial text; the screen factory must be deterministic."
             }
             if (element is HTMLButtonElement) {
                 val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
-                check(element.disabled == disabled) {
+                checkMarkup(element.disabled == disabled) {
                     "Initial web HTML does not match the screen's initial enabled state."
                 }
             }
             if (element is HTMLProgressElement) {
-                check(element.max == 1.0 && element.value == entry.presentation?.progress && element.hasAttribute("value")) {
+                checkMarkup(element.max == 1.0 && element.value == entry.presentation?.progress && element.hasAttribute("value")) {
                     "Initial web HTML does not match the screen's initial progress."
                 }
             }
@@ -166,9 +180,9 @@ internal class WebDomRenderer(
                     when (element) {
                         is HTMLInputElement -> element.value
                         is HTMLTextAreaElement -> element.value
-                        else -> error("Initial editor has the wrong DOM type.")
+                        else -> throw HydrationMismatch("Initial editor has the wrong DOM type.")
                     }
-                check(value == entry.editor.value) { "Initial web editor value does not match." }
+                checkMarkup(value == entry.editor.value) { "Initial web editor value does not match." }
             }
             adopted[entry.identity] = element
         }

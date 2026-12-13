@@ -4,14 +4,20 @@ package dev.s7a.strata.runtime.web
 
 import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.Text
+import dev.s7a.strata.component.TextField
+import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.state.mutableStateOf
+import dev.s7a.strata.ui.UiDefinition
+import dev.s7a.strata.ui.UiPresentation
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLInputElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
@@ -36,6 +42,44 @@ internal class WebHydrationTest {
         } finally {
             host.close()
         }
+    }
+
+    @Test
+    fun optionalMountRejectsMarkupAndThemeMismatchesBeforeAdoptionAndCanRetry() {
+        val root = document.createElement("div") as HTMLElement
+        root.innerHTML = initialHtml()
+        val first = root.firstChild
+        val html = root.outerHTML
+        assertNull(mountWebOrNull(UiDefinition { Stack { Text("Other") } }, root, viewport))
+        assertEquals(html, root.outerHTML)
+        assertSame(first, root.firstChild)
+        root.setAttribute("data-strata-theme-root", "unavailable")
+        assertNull(mountWebOrNull(UiDefinition { Stack { Text("Initial") } }, root, viewport))
+        assertSame(first, root.firstChild)
+        assertEquals("unavailable", root.getAttribute("data-strata-theme-root"))
+        root.removeAttribute("data-strata-theme-root")
+        val host = checkNotNull(mountWebOrNull(UiDefinition { Stack { Text("Initial") } }, root, viewport))
+        assertSame(first, root.firstChild)
+        host.close()
+        assertNull(root.firstChild)
+    }
+
+    @Test
+    fun optionalMountLeavesUserEditedInputAndUnsupportedHudUntouched() {
+        val root = document.createElement("div") as HTMLElement
+
+        fun editor(): UiDefinition = UiDefinition { TextField(TextFieldState("initial")) }
+        root.innerHTML = renderWebHtml(editor(), viewport)
+        val input = root.querySelector("input") as HTMLInputElement
+        input.value = "in progress"
+        assertNull(mountWebOrNull(editor(), root, viewport))
+        assertEquals("in progress", input.value)
+        val hud = UiDefinition(presentation = UiPresentation.Hud) { error("HUD evaluated") }
+        hud.use { assertNull(mountWebOrNull(it, root, viewport)) }
+        assertSame(input, root.querySelector("input"))
+        val failure = IllegalStateException("application failure")
+        assertSame(failure, assertFailsWith<IllegalStateException> { mountWebOrNull(UiDefinition { throw failure }, root, viewport) })
+        assertSame(input, root.querySelector("input"))
     }
 
     @Test

@@ -218,6 +218,28 @@ public fun mountWeb(
 ): WebUiHost = createWebHost(definition, root, viewport, theme, resources).also(WebUiHost::start)
 
 /**
+ * Attempts a browser mount when the presentation or preexisting HTML is selected dynamically.
+ * A HUD returns null without transferring [definition].
+ * A markup mismatch consumes [definition], closes the attempted session and leaves the supplied children intact.
+ * Use a fresh screen definition for a retry. Application, lifecycle, DOM and cleanup failures still propagate.
+ */
+public fun mountWebOrNull(
+    definition: UiDefinition,
+    root: HTMLElement,
+    viewport: IntSize,
+    resources: WebUiResources = WebUiResources(),
+    theme: WebTheme = WebTheme.Native,
+): WebUiHost? {
+    if (definition.presentation != UiPresentation.Screen) return null
+    return try {
+        mountWeb(definition, root, viewport, resources, theme)
+    } catch (mismatch: WebDomRenderer.HydrationMismatch) {
+        if (mismatch.suppressedExceptions.isNotEmpty()) throw mismatch
+        null
+    }
+}
+
+/**
  * Compatibility overload retaining the same common UI session and browser ownership.
  */
 @OptIn(InternalStrataRuntimeApi::class)

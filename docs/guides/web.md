@@ -15,6 +15,11 @@ This guide describes the development sources; check the matching release documen
 
 Call `mountWeb(definition, root, viewport)` on the browser agent and retain the returned host for the screen's lifetime.
 The host exclusively owns the root's children until close.
+Use `mountWebOrNull` to handle unsupported HUD presentation or initial HTML that differs from the new screen.
+It leaves the existing DOM intact in both cases.
+A HUD remains available for another host.
+A mismatched screen has already transferred its definition, so retry with a fresh one.
+Application callbacks and cleanup failures still propagate.
 Update caller-owned state or publish source revisions; the next animation frame commits them through the shared retained engine.
 Call `host.render(newViewport)` from the browser resize integration when logical dimensions change.
 Keep the same host, keys, editor state, scroll state and navigation state throughout updates and resizing.
