@@ -422,6 +422,16 @@ public class UiTree(
         }
 
     /**
+     * Identifies the current hit without letting a deferred native gesture retain a node or callback.
+     */
+    internal fun pointerTargetAt(position: IntOffset): Long? =
+        pipelineOperation {
+            val retainedRoot = root ?: return@pipelineOperation null
+            pipeline.requirePlacedRoot(retainedRoot)
+            pipeline.pointerTargetAt(retainedRoot, position)?.let(::declarationId)
+        }
+
+    /**
      * Dispatches navigation to the deepest, topmost accepting hit node without synthesizing activation.
      * Geometry, clipping, owner-thread, failure and cleanup contracts follow dispatchPointer.
      * No gesture target is retained between deliveries; the adapter owns the physical sequence.

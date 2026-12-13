@@ -22,6 +22,7 @@ internal class WebTouchGestures(
 ) : AutoCloseable {
     private val positions = LinkedHashMap<Int, IntOffset>()
     private var origin: IntOffset? = null
+    private var tapTarget: Long? = null
     private var navigating = false
 
     /**
@@ -60,6 +61,7 @@ internal class WebTouchGestures(
         val ids = positions.keys.toList()
         positions.clear()
         origin = null
+        tapTarget = null
         navigating = false
         ids.forEach { id ->
             if (root.asDynamic().hasPointerCapture(id) as Boolean) root.asDynamic().releasePointerCapture(id)
@@ -75,6 +77,7 @@ internal class WebTouchGestures(
         positions[id] = position
         if (positions.size == 1) {
             origin = position
+            tapTarget = session.pointerTargetAt(position)
             navigating = false
         } else {
             origin = center(positions.values.toList())
@@ -133,9 +136,11 @@ internal class WebTouchGestures(
         if (last != position) move(id, position)
         positions.remove(id)
         if (positions.isEmpty()) {
-            if (navigating.not()) tap(position)
+            val activate = navigating.not() && tapTarget == session.pointerTargetAt(position)
+            tapTarget = null
             origin = null
             navigating = false
+            if (activate) tap(position)
         } else {
             origin = positions.values.first()
         }

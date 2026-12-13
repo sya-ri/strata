@@ -166,6 +166,12 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         await page.mouse.move(root.x + 60, root.y + 180);
         await page.mouse.wheel(0, 72);
         await page.waitForFunction(() => JSON.parse(window.strataInteractions.snapshot()).scroll > 0);
+        if (touch) {
+            const row = await page.getByText('Row 0', { exact: true }).boundingBox();
+            const edge = row.y + row.height - root.y;
+            await touchSequence(page, root, [['pointerdown', 22, 8, edge - 1], ['pointerup', 22, 8, edge + 1]]);
+            assert.equal((await snapshot()).actions, 0, 'A short touch across a row boundary must not activate the second row');
+        }
         await page.mouse.move(root.x + 60, root.y + 320);
         await page.mouse.wheel(0, 80);
         await page.waitForFunction(() => JSON.parse(window.strataInteractions.snapshot()).list > 0);

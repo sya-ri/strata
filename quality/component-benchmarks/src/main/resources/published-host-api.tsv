@@ -6077,6 +6077,7 @@
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun frame (Ldev/s7a/strata/geometry/Constraints;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun frame (Ldev/s7a/strata/geometry/Constraints;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/runtime/spi/RuntimeUiFrame;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun getTextInputFocus ()Ldev/s7a/strata/runtime/spi/RuntimeTextInputFocus;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun pointerTargetAt (Ldev/s7a/strata/geometry/IntOffset;)Ljava/lang/Long;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun projectDeclarations (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract fun resetInputState ()V
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeUiSession#public abstract interface class dev/s7a/strata/runtime/spi/RuntimeUiSession : java/lang/AutoCloseable {
@@ -6308,6 +6309,7 @@
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.focusSemantics|focusSemantics(kotlin.Long){}[0]#abstract fun focusSemantics(kotlin/Long): dev.s7a.strata.input/InputResult
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints){}[0]#abstract fun frame(dev.s7a.strata.geometry/Constraints): dev.s7a.strata.runtime.spi/RuntimeUiFrame
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints;dev.s7a.strata.runtime.FrameTime){}[0]#abstract fun frame(dev.s7a.strata.geometry/Constraints, dev.s7a.strata.runtime/FrameTime): dev.s7a.strata.runtime.spi/RuntimeUiFrame
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.pointerTargetAt|pointerTargetAt(dev.s7a.strata.geometry.IntOffset){}[0]#abstract fun pointerTargetAt(dev.s7a.strata.geometry/IntOffset): kotlin/Long?
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.projectDeclarations|projectDeclarations(kotlin.Function1<dev.s7a.strata.runtime.spi.RuntimeDeclaration,0:0>){0§<kotlin.Any?>}[0]#abstract fun <#A1: kotlin/Any?> projectDeclarations(kotlin/Function1<dev.s7a.strata.runtime.spi/RuntimeDeclaration, #A1>): #A1
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.resetInputState|resetInputState(){}[0]#abstract fun resetInputState()
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeUiSession.textInputFocus.<get-textInputFocus>|<get-textInputFocus>(){}[0]#abstract fun <get-textInputFocus>(): dev.s7a.strata.runtime.spi/RuntimeTextInputFocus?

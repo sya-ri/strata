@@ -393,22 +393,12 @@ internal class UiSession(
      * @return the retained tree's input result, or [InputResult.Ignored] without a committed frame.
      * @throws Throwable when retained pointer dispatch fails.
      */
-    internal fun dispatchPointer(event: PointerEvent): InputResult {
-        beginOperation(SessionOperation.Input)
-        try {
-            check(currentState === UiSessionState.Attached) {
-                "A session can dispatch pointer input only while Attached."
-            }
-            if (frameAvailable.not()) {
-                return InputResult.Ignored
-            }
-            return runCatching {
-                inputTree().dispatchPointer(event)
-            }.getOrElse { failure -> fail(failure) }
-        } finally {
-            endOperation()
-        }
-    }
+    internal fun dispatchPointer(event: PointerEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchPointer(event) }
+
+    /**
+     * Resolves the hit under the committed input boundary without acquiring focus or consuming a press.
+     */
+    internal fun pointerTargetAt(position: IntOffset): Long? = withInputTree(null) { it.pointerTargetAt(position) }
 
     /**
      * Dispatches one keyboard event through the most recently committed attached tree.
@@ -417,26 +407,23 @@ internal class UiSession(
      * @return focused input result, or [InputResult.Ignored] without a committed frame.
      * @throws Throwable when focused keyboard dispatch fails.
      */
-    internal fun dispatchKeyboard(event: KeyboardEvent): InputResult = dispatchFocusedInput { retainedTree -> retainedTree.dispatchKeyboard(event) }
+    internal fun dispatchKeyboard(event: KeyboardEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchKeyboard(event) }
 
     /**
      * Dispatches recognized navigation against the committed tree under ordinary input failure ownership.
      */
-    internal fun dispatchPointerGesture(gesture: PointerGesture): InputResult = dispatchFocusedInput { it.dispatchPointerGesture(gesture) }
+    internal fun dispatchPointerGesture(gesture: PointerGesture): InputResult = withInputTree(InputResult.Ignored) { it.dispatchPointerGesture(gesture) }
 
     /**
      * Synchronizes a native semantic focus target under the ordinary committed-input contract.
      */
-    internal fun focusSemantics(identity: Long): InputResult = dispatchFocusedInput { it.focusSemantics(identity) }
+    internal fun focusSemantics(identity: Long): InputResult = withInputTree(InputResult.Ignored) { it.focusSemantics(identity) }
 
     /**
      * Synchronizes native focus against committed geometry without application pointer actions.
      */
     internal fun focusAt(position: IntOffset) {
-        dispatchFocusedInput {
-            it.focusAt(position)
-            InputResult.Consumed
-        }
+        withInputTree(Unit) { it.focusAt(position) }
     }
 
     /**
@@ -446,7 +433,7 @@ internal class UiSession(
      * @return focused input result, or [InputResult.Ignored] without a committed frame.
      * @throws Throwable when focused text dispatch fails.
      */
-    internal fun dispatchTextInput(event: TextInputEvent): InputResult = dispatchFocusedInput { retainedTree -> retainedTree.dispatchTextInput(event) }
+    internal fun dispatchTextInput(event: TextInputEvent): InputResult = withInputTree(InputResult.Ignored) { it.dispatchTextInput(event) }
 
     /**
      * Cancels captured pointer input and clears hover and focus without detaching this session.
@@ -472,18 +459,15 @@ internal class UiSession(
         }
     }
 
-    private fun dispatchFocusedInput(dispatch: (UiTree) -> InputResult): InputResult {
+    private inline fun <T> withInputTree(
+        beforeFrame: T,
+        dispatch: (UiTree) -> T,
+    ): T {
         beginOperation(SessionOperation.Input)
         try {
-            check(currentState === UiSessionState.Attached) {
-                "A session can dispatch focused input only while Attached."
-            }
-            if (frameAvailable.not()) {
-                return InputResult.Ignored
-            }
-            return runCatching {
-                dispatch(inputTree())
-            }.getOrElse { failure -> fail(failure) }
+            check(currentState === UiSessionState.Attached) { "A session can dispatch input only while Attached." }
+            if (frameAvailable.not()) return beforeFrame
+            return runCatching { dispatch(inputTree()) }.getOrElse { failure -> fail(failure) }
         } finally {
             endOperation()
         }

@@ -33,6 +33,9 @@ import dev.s7a.strata.state.StateSubscription
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
  * Exercises recognized navigation through the real committed tree on JVM and JavaScript.
@@ -199,6 +202,36 @@ internal class PointerGestureTest {
             assertEquals(4.0, state.metrics.zoom)
             assertEquals(0, activated)
             assertEquals(InputResult.Ignored, session.dispatchPointerGesture(PointerGesture.Pan(IntOffset(200, 50), 10.0, 0.0)))
+        }
+    }
+
+    @Test
+    fun deferredHitsUseCurrentClippedGeometryWithoutInvokingActions() {
+        val state = VirtualListState<Int>()
+        var actions = 0
+        val top = IntOffset(5, 5)
+        val next = IntOffset(5, 15)
+        createRuntimeUiSession {
+            evaluateComponentTree {
+                VirtualList(100, { it }, { it }, state, IntSize(80, 40), 10) {
+                    Spacer(Modifier.size(80, 10).onPress { actions += 1 })
+                }
+            }
+        }.use { session ->
+            session.attach()
+            assertNull(session.pointerTargetAt(top))
+            session.frame(Constraints.fixed(80, 40))
+            val first = assertNotNull(session.pointerTargetAt(top))
+            val second = assertNotNull(session.pointerTargetAt(next))
+            assertNotEquals(first, second)
+            state.scrollState.scrollTo(10.0)
+            assertEquals(second, session.pointerTargetAt(top))
+            assertNull(session.pointerTargetAt(IntOffset(5, 40)))
+            assertEquals(0, actions)
+            session.detach()
+            assertFailsWith<IllegalStateException> { session.pointerTargetAt(top) }
+            session.attach()
+            assertNull(session.pointerTargetAt(top))
         }
     }
 

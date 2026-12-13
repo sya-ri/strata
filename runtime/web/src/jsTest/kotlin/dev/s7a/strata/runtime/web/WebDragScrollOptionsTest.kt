@@ -8,6 +8,7 @@ import dev.s7a.strata.component.DragScrollOptions
 import dev.s7a.strata.component.ScrollArea
 import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
@@ -20,6 +21,7 @@ import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
@@ -62,6 +64,43 @@ internal class WebDragScrollOptionsTest {
             send("pointerup", 18)
             assertEquals(listOf(IntOffset(10, 18)), taps)
         }
+
+    @Test
+    fun aDeferredTouchCannotActivateADifferentRowAfterMovementOrReorder() {
+        val root = document.createElement("div") as HTMLElement
+        val reverse = mutableStateOf(false)
+        val actions = mutableListOf<Int>()
+        val runtime = WebComponentRuntime()
+        createRuntimeUiSession {
+            ComponentRuntimeBridge.evaluate(runtime) {
+                Column {
+                    for (id in if (reverse.value) listOf(2, 1) else listOf(1, 2)) {
+                        Spacer(Modifier.size(60, 20).onActivate { actions += id }, key = ElementKey(id))
+                    }
+                }
+            }
+        }.use { session ->
+            session.attach()
+            val constraints = Constraints.fixed(60, 60)
+            session.frame(constraints)
+            WebTouchGestures(root, session) { position ->
+                session.dispatchPointer(PointerEvent.Press(position, PointerButton.Primary))
+                session.dispatchPointer(PointerEvent.Release(position, PointerButton.Primary))
+            }.use { touch ->
+                touch.send("pointerdown", 19)
+                touch.send("pointerup", 21)
+                touch.send("pointerdown", 10)
+                reverse.value = true
+                session.frame(constraints)
+                touch.send("pointerup", 10)
+                assertEquals(emptyList(), actions)
+                touch.send("pointerdown", 10)
+                session.frame(constraints)
+                touch.send("pointerup", 12)
+                assertEquals(listOf(2), actions)
+            }
+        }
+    }
 
     private fun WebTouchGestures.send(
         type: String,

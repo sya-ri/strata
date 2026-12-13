@@ -165,6 +165,7 @@ sealed interface dev.s7a.strata.runtime.spi/RuntimeUiSession : kotlin/AutoClosea
     abstract fun focusSemantics(kotlin/Long): dev.s7a.strata.input/InputResult // dev.s7a.strata.runtime.spi/RuntimeUiSession.focusSemantics|focusSemantics(kotlin.Long){}[0]
     abstract fun frame(dev.s7a.strata.geometry/Constraints): dev.s7a.strata.runtime.spi/RuntimeUiFrame // dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints){}[0]
     abstract fun frame(dev.s7a.strata.geometry/Constraints, dev.s7a.strata.runtime/FrameTime): dev.s7a.strata.runtime.spi/RuntimeUiFrame // dev.s7a.strata.runtime.spi/RuntimeUiSession.frame|frame(dev.s7a.strata.geometry.Constraints;dev.s7a.strata.runtime.FrameTime){}[0]
+    abstract fun pointerTargetAt(dev.s7a.strata.geometry/IntOffset): kotlin/Long? // dev.s7a.strata.runtime.spi/RuntimeUiSession.pointerTargetAt|pointerTargetAt(dev.s7a.strata.geometry.IntOffset){}[0]
     abstract fun resetInputState() // dev.s7a.strata.runtime.spi/RuntimeUiSession.resetInputState|resetInputState(){}[0]
 }
 

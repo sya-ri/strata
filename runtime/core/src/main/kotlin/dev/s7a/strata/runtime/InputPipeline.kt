@@ -174,7 +174,7 @@ internal class InputPipeline(
         press: PointerEvent.Press,
         stopped: RetainedEntry?,
     ): Boolean {
-        val hit = inputHit(root.effectiveRoot, press.position, true) ?: return false
+        val hit = inputHit(root.effectiveRoot, press.position) ?: return false
         val viewport = scrollAncestor(hit, press.position) ?: return false
         val input = viewport.node as DragScrollNode
         val options = checkNotNull(input.dragScrollOptions as? DragScrollOptions.Enabled)
@@ -209,7 +209,7 @@ internal class InputPipeline(
                 }
 
                 is ScrollGesture.Drag.Horizontal -> {
-                    if (inputHit(root.effectiveRoot, drag.press.position, true) === drag.hit) {
+                    if (inputHit(root.effectiveRoot, drag.press.position) === drag.hit) {
                         capture = null
                         dispatchDirect(root, drag.press)
                         synchronizeGeometry(root)
@@ -245,8 +245,8 @@ internal class InputPipeline(
             is ScrollGesture.Release.Tap -> {
                 // The press is replayed at its original coordinates, which may now belong to another row.
                 val start = release.press.position
-                val sameStart = start == event.position || inputHit(root.effectiveRoot, start, true) === release.hit
-                if (sameStart && captured.owner.hitsPointer(event.position) && inputHit(root.effectiveRoot, event.position, true) === release.hit) {
+                val sameStart = start == event.position || inputHit(root.effectiveRoot, start) === release.hit
+                if (sameStart && captured.owner.hitsPointer(event.position) && inputHit(root.effectiveRoot, event.position) === release.hit) {
                     dispatchDirect(root, release.press)
                     synchronizeGeometry(root)
                     dispatch(root, event)
@@ -266,19 +266,21 @@ internal class InputPipeline(
         }
     }
 
-    private fun inputHit(
+    /**
+     * Finds the topmost pointer target for deferred activation without delivering an event.
+     * Only clipping ancestors restrict the search for a descendant.
+     */
+    fun inputHit(
         retained: RetainedEntry,
         position: IntOffset,
-        ancestorAllowsHit: Boolean,
     ): RetainedEntry? {
-        val descendantsAllowHit = ancestorAllowsHit && ((retained.node is ClipChildrenNode).not() || retained.containsBounds(position))
-        if (descendantsAllowHit) {
+        if (retained.node !is ClipChildrenNode || retained.containsBounds(position)) {
             for (index in (0 until retained.effectiveChildCount).reversed()) {
                 val child = retained.effectiveChildAt(index)
-                if (child.placed) inputHit(child, position, true)?.let { return it }
+                if (child.placed) inputHit(child, position)?.let { return it }
             }
         }
-        return retained.takeIf { ancestorAllowsHit && it.node is PointerInputNode && it.hitsPointer(position) }
+        return retained.takeIf { it.node is PointerInputNode && it.hitsPointer(position) }
     }
 
     private fun scrollAncestor(

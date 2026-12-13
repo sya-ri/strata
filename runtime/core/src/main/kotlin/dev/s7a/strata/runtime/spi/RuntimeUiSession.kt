@@ -121,6 +121,16 @@ public sealed interface RuntimeUiSession : AutoCloseable {
     public fun dispatchPointer(event: PointerEvent): InputResult
 
     /**
+     * Returns the tree-local identity of the first pointer input candidate at [position].
+     * A native adapter can compare the contact and release hits before dispatching a deferred tap.
+     * The identity survives a keyed move and expires on removal.
+     * A hit does not imply that the candidate will consume input.
+     * Returns null before the first frame or when no input node matches.
+     * Geometry, ownership and failure handling follow [dispatchPointer].
+     */
+    public fun pointerTargetAt(position: IntOffset): Long?
+
+    /**
      * Delivers adapter-recognized navigation without a press, activation or focus transition.
      * Uses the committed attached tree and ordinary pointer input ownership and failure rules.
      */

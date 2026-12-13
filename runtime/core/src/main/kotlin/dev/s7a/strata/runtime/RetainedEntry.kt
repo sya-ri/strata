@@ -23,7 +23,7 @@ internal sealed class RetainedEntry(
     val node: Node,
 ) {
     /**
-     * Tree-local declaration identity, assigned only when a remote projection first visits this entry.
+     * Tree-local identity assigned on first use by a remote projection or a deferred pointer hit.
      */
     var declarationId: Long = 0L
 

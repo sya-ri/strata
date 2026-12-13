@@ -110,6 +110,14 @@ internal class Pipeline(
     ): InputResult = inputPipeline.dispatch(root, event)
 
     /**
+     * Resolves the first input candidate under the same clipping and paint order as a deferred press.
+     */
+    fun pointerTargetAt(
+        root: RetainedNode,
+        position: IntOffset,
+    ): RetainedEntry? = inputPipeline.inputHit(root.effectiveRoot, position)
+
+    /**
      * Dispatches recognized navigation without changing pointer focus or capture.
      */
     fun dispatchGesture(
