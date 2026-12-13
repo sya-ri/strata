@@ -35,6 +35,8 @@ Keep the same host, keys, editor state, scroll state and navigation state throug
 The native editing element remains attached across matching keyed reevaluations.
 Selection, native composition and focus therefore belong to that element rather than a recreated input overlay.
 Composition updates notify common preedit modifiers; confirmed edits update canonical text state and notify committed-character modifiers.
+Filtering invalid input restores the accepted text and selection even when the shared value did not change.
+Disabling an editor discards its unfinished composition and prevents delayed input events from changing a shared document.
 Native deletion, replacement, clipboard and selection behavior stay with the browser.
 Application key modifiers may consume shortcuts before native editing.
 Tab and Shift+Tab use shared focus traversal, including its visibility and virtualization rules.

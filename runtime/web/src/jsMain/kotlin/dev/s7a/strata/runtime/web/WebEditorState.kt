@@ -6,6 +6,9 @@ import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.TextAreaState
 import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.HTMLTextAreaElement
 
 /**
  * Adapts caller-owned editing state without moving its ownership into the DOM.
@@ -65,9 +68,45 @@ internal sealed class WebEditorState {
     }
 
     /**
-     * Filters unsupported native input before writing the public state contract.
+     * Reconciles a native edit even if filtering leaves the document unchanged and no redraw is scheduled.
+     * Disabled mirrors only restore the canonical value, including on a delayed composition end.
      */
-    fun commit(nativeValue: String) {
+    fun commit(
+        target: HTMLElement,
+        enabled: Boolean,
+    ) {
+        when (target) {
+            is HTMLInputElement -> {
+                reconcile(target.value, target.selectionStart, target.selectionEnd, enabled) { start, end ->
+                    target.value = value
+                    target.setSelectionRange(start, end)
+                }
+            }
+
+            is HTMLTextAreaElement -> {
+                reconcile(target.value, target.selectionStart, target.selectionEnd, enabled) { start, end ->
+                    target.value = value
+                    target.setSelectionRange(start, end)
+                }
+            }
+        }
+    }
+
+    private inline fun reconcile(
+        nativeValue: String,
+        start: Int?,
+        end: Int?,
+        enabled: Boolean,
+        restore: (Int, Int) -> Unit,
+    ) {
+        if (enabled) value = filtered(nativeValue)
+        if (nativeValue == value) return
+        val from = filtered(nativeValue.take(start ?: 0)).length
+        val to = if (end == null || end == start) from else filtered(nativeValue.take(end)).length
+        restore(from, to)
+    }
+
+    private fun filtered(nativeValue: String): String {
         val normalized = if (this is Area) nativeValue.replace("\r\n", "\n").replace(Regex("[\r\u000B\u000C\u0085\u2028\u2029]"), "\n") else nativeValue
         val accepted = StringBuilder()
         var index = 0
@@ -78,7 +117,7 @@ internal sealed class WebEditorState {
             if (valid && accepted.length + count <= maxLength) accepted.append(normalized, index, index + count)
             index += count
         }
-        value = accepted.toString()
+        return accepted.toString()
     }
 
     private fun accepted(

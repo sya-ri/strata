@@ -19,14 +19,14 @@ internal fun committedWebText(
     while (index < end) {
         val first = after[index]
         val codePoint =
-            if (first.isHighSurrogate() && index + 1 < after.length) {
+            if (first.isHighSurrogate() && after.getOrNull(index + 1)?.isLowSurrogate() == true) {
                 val second = after[index + 1]
                 index += 1
                 0x10000 + ((first.code - 0xD800) shl 10) + second.code - 0xDC00
             } else {
                 first.code
             }
-        result.add(TextInputEvent.Character(codePoint))
+        if (codePoint !in 0xD800..0xDFFF) result.add(TextInputEvent.Character(codePoint))
         index += 1
     }
     return result

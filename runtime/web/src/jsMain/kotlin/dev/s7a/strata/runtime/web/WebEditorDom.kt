@@ -56,6 +56,10 @@ internal class WebEditorDom : AutoCloseable {
         style.color = cssColor(foreground.value)
         style.setProperty("pointer-events", "auto")
         element.setAttribute("data-strata-editor", editor.identity.toString())
+        if (editor.enabled.not() || editor.displayOnly) {
+            element.removeAttribute("data-strata-composing")
+            element.removeAttribute("data-strata-beforeinput")
+        }
         val composing = element.hasAttribute("data-strata-composing")
         when (element) {
             is HTMLInputElement -> field(element, editor, composing)

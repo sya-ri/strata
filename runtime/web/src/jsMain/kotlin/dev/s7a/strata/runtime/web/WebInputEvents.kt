@@ -14,7 +14,6 @@ import dev.s7a.strata.runtime.spi.RuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
-import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLTextAreaElement
 import org.w3c.dom.Node
 import org.w3c.dom.events.CompositionEvent
@@ -251,6 +250,10 @@ internal class WebInputEvents(
         val target = editor(event) ?: return
         target.removeAttribute("data-strata-beforeinput")
         if (target.hasAttribute("data-strata-composing")) return
+        if (editable(target).not()) {
+            event.preventDefault()
+            return
+        }
         val text = event.asDynamic().data as? String ?: return
         if (committedWebText("", text).any { session.dispatchTextInput(it) == InputResult.Consumed }) {
             event.preventDefault()
@@ -264,13 +267,9 @@ internal class WebInputEvents(
         if (target.hasAttribute("data-strata-composing")) return
         val node = node(target) ?: return
         val before = node.state.value
-        val value =
-            when (target) {
-                is HTMLInputElement -> target.value
-                is HTMLTextAreaElement -> target.value
-                else -> return
-            }
-        session.dispatchAction { node.state.commit(value) }
+        val enabled = editable(target)
+        session.dispatchAction { node.state.commit(target, enabled) }
+        if (enabled.not()) return
         val after = node.state.value
         if (target.hasAttribute("data-strata-beforeinput").not()) committedWebText(before, after).forEach(session::dispatchTextInput)
         target.removeAttribute("data-strata-beforeinput")
@@ -279,6 +278,10 @@ internal class WebInputEvents(
 
     private fun composition(event: Event) {
         val target = editor(event) ?: return
+        if (editable(target).not()) {
+            input(event)
+            return
+        }
         if (WebDomEvent.decode(event.type) == WebDomEvent.CompositionEnd) {
             target.removeAttribute("data-strata-composing")
             input(event)
@@ -295,6 +298,8 @@ internal class WebInputEvents(
         val node = node(target) ?: return
         session.dispatchAction { node.scroll(target.scrollTop, target.clientHeight, target.scrollHeight) }
     }
+
+    private fun editable(target: HTMLElement): Boolean = node(target)?.acceptsFocus == true && target.asDynamic().inert != true
 
     private fun editor(event: Event): HTMLElement? = (event.target as? HTMLElement)?.takeIf { it.hasAttribute("data-strata-editor") }
 
