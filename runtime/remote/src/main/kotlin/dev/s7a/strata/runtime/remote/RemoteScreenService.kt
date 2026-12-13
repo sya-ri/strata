@@ -50,8 +50,8 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
     public fun join(player: Player) {
         checkOpen()
         transition {
-            disconnect(player)
-            if (closed) return@transition
+            retirePeer(player)
+            if (closed || peers.containsKey(player)) return@transition
             val address = RemoteAddress(endpoint)
             val stream = RemotePacketStream(address) { bytes -> send(player, bytes) }
             val connection = RemoteConnection(types + extensions.keys, RemotePacket.limits, stream::send)
@@ -270,7 +270,12 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
      * Removes all queues and state belonging to one disconnected player.
      */
     public fun disconnect(player: Player) {
-        transition { peers.remove(player)?.let { runCatching { it.close(RemoteFailure.Disconnected) }.onFailure(report) } }
+        transition { retirePeer(player) }
+    }
+
+    private fun retirePeer(player: Player) {
+        val peer = peers.remove(player) ?: return
+        runCatching { peer.close(RemoteFailure.Disconnected) }.onFailure(report)
     }
 
     /**
@@ -496,16 +501,24 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         check(dispatching.not()) { "Remote action dispatch cannot reenter." }
         if (dispatchDepth++ == 0) transitionCount = 0
         dispatching = true
+        var failure = runCatching(operation).exceptionOrNull()
+        dispatching = false
         try {
-            operation()
-        } finally {
-            dispatching = false
-            try {
-                while (transitions.isNotEmpty()) runCatching(transitions.removeFirst()).onFailure(report)
-            } finally {
-                dispatchDepth--
+            // An error reporter may throw. Already admitted closes and pending handoffs must still drain.
+            while (transitions.isNotEmpty()) {
+                val error = runCatching(transitions.removeFirst()).exceptionOrNull() ?: continue
+                val reported = runCatching { report(error) }.exceptionOrNull()
+                val primary = failure
+                if (primary == null) {
+                    failure = reported
+                } else if (reported != null && reported !== primary) {
+                    primary.addSuppressed(reported)
+                }
             }
+        } finally {
+            dispatchDepth--
         }
+        failure?.let { throw it }
     }
 
     /**

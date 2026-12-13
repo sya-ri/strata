@@ -4,6 +4,8 @@ package dev.s7a.strata.runtime.remote
 
 import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.text.PlatformText
+import dev.s7a.strata.text.UiText
 import dev.s7a.strata.ui.UiDefinition
 import dev.s7a.strata.ui.UiPresentation
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -93,6 +95,53 @@ internal class RemoteReplacementTest {
             assertEquals(RemoteSessionStatus.Closed(RemoteFailure.OwnerDisabled), checkNotNull(pending).status)
             assertEquals(RemoteSessionStatus.Open, first.status)
             assertTrue(fixture.drain().isEmpty())
+        }
+    }
+
+    @Test
+    fun replacingAConnectionCountsAsOneAdmittedTransitionEvenAtTheEventLimit() {
+        RemoteLifecycleHost().use { fixture ->
+            val first = fixture.service.open(Any(), Unit, UiDefinition { Spacer() })
+            fixture.listener = { event ->
+                if (event is RemoteLifecycleEvent.Opened) {
+                    repeat(63) { fixture.service.ownerDisabled(Any()) }
+                    fixture.service.join(Unit)
+                }
+            }
+            val snapshot = fixture.drain().filterIsInstance<RemoteMessage.Snapshot>().single()
+            fixture.send(RemoteMessage.ControlApplied(first.identity, checkNotNull(snapshot.control).sequence))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.Disconnected), first.status)
+            assertEquals(1, fixture.events.filterIsInstance<RemoteLifecycleEvent.Disconnected>().size)
+            fixture.service.enqueue(Unit, RemotePacket.encode(RemotePacket.Discovery))
+            fixture.service.tick()
+            assertTrue(fixture.outgoing.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun aQueuedFailureDoesNotMaskTheListenerFailureOrAbandonShutdown() {
+        RemoteLifecycleHost().use { fixture ->
+            val owner = Any()
+            val first = fixture.service.open(owner, Unit, UiDefinition { Spacer() })
+            val failure = IllegalStateException("Opening listener failed")
+            var queued: RemoteScreenSession? = null
+            fixture.listener = { event ->
+                if (event is RemoteLifecycleEvent.Opened) {
+                    val definition = UiDefinition(title = UiText.Platform(object : PlatformText {}), presentation = UiPresentation.Hud) { Spacer() }
+                    queued = fixture.service.open(owner, Unit, definition)
+                    fixture.service.close()
+                    throw failure
+                }
+            }
+            val snapshot = fixture.drain().filterIsInstance<RemoteMessage.Snapshot>().single()
+            val thrown =
+                assertThrows(IllegalStateException::class.java) {
+                    fixture.send(RemoteMessage.ControlApplied(first.identity, checkNotNull(snapshot.control).sequence))
+                }
+            assertSame(failure, thrown)
+            assertEquals(RemoteFailure.UnsupportedType, (thrown.suppressed.single() as RemoteProtocolException).reason)
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.UnsupportedType), checkNotNull(queued).status)
+            assertThrows(IllegalStateException::class.java) { fixture.service.join(Unit) }
         }
     }
 

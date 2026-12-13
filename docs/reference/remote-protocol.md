@@ -164,4 +164,6 @@ Promoting a HUD to Screen preserves one foreground even when a close listener op
 A failing error reporter cannot interrupt cleanup of other selected sessions during service shutdown, owner retirement, or container changes.
 Common lifecycle/source-cutoff rules remain in [UI sessions](../development/ui-sessions.md); runtime cache admission remains in [performance](../development/performance.md).
 The shared host queues at most 64 lifecycle transitions requested during one input handler and drains them inside its execution owner after that handler returns.
+A connection replacement and its internal disconnect count as one transition.
+An error in a queued transition or its reporter does not discard remaining work or replace an earlier handler failure.
 Replacement, close, disconnect, inventory changes, and plugin shutdown therefore cannot reenter an active core input operation; excess transition requests fail explicitly.
