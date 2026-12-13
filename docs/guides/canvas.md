@@ -49,6 +49,10 @@ The [native presentation contract](../development/rendering.md#native-canvas-pre
 
 ## Capture a presented frame
 
+Use `FabricMinecraftScreen.captureCanvasFrameOrNull()` on the client thread when a snapshot is optional.
+It returns null before the first presentation, after removal or while any native command lacks a matching snapshot.
+Polling reads only the last presentation and never requests new producer work.
+
 `FabricMinecraftScreen.captureCanvasFrame()` converts the last successfully presented frame to portable commands using its immutable CPU receipts only.
 Every native token must have an exact same-generation, same-extent, normalized snapshot; missing, mismatched, or unsupported native commands fail before partial output.
 An initially unavailable Canvas remains transparent on screen, but its presentation cannot be captured until every requested Canvas has a committed generation and matching snapshot.

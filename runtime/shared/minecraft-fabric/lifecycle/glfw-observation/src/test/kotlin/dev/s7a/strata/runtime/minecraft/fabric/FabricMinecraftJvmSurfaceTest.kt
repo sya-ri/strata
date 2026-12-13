@@ -73,6 +73,10 @@ internal class FabricMinecraftJvmSurfaceTest {
             List::class.java,
             FabricMinecraftScreen::class.java.getDeclaredMethod("captureCanvasFrame").returnType,
         )
+        assertEquals(
+            List::class.java,
+            FabricMinecraftScreen::class.java.getDeclaredMethod("captureCanvasFrameOrNull").returnType,
+        )
     }
 
     @Test

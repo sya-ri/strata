@@ -43,6 +43,7 @@ public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfil
 
 public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : net/minecraft/class_437, java/lang/AutoCloseable {
 	public final fun captureCanvasFrame ()Ljava/util/List;
+	public final fun captureCanvasFrameOrNull ()Ljava/util/List;
 	public fun close ()V
 	public fun method_16014 (DD)V
 	public fun method_16803 (III)Z

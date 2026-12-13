@@ -118,6 +118,7 @@ internal object MinecraftCanvasFailureGameTest {
         }
         check(extractMinecraftCanvasScreen(screen) {} is IllegalStateException) { "A terminal screen must reject later native extraction before invoking a producer." }
         requireNativeAttachmentRejected(screen)
+        check(screen.captureCanvasFrameOrNull() == null)
         check(runCatching { screen.captureCanvasFrame() }.exceptionOrNull() is IllegalStateException) { "A failed presentation exposed a completed capture receipt." }
         check(fixture.leasesOpened == 1 && fixture.renderCalls == 1) { "A terminal screen reentered a native producer." }
         return Proof(checkNotNull(before), after, peakTargetSets)

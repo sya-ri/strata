@@ -188,6 +188,7 @@ internal object MinecraftCanvasGameTest {
         screen: FabricMinecraftScreen,
     ) {
         context.onClient {
+            check(screen.captureCanvasFrameOrNull() == null)
             val failure = runCatching { screen.captureCanvasFrame() }.exceptionOrNull()
             check(failure is IllegalStateException) { "Native capture without snapshots must fail before returning any portable output." }
         }
@@ -205,6 +206,7 @@ internal object MinecraftCanvasGameTest {
             var failure: Throwable? = null
             try {
                 context.setScreen(temporary)
+                check(temporary.captureCanvasFrameOrNull() == null)
                 check(fixture.renderersOpened == 0 && fixture.leasesOpened == 0) {
                     "Attaching a Canvas must not initialize native producer resources before the first actual presentation."
                 }
@@ -224,8 +226,13 @@ internal object MinecraftCanvasGameTest {
         fixture: MinecraftCanvasTestFixture,
     ) {
         context.onClient { fixture.snapshotMode = MinecraftCanvasSnapshotMode.Matching }
-        context.waitFor { runCatching { screen.captureCanvasFrame() }.isSuccess }
-        val commands = context.onClient { screen.captureCanvasFrame() }
+        context.waitFor { screen.captureCanvasFrameOrNull() != null }
+        val commands =
+            context.onClient {
+                val available = checkNotNull(screen.captureCanvasFrameOrNull())
+                check(available == screen.captureCanvasFrame())
+                available
+            }
         val headless = rasterizeHeadless(commands, IntSize(320, 240), scale = 2)
         val path = context.takeScreenshot("strata-canvas-native-snapshot", viewport)
         val native = checkNotNull(ImageIO.read(path.toFile())) { "The native snapshot comparison requires a readable full frame." }

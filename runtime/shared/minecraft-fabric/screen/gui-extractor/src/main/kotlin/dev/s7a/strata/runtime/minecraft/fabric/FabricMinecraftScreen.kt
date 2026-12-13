@@ -515,6 +515,18 @@ public class FabricMinecraftScreen private constructor(
     }
 
     /**
+     * Returns a complete [captureCanvasFrame] result or null before presentation, after removal,
+     * or while any requested native generation lacks an exact CPU snapshot.
+     * Polling never prepares another frame or performs GPU readback.
+     *
+     * @throws IllegalStateException outside the client thread.
+     */
+    public fun captureCanvasFrameOrNull(): List<DrawCommand>? {
+        requireClientThread()
+        return canvasPresentation.captureOrNull()
+    }
+
+    /**
      * Cancels captured pointer, hover, and focus state after a native window/input reset.
      *
      * The native bridge invokes this synchronously on the client thread; callbacks may fail and trigger terminal cleanup.

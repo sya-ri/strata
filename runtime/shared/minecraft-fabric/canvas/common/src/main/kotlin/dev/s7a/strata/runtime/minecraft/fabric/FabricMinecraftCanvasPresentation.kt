@@ -94,11 +94,15 @@ internal class FabricMinecraftCanvasPresentation {
      * @throws IllegalStateException before any output when no frame exists or a native command has no matching snapshot.
      */
     @JvmSynthetic
-    fun capture(): List<DrawCommand> {
-        receipt?.let { return it.capture() }
-        val commands = checkNotNull(portable) { "No complete Minecraft canvas presentation has been submitted." }
-        check(commands.none { it is DrawCommand.Platform }) { "Portable capture requires a snapshot for every native platform command." }
-        return commands
+    fun capture(): List<DrawCommand> = checkNotNull(captureOrNull()) { "Portable capture requires a complete presentation with all native snapshots." }
+
+    /**
+     * Returns null when no complete portable frame is available on the client thread.
+     */
+    @JvmSynthetic
+    fun captureOrNull(): List<DrawCommand>? {
+        receipt?.let { return it.captureOrNull() }
+        return portable?.takeIf { commands -> commands.none { it is DrawCommand.Platform } }
     }
 
     /**

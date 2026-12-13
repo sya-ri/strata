@@ -72,6 +72,7 @@ internal object MinecraftCanvasCapacityGameTest {
             context.onClient {
                 check(fixture.leasesOpened == 64) { "A full device must skip producer updates without allocating beyond its physical bound." }
                 check(NativeCanvasDevices.retainedTargetCount() == 64)
+                check(owned.captureCanvasFrameOrNull() == null)
                 check(runCatching { owned.captureCanvasFrame() }.exceptionOrNull() is IllegalStateException) {
                     "Backpressure must not attach a newer snapshot to previously committed native pixels."
                 }
