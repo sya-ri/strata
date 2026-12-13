@@ -4,8 +4,10 @@ import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onCapturedPointerEvent
+import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.onPointerEvent
 import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
@@ -18,6 +20,7 @@ import org.w3c.dom.events.MouseEventInit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -91,6 +94,29 @@ internal class WebCaptureCleanupTest {
             window.dispatchEvent(MouseEvent("pointerup", init))
             root.dispatchEvent(MouseEvent("pointermove", init))
             assertTrue(moves.last() is PointerEvent.Move)
+        }
+    }
+
+    @Test
+    fun crossingTheRootBoundaryEndsHoverWithoutBlurringTheScreen() {
+        val root = document.createElement("div") as HTMLElement
+        val events = mutableListOf<PointerHoverEvent>()
+        val definition = UiDefinition { Spacer(Modifier.onHover { events.add(it) }) }
+        checkNotNull(document.body).appendChild(root)
+        try {
+            mountWeb(definition, root, IntSize(100, 60)).use {
+                root.focus()
+                val bounds = root.getBoundingClientRect()
+                val inside = MouseEventInit(clientX = bounds.left.toInt() + 10, clientY = bounds.top.toInt() + 4)
+                val outside = MouseEventInit(clientX = bounds.right.toInt() + 2, clientY = bounds.top.toInt() + 4)
+                root.dispatchEvent(MouseEvent("pointermove", inside))
+                root.dispatchEvent(MouseEvent("pointerleave", outside))
+                root.dispatchEvent(MouseEvent("pointermove", inside))
+                assertEquals(listOf(PointerHoverEvent.Enter, PointerHoverEvent.Exit, PointerHoverEvent.Enter), events)
+                assertSame(root, document.activeElement)
+            }
+        } finally {
+            root.remove()
         }
     }
 

@@ -77,6 +77,7 @@ internal class WebInputEvents(
         root.style.setProperty("touch-action", "none")
         listen(WebDomEvent.PointerDown, ::pointer)
         listen(WebDomEvent.PointerMove, ::pointer)
+        listen(WebDomEvent.PointerLeave, ::pointer)
         listen(WebDomEvent.PointerUp, ::pointer)
         listen(WebDomEvent.PointerCancel, ::cancelPointer)
         listen(WebDomEvent.LostCapture, ::cancelPointer)
@@ -174,7 +175,7 @@ internal class WebInputEvents(
     ): PointerEvent? {
         val held = pressed
         val type = WebDomEvent.decode(this.type)
-        if (type == WebDomEvent.PointerMove) return held?.drag(at) ?: PointerEvent.Move(at)
+        if (type == WebDomEvent.PointerMove || type == WebDomEvent.PointerLeave) return held?.drag(at) ?: PointerEvent.Move(at)
         val button = pointerButton()
         if (held != null && held.button != button) return null
         if (type == WebDomEvent.PointerUp) {

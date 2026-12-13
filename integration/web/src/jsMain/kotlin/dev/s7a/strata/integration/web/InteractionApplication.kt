@@ -47,6 +47,7 @@ internal fun mountInteractionApplication() {
                             "centerY" to scenario.navigation.metrics.center.y,
                             "subscriptions" to scenario.activeSubscriptions,
                             "actions" to scenario.actions.value,
+                            "hovering" to scenario.hovering,
                         ),
                     )
                 },

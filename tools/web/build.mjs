@@ -199,6 +199,11 @@ async function verifyInteractions(browser, engine, touch, density = touch ? 2 : 
         for (const key of ['field', 'area', 'scroll', 'list', 'zoom', 'centerX', 'centerY']) assert.equal(resized[key], retained[key], key);
         assert.equal(await page.evaluate(() => document.querySelector('input') === window.retainedField && document.querySelector('textarea') === window.retainedArea), true);
         const action = page.getByRole('button', { name: 'Action surface', exact: true });
+        const actionBox = await action.boundingBox();
+        await page.mouse.move(actionBox.x + 5, actionBox.y + 5);
+        assert.equal((await snapshot()).hovering, true);
+        await page.mouse.move(root.x + 330, actionBox.y + 5);
+        assert.equal((await snapshot()).hovering, false, 'Leaving the root clears the last hover');
         await action.focus();
         await action.evaluate(element => { window.actionFocusLosses = 0; element.addEventListener('focusout', () => window.actionFocusLosses += 1); window.strataInteractions.update(); });
         await page.getByText('Revision 3', { exact: true }).waitFor();
