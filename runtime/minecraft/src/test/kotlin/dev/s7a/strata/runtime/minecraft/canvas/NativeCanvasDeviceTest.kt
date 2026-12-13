@@ -8,6 +8,8 @@ import dev.s7a.strata.component.evaluateComponentTree
 import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.scaleToFit
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.minecraft.MinecraftProfileFixture
 import dev.s7a.strata.runtime.minecraft.createMinecraftUiHost
@@ -30,6 +32,35 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(InternalStrataRuntimeApi::class)
 internal class NativeCanvasDeviceTest {
+    @Test
+    fun integerScaledCanvasUsesFinalDimensionsAndFractionalPlacementDefersAcquisition() {
+        NativeCanvasFixture().use { fixture ->
+            val source = fixture.source()
+            val size = IntSize(2, 2)
+            val tree = fixture.tree(source, size)
+            tree.update(evaluateComponentTree { Canvas(source, size, modifier = Modifier.scaleToFit(size, allowUpscaling = true)) })
+            assertTrue(fixture.frame(tree, IntSize(5, 4)).isEmpty())
+            assertTrue(fixture.driver.targets.isEmpty())
+            val enlarged = fixture.frame(tree, IntSize(4, 4))
+            val presentation = fixture.device.prepare(enlarged, FrameTime(1L), scale = 2)
+            assertEquals(
+                IntSize(8, 8),
+                fixture.driver.targets
+                    .single()
+                    .size,
+            )
+            assertEquals(
+                listOf(IntSize(4, 4)),
+                fixture.producers
+                    .single()
+                    .captures
+                    .single()
+                    .logicalSizes,
+            )
+            fixture.submit(presentation)
+        }
+    }
+
     @Test
     fun cachedFramesAndDuplicateRequestsCaptureEachAttachmentOnlyOnceAfterFinalLayout() {
         NativeCanvasFixture().use { fixture ->

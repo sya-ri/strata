@@ -12,6 +12,8 @@ import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.scaleToFit
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PlatformDrawCommand
 import dev.s7a.strata.resource.ResourceId
@@ -129,6 +131,33 @@ internal class MinecraftSynchronizedSlotTest {
         assertTrue(portable.frame(IntSize(18, 18)).drawCommands.isEmpty())
         assertSame(InputResult.Ignored, portable.dispatchPointer(press))
         portable.close()
+    }
+
+    @Test
+    fun transformedInventorySlotsCannotForwardInvisibleClicksAndResumeAtNativeScale() {
+        val platform = FakePlatform()
+        val size = IntSize(18, 18)
+        val host =
+            createMinecraftUiHost(
+                ScreenDefinition("scaled") {
+                    Slot(bind = Slots.playerInventory(7), modifier = Modifier.scaleToFit(size, allowUpscaling = true))
+                },
+                MinecraftProfileFixture.create(),
+                platform,
+            )
+        host.attach()
+        platform.binding.command = ItemCommand.First
+        val press = PointerEvent.Press(IntOffset(4, 5), PointerButton.Primary)
+        for (extent in listOf(9, 36)) {
+            assertTrue(host.frame(IntSize(extent, extent)).drawCommands.none { it is DrawCommand.Platform })
+            assertSame(InputResult.Ignored, host.dispatchPointer(press))
+            assertNull(platform.binding.lastEvent)
+        }
+        assertTrue(host.frame(size).drawCommands.any { it is DrawCommand.Platform })
+        assertSame(InputResult.Consumed, host.dispatchPointer(press))
+        assertSame(press, platform.binding.lastEvent)
+        host.close()
+        assertEquals(1, platform.binding.closeCount)
     }
 
     @Test

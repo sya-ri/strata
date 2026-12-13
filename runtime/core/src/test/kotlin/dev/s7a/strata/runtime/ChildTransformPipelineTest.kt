@@ -52,7 +52,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /**
@@ -285,13 +284,18 @@ internal class ChildTransformPipelineTest {
     }
 
     @Test
-    fun platformCommandsRejectScaledAndFractionallyTranslatedTransforms() {
+    fun unsupportedPlatformTransformsRemainTransparentBetweenPortableSiblings() {
         listOf(
             ChildTransform(0.5),
             ChildTransform(1.0, DoubleOffset(0.5, 0.0)),
         ).forEach { transform ->
             val probe = LeafProbe()
-            probe.paint = { scope -> scope.drawPlatform(TEST_PLATFORM_COMMAND, IntRect(0, 0, 2, 2)) }
+            probe.paint = { scope ->
+                val bounds = IntRect(0, 0, 2, 2)
+                scope.fillRectangle(bounds, CONTENT)
+                scope.drawPlatform(TEST_PLATFORM_COMMAND, bounds)
+                scope.fillRectangle(bounds, ROOT_OVERLAY)
+            }
             val root =
                 TransformElement(
                     size = ROOT_SIZE,
@@ -301,12 +305,9 @@ internal class ChildTransformPipelineTest {
                 )
             val tree = laidOut(root)
 
-            val failure = assertThrows(UnsupportedOperationException::class.java) { tree.paint() }
-            assertEquals(
-                "Platform draw commands require an exact integer-translation child transform.",
-                failure.message,
-            )
-            assertEquals(TreeState.Poisoned, tree.state)
+            val commands = tree.paint()
+            assertEquals(listOf(CONTENT, ROOT_OVERLAY), commands.map { (it as DrawCommand.SampledImage).tint })
+            assertEquals(TreeState.Active, tree.state)
             tree.close()
         }
     }

@@ -465,6 +465,6 @@ private fun LocalDrawCommand.Platform.project(transform: TreeTransform): DrawCom
     if (destination.width == 0f || destination.height == 0f) return null
     val payload =
         command.transformed(this.bounds, destination)
-            ?: throw UnsupportedOperationException("Platform draw commands require an exact integer-translation child transform.")
+            ?: return null
     return DrawCommand.Platform(payload, bounds)
 }

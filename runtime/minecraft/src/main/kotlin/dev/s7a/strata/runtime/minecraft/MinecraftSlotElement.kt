@@ -94,6 +94,8 @@ private class MinecraftSlotElement private constructor(
         private var binding: MinecraftInventorySlotBinding? = null
         private var subscription: AutoCloseable? = null
 
+        override val requiresIntegerTranslation: Boolean get() = locator != null
+
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,

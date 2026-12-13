@@ -468,4 +468,7 @@ private fun eventFor(
     )
 }
 
-private fun RetainedEntry.contains(position: IntOffset): Boolean = localToTree.contains(measuredSize, position)
+private fun RetainedEntry.contains(position: IntOffset): Boolean {
+    if (localToTree.integerTranslation.not() && (node as? PointerInputNode)?.requiresIntegerTranslation == true) return false
+    return localToTree.contains(measuredSize, position)
+}

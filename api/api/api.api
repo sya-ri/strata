@@ -2150,6 +2150,7 @@ public abstract interface class dev/s7a/strata/node/DragScrollNode : dev/s7a/str
 public final class dev/s7a/strata/node/DragScrollNode$DefaultImpls {
 	public static fun getDragScrollIdentity (Ldev/s7a/strata/node/DragScrollNode;)Ljava/lang/Object;
 	public static fun getDragScrollOptions (Ldev/s7a/strata/node/DragScrollNode;)Ldev/s7a/strata/component/DragScrollOptions;
+	public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/DragScrollNode;)Z
 	public static fun onPointerGesture (Ldev/s7a/strata/node/DragScrollNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 }
 
@@ -2182,6 +2183,7 @@ public abstract interface class dev/s7a/strata/node/HorizontalDragNode : dev/s7a
 }
 
 public final class dev/s7a/strata/node/HorizontalDragNode$DefaultImpls {
+	public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/HorizontalDragNode;)Z
 	public static fun onPointerCaptureAcquired (Ldev/s7a/strata/node/HorizontalDragNode;Ldev/s7a/strata/input/PointerButton;)V
 	public static fun onPointerGesture (Ldev/s7a/strata/node/HorizontalDragNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 }
@@ -2243,6 +2245,7 @@ public abstract interface class dev/s7a/strata/node/PointerCaptureNode : dev/s7a
 }
 
 public final class dev/s7a/strata/node/PointerCaptureNode$DefaultImpls {
+	public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/PointerCaptureNode;)Z
 	public static fun onPointerCaptureAcquired (Ldev/s7a/strata/node/PointerCaptureNode;Ldev/s7a/strata/input/PointerButton;)V
 	public static fun onPointerGesture (Ldev/s7a/strata/node/PointerCaptureNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 }
@@ -2252,11 +2255,13 @@ public abstract interface class dev/s7a/strata/node/PointerHoverNode {
 }
 
 public abstract interface class dev/s7a/strata/node/PointerInputNode {
+	public fun getRequiresIntegerTranslation ()Z
 	public abstract fun onPointerEvent (Ldev/s7a/strata/input/PointerEvent;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 	public fun onPointerGesture (Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 }
 
 public final class dev/s7a/strata/node/PointerInputNode$DefaultImpls {
+	public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/PointerInputNode;)Z
 	public static fun onPointerGesture (Ldev/s7a/strata/node/PointerInputNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 }
 

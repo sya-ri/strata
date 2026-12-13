@@ -23,7 +23,7 @@ public interface PlatformDrawCommand {
      * Optionally returns an immutable payload for fractional placement or scale.
      * Source contains the original local bounds; destination preserves exact transformed edges.
      * Core passes the result to the same backend inside enclosing integer bounds without interpreting it.
-     * Null preserves explicit rejection for backends that cannot transform their native presentation.
+     * Null leaves this command transparent while preserving surrounding portable commands and clips.
      */
     public fun transformed(
         source: IntRect,
