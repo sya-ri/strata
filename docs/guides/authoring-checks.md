@@ -44,6 +44,8 @@ strata:
     active: true
   InvalidRootCount:
     active: true
+  InvalidComponentArgument:
+    active: true
   IncompatibleComponentAction:
     active: true
 ```
@@ -80,6 +82,7 @@ Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gra
 | `HostAccessDuringComposition` | A declaration opens a UI or invokes a concrete runtime during evaluation. |
 | `InvalidRootCount` | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
 | `IncompatibleComponentAction` | A typed handler cannot receive the choice or row key emitted by its component. |
+| `InvalidComponentArgument` | A resolved constant violates an argument or constructor precondition. |
 
 The examples below omit imports for readability.
 Their valid and invalid forms are compiled against the public API and checked with the plugin during publication verification.
@@ -406,6 +409,34 @@ The rule checks direct chains, appended modifiers and immutable local aliases.
 It leaves ambiguous branches, custom wrappers and potentially overlapping types for review.
 For a parameterized type such as `List<String>`, use the state overload because runtime checks cannot verify its erased argument.
 See [typed component actions](modifiers.md#typed-component-actions) for dispatch and upgrade behavior.
+
+## InvalidComponentArgument
+
+The declared width of a button must be positive.
+
+<!-- checked-example: invalid -->
+
+```kotlin
+fun UiScope.zeroWidthButton() {
+    Button("Apply", width = 0)
+}
+```
+
+Give the button a positive preferred width.
+A parent can still allocate a narrower or empty viewport.
+
+<!-- checked-example: valid -->
+
+```kotlin
+fun UiScope.compactButton() {
+    Button("Apply", width = 24)
+}
+```
+
+This check covers constant dimensions, ranges, layout spacing, scroll and zoom parameters, slot indices, delays, list geometry and simple literal cycle options.
+It leaves dynamic expressions to runtime validation.
+A constrained single-line label is valid and clips to its allocation.
+The rule never infers glyph widths from character counts or treats shared editor and list states as ownership errors.
 
 ## Scope of the checks
 

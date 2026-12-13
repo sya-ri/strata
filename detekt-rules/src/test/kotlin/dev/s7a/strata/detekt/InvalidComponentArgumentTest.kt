@@ -1,0 +1,93 @@
+package dev.s7a.strata.detekt
+
+import dev.detekt.api.Config
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * Uses real public overloads and both positive and negative constant evaluations.
+ */
+internal class InvalidComponentArgumentTest {
+    @Test
+    fun checksOnlyConstantsOfResolvedCallableAndParameterPairs() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                InvalidComponentArgument(Config.empty),
+                """
+                import dev.s7a.strata.component.*
+                import dev.s7a.strata.component.Button as Action
+                import dev.s7a.strata.geometry.IntSize
+                import dev.s7a.strata.modifier.*
+                import dev.s7a.strata.modifier.widthIn as constrain
+                private const val ZERO = 1 - 1
+                fun UiScope.invalid(virtual: VirtualListState<Int>, text: TextFieldState) {
+                    Action("Apply", ZERO)
+                    Grid(columns = 0) {}
+                    Row(spacing = -2) { Text("weighted", modifier = Modifier.weight(0f)) }
+                    VirtualList(listOf(1), { it }, virtual, rowHeight = 0) { Text("item") }
+                    TextField(text, IntSize(1, 0))
+                    Text("Tiny", modifier = Modifier.constrain(max = 4, min = 5).padding(-1))
+                    Modifier.tooltip("title", delayMillis = -1)
+                    Modifier.containerBackground(rows = 7)
+                    SliderState(0.5, steps = -1)
+                    TextAreaViewport.Lines(width = 2, lines = 0)
+                    Slots.activeMenu(-2)
+                    TiledImageCachePolicy(maxEntries = 0)
+                    PanZoomState(minimumZoom = 4.0, maximumZoom = 3.0)
+                }
+                """.trimIndent(),
+            )
+        assertEquals(15, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun diagnosesOnlyProvableCycleFailures() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                InvalidComponentArgument(Config.empty),
+                """
+                import dev.s7a.strata.component.CycleButtonState as Options
+                import kotlin.collections.listOf as choices
+                fun options(value: Int, dynamic: List<String>) {
+                    Options<Int>(emptyList())
+                    Options(choices("a", "a"))
+                    Options(initialValue = 3, values = choices(1, 2))
+                    Options(choices(value, 2))
+                    Options(choices(1, 2), value)
+                    Options(dynamic)
+                    Options(choices(2, 3), 3)
+                }
+                """.trimIndent(),
+            )
+        assertEquals(3, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun acceptsTightAllocationsSharedStateDynamicValuesAndCustomCalls() {
+        val findings =
+            AuthoringRuleFixture.analyzePublic(
+                InvalidComponentArgument(Config.empty),
+                """
+                import dev.s7a.strata.component.*
+                import dev.s7a.strata.geometry.IntSize
+                import dev.s7a.strata.modifier.*
+                import dev.s7a.strata.text.TextLayout
+                fun Button(width: Int) {}
+                fun UiScope.valid(width: Int, shared: TextFieldState, slider: SliderState) {
+                    Row(modifier = Modifier.width(0)) {
+                        Text("allocation", layout = TextLayout.SingleLine, modifier = Modifier.size(1, 0))
+                        TextField(shared, IntSize(1, 1))
+                        TextField(shared, modifier = Modifier.sizeIn(maxWidth = 0))
+                    }
+                    Slider("x", slider, width = 1, modifier = Modifier.tooltip("x", Long.MAX_VALUE))
+                    Button(-1)
+                    CycleButton(CycleButtonState(listOf(0)), width = width)
+                    ProgressBar(-1.0)
+                    Modifier.padding(left = Int.MAX_VALUE, top = Int.MAX_VALUE)
+                    Modifier.containerBackground(6)
+                }
+                """.trimIndent(),
+            )
+        assertEquals(0, findings.size, findings.map { it.message }.toString())
+    }
+}
