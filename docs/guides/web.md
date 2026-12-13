@@ -50,7 +50,9 @@ HUD presentation and game interaction modes remain unsupported.
 `WebUiResources` is a caller-owned immutable snapshot of decoded images, explicitly loaded fonts and an optional skin-source resolver.
 Prepare it before mounting, and pass it to the resource-aware `mountWeb` overload.
 No network request or decoding runs from a component evaluation.
-Missing resource identifiers fail explicitly.
+Unregistered images and invalid source regions leave the requested allocation transparent.
+A nine-slice background with no usable center stretches the whole image.
+Editors revert to the default frame when any custom frame is missing, has no center, or cannot fit the browser bitmap limits.
 
 Use `loadWebImage(url)` to decode browser-accessible images to immutable DrawImage pixels.
 The renderer clips image destinations to the viewport before allocating a bitmap.

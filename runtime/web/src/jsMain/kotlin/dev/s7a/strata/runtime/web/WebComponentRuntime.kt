@@ -31,6 +31,7 @@ import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.DrawImage
+import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.spi.ComponentEvaluator
 import dev.s7a.strata.spi.ComponentRuntime
@@ -357,12 +358,21 @@ internal class WebComponentRuntime(
         modifier: Modifier,
         key: ElementKey<*>?,
     ): Element {
-        if (appearance is TextInputAppearance.Custom) {
-            listOf(appearance.normal, appearance.focused, appearance.disabled).forEach { source ->
-                WebImageBackground(resolveImage(source), border = appearance.border)
+        val frame =
+            if (appearance is TextInputAppearance.Custom && validFrames(appearance).not()) {
+                TextInputAppearance.Default
+            } else {
+                appearance
             }
+        return WebEditorElement(state, size, enabled, style, frame, font, wrap, spacing, this, modifier, key)
+    }
+
+    private fun validFrames(appearance: TextInputAppearance.Custom): Boolean {
+        val sources = listOf(appearance.normal, appearance.focused, appearance.disabled)
+        return sources.all { source ->
+            val image = resolveImage(source)
+            image.hasCenter(appearance.border) && WebImageRasterizer.canEncode(image.size)
         }
-        return WebEditorElement(state, size, enabled, style, appearance, font, wrap, spacing, this, modifier, key)
     }
 
     /**
@@ -457,14 +467,21 @@ internal class WebComponentRuntime(
         modifier: Modifier,
         source: ImageSource,
         scale: ImageScale,
-    ): Modifier = modifier.then(WebImageBackground(resolveImage(source), scale))
+    ): Modifier {
+        val image = resolveImage(source)
+        return if (image.hasCenter(Insets.Zero)) modifier.then(WebImageBackground(image, scale)) else modifier
+    }
 
     override fun imageBackground(
         modifier: Modifier,
         source: ImageSource,
         border: Insets,
         centerMode: NineSliceCenterMode,
-    ): Modifier = modifier.then(WebImageBackground(resolveImage(source), border = border, centerMode = centerMode))
+    ): Modifier {
+        val image = resolveImage(source)
+        if (image.hasCenter(Insets.Zero).not()) return modifier
+        return modifier.then(WebImageBackground(image, border = border.takeIf { image.hasCenter(it) }, centerMode = centerMode))
+    }
 
     override fun menuBackground(
         modifier: Modifier,
@@ -544,13 +561,17 @@ internal class WebComponentRuntime(
             }
         }
 
+    private val unavailableImage = createDrawImage(IntSize.Zero, intArrayOf())
+
+    private fun DrawImage.hasCenter(border: Insets): Boolean = border.left + border.right < size.width && border.top + border.bottom < size.height
+
     /**
      * Resolves immutable resource pixels without doing I/O during evaluation.
      */
     internal fun resolveImage(source: ImageSource): DrawImage =
         when (source) {
             is ImageSource.Pixels -> source.image
-            is ImageSource.Resource -> checkNotNull(resources.images[source.id]) { "Web image resource is not registered: ${source.id}" }
+            is ImageSource.Resource -> resources.images[source.id] ?: unavailableImage
         }
 
     private fun fontOf(text: UiText): String =

@@ -38,6 +38,7 @@ import dev.s7a.strata.spi.TooltipModifier
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
+import java.io.IOException
 
 /**
  * Owns profile construction, host-lifetime resource-image resolution, retained evaluation, and dynamically scoped component dispatch.
@@ -45,6 +46,10 @@ import dev.s7a.strata.text.UiText
 @OptIn(InternalStrataRuntimeApi::class)
 @Suppress("TooManyFunctions") // These operations share one profile/context ownership boundary.
 internal object MinecraftProfileImplementation {
+    private val unavailableImage = createDrawImage(IntSize.Zero, intArrayOf())
+
+    private fun DrawImage.hasCenter(border: Insets): Boolean = border.left + border.right < size.width && border.top + border.bottom < size.height
+
     /**
      * Creates one complete immutable profile through a callback-lifetime builder.
      *
@@ -1196,15 +1201,22 @@ internal object MinecraftProfileImplementation {
                 }
 
                 is TextInputAppearance.Custom -> {
-                    MinecraftTextInputAppearance(
-                        resolveImage(appearance.normal),
-                        resolveImage(appearance.focused),
-                        resolveImage(appearance.disabled),
-                        appearance.border,
-                        appearance.caretColor,
-                        appearance.compositionUnderlineColor,
-                        legacyAppendCaret = false,
-                    )
+                    val normal = resolveImage(appearance.normal)
+                    val focused = resolveImage(appearance.focused)
+                    val disabled = resolveImage(appearance.disabled)
+                    if (normal.hasCenter(appearance.border) && focused.hasCenter(appearance.border) && disabled.hasCenter(appearance.border)) {
+                        MinecraftTextInputAppearance(
+                            normal,
+                            focused,
+                            disabled,
+                            appearance.border,
+                            appearance.caretColor,
+                            appearance.compositionUnderlineColor,
+                            legacyAppendCaret = false,
+                        )
+                    } else {
+                        MinecraftTextInputAppearance(currentProfile.normalTextField, currentProfile.highlightedTextField)
+                    }
                 }
             }
 
@@ -1323,14 +1335,24 @@ internal object MinecraftProfileImplementation {
             modifier: Modifier,
             source: ImageSource,
             scale: ImageScale,
-        ): Modifier = modifier.then(createMinecraftImageBackgroundModifier(resolveImage(source), scale))
+        ): Modifier {
+            val image = resolveImage(source)
+            return if (image.hasCenter(Insets.Zero)) modifier.then(createMinecraftImageBackgroundModifier(image, scale)) else modifier
+        }
 
         override fun imageBackground(
             modifier: Modifier,
             source: ImageSource,
             border: Insets,
             centerMode: NineSliceCenterMode,
-        ): Modifier = modifier.then(createMinecraftNineSliceImageBackgroundModifier(resolveImage(source), border, centerMode))
+        ): Modifier {
+            val image = resolveImage(source)
+            return when {
+                image.hasCenter(Insets.Zero).not() -> modifier
+                image.hasCenter(border) -> modifier.then(createMinecraftNineSliceImageBackgroundModifier(image, border, centerMode))
+                else -> modifier.then(createMinecraftImageBackgroundModifier(image, ImageScale.Stretch))
+            }
+        }
 
         private fun resolveImage(source: ImageSource): DrawImage =
             when (source) {
@@ -1340,8 +1362,7 @@ internal object MinecraftProfileImplementation {
 
                 is ImageSource.Resource -> {
                     requireProfile()
-                    val currentPlatform = checkNotNull(platform) { "Resource images require a versioned Minecraft platform host." }
-                    requireResourceImages().resolve(source.id, currentPlatform)
+                    platform?.let { requireResourceImages().resolve(source.id, it) } ?: unavailableImage
                 }
             }
 
@@ -1401,7 +1422,15 @@ internal object MinecraftProfileImplementation {
             checkOwner()
             check(closed.not()) { "Minecraft resource image resolution is closed." }
             images[id]?.let { return it }
-            val resolved = platform.image(id)
+            val resolved =
+                try {
+                    platform.image(id)
+                } catch (_: IllegalArgumentException) {
+                    return unavailableImage
+                } catch (_: IOException) {
+                    return unavailableImage
+                }
+            if (resolved.hasCenter(Insets.Zero).not()) return unavailableImage
             if (images.size < MAX_RESOURCE_IMAGE_IDS) {
                 admittedByteCount(resolved)?.let { byteCount ->
                     images[id] = resolved

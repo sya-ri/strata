@@ -36,6 +36,36 @@ import kotlin.test.assertTrue
  */
 internal class WebEditorFrameTest {
     @Test
+    fun unavailableCustomFramesRestoreTheDefaultWithoutReplacingTheEditor() {
+        val source = ImageSource.Pixels(createDrawImage(IntSize(3, 3), IntArray(9) { -1 }))
+        val custom = TextInputAppearance.Custom(source, source, ArgbColor(-1))
+        val current = mutableStateOf(custom)
+        val field = TextFieldState("retained")
+        val root = document.createElement("div") as HTMLElement
+        val size = IntSize(160, 30)
+        val host = mountWeb(UiDefinition { TextField(field, current.value, size) }, root, size)
+        try {
+            val input = root.querySelector("input") as HTMLInputElement
+            assertTrue(input.style.getPropertyValue("border-image-source").startsWith("url("))
+            val missing = ImageSource.Resource(ResourceId("test", "missing"))
+            val empty = ImageSource.Pixels(createDrawImage(IntSize(1, 1), intArrayOf(-1)))
+            val wide = ImageSource.Pixels(createDrawImage(IntSize(20_000, 3), IntArray(60_000)))
+            for (frame in listOf(missing, empty, wide)) {
+                current.value = custom.copy(focused = frame)
+                host.render(size)
+                assertSame(input, root.querySelector("input"))
+                assertEquals("retained", input.value)
+                assertEquals("", input.style.getPropertyValue("border-image-source"))
+            }
+            current.value = custom
+            host.render(size)
+            assertTrue(input.style.getPropertyValue("border-image-source").startsWith("url("))
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
     fun sharedFramePixelsAreEncodedOnceAcrossSiblingUpdatesAndResize() {
         val image = createDrawImage(IntSize(3, 3), IntArray(9) { 0xff224466.toInt() })
         val source = ImageSource.Pixels(image)

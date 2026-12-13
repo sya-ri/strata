@@ -29,11 +29,6 @@ internal class WebImageElement(
     modifier: Modifier,
     key: ElementKey<*>?,
 ) : Element(key?.let(ElementIdentity::Keyed) ?: ElementIdentity.Positional, TYPE, modifier = modifier) {
-    init {
-        require(0 < region.width && 0 < region.height && 0 <= region.left && 0 <= region.top && region.right <= image.size.width && region.bottom <= image.size.height)
-        require(0 < size.width && 0 < size.height)
-    }
-
     /**
      * Selects complete image sampling or a centered square skin presentation.
      */
@@ -60,6 +55,10 @@ internal class WebImageElement(
             if (scope.size.width == 0 || scope.size.height == 0) return
             val size = scope.size
             if (element.layers == Layers.Image) {
+                val region = element.region
+                if (region.left < 0 || region.top < 0) return
+                if (element.image.size.width < region.right || element.image.size.height < region.bottom) return
+                if (region.right.toFloat() <= region.left.toFloat() || region.bottom.toFloat() <= region.top.toFloat()) return
                 val target = FloatRect(0f, 0f, size.width.toFloat(), size.height.toFloat())
                 scope.sampledImage(element.image, element.region.source(), target, alphaCutoff = 0f)
                 return

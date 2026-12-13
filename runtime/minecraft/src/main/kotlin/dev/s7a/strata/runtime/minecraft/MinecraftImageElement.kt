@@ -22,7 +22,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Internal immutable description for one nearest-sampled image component.
  *
  * @param image immutable source pixels retained without a copy.
- * @param sourceRegion nonempty source rectangle retained by value.
+ * @param sourceRegion requested source rectangle retained by value.
  * @param destinationSize preferred logical component extent.
  * @param modifier active behavior applied to the component.
  * @param key optional stable sibling identity.
@@ -59,6 +59,9 @@ private class MinecraftImageElement private constructor(
 
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || scope.size.height == 0) return
+            if (sourceRegion.left < 0 || sourceRegion.top < 0) return
+            if (image.size.width < sourceRegion.right || image.size.height < sourceRegion.bottom) return
+            if (sourceRegion.right.toFloat() <= sourceRegion.left.toFloat() || sourceRegion.bottom.toFloat() <= sourceRegion.top.toFloat()) return
             scope.sampledImage(
                 image = image,
                 source =
@@ -107,25 +110,7 @@ private class MinecraftImageElement private constructor(
             ElementType(
                 elementClass = MinecraftImageElement::class,
                 nodeClass = Node::class,
-                validateLocal = { element ->
-                    require(0 < element.image.size.width && 0 < element.image.size.height) {
-                        "Minecraft Image source dimensions must be positive."
-                    }
-                    require(0 < element.sourceRegion.width && 0 < element.sourceRegion.height) {
-                        "Minecraft Image source region must be nonempty."
-                    }
-                    require(
-                        0 <= element.sourceRegion.left &&
-                            0 <= element.sourceRegion.top &&
-                            element.sourceRegion.right <= element.image.size.width &&
-                            element.sourceRegion.bottom <= element.image.size.height,
-                    ) {
-                        "Minecraft Image source region must be contained by the source image."
-                    }
-                    require(0 < element.destinationSize.width && 0 < element.destinationSize.height) {
-                        "Minecraft Image destination dimensions must be positive."
-                    }
-                },
+                validateLocal = {},
                 createNode = { element -> Node(element.image, element.sourceRegion, element.destinationSize) },
                 updateNode = { _, current, node -> node.update(current) },
             )
@@ -134,7 +119,7 @@ private class MinecraftImageElement private constructor(
          * Creates one private image description.
          *
          * @param image immutable source pixels.
-         * @param sourceRegion nonempty contained source rectangle.
+         * @param sourceRegion requested source rectangle.
          * @param destinationSize preferred logical component size.
          * @param modifier active component behavior.
          * @param key optional stable sibling identity.
@@ -155,7 +140,7 @@ private class MinecraftImageElement private constructor(
  * Creates one internal image description through its private retained implementation.
  *
  * @param image immutable source pixels.
- * @param sourceRegion nonempty contained source rectangle.
+ * @param sourceRegion requested source rectangle.
  * @param destinationSize preferred logical component size.
  * @param modifier active component behavior.
  * @param key optional stable sibling identity.

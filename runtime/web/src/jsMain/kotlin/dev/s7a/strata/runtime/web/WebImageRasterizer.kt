@@ -142,6 +142,11 @@ internal object WebImageRasterizer {
     }
 
     /**
+     * Editor frames need the complete source bitmap for CSS slicing.
+     */
+    fun canEncode(size: IntSize): Boolean = size.width <= MAX_AXIS && size.height <= MAX_AXIS && size.width.toLong() * size.height <= FRAME_PIXELS
+
+    /**
      * Encodes a small custom editor frame as an owned CSS image without external URLs.
      */
     fun dataUrl(image: DrawImage): String {

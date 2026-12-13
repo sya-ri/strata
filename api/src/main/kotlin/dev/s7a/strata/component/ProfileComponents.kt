@@ -209,7 +209,7 @@ public fun UiScope.Checkbox(
  * @param size optional preferred logical destination size.
  * @param modifier active behavior applied to the image.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the resolved image or requested destination is invalid.
+ * @see ImageSource
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -228,11 +228,11 @@ public fun UiScope.Image(
  *
  * @receiver active owner-thread screen scope.
  * @param source platform-neutral pixel or resource source.
- * @param sourceRegion nonempty half-open source rectangle contained by the resolved image.
- * @param size preferred positive logical destination size, defaulting to the source-region size.
+ * @param sourceRegion half-open source rectangle. Empty or out-of-bounds regions paint no pixels.
+ * @param size preferred logical destination size, defaulting to the source-region size.
  * @param modifier active behavior applied to the image.
  * @param key optional stable sibling identity.
- * @throws IllegalArgumentException when the source region or destination is invalid.
+ * @see ImageSource
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @OptIn(InternalStrataRuntimeApi::class)

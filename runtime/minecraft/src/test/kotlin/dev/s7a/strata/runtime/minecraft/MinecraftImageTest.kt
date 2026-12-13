@@ -27,6 +27,7 @@ import dev.s7a.strata.spi.ComponentEvaluator
 import dev.s7a.strata.spi.ComponentRuntime
 import dev.s7a.strata.spi.ComponentRuntimeBridge
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.state.mutableStateOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
@@ -234,17 +235,15 @@ internal class MinecraftImageTest {
                 if (call == 1) throw expected
                 resolved
             }
-        var observed: Throwable? = null
         createMinecraftUiHost(
             ScreenDefinition("Retry resource image") {
-                observed = runCatching { Modifier.imageBackground(source) }.exceptionOrNull()
+                assertSame(Modifier, Modifier.imageBackground(source))
                 Image(source, IntSize(2, 2))
             },
             MinecraftProfileFixture.create(),
             platform,
         ).use { host ->
             host.attach()
-            assertSame(expected, observed)
             assertEquals(listOf(id, id), platform.imageCalls)
             val command = host.frame(IntSize(2, 2)).drawCommands.single() as DrawCommand.SampledImage
             assertSame(resolved, command.image)
@@ -359,7 +358,7 @@ internal class MinecraftImageTest {
     }
 
     @Test
-    fun imageMapsOnlyTheRequestedSourceRegionAndValidatesBounds() {
+    fun imageMapsOnlyTheRequestedSourceRegionAndOmitsUnavailablePixels() {
         val source = createDrawImage(IntSize(3, 2), IntArray(6) { index -> 0xFF000000.toInt() or index })
         createMinecraftUiHost(
             ScreenDefinition("Image region") {
@@ -392,8 +391,39 @@ internal class MinecraftImageTest {
                     },
                     MinecraftProfileFixture.create(),
                 )
-            assertThrows(IllegalArgumentException::class.java) { invalidHost.attach() }
-            invalidHost.close()
+            invalidHost.use { host ->
+                host.attach()
+                val frame = host.frame(IntSize(4, 2))
+                assertEquals(IntSize(4, 2), frame.size)
+                assertTrue(frame.drawCommands.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun unavailableSourcesKeepTheirAllocationAndRecoverOnUpdate() {
+        val missing = ImageSource.Resource(ResourceId("test", "unavailable"))
+        val current = mutableStateOf<ImageSource>(missing)
+        val destination = IntSize(5, 4)
+        val pixels = solidImage(-1)
+        val empty = ImageSource.Pixels(createDrawImage(IntSize.Zero, intArrayOf()))
+        createMinecraftUiHost(
+            ScreenDefinition("Missing resource") {
+                Stack {
+                    Image(current.value, destination, Modifier.imageBackground(empty).imageBackground(missing, Insets.all(1)))
+                }
+            },
+            MinecraftProfileFixture.create(),
+        ).use { host ->
+            host.attach()
+            val viewport = IntSize(10, 10)
+            assertTrue(host.frame(viewport).drawCommands.isEmpty())
+            current.value = ImageSource.Pixels(pixels)
+            val image = host.frame(viewport).drawCommands.single() as DrawCommand.SampledImage
+            assertSame(pixels, image.image)
+            assertEquals(FloatRect(0f, 0f, 5f, 4f), image.destination)
+            current.value = empty
+            assertTrue(host.frame(viewport).drawCommands.isEmpty())
         }
     }
 
@@ -477,7 +507,7 @@ internal class MinecraftImageTest {
     }
 
     @Test
-    fun nineSliceUsesRowMajorGridAndValidatesSourceCenters() {
+    fun nineSliceUsesRowMajorGridAndStretchesAnUnusableCenter() {
         val source = createDrawImage(IntSize(3, 3), IntArray(9) { index -> 0xFF101010.toInt() + index })
         hostWithNineSliceBackground(source, Insets.all(1), NineSliceCenterMode.Stretched).use { host ->
             host.attach()
@@ -500,8 +530,12 @@ internal class MinecraftImageTest {
         }
 
         val invalid = hostWithNineSliceBackground(source, Insets(left = 1, right = 2), NineSliceCenterMode.Tiled)
-        assertThrows(IllegalArgumentException::class.java) { invalid.attach() }
-        invalid.close()
+        invalid.use { host ->
+            host.attach()
+            val stretched = host.frame(IntSize(5, 5)).drawCommands.single() as DrawCommand.BlitImage
+            assertEquals(IntRect(0, 0, 3, 3), stretched.source)
+            assertEquals(IntRect(0, 0, 5, 5), stretched.destination)
+        }
     }
 
     private fun hostWithBackground(

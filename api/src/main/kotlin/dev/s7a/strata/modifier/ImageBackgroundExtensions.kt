@@ -19,8 +19,7 @@ import kotlin.jvm.JvmName
  * @receiver immutable modifier chain.
  * @param source immutable pixels or a resource resolved from the active runtime manager.
  * @param scale typed nearest-sampled destination mapping.
- * @return a new chain containing one active background-image node.
- * @throws IllegalArgumentException when the source image has an empty axis.
+ * @return a chain with the background, or the original chain for a missing or empty image.
  * @throws ArithmeticException when tiled destination coordinates overflow.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -42,8 +41,8 @@ public fun Modifier.imageBackground(
  * @param source immutable pixels or a resource resolved from the active runtime manager.
  * @param border non-negative source border widths that leave a nonempty center on both axes.
  * @param centerMode typed mapping for expandable edges and the center.
- * @return a new chain containing one active nine-slice background node.
- * @throws IllegalArgumentException when the source image has an empty axis or the borders consume a source center.
+ * @return a chain with the background, or the original chain for a missing or empty image.
+ * Borders that consume the source center use a single stretched image.
  * @throws ArithmeticException when source validation, segment, or tiled destination arithmetic overflows.
  */
 @OptIn(InternalStrataRuntimeApi::class)

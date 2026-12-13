@@ -8,12 +8,16 @@ import dev.s7a.strata.component.PlayerSkinSource
 import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.geometry.FloatRect
+import dev.s7a.strata.geometry.Insets
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.imageBackground
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.SampledImageOrientation
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.resource.ResourceId
+import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -102,6 +106,38 @@ internal class WebImageTest {
         assertEquals(0xff000000.toInt(), face.argbAt(0, 0))
         assertEquals(127, face.argbAt(6, 6) ushr 16 and 255)
         assertEquals(0xffff0000.toInt(), face.argbAt(12, 12))
+    }
+
+    @Test
+    fun absentRegionsAndUnpreparedResourcesAreTransparentUntilUsable() {
+        val missing = ImageSource.Resource(ResourceId("test", "not_registered"))
+        val source = ImageSource.Pixels(createDrawImage(IntSize(1, 1), intArrayOf(-1)))
+        val region = mutableStateOf(IntRect(1, 0, 2, 1))
+        val viewport = IntSize(4, 4)
+        val root = document.createElement("div") as HTMLElement
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Stack(modifier = Modifier.imageBackground(source, Insets.all(1))) {
+                        Image(missing, viewport, Modifier.imageBackground(missing))
+                        Image(source, region.value, viewport)
+                    }
+                },
+                root,
+                viewport,
+            )
+        try {
+            assertEquals(1, root.querySelectorAll("canvas").length)
+            assertEquals("4px", (root.querySelector("canvas") as HTMLCanvasElement).style.width)
+            region.value = IntRect(0, 0, 1, 1)
+            host.render(viewport)
+            assertEquals(2, root.querySelectorAll("canvas").length)
+            region.value = IntRect(0, 0, 0, 0)
+            host.render(viewport)
+            assertEquals(1, root.querySelectorAll("canvas").length)
+        } finally {
+            host.close()
+        }
     }
 
     @Test
