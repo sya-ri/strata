@@ -58,6 +58,7 @@ internal object MinecraftCanvasGameTest {
             }
             verify(context, fixture, owned, 1, "strata-canvas-native-scale-1")
             requireMissingSnapshot(context, owned)
+            verifyUnavailableTexture(context, fixture, owned)
 
             context.configureViewport(viewport, 2)
             verify(context, fixture, owned, 2, "strata-canvas-native-scale-2")
@@ -181,6 +182,24 @@ internal object MinecraftCanvasGameTest {
     ) {
         context.onClient { context.setScreen(null) }
         context.waitFor { fixture.leasesOpened == fixture.leasesClosed && fixture.renderersOpened == fixture.renderersClosed }
+    }
+
+    private fun verifyUnavailableTexture(
+        context: MinecraftCanvasTestContext,
+        fixture: MinecraftCanvasTestFixture,
+        screen: FabricMinecraftScreen,
+    ) {
+        val baseline =
+            context.onClient {
+                fixture.reportedSize = IntSize(3, 2)
+                fixture.leasesOpened
+            }
+        context.waitFor { baseline < fixture.leasesOpened }
+        context.onClient {
+            check(context.currentScreen() === screen)
+            check(screen.captureCanvasFrameOrNull() == null)
+            fixture.reportedSize = null
+        }
     }
 
     private fun requireMissingSnapshot(

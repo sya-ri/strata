@@ -146,7 +146,12 @@ public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasAllocatio
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture : java/lang/AutoCloseable {
 	public abstract fun close ()V
+	public fun getFrameAvailable ()Z
 	public abstract fun render (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasTarget;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/render/DrawImage;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls {
+	public static fun getFrameAvailable (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;)Z
 }
 
 public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice {

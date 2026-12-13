@@ -12,8 +12,14 @@ import dev.s7a.strata.geometry.IntSize
  */
 @JvmSynthetic
 internal fun requireFabricMinecraftCanvasExtent(size: IntSize) {
+    require(supportsCanvasExtent(size)) { "Native Canvas image axes must be between 1 and 32,768 pixels." }
+}
+
+/**
+ * Checks the source sampling range before borrowing a native texture or allocating snapshot storage.
+ */
+@JvmSynthetic
+internal fun supportsCanvasExtent(size: IntSize): Boolean {
     val maximumAxis = 32_768
-    require(size.width in 1..maximumAxis && size.height in 1..maximumAxis) {
-        "Native Canvas image axes must be between 1 and $maximumAxis pixels; the device may impose a lower limit."
-    }
+    return size.width in 1..maximumAxis && size.height in 1..maximumAxis
 }

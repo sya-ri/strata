@@ -7233,6 +7233,9 @@
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public abstract fun render (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasTarget;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/render/DrawImage;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public abstract interface class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture : java/lang/AutoCloseable {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture#public fun getFrameAvailable ()Z
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls {
+:runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture$DefaultImpls#public static fun getFrameAvailable (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;)Z
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice#public final class dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice {
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice#public final fun cancel (Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation;)V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDevice#public final fun closeAfterGuiDiscarded ()V

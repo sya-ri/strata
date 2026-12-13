@@ -4284,7 +4284,10 @@ minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasAllocati
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasAllocationFailure#type:17:java.lang.RuntimeException:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasCapture#method:1025:close:()V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasCapture#method:1025:render:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasTarget;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/FrameTime;)Ldev/s7a/strata/render/DrawImage;
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasCapture#method:1:getFrameAvailable:()Z
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasCapture#type:1537::java.lang.AutoCloseable
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasCapture$DefaultImpls#method:9:getFrameAvailable:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasCapture;)Z
+minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasCapture$DefaultImpls#type:25:java.lang.Object:
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDevice#constructor:1:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasDriver;)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDevice#method:17:cancel:(Ldev/s7a/strata/runtime/minecraft/canvas/NativeCanvasPresentation;)V
 minecraft	Minecraft	dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasDevice#method:17:closeAfterGuiDiscarded:()V

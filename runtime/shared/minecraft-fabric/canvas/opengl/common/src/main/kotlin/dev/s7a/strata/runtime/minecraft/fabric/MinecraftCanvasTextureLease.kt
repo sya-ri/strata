@@ -22,7 +22,7 @@ public interface MinecraftCanvasTextureLease : AutoCloseable {
     /**
      * The immutable positive extent of source mip level zero, read on the render thread.
      *
-     * It must match the leased texture and any [snapshot]; an extent mismatch rejects capture before presentation.
+     * The extent must match the texture and any [snapshot]. A mismatch leaves the last committed generation in place.
      * It need not match the destination extent because the adapter stretches the complete source image.
      * Each axis must be at most 32,768 pixels for exact native integer sampling, and the active device may impose a lower limit.
      */

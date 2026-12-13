@@ -317,7 +317,10 @@ internal class NativeCanvasPresentationTest {
                     .single()
                     .image
             producer.snapshotMode = NativeCanvasFixture.SnapshotMode.WrongExtent
-            assertThrows(IllegalStateException::class.java) { fixture.prepare(tree) }
+            val rejected = fixture.prepare(tree)
+            assertSame(committedToken, token(rejected))
+            assertEquals(first.capture(), rejected.capture())
+            fixture.submit(rejected)
             assertEquals(0, producer.captures.last().closeCalls)
             producer.available = false
             val preserved = fixture.prepare(tree)
@@ -332,6 +335,34 @@ internal class NativeCanvasPresentationTest {
             )
             assertEquals(0xFF336699.toInt(), committedImage.argbAt(0, 0))
             fixture.device.cancel(preserved)
+        }
+    }
+
+    @Test
+    fun declinedLeaseRetiresBehindItsFenceAndCanRecoverOnAnUnchangedTree() {
+        NativeCanvasFixture().use { fixture ->
+            val tree = fixture.tree()
+            val producer = fixture.producers.single()
+            producer.snapshotMode = NativeCanvasFixture.SnapshotMode.Declined
+            val unavailable = fixture.prepare(tree)
+            assertTrue(unavailable.drawCommands.isEmpty())
+            assertNull(unavailable.captureOrNull())
+            val failedCapture = producer.captures.single()
+            val fence = fixture.driver.fences.last()
+            fixture.submit(unavailable)
+            assertEquals(0, failedCapture.closeCalls)
+            fence.signalled = true
+            producer.snapshotMode = NativeCanvasFixture.SnapshotMode.Matching
+            val admitted = fixture.prepare(tree)
+            assertEquals(1, failedCapture.closeCalls)
+            assertEquals(1, admitted.capture().size)
+            fixture.submit(admitted)
+            producer.snapshotMode = NativeCanvasFixture.SnapshotMode.Declined
+            val retained = fixture.prepare(tree)
+            assertSame(token(admitted), token(retained))
+            assertEquals(admitted.capture(), retained.capture())
+            fixture.submit(retained)
+            assertEquals(1, failedCapture.closeCalls)
         }
     }
 

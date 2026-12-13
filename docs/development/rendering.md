@@ -115,6 +115,9 @@ The extensible MinecraftPlatformCommandRenderer boundary validates the complete 
 Before allocation the device checks both scaled dimensions against the active driver's texture limit and the pixel count against the integer storage limit.
 An oversized request reuses its last committed generation or remains transparent while other attachments proceed.
 The next presentation reevaluates both limits.
+After rendering, the device checks `NativeCanvasCapture.frameAvailable` and any snapshot extent before assigning a generation.
+A declined capture or mismatched snapshot keeps the previous generation or stays transparent, while its lease still waits for its own fence.
+A successful native render without a CPU snapshot remains visible and cannot supply a portable capture.
 Target allocation has its own completion fence because a backend may enqueue initialization work before any producer returns a capture.
 The external image lease survives its capture-completion fence, while the owned target survives a distinct fence issued after actual GUI consumption.
 Older GUI families flush queued draws before fencing; queued GUI-renderer families fence at the version-owned render-consumption boundary, not during extraction.

@@ -93,7 +93,8 @@ public class NativeCanvasDevice(
      * Resolves native attachment requests after final layout, producing each attachment at most once.
      *
      * Every request is validated before any producer or drawing output is invoked.
-     * Oversized targets, unavailable permits or a producer returning no capture keep the exact previous token and snapshot; an initial canvas remains transparent.
+     * Oversized targets, unavailable permits, declined captures and mismatched snapshots keep the previous token and snapshot.
+     * A canvas with no committed generation stays transparent.
      * The supplied command list and original runtime frame are never mutated.
      *
      * @param commands complete immutable core display list, including portable commands and clips.
@@ -452,10 +453,11 @@ public class NativeCanvasDevice(
         record.capture = capture
         val failures = CanvasFailures()
         var snapshot: DrawImage? = null
+        var available = false
         failures.attempt {
             check(attachments[attachment.id] === attachment) { "Canvas attachment expired before rendering." }
             snapshot = capture.render(record.target, logicalSize, time)
-            check(snapshot == null || snapshot?.size == size) { "Canvas capture snapshot must match the normalized physical target extent." }
+            available = capture.frameAvailable && (snapshot == null || snapshot?.size == size)
         }
         failures.attempt {
             try {
@@ -466,6 +468,7 @@ public class NativeCanvasDevice(
             }
         }
         failures.throwIfPresent()
+        if (available.not()) return null
         nextGeneration = Math.incrementExact(nextGeneration)
         record.token = NativeCanvasToken(deviceId, attachment.id, nextGeneration, size)
         record.snapshot = snapshot

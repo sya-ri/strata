@@ -38,6 +38,11 @@ internal class MinecraftCanvasTestFixture(
     internal var snapshotMode: MinecraftCanvasSnapshotMode = MinecraftCanvasSnapshotMode.Missing
 
     /**
+     * Optional test-only metadata replacing the underlying texture extent on newly acquired leases.
+     */
+    internal var reportedSize: IntSize? = null
+
+    /**
      * Optional client-thread test callback after native render work; cleared before fixture ownership ends.
      */
     internal var afterNativeRender: (() -> Unit)? = null
@@ -116,6 +121,7 @@ internal class MinecraftCanvasTestFixture(
                 check(lease.snapshot == null) { "Native acceptance must not supply a CPU snapshot." }
                 leasesOpened++
                 object : MinecraftCanvasTextureLease by lease {
+                    override val size: IntSize = reportedSize ?: lease.size
                     override val snapshot: DrawImage? =
                         when (snapshotMode) {
                             MinecraftCanvasSnapshotMode.Missing -> {

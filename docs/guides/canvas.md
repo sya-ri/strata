@@ -34,7 +34,11 @@ No Minecraft type enters the API or core modules.
 Native input is an ordinary two-dimensional RGBA8 straight-alpha color image; the adapter validates its extent and capabilities and normalizes texel rows to a top-left origin.
 Native source and physical target axes are limited to 32768 pixels so integer pixel-center sampling cannot overflow; the actual device may impose a lower limit.
 Sampling uses the explicit target extent and exact integer pixel-center ratios, including odd-sized destinations and source-row reversal, so supplied snapshots describe the same nearest-sampled texels.
-Sampling into a Strata-owned target also accepts sampleable inputs that do not provide copy-source usage; unsupported formats and inputs fail explicitly.
+Sampling into a Strata-owned target also accepts sampleable inputs that do not provide copy-source usage.
+A closed or incompatible texture, a lease with the wrong extent, a mismatched snapshot or an oversized target skips that update.
+The previous committed generation remains visible with its own capture snapshot.
+A Canvas without a prior generation stays transparent until a later update succeeds.
+A thrown provider or driver exception still follows the host failure path.
 A custom renderer borrows only its offscreen target, logical and physical sizes, and frame time for one callback, with optional depth selected at source construction.
 Instances belong to attachments and are not shared merely because two canvases share a source description.
 The native binding initially owns only a description; a custom renderer factory runs lazily inside its first reserved target capture so initialization work is covered by that capture fence.
