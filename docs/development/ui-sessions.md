@@ -215,7 +215,9 @@ The first accepting placed `initialFocus` request in logical tree order applies 
 Every Enter or Space `Press` that reaches a focused `onActivate` node, including repeats, invokes its action, while its false enabled overload contributes no pointer, keyboard, focus, or action reference.
 Detach cancels active pointer capture, emits exit for active pointer-hover observers, clears focused ownership, invalidates the committed-frame marker, and retains the tree and state.
 Captured input follows the [Element SPI](../reference/element-spi.md#paint-input-and-semantics); session detach and input reset cancel it even while nodes remain retained.
-Input reset is execution-owner confined, preserves committed pixels and retained ownership, and prohibits session-state mutation from its cleanup callbacks.
+Input reset runs on the execution owner and preserves committed pixels and retained ownership.
+Only the capture cancellation event may update pending state during reset.
+Hover exit and focus loss retain the usual cleanup restrictions.
 Capture, hover, and focus cleanup are all attempted when an earlier callback throws; the original failure remains primary and distinct later failures are suppressed in observation order.
 
 ## Coroutine generations
