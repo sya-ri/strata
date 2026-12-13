@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import org.slf4j.LoggerFactory
 
 /**
  * Client-thread ownership of native wrappers; every entry has one common retained host for its entire lifetime.
@@ -29,6 +30,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 @InternalStrataRuntimeApi
 @Suppress("TooManyFunctions") // One registry owns native presentation, HUD drawing, input ownership, and terminal cleanup.
 public object FabricUiSessions {
+    private val logger = LoggerFactory.getLogger(FabricUiSessions::class.java)
     private val state = Registry()
     private var drawingHud: FabricMinecraftScreen? = null
 
@@ -56,6 +58,20 @@ public object FabricUiSessions {
             runCatching { controls.terminate(UiCloseReason.Failed) }.exceptionOrNull()?.let { if (it !== failure) failure.addSuppressed(it) }
             throw failure
         }
+    }
+
+    /**
+     * Contains callback exceptions only after an installed controller has terminated its failed session.
+     * Opening, unmanaged screen, native device and fatal failures still reach the initiating caller.
+     */
+    @JvmSynthetic
+    internal fun reportFailedSession(
+        controls: RuntimeUiController?,
+        failure: Throwable,
+    ): Boolean {
+        if ((failure is Exception).not() || controls?.presentation == null || controls.status != UiSessionStatus.Closed(UiCloseReason.Failed)) throw failure
+        logger.warn("Strata closed a failed local UI session", failure)
+        return true
     }
 
     /**
@@ -115,6 +131,7 @@ public object FabricUiSessions {
         if (entry.presentation == UiPresentation.Hud) {
             if (drawingHud !== screen) return false
             screen.prepareHud()
+            if (entry.controls.status is UiSessionStatus.Closed) return false
         }
         return true
     }

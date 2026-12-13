@@ -198,7 +198,7 @@ public object FabricRemoteScreens {
 
     /**
      * Contains a native remote-screen failure after the host has performed terminal resource cleanup.
-     * Returns false for local screens so their established exception contract remains intact.
+     * Returns false for local screens so their presenter can distinguish installation from an already failed session.
      */
     public fun fail(
         view: Screen,

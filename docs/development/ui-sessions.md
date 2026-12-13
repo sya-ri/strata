@@ -23,6 +23,9 @@ Standalone trees and engines supply an unpresented receiver that supports deferr
 
 Minecraft keeps one retained host and exchanges only its foreground/HUD attachment; native wrapper removal detaches without closing that host.
 If attachment fails before native initialization, the adapter prepares native screen events before terminal cleanup removes the wrapper.
+After a local Fabric presentation is acknowledged, a host callback exception that closes its controller with `UiCloseReason.Failed` is logged at the screen boundary after cleanup.
+The client can keep rendering unrelated HUDs.
+Installation failures, unmanaged screens, errors outside the failed controller transaction and fatal errors still propagate to the caller.
 Screen/HUD switching clears focus, capture, and native key ownership before installing the next presentation.
 HUD visibility uses category, then native screen kind, then the definition default; hidden content retains source/remote updates.
 The adapter owns version-specific HUD, mouse, and native gameplay hooks; the public runtime has no Fabric API dependency.
