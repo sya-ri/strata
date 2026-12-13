@@ -139,7 +139,9 @@ The default returns null, leaving only that payload transparent.
 Native Canvas requests can use a transformed destination with integral edges and allocate their target for the final logical extent.
 Native inventory nodes opt out of pointer hits on scaled or fractionally translated placements through `PointerInputNode.requiresIntegerTranslation`.
 Web text and editors implement this contract using native CSS geometry without replacing their DOM identity.
-The Minecraft presenter also rejects an opaque payload whose bounds cross an active fractional clip before submitting any frame layers; a payload wholly inside that clip remains supported.
+The Minecraft presenter intersects fractional clips at physical pixel centers.
+For opaque payloads it uses the exact integer scissor when available and otherwise keeps only complete logical cells inside the clip.
+An empty intersection omits that layer without disturbing surrounding commands.
 `RootOverlayPaintNode` receives the node's outward-projected root-coordinate `anchorBounds`, but every command it emits is already in root coordinates and is not scaled or translated again by the node's accumulated child transform.
 Nodes without `ClipChildrenNode` preserve valid local and descendant paint overflow.
 Use `UiText` in semantics without resolving it.
