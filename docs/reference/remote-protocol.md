@@ -98,7 +98,8 @@ Retained node and outgoing queue budgets cover all sessions on the connection.
 The service checks the candidate node total before admitting each snapshot or update and stages all its fragments before charging the queue.
 An oversized declaration closes only the projecting session with `ResourceLimit` and publishes no partial update.
 Other sessions keep their queued work.
-A transport failure, including a queue too full for the terminal notification itself, can still retire the connection.
+If a screen never admitted its first snapshot, its close notification is optional when the queue is full.
+A transport failure, including a queue too full for a required close after a snapshot was admitted, can still retire the connection.
 Hidden HUDs continue receiving updates.
 Extension decoders and factories must be nonblocking; work-budget checks surround trusted callbacks and traversal rather than interrupting a running callback.
 Fragment assembly accepts one ordered message at a time and rejects interleaving, replayed fragments, invalid offsets, and expired assemblies.

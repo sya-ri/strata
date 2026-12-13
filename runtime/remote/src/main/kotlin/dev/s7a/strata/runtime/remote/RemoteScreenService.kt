@@ -555,6 +555,14 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
                 val total = sessions.values.sumOf { it.session.nodeCount.toLong() }
                 requireRemoteCapacity(total <= limits.treeNodes, "Connection node budget exceeded.")
                 connection.enqueue(message)
+                if (message is RemoteMessage.Snapshot) sessions[message.session]?.announced = true
+            } else if (message is RemoteMessage.Close && sessions[message.session]?.announced == false) {
+                // No snapshot was ever queued for this identity. Its advisory close cannot evict unrelated transfers.
+                try {
+                    connection.enqueue(message)
+                } catch (failure: RemoteProtocolException) {
+                    if (failure.reason != RemoteFailure.ResourceLimit) throw failure
+                }
             } else {
                 connection.send(message)
             }
@@ -670,5 +678,6 @@ public class RemoteScreenService<Player : Any, Owner : Any>(
         var presentation: UiPresentation,
         val category: UiCategory?,
         var notifiedPresentation: UiPresentation? = null,
+        var announced: Boolean = false,
     )
 }

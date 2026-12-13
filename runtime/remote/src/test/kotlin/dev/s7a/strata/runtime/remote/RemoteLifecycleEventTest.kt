@@ -110,6 +110,46 @@ internal class RemoteLifecycleEventTest {
     }
 
     @Test
+    fun aFullQueueCanRejectAnUnannouncedOpeningWithoutDroppingAnotherOwnersHud() {
+        val limits = RemotePacket.limits.copy(treeNodes = 8, collectionEntries = 256, valueEntries = 4096, messageBytes = 4096, frameBytes = 4096, pendingBytes = 4096)
+
+        fun hud(title: String) = UiDefinition(title, presentation = UiPresentation.Hud) { Spacer() }
+        val padding =
+            RemoteLifecycleHost(limits).use { fixture ->
+                fixture.service.open(Any(), Unit, hud("x"))
+                val snapshot = fixture.drain().single() as RemoteMessage.Snapshot
+                val message = RemoteMessageCodec(limits).encode(snapshot)
+                val frames = mutableListOf<ByteArray>()
+                RemoteFraming(limits).use { it.send(message, frames::add) }
+                limits.pendingBytes - frames.single().size
+            }
+        RemoteLifecycleHost(limits).use { fixture ->
+            val visible = fixture.service.open(Any(), Unit, hud("x".repeat(padding + 1)))
+            val rejected = fixture.service.open(Any(), Unit, UiDefinition { Spacer() })
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), rejected.status)
+            assertEquals(listOf(rejected.identity), fixture.events.filterIsInstance<RemoteLifecycleEvent.Closed<Any>>().map { it.identity })
+            assertEquals(RemoteSessionStatus.Open, visible.status)
+            assertEquals(visible.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            val retry = fixture.service.open(Any(), Unit, UiDefinition { Spacer() })
+            assertEquals(RemoteSessionStatus.Open, retry.status)
+            assertEquals(retry.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+        }
+
+        // An already published screen cannot omit its close: its peer would keep accepting native input.
+        RemoteLifecycleHost(limits).use { fixture ->
+            val width = mutableStateOf(1)
+            val announced = fixture.service.open(Any(), Unit, UiDefinition { Spacer(Modifier.size(width.value, 1)) })
+            assertEquals(announced.identity, (fixture.drain().single() as RemoteMessage.Snapshot).session)
+            fixture.service.open(Any(), Unit, hud("x".repeat(padding + 1)))
+            width.value = 2
+            val failure = assertThrows(RemoteProtocolException::class.java) { fixture.drain() }
+            assertEquals(RemoteFailure.ResourceLimit, failure.reason)
+            assertNull(fixture.service.capabilities(Unit))
+            assertEquals(RemoteSessionStatus.Closed(RemoteFailure.ResourceLimit), announced.status)
+        }
+    }
+
+    @Test
     fun oversizedOrUnsupportedOpeningsLeaveAnUnrelatedQueuedHudAvailable() {
         val limits = RemotePacket.limits.copy(treeNodes = 3, valueEntries = 4096, messageBytes = 4096, frameBytes = 256, collectionEntries = 256, pendingBytes = 4096)
         RemoteLifecycleHost(limits).use { fixture ->
