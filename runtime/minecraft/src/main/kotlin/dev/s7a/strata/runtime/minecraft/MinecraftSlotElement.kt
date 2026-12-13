@@ -21,6 +21,7 @@ import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.OverlayPaintNode
 import dev.s7a.strata.node.PaintNode
+import dev.s7a.strata.node.PointerHitTestNode
 import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.node.PointerInputNode
 import dev.s7a.strata.render.DrawImage
@@ -79,6 +80,7 @@ private class MinecraftSlotElement private constructor(
         LayoutNode,
         PaintNode,
         OverlayPaintNode,
+        PointerHitTestNode,
         PointerHoverNode,
         PointerInputNode,
         LifecycleNode {
@@ -94,7 +96,10 @@ private class MinecraftSlotElement private constructor(
         private var binding: MinecraftInventorySlotBinding? = null
         private var subscription: AutoCloseable? = null
 
-        override val requiresIntegerTranslation: Boolean get() = locator != null
+        override fun acceptsPointer(
+            localPosition: IntOffset,
+            integerTranslation: Boolean,
+        ): Boolean = (locator == null || integerTranslation) && nativeBounds?.contains(localPosition) == true
 
         override fun measure(
             scope: MeasureScope,
@@ -143,17 +148,16 @@ private class MinecraftSlotElement private constructor(
             image: DrawImage,
         ) {
             val bounds = nativeBounds ?: return
-            if (hovered && (locator == null || binding?.available == true)) {
+            if (highlightable.not() || hovered.not()) return
+            if (locator == null || binding?.available == true) {
                 scope.blitImage(image, highlightSource, highlightDestination + IntOffset(bounds.left, bounds.top))
             }
         }
 
         override fun onPointerHover(hovered: Boolean) {
-            val next = highlightable && hovered
-            if (this.hovered != next) {
-                this.hovered = next
-                invalidate(DirtyMask.of(DirtyPhase.Paint))
-            }
+            if (this.hovered == hovered) return
+            this.hovered = hovered
+            if (highlightable) invalidate(DirtyMask.of(DirtyPhase.Paint))
         }
 
         override fun onPointerEvent(
@@ -193,8 +197,6 @@ private class MinecraftSlotElement private constructor(
             val imagesChanged = backHighlight != current.backHighlight || frontHighlight != current.frontHighlight
             val highlightabilityChanged = highlightable != current.highlightable
             val bindingChanged = platform !== current.platform || locator != current.locator || (platform != null && binding == null && attached)
-            val wasHovered = hovered
-            if (current.highlightable.not()) hovered = false
             if (bindingChanged) {
                 releaseBinding()
                 platform = current.platform
@@ -206,7 +208,7 @@ private class MinecraftSlotElement private constructor(
             backHighlight = current.backHighlight
             frontHighlight = current.frontHighlight
             highlightable = current.highlightable
-            val hoverVisualChanged = highlightabilityChanged && wasHovered
+            val hoverVisualChanged = highlightabilityChanged && hovered
             return if (imagesChanged || bindingChanged || hoverVisualChanged) {
                 DirtyMask.of(DirtyPhase.Paint)
             } else {

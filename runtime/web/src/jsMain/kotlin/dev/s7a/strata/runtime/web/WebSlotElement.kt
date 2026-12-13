@@ -17,6 +17,7 @@ import dev.s7a.strata.node.LayoutNode
 import dev.s7a.strata.node.MeasureNode
 import dev.s7a.strata.node.Node
 import dev.s7a.strata.node.PaintNode
+import dev.s7a.strata.node.PointerHitTestNode
 import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.render.PaintScope
@@ -38,14 +39,26 @@ internal class WebSlotElement(
         MeasureNode,
         LayoutNode,
         PaintNode,
+        PointerHitTestNode,
         PointerHoverNode {
         private var hovered = false
+        private var bounds = IntRect(0, 0, 0, 0)
+
+        override fun acceptsPointer(
+            localPosition: IntOffset,
+            integerTranslation: Boolean,
+        ): Boolean = localPosition in bounds
 
         override fun measure(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
             val size = constraints.constrain(IntSize(18, 18))
+            val width = minOf(size.width, 18)
+            val height = minOf(size.height, 18)
+            val x = (size.width - width) / 2
+            val y = (size.height - height) / 2
+            bounds = IntRect(x, y, x + width, y + height)
             if (scope.childCount == 1) {
                 scope.measureChild(0, Constraints.fixed((size.width - 2).coerceIn(0, 16), (size.height - 2).coerceIn(0, 16)))
             }
@@ -60,20 +73,17 @@ internal class WebSlotElement(
         }
 
         override fun onPointerHover(hovered: Boolean) {
+            if (this.hovered == hovered) return
             this.hovered = hovered
             if (highlightable) invalidate(DirtyMask.of(DirtyPhase.Paint))
         }
 
         override fun paint(scope: PaintScope) {
-            val width = minOf(scope.size.width, 18)
-            val height = minOf(scope.size.height, 18)
-            if (width == 0 || height == 0) return
-            val x = (scope.size.width - width) / 2
-            val y = (scope.size.height - height) / 2
+            if (bounds.width == 0 || bounds.height == 0) return
             val color = if (highlightable && hovered) ArgbColor(0xFFE8E8E8.toInt()) else ArgbColor(0xFF454545.toInt())
-            scope.fillRectangle(IntRect(x, y, x + width, y + height), color)
-            if (2 < width && 2 < height) {
-                scope.fillRectangle(IntRect(x + 1, y + 1, x + width - 1, y + height - 1), ArgbColor(0xFF868686.toInt()))
+            scope.fillRectangle(bounds, color)
+            if (2 < bounds.width && 2 < bounds.height) {
+                scope.fillRectangle(IntRect(bounds.left + 1, bounds.top + 1, bounds.right - 1, bounds.bottom - 1), ArgbColor(0xFF868686.toInt()))
             }
         }
     }

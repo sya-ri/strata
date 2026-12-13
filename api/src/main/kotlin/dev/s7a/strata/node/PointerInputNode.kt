@@ -14,13 +14,6 @@ import dev.s7a.strata.input.PointerGesture
  */
 public interface PointerInputNode {
     /**
-     * A native surface without a scaled presentation can opt out of pointer hits at unsupported placements.
-     * This affects hit testing on this node alone, including hover and new presses.
-     * Existing captures still receive their terminal events.
-     */
-    public val requiresIntegerTranslation: Boolean get() = false
-
-    /**
      * Handles an adapter-recognized navigation gesture under the same hit and clipping rules as pointer input.
      * Ignoring preserves compatibility for tap-only nodes; no press, activation or focus transition is synthesized.
      * Pan deltas use receiver-local logical units, while zoom factors are dimensionless.
@@ -33,7 +26,7 @@ public interface PointerInputNode {
     /**
      * Handles a pointer event after layout hit testing.
      *
-     * The event position is tested against half-open accumulated bounds.
+     * The event position is tested against half-open accumulated bounds and any [PointerHitTestNode] restriction before uncaptured input.
      * A child may receive an event outside its parent's bounds when the child itself is placed there.
      * The runtime does not add implicit parent clipping.
      *

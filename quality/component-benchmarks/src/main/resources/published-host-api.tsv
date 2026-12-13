@@ -1761,7 +1761,6 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DragScrollNode$DefaultImpls#public final class dev/s7a/strata/node/DragScrollNode$DefaultImpls {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DragScrollNode$DefaultImpls#public static fun getDragScrollIdentity (Ldev/s7a/strata/node/DragScrollNode;)Ljava/lang/Object;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DragScrollNode$DefaultImpls#public static fun getDragScrollOptions (Ldev/s7a/strata/node/DragScrollNode;)Ldev/s7a/strata/component/DragScrollOptions;
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DragScrollNode$DefaultImpls#public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/DragScrollNode;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DragScrollNode$DefaultImpls#public static fun onPointerGesture (Ldev/s7a/strata/node/DragScrollNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DynamicChildrenNode#public abstract fun dynamicChildren ()Ljava/util/List;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/DynamicChildrenNode#public abstract interface class dev/s7a/strata/node/DynamicChildrenNode {
@@ -1780,7 +1779,6 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/FrameTimeNode#public abstract interface class dev/s7a/strata/node/FrameTimeNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/HorizontalDragNode#public abstract interface class dev/s7a/strata/node/HorizontalDragNode : dev/s7a/strata/node/PointerCaptureNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/HorizontalDragNode$DefaultImpls#public final class dev/s7a/strata/node/HorizontalDragNode$DefaultImpls {
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/HorizontalDragNode$DefaultImpls#public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/HorizontalDragNode;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/HorizontalDragNode$DefaultImpls#public static fun onPointerCaptureAcquired (Ldev/s7a/strata/node/HorizontalDragNode;Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/HorizontalDragNode$DefaultImpls#public static fun onPointerGesture (Ldev/s7a/strata/node/HorizontalDragNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/KeyboardInputNode#public abstract fun onKeyboardEvent (Ldev/s7a/strata/input/KeyboardEvent;)Ldev/s7a/strata/input/InputResult;
@@ -1818,17 +1816,16 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public abstract interface class dev/s7a/strata/node/PointerCaptureNode : dev/s7a/strata/node/PointerInputNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode#public fun onPointerCaptureAcquired (Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public final class dev/s7a/strata/node/PointerCaptureNode$DefaultImpls {
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/PointerCaptureNode;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public static fun onPointerCaptureAcquired (Ldev/s7a/strata/node/PointerCaptureNode;Ldev/s7a/strata/input/PointerButton;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerCaptureNode$DefaultImpls#public static fun onPointerGesture (Ldev/s7a/strata/node/PointerCaptureNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHitTestNode#public abstract fun acceptsPointer (Ldev/s7a/strata/geometry/IntOffset;Z)Z
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHitTestNode#public abstract interface class dev/s7a/strata/node/PointerHitTestNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHoverNode#public abstract fun onPointerHover (Z)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerHoverNode#public abstract interface class dev/s7a/strata/node/PointerHoverNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode#public abstract fun onPointerEvent (Ldev/s7a/strata/input/PointerEvent;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode#public abstract interface class dev/s7a/strata/node/PointerInputNode {
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode#public fun getRequiresIntegerTranslation ()Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode#public fun onPointerGesture (Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode$DefaultImpls#public final class dev/s7a/strata/node/PointerInputNode$DefaultImpls {
-:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode$DefaultImpls#public static fun getRequiresIntegerTranslation (Ldev/s7a/strata/node/PointerInputNode;)Z
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/PointerInputNode$DefaultImpls#public static fun onPointerGesture (Ldev/s7a/strata/node/PointerInputNode;Ldev/s7a/strata/input/PointerGesture;Ldev/s7a/strata/geometry/IntOffset;)Ldev/s7a/strata/input/InputResult;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ReactiveContentNode#public abstract fun invalidateObservedContent ()V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/node/ReactiveContentNode#public abstract interface class dev/s7a/strata/node/ReactiveContentNode : dev/s7a/strata/node/DeferredContentNode {
@@ -4238,12 +4235,12 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureAcquired|onPointerCaptureAcquired(dev.s7a.strata.input.PointerButton){}[0]#open fun onPointerCaptureAcquired(dev.s7a.strata.input/PointerButton)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureCancelled|onPointerCaptureCancelled(dev.s7a.strata.input.PointerButton){}[0]#abstract fun onPointerCaptureCancelled(dev.s7a.strata.input/PointerButton)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerCaptureNode|null[0]#abstract interface dev.s7a.strata.node/PointerCaptureNode : dev.s7a.strata.node/PointerInputNode {
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHitTestNode.acceptsPointer|acceptsPointer(dev.s7a.strata.geometry.IntOffset;kotlin.Boolean){}[0]#abstract fun acceptsPointer(dev.s7a.strata.geometry/IntOffset, kotlin/Boolean): kotlin/Boolean
+:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHitTestNode|null[0]#abstract interface dev.s7a.strata.node/PointerHitTestNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHoverNode.onPointerHover|onPointerHover(kotlin.Boolean){}[0]#abstract fun onPointerHover(kotlin/Boolean)
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerHoverNode|null[0]#abstract interface dev.s7a.strata.node/PointerHoverNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerInputNode.onPointerEvent|onPointerEvent(dev.s7a.strata.input.PointerEvent;dev.s7a.strata.geometry.IntOffset){}[0]#abstract fun onPointerEvent(dev.s7a.strata.input/PointerEvent, dev.s7a.strata.geometry/IntOffset): dev.s7a.strata.input/InputResult
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerInputNode.onPointerGesture|onPointerGesture(dev.s7a.strata.input.PointerGesture;dev.s7a.strata.geometry.IntOffset){}[0]#open fun onPointerGesture(dev.s7a.strata.input/PointerGesture, dev.s7a.strata.geometry/IntOffset): dev.s7a.strata.input/InputResult
-:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerInputNode.requiresIntegerTranslation.<get-requiresIntegerTranslation>|<get-requiresIntegerTranslation>(){}[0]#open fun <get-requiresIntegerTranslation>(): kotlin/Boolean
-:api@Web	:api@Web	klib:dev.s7a.strata.node/PointerInputNode.requiresIntegerTranslation|{}requiresIntegerTranslation[0]#open val requiresIntegerTranslation
 :api@Web	:api@Web	klib:dev.s7a.strata.node/PointerInputNode|null[0]#abstract interface dev.s7a.strata.node/PointerInputNode {
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ReactiveContentNode.invalidateObservedContent|invalidateObservedContent(){}[0]#abstract fun invalidateObservedContent()
 :api@Web	:api@Web	klib:dev.s7a.strata.node/ReactiveContentNode|null[0]#abstract interface dev.s7a.strata.node/ReactiveContentNode : dev.s7a.strata.node/DeferredContentNode {

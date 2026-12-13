@@ -564,14 +564,15 @@ abstract interface dev.s7a.strata.node/PointerCaptureNode : dev.s7a.strata.node/
     open fun onPointerCaptureAcquired(dev.s7a.strata.input/PointerButton) // dev.s7a.strata.node/PointerCaptureNode.onPointerCaptureAcquired|onPointerCaptureAcquired(dev.s7a.strata.input.PointerButton){}[0]
 }
 
+abstract interface dev.s7a.strata.node/PointerHitTestNode { // dev.s7a.strata.node/PointerHitTestNode|null[0]
+    abstract fun acceptsPointer(dev.s7a.strata.geometry/IntOffset, kotlin/Boolean): kotlin/Boolean // dev.s7a.strata.node/PointerHitTestNode.acceptsPointer|acceptsPointer(dev.s7a.strata.geometry.IntOffset;kotlin.Boolean){}[0]
+}
+
 abstract interface dev.s7a.strata.node/PointerHoverNode { // dev.s7a.strata.node/PointerHoverNode|null[0]
     abstract fun onPointerHover(kotlin/Boolean) // dev.s7a.strata.node/PointerHoverNode.onPointerHover|onPointerHover(kotlin.Boolean){}[0]
 }
 
 abstract interface dev.s7a.strata.node/PointerInputNode { // dev.s7a.strata.node/PointerInputNode|null[0]
-    open val requiresIntegerTranslation // dev.s7a.strata.node/PointerInputNode.requiresIntegerTranslation|{}requiresIntegerTranslation[0]
-        open fun <get-requiresIntegerTranslation>(): kotlin/Boolean // dev.s7a.strata.node/PointerInputNode.requiresIntegerTranslation.<get-requiresIntegerTranslation>|<get-requiresIntegerTranslation>(){}[0]
-
     abstract fun onPointerEvent(dev.s7a.strata.input/PointerEvent, dev.s7a.strata.geometry/IntOffset): dev.s7a.strata.input/InputResult // dev.s7a.strata.node/PointerInputNode.onPointerEvent|onPointerEvent(dev.s7a.strata.input.PointerEvent;dev.s7a.strata.geometry.IntOffset){}[0]
     open fun onPointerGesture(dev.s7a.strata.input/PointerGesture, dev.s7a.strata.geometry/IntOffset): dev.s7a.strata.input/InputResult // dev.s7a.strata.node/PointerInputNode.onPointerGesture|onPointerGesture(dev.s7a.strata.input.PointerGesture;dev.s7a.strata.geometry.IntOffset){}[0]
 }

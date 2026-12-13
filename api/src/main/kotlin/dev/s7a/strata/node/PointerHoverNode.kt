@@ -11,7 +11,7 @@ public interface PointerHoverNode {
     /**
      * Observes the current hit state for the latest pointer transition.
      *
-     * @param hovered whether the pointer is inside this node's half-open accumulated bounds.
+     * @param hovered whether the pointer is inside this node's half-open accumulated bounds and accepted by its optional [PointerHitTestNode].
      * @throws Throwable when the implementation cannot apply the transition; the owning tree preserves the exact failure as primary while poisoning and cleaning retained ownership.
      */
     public fun onPointerHover(hovered: Boolean)

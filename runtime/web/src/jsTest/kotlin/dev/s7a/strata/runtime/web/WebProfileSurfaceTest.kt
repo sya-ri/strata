@@ -6,10 +6,17 @@ import dev.s7a.strata.component.Slot
 import dev.s7a.strata.component.Slots
 import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.Text
+import dev.s7a.strata.geometry.Constraints
+import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.containerBackground
 import dev.s7a.strata.modifier.menuBackground
+import dev.s7a.strata.runtime.render.DrawCommand
+import dev.s7a.strata.runtime.spi.createRuntimeUiSession
+import dev.s7a.strata.spi.ComponentRuntimeBridge
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
@@ -18,6 +25,7 @@ import org.w3c.dom.HTMLProgressElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -52,6 +60,34 @@ internal class WebProfileSurfaceTest {
             host.render(viewport)
             assertFalse(progress.hasAttribute("value"))
             assertFalse(progress.hasAttribute("aria-valuetext"))
+        }
+    }
+
+    @Test
+    @OptIn(InternalStrataRuntimeApi::class)
+    fun expandedSlotHighlightsOnlyItsPaintedArea() {
+        val runtime = WebComponentRuntime()
+        val session = createRuntimeUiSession { ComponentRuntimeBridge.evaluate(runtime) { Slot() } }
+        val size = Constraints.fixed(39, 35)
+
+        fun move(
+            x: Int,
+            y: Int,
+        ): List<DrawCommand> {
+            session.dispatchPointer(PointerEvent.Move(IntOffset(x, y)))
+            return session.frame(size).drawCommands
+        }
+        try {
+            session.attach()
+            val initial = session.frame(size).drawCommands
+            assertEquals(initial, move(9, 8))
+            val hovered = move(10, 8)
+            assertNotEquals(initial, hovered)
+            assertEquals(hovered, move(27, 25))
+            assertEquals(initial, move(28, 25))
+            assertEquals(initial, move(15, 26))
+        } finally {
+            session.close()
         }
     }
 

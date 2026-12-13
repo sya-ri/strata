@@ -137,7 +137,9 @@ An exact integer translation preserves the payload by reference.
 For fractional placement or scale, core asks `PlatformDrawCommand.transformed` for an immutable backend-owned snapshot carrying the exact transformed edges, and places that result inside enclosing integer bounds.
 The default returns null, leaving only that payload transparent.
 Native Canvas requests can use a transformed destination with integral edges and allocate their target for the final logical extent.
-Native inventory nodes opt out of pointer hits on scaled or fractionally translated placements through `PointerInputNode.requiresIntegerTranslation`.
+A node can narrow its own hit area through `PointerHitTestNode.acceptsPointer`.
+Hover, pointer focus, gestures and uncaptured events respect that area independently of child clipping and existing captures.
+Inventory nodes use the centered slot area and decline native pointer hits on scaled or fractionally translated placements.
 Web text and editors implement this contract using native CSS geometry without replacing their DOM identity.
 The Minecraft presenter intersects fractional clips at physical pixel centers.
 For opaque payloads it uses the exact integer scissor when available and otherwise keeps only complete logical cells inside the clip.

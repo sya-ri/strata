@@ -312,7 +312,7 @@ internal class FocusedInputPipeline(
     ): RetainedNode? {
         val descendantsAllowHit =
             ancestorAllowsHit &&
-                ((retained.node is ClipChildrenNode).not() || retained.contains(position))
+                ((retained.node is ClipChildrenNode).not() || retained.containsBounds(position))
         if (descendantsAllowHit) {
             for (index in (0 until retained.effectiveChildCount).reversed()) {
                 val child = retained.effectiveChildAt(index)
@@ -352,9 +352,7 @@ internal class FocusedInputPipeline(
             }
         }
 
-    private fun RetainedEntry.contains(position: IntOffset): Boolean = localToTree.contains(measuredSize, position)
-
-    private fun RetainedEntry.acceptsFocusAt(position: IntOffset): Boolean = placed && contains(position) && (node as? FocusTargetNode)?.acceptsFocus == true
+    private fun RetainedEntry.acceptsFocusAt(position: IntOffset): Boolean = placed && node is FocusTargetNode && hitsPointer(position) && node.acceptsFocus
 
     private data class FocusTargetEntry(
         val retained: RetainedEntry,

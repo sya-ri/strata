@@ -51,6 +51,11 @@ internal class MinecraftSynchronizedSlotTest {
             binding.publish(Slots.playerInventory(7))
             highlightable.publish(true)
             val bound = host.frame(IntSize(18, 18))
+            assertEquals(3, bound.drawCommands.size)
+            highlightable.publish(false)
+            assertEquals(1, host.frame(IntSize(18, 18)).drawCommands.size)
+            highlightable.publish(true)
+            assertEquals(3, host.frame(IntSize(18, 18)).drawCommands.size)
             assertSame(
                 ItemCommand.First,
                 bound.drawCommands
@@ -63,6 +68,31 @@ internal class MinecraftSynchronizedSlotTest {
             assertTrue(host.frame(IntSize(18, 18)).drawCommands.none { it is DrawCommand.Platform })
             assertEquals(2, customItems)
             assertEquals(1, platform.binding.closeCount)
+        }
+    }
+
+    @Test
+    fun expandedSlotsHighlightOnlyTheCenteredInteractiveAnchor() {
+        val platform = FakePlatform()
+        platform.binding.command = ItemCommand.First
+        createHost(platform).use { host ->
+            val viewport = IntSize(39, 35)
+            host.attach()
+            host.frame(viewport)
+            for ((position, inside) in listOf(
+                IntOffset(9, 8) to false,
+                IntOffset(10, 8) to true,
+                IntOffset(27, 25) to true,
+                IntOffset(28, 25) to false,
+                IntOffset(15, 26) to false,
+            )) {
+                host.dispatchPointer(PointerEvent.Move(position))
+                val commands = host.frame(viewport).drawCommands
+                assertEquals(if (inside) 3 else 1, commands.size, position.toString())
+                val press = PointerEvent.Press(position, PointerButton.Primary)
+                assertSame(if (inside) InputResult.Consumed else InputResult.Ignored, host.dispatchPointer(press))
+                host.dispatchPointer(PointerEvent.Release(position, PointerButton.Primary))
+            }
         }
     }
 
