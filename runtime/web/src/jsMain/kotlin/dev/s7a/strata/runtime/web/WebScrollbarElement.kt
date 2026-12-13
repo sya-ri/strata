@@ -50,9 +50,9 @@ internal class WebScrollbarElement(
         LifecycleNode {
         private var state: ScrollState? = initial.state
         private var observer: ScrollStateObserver? = null
-        private var height = 0
-        private var anchor = 0
-        private var start = 0.0
+        private var track = IntSize.Zero
+        private val height: Int get() = track.height
+        private var grabOffset = 0.0
         private var captured: ScrollMetrics? = null
 
         override fun onPointerGesture(
@@ -79,17 +79,41 @@ internal class WebScrollbarElement(
         ): IntSize {
             val preferred = if (constraints.maxHeight == Int.MAX_VALUE) 40 else constraints.maxHeight
             val size = constraints.constrain(IntSize(6, preferred))
-            if (height != size.height) captured = null
-            height = size.height
+            if (track != size) captured = null
+            track = size
             return size
         }
 
         override fun paint(scope: PaintScope) {
             if (scope.size.width == 0 || height == 0) return
             scope.fillRectangle(IntRect(0, 0, scope.size.width, height), ArgbColor(0xff333333.toInt()))
-            val metrics = checkNotNull(state).metrics
-            val top = if (metrics.maximumOffset == 0.0) 0 else ((height - thumbHeight) * metrics.offset / metrics.maximumOffset).toInt()
+            val top = thumbTop.toInt()
             scope.fillRectangle(IntRect(0, top, scope.size.width, top + thumbHeight), ArgbColor(0xffaaaaaa.toInt()))
+        }
+
+        private val thumbTop: Double get() {
+            val metrics = checkNotNull(state).metrics
+            return if (metrics.canScroll) metrics.offset / metrics.maximumOffset * (height - thumbHeight) else 0.0
+        }
+
+        private fun positionThumb(
+            y: Int,
+            beginDrag: Boolean,
+        ): InputResult {
+            if (height <= thumbHeight) return InputResult.Ignored
+            if (beginDrag) {
+                val top = thumbTop
+                if (y in top.toInt() until top.toInt() + thumbHeight) {
+                    grabOffset = y - top
+                    return InputResult.Consumed
+                }
+                grabOffset = thumbHeight / 2.0
+            }
+            val current = checkNotNull(state)
+            val fraction = ((y - grabOffset) / (height - thumbHeight)).coerceIn(0.0, 1.0)
+            current.scrollTo(current.metrics.maximumOffset * fraction, checkNotNull(observer))
+            invalidate(DirtyMask.of(DirtyPhase.Paint))
+            return InputResult.Consumed
         }
 
         override fun onPointerEvent(
@@ -98,33 +122,35 @@ internal class WebScrollbarElement(
         ): InputResult =
             when (event) {
                 is PointerEvent.Press -> {
-                    if (event.button == PointerButton.Primary && thumbHeight < height) {
-                        anchor = localPosition.y
-                        start = checkNotNull(state).metrics.offset
+                    if (event.button == PointerButton.Primary) positionThumb(localPosition.y, beginDrag = true) else InputResult.Ignored
+                }
+
+                is PointerEvent.Drag -> {
+                    if (captured != null && event.button == PointerButton.Primary) {
+                        positionThumb(localPosition.y, beginDrag = false)
+                    } else {
+                        InputResult.Ignored
+                    }
+                }
+
+                is PointerEvent.Scroll -> {
+                    val current = checkNotNull(state)
+                    if (current.metrics.canScroll && event.deltaY != 0.0) {
+                        current.scrollBy((event.deltaY * 9).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE), checkNotNull(observer))
+                        invalidate(DirtyMask.of(DirtyPhase.Paint))
                         InputResult.Consumed
                     } else {
                         InputResult.Ignored
                     }
                 }
 
-                is PointerEvent.Drag -> {
-                    if (captured != null && thumbHeight < height) {
-                        val metrics = checkNotNull(state).metrics
-                        checkNotNull(state).scrollTo((start + (localPosition.y.toDouble() - anchor) * metrics.maximumOffset / (height - thumbHeight)).coerceAtLeast(0.0), checkNotNull(observer))
-                        invalidate(DirtyMask.of(DirtyPhase.Paint))
-                    }
-                    InputResult.Consumed
-                }
-
-                is PointerEvent.Scroll -> {
-                    checkNotNull(state).scrollBy((event.deltaY * 9).coerceIn(-Double.MAX_VALUE, Double.MAX_VALUE), checkNotNull(observer))
-                    invalidate(DirtyMask.of(DirtyPhase.Paint))
-                    InputResult.Consumed
-                }
-
                 is PointerEvent.Release -> {
-                    captured = null
-                    InputResult.Ignored
+                    if (captured != null && event.button == PointerButton.Primary) {
+                        captured = null
+                        InputResult.Consumed
+                    } else {
+                        InputResult.Ignored
+                    }
                 }
 
                 is PointerEvent.Move -> {
