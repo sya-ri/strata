@@ -9,6 +9,7 @@ import dev.s7a.strata.component.ScrollState
 import dev.s7a.strata.component.Slider
 import dev.s7a.strata.component.SliderState
 import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.VirtualList
 import dev.s7a.strata.component.VirtualListState
 import dev.s7a.strata.geometry.IntOffset
@@ -62,6 +63,79 @@ internal class MinecraftTouchScrollTest {
                 assertEquals(0.0, replacement.metrics.offset)
                 assertEquals(0, clicks)
             }
+        }
+    }
+
+    @Test
+    fun aMovingRowCannotReplayAPressOnItsNewNeighbor() {
+        val state = ScrollState()
+        val clicks = mutableListOf<Int>()
+        val definition =
+            UiDefinition("Scrolling between press and release") {
+                ScrollArea(state, Modifier.size(100, 60)) {
+                    Column {
+                        repeat(6) { index -> Button("Row $index", width = 80, modifier = Modifier.onActivate { clicks.add(index) }) }
+                    }
+                }
+            }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            val first =
+                host
+                    .frame(size)
+                    .semantics
+                    .first()
+                    .bounds
+            val start = IntOffset(first.left + 10, first.bottom - 1)
+            host.dispatchPointer(PointerEvent.Press(start, PointerButton.Primary))
+            assertEquals(emptyList<Int>(), clicks)
+            state.scrollTo(2.0)
+            val shifted =
+                host
+                    .frame(size)
+                    .semantics
+                    .first()
+                    .bounds
+            val end = IntOffset(start.x, shifted.bottom - 1)
+            assertEquals(2, start.y - end.y)
+            host.dispatchPointer(PointerEvent.Release(end, PointerButton.Primary))
+            assertEquals(emptyList<Int>(), clicks)
+            host.dispatchPointer(PointerEvent.Press(start, PointerButton.Primary))
+            host.dispatchPointer(PointerEvent.Release(start, PointerButton.Primary))
+            assertEquals(listOf(1), clicks)
+        }
+    }
+
+    @Test
+    fun horizontalGestureHandoffNeverPressesANewSurfaceAboveTheSlider() {
+        val state = ScrollState()
+        val slider = SliderState(0.5, 0.0..1.0)
+        val covered = mutableStateOf(false)
+        var clicks = 0
+        val definition =
+            UiDefinition("Covered slider") {
+                ScrollArea(state, Modifier.size(100, 60)) {
+                    Stack {
+                        Column {
+                            Slider("Value", slider, width = 80)
+                            Spacer(Modifier.size(80, 180))
+                        }
+                        if (covered.value) Button("Cover", width = 80, modifier = Modifier.onActivate { clicks++ })
+                    }
+                }
+            }
+        createMinecraftUiHost(definition, MinecraftProfileFixture.create()).use { host ->
+            host.attach()
+            host.frame(size)
+            val start = IntOffset(20, 10)
+            val end = IntOffset(60, 10)
+            host.dispatchPointer(PointerEvent.Press(start, PointerButton.Primary))
+            covered.value = true
+            host.frame(size)
+            host.dispatchPointer(PointerEvent.Drag(end, PointerButton.Primary, 40.0, 0.0))
+            host.dispatchPointer(PointerEvent.Release(end, PointerButton.Primary))
+            assertEquals(0, clicks)
+            assertEquals(0.5, slider.value)
         }
     }
 

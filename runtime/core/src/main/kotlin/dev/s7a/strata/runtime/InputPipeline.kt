@@ -193,7 +193,7 @@ internal class InputPipeline(
 
                 is ScrollGesture.Drag.Horizontal -> {
                     capture = null
-                    if (containsPlaced(root.effectiveRoot, drag.hit) && drag.hit.hitsPointer(drag.press.position)) {
+                    if (inputHit(root.effectiveRoot, drag.press.position, true) === drag.hit) {
                         dispatchDirect(root, drag.press)
                         synchronizeGeometry(root)
                         dispatch(
@@ -224,7 +224,10 @@ internal class InputPipeline(
         val input = captured.owner.node as DragScrollNode
         when (val release = gesture.release(event.position, captured.owner.localToTree.scale, frameTime?.nanoseconds, frameSeconds)) {
             is ScrollGesture.Release.Tap -> {
-                if (inputHit(root.effectiveRoot, event.position, true) === release.hit && captured.owner.hitsPointer(event.position)) {
+                // The press is replayed at its original coordinates, which may now belong to another row.
+                val start = release.press.position
+                val sameStart = start == event.position || inputHit(root.effectiveRoot, start, true) === release.hit
+                if (sameStart && captured.owner.hitsPointer(event.position) && inputHit(root.effectiveRoot, event.position, true) === release.hit) {
                     dispatchDirect(root, release.press)
                     synchronizeGeometry(root)
                     dispatch(root, event)
