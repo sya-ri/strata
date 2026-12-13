@@ -27,7 +27,7 @@ public class RemoteConnection(
     private val pending = ArrayDeque<Transfer>()
     private var queuedBytes = 0
     private var queuedFrames = 0
-    private var firstTickMillis: Long? = null
+    private var negotiationStarted: Long? = null
 
     public var capabilities: RemoteCapabilities? = null
         private set
@@ -52,6 +52,8 @@ public class RemoteConnection(
     ): RemoteMessage? {
         checkOwner()
         check(outgoing != null) { "Remote connection is closed." }
+        // A greeting can arrive before the next host tick and must not revive an expired negotiation.
+        if (capabilities == null) tick(nowMillis)
         return guarded {
             val assembled = framing.receive(bytes, nowMillis) ?: return@guarded null
             val message = codec.decode(assembled)
@@ -84,8 +86,9 @@ public class RemoteConnection(
         checkOwner()
         guarded {
             framing.expire(nowMillis)
-            val started = firstTickMillis ?: nowMillis.also { firstTickMillis = it }
-            if (capabilities == null && limits.assemblyMillis < nowMillis - started) {
+            if (capabilities != null) return@guarded
+            val started = negotiationStarted ?: nowMillis.also { negotiationStarted = it }
+            if (limits.expired(started, nowMillis)) {
                 throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote negotiation exceeded its deadline.")
             }
         }
@@ -150,7 +153,7 @@ public class RemoteConnection(
         pending.clear()
         queuedBytes = 0
         queuedFrames = 0
-        firstTickMillis = null
+        negotiationStarted = null
         framing.close()
     }
 

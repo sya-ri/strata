@@ -98,9 +98,9 @@ public class RemoteFraming(
      */
     public fun expire(nowMillis: Long) {
         check(closed.not()) { "Remote framing is closed." }
-        if (pending != null && (nowMillis < startedAt || limits.assemblyMillis <= nowMillis - startedAt)) {
+        if (pending != null && limits.expired(startedAt, nowMillis)) {
             clearPending()
-            throw IllegalArgumentException("Remote message assembly timed out.")
+            throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote message assembly timed out.")
         }
     }
 

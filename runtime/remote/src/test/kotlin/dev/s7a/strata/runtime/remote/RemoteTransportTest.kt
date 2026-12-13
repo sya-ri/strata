@@ -145,7 +145,7 @@ internal class RemoteTransportTest {
         RemoteFraming(limits).use { receiver ->
             assertThrows(IllegalArgumentException::class.java) { receiver.receive(fragments.last(), 0) }
             assertNull(receiver.receive(fragments.first(), 1))
-            assertThrows(IllegalArgumentException::class.java) { receiver.expire(11) }
+            assertEquals(RemoteFailure.TimedOut, assertThrows(RemoteProtocolException::class.java) { receiver.expire(11) }.reason)
             receiver.close()
             assertThrows(IllegalStateException::class.java) { receiver.receive(fragments.first(), 12) }
         }

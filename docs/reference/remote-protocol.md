@@ -80,6 +80,7 @@ Ingress, consecutive-sequence delivery, outgoing transport, and Velocity command
 An ingress or command arrival after that observation remains queued for a subsequent tick; arrivals before it may still use the remaining budget.
 The ingress poll observes emptiness under the queue lock, without a separate emptiness check.
 Ending a drain still permits session state cutoffs, gap and assembly checks, negotiation deadlines, and bounded outgoing flush for that tick.
+Negotiation, missing sequences and partial assemblies expire with `TimedOut` at the deadline, including when a late fragment arrives before the next tick.
 Duplicate sequences are ignored; conflicting queued duplicates fail validation.
 Public `RemotePacket.decode` detaches its inner fragment, and `RemotePacketStream.offer(Frame, nowMillis)` snapshots arbitrary public frame storage before queue admission.
 The common server and shared Fabric owner decoders use the opt-in `RemotePacketAdmission` handle for a fresh private fragment instead.

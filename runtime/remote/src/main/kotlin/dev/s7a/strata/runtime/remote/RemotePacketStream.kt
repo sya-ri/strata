@@ -141,7 +141,7 @@ public class RemotePacketStream(
 
     private fun expire(nowMillis: Long) {
         val started = gapSince ?: return
-        if (nowMillis < started || limits.assemblyMillis <= nowMillis - started) throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote packet sequence gap timed out.")
+        if (limits.expired(started, nowMillis)) throw RemoteProtocolException(RemoteFailure.TimedOut, "Remote packet sequence gap timed out.")
     }
 
     /**

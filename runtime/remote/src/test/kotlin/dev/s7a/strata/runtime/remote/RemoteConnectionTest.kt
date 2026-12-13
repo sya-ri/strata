@@ -79,6 +79,43 @@ internal class RemoteConnectionTest {
     }
 
     @Test
+    fun aGreetingAtOrAfterTheDeadlineCannotReviveANegotiationBeforeTheNextTick() {
+        val limits = RemoteLimits(assemblyMillis = 10)
+        val frames = mutableListOf<ByteArray>()
+        RemoteConnection(emptySet(), limits, frames::add).use { sender ->
+            sender.start()
+            sender.flush()
+        }
+        val greeting = frames.single()
+        for ((start, end) in listOf(100L to 110L, 100L to 99L, Long.MIN_VALUE to 1L)) {
+            RemoteConnection(emptySet(), limits) { error("An expired peer cannot send a greeting") }.use { peer ->
+                peer.start()
+                peer.tick(start)
+                peer.tick(start + 9)
+                val failure = assertThrows(RemoteProtocolException::class.java) { peer.receive(greeting, end) }
+                assertEquals(RemoteFailure.TimedOut, failure.reason)
+                assertNull(peer.capabilities)
+                assertThrows(IllegalStateException::class.java) { peer.flush() }
+            }
+        }
+        RemoteConnection(emptySet(), limits) {}.use { peer ->
+            peer.tick(100)
+            peer.receive(greeting, 109)
+            checkNotNull(peer.capabilities)
+        }
+    }
+
+    @Test
+    fun negotiationAndIncompleteMessageExpiryShareTheSameDeadline() {
+        val limits = RemoteLimits(assemblyMillis = 10)
+        RemoteConnection(emptySet(), limits) {}.use { peer ->
+            peer.start()
+            peer.tick(100)
+            assertEquals(RemoteFailure.TimedOut, assertThrows(RemoteProtocolException::class.java) { peer.tick(110) }.reason)
+        }
+    }
+
+    @Test
     fun negotiatesExactSchemasAndLimitsBeforeApplicationMessages() {
         val toClient = ArrayDeque<ByteArray>()
         val toServer = ArrayDeque<ByteArray>()
