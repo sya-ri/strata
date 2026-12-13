@@ -14,7 +14,7 @@ import dev.s7a.strata.text.TextWrap
 /**
  * Emits a retained [TextField] with a per-editor [appearance].
  * Geometry, state ownership, font, wrapping, and input behavior follow the corresponding ordinary overload.
- * Appearance images are resolved at evaluation; invalid nine-slice borders fail before a frame is presented.
+ * Minecraft uses the default frame when a supplied image is unavailable or its border leaves no center.
  * Keep state and images outside reevaluated content. Appearance-only changes preserve focus, composition, and scroll.
  * Use [TextStyle.ContainerLabel] for dark text on light frames; the appearance controls caret and composition colors.
  * @throws UnsupportedOperationException when the installed runtime lacks custom appearance support.
@@ -33,7 +33,7 @@ public fun UiScope.TextField(
 /**
  * Emits a retained [TextField] with a per-editor [appearance].
  * Geometry, state ownership, font, wrapping, and input behavior follow the corresponding ordinary overload.
- * Appearance images are resolved at evaluation; invalid nine-slice borders fail before a frame is presented.
+ * Minecraft uses the default frame when a supplied image is unavailable or its border leaves no center.
  * Keep state and images outside reevaluated content. Appearance-only changes preserve focus, composition, and scroll.
  * Use [TextStyle.ContainerLabel] for dark text on light frames; the appearance controls caret and composition colors.
  * @throws UnsupportedOperationException when the installed runtime lacks custom appearance support.
@@ -56,7 +56,7 @@ public fun UiScope.TextField(
 /**
  * Emits a retained [TextField] with a per-editor [appearance].
  * Geometry, state ownership, font, wrapping, and input behavior follow the corresponding ordinary overload.
- * Appearance images are resolved at evaluation; invalid nine-slice borders fail before a frame is presented.
+ * Minecraft uses the default frame when a supplied image is unavailable or its border leaves no center.
  * Keep state and images outside reevaluated content. Appearance-only changes preserve focus, composition, and scroll.
  * Use [TextStyle.ContainerLabel] for dark text on light frames; the appearance controls caret and composition colors.
  * @throws UnsupportedOperationException when the installed runtime lacks custom appearance support.
@@ -76,7 +76,7 @@ public fun UiScope.TextField(
 /**
  * Emits a retained [TextField] with a per-editor [appearance].
  * Geometry, state ownership, font, wrapping, and input behavior follow the corresponding ordinary overload.
- * Appearance images are resolved at evaluation; invalid nine-slice borders fail before a frame is presented.
+ * Minecraft uses the default frame when a supplied image is unavailable or its border leaves no center.
  * Keep state and images outside reevaluated content. Appearance-only changes preserve focus, composition, and scroll.
  * Use [TextStyle.ContainerLabel] for dark text on light frames; the appearance controls caret and composition colors.
  * @throws UnsupportedOperationException when the installed runtime lacks custom appearance support.
@@ -100,7 +100,7 @@ public fun UiScope.TextField(
 /**
  * Emits a retained [TextArea] with a per-editor [appearance].
  * Geometry, state ownership, font, wrapping, and input behavior follow the corresponding ordinary overload.
- * Appearance images are resolved at evaluation; invalid nine-slice borders fail before a frame is presented.
+ * Minecraft uses the default frame when a supplied image is unavailable or its border leaves no center.
  * Keep state and images outside reevaluated content. Appearance-only changes preserve focus, composition, and scroll.
  * Use [TextStyle.ContainerLabel] for dark text on light frames; the appearance controls caret and composition colors.
  * @throws UnsupportedOperationException when the installed runtime lacks custom appearance support.
@@ -125,7 +125,7 @@ public fun UiScope.TextArea(
 /**
  * Emits a retained [TextArea] with a per-editor [appearance].
  * Geometry, state ownership, font, wrapping, and input behavior follow the corresponding ordinary overload.
- * Appearance images are resolved at evaluation; invalid nine-slice borders fail before a frame is presented.
+ * Minecraft uses the default frame when a supplied image is unavailable or its border leaves no center.
  * Keep state and images outside reevaluated content. Appearance-only changes preserve focus, composition, and scroll.
  * Use [TextStyle.ContainerLabel] for dark text on light frames; the appearance controls caret and composition colors.
  * @throws UnsupportedOperationException when the installed runtime lacks custom appearance support.

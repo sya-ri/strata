@@ -9,6 +9,9 @@ A definition retains its optional narration title, presentation, category, input
 Omitting `title` uses Strata's translatable generic narration name; it never adds a visible title element.
 `presentation` defaults to `UiPresentation.Screen`, and `pausesGame` defaults to `false` and applies only to Screen presentation.
 The callback emits exactly one root, usually a layout container.
+If a changing declaration emits an invalid number of roots, repeats a sibling key or rejects a [built-in argument](authoring-checks.md#invalidcomponentargument), the screen keeps its last admitted tree and actions.
+Before the first valid declaration, the screen is empty.
+These checks happen before updating retained nodes.
 The runtime supplies the active resource profile; application code needs no Minecraft context or separate root builder.
 
 Create a new definition for each opening.
@@ -19,7 +22,7 @@ Use `tryOpen()` for a typed local admission result.
 `DefinitionUnavailable` means another attempt or a close has consumed this definition.
 `Opened.session` carries the same lifecycle and controls as the result of `open()`.
 Once ownership transfers, the runtime handles cleanup, including opening failures.
-Exceptions from platform and application callbacks still propagate.
+Exceptions from platform and application callbacks during opening still propagate.
 Closing an untransferred definition releases its captures; after opening, call the returned `UiSession.close()` to end the UI.
 Paper uses the same definition and handle through the `paper-api` extension `definition.open(plugin, player)`; the plugin owns cleanup on disable.
 Do not retain the callback's `UiScope` beyond that invocation.
@@ -49,10 +52,14 @@ UiDefinition(presentation = UiPresentation.Hud) {
 The receiver belongs to the node delivering the event, including when one modifier is reused across UIs.
 The [compiled HUD example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyHud.kt) combines these callbacks with category rules and retained application state.
 Controls requested in an event apply after event handling returns.
+`UiRejection.Capacity` means the controller cannot accept another transition in this event or allocate a sequence number.
+It leaves any previously accepted request in place.
 Repeated close is safe; close supersedes pending switches and a closed handle cannot reopen.
 `presentation` is the last applied native presentation, initially `null`, and retains its last value after close.
 For remote UIs it changes only after client application acknowledgement; that acknowledgement does not prove pixels were displayed.
 `status` reports opening, ready, a pending switch, or a typed terminal reason.
+After Fabric acknowledges a local presentation, a failing host callback can terminate that session with `UiCloseReason.Failed`.
+The adapter logs the original exception after cleanup and keeps unrelated HUDs active.
 An immediate unsupported request returns `UiOperationResult.Rejected`; asynchronous rejection is available through `UiSessionStatus.Ready.rejection`.
 
 ## Categorize screens and place HUDs
@@ -188,7 +195,7 @@ Direct inputs preserve the component's modifiers and compatible editing/focus/sc
 
 `Observe(source) { value -> ... }` is one layout child whose callback emits zero or one root.
 Use an inner Row or Column for multiple children; apply parent weight and alignment to Observe itself.
-An empty region has zero natural size, subject to its constraints.
+A callback with zero or multiple roots produces an empty region with zero natural size, subject to its constraints.
 Keep editable state outside its callback and never retain the callback scope or mutate sources there.
 Typed overloads accept up to 22 sources in declaration order.
 Local state reads inside an Observe callback belong to that region, allowing it to refresh without reevaluating a clean root.

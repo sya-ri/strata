@@ -94,7 +94,9 @@ Keep immutable images, appearance, and editing state outside reevaluation.
 Use a narrow Observe for theme changes: replacing appearance repaints without remeasurement or loss of focus, composition, or scroll, though native upload may still be required.
 See the [compiled reactive example](../../skills/strata/references/patterns.md#choose-the-smallest-reactive-boundary).
 
-Each image needs a nonempty center after removing its border; custom centers stretch and transparent pixels reveal the background.
+Each image needs a nonempty center after removing its border.
+Custom centers stretch and transparent pixels reveal the background.
+If any image is unavailable or a border consumes the entire center, Minecraft uses its default editor frame.
 Padding and glyph metrics do not change.
 A background modifier cannot replace the editor's own frame.
 Omit appearance or select `TextInputAppearance.Default` to keep the profile frame and default decorations.

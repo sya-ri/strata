@@ -285,7 +285,7 @@ Diagnostics belong in the runtime test harness, outside application UI source.
 - Use `ImageSource.Resource(ResourceId(...))` and image backgrounds for resource-pack-replaceable Mod assets.
 - Use `TiledImageSource` for a large logical raster whose tiles load or change independently, keep navigation in `PanZoomState`, compose `panZoom(state)` for direct input, and place fixed-size markers through `TiledImageScope.atContentPosition`; pass a `StateSource<DoubleOffset>` when marker positions change independently.
 - Use `PlayerSkinSource` for profile-driven heads rather than pre-rendering a skin outside the component.
-- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. API portability does not add player-head rendering to the browser runtime.
+- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. For browser player heads, supply pixels or a skin resolver in `WebUiResources`.
 - Bind `Slot` with `Slots.playerInventory`, `Slots.container`, or `Slots.activeMenu`; authoritative inventory mutation belongs to the active server menu.
 
 The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
@@ -297,7 +297,8 @@ Use `font = ResourceId("example", "body")` to select `assets/example/font/body.j
 An inner font wrapper wins over outer or component selection.
 Glyph coverage follows the pack: unknown font IDs produce missing glyphs, and Strata adds no system-font, color-emoji, or ZWJ renderer.
 
-Use `TextLayout.Multiline` for wrapping, hard breaks, or reserved text rectangles.
+Single-line text accepts a reserved rectangle, displays hard breaks as spaces and clips overflow.
+Use `TextLayout.Multiline` for wrapping, explicit lines or ellipsis.
 TextField edits one line; TextArea uses LF text and an explicit `TextAreaViewport`.
 Both navigate Unicode scalars rather than grapheme clusters, count `maxLength` in UTF-16 code units, and keep preedit separate until committed.
 Focus loss and terminal cleanup clear composition.

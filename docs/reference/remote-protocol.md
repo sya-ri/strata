@@ -100,7 +100,8 @@ Extension decoders and factories must be nonblocking; work-budget checks surroun
 Fragment assembly accepts one ordered message at a time and rejects interleaving, replayed fragments, invalid offsets, and expired assemblies.
 Closing a session removes its unsent messages.
 If a fragment group has already started, an ordered zero-length cancellation frame releases the peer's partial buffer before the typed close notification; it never delivers incomplete application data or interrupts another session's transfer.
-Queue exhaustion is an explicit terminal failure, including for business operations.
+Ordinary sends, including business operations, close the connection on queue exhaustion.
+Only declaration admission can reject an update before committing its frames and still send a session close.
 
 Images transfer either resource identifiers or detached pixel bytes.
 CPU Canvas projects the committed source revision and image.

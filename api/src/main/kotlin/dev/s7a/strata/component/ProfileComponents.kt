@@ -271,7 +271,6 @@ public fun UiScope.Image(
  * @param key optional stable sibling identity.
  * @param loadingContent optional zero-or-one-root loading presentation.
  * @param failureContent optional zero-or-one-root failure presentation.
- * @throws IllegalArgumentException when state callback cardinality is invalid.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 public fun UiScope.PlayerHead(
@@ -301,7 +300,7 @@ public fun UiScope.PlayerHead(
  * @param key optional stable sibling identity.
  * @param loadingContent optional zero-or-one-root loading presentation.
  * @param failureContent optional zero-or-one-root failure presentation.
- * @throws IllegalArgumentException when [size] or state callback cardinality is invalid.
+ * @throws IllegalArgumentException when [size] is not positive.
  * @throws IllegalStateException when no runtime screen evaluation is active.
  */
 @Deprecated(
@@ -653,11 +652,11 @@ public fun UiScope.TextField(
  * Soft wrapping does not insert line breaks into [state], and delivered IME preedit remains presentation until committed input arrives.
  * An external [Scrollbar] may share [TextAreaState.scrollState]; the editor does not add its own scrollbar.
  * This component does not add selection, clipboard commands, or grapheme-cluster editing.
- * Description creation does not claim [state]; the retained editor claims its sole text subscription on attachment.
- * The immutable description can be reused after detachment, but simultaneous attachment with the same state is rejected.
+ * Editors sharing [state] observe the same committed text and scroll position.
+ * Each attachment owns its cursor, focus and pending composition.
  *
  * @receiver active owner-thread screen scope.
- * @param state caller-owned text and scroll position observed by one retained editor.
+ * @param state caller-owned text and scroll position.
  * @param viewport preferred outer size or requested count of visible text rows.
  * @param enabled whether focus and editing are accepted.
  * @param textStyle profile-backed color and shadow policy.
@@ -666,7 +665,7 @@ public fun UiScope.TextField(
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
  * @throws IllegalArgumentException when [lineSpacing] is negative.
- * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active; retained attachment also throws when [state] is already attached to another retained editor.
+ * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support multiline editing.
  */
 @OptIn(InternalStrataRuntimeApi::class)
@@ -690,11 +689,11 @@ public fun UiScope.TextArea(
  *
  * The selected font supplies layout, drawing, cursor, and scroll metrics from the runtime's pinned resource state.
  * Text, IME, scrolling, scalar editing, and ownership follow the default-font [TextArea] contract.
- * Description creation does not claim [state]; the retained editor claims its sole text subscription on attachment.
- * The immutable description can be reused after detachment, but simultaneous attachment with the same state is rejected.
+ * Editors sharing [state] observe the same committed text and scroll position.
+ * Each attachment owns its cursor, focus and pending composition.
  *
  * @receiver active owner-thread screen scope.
- * @param state caller-owned text and scroll position observed by one retained editor.
+ * @param state caller-owned text and scroll position.
  * @param viewport preferred outer size or requested count of visible text rows.
  * @param font structural identifier of the font definition.
  * @param enabled whether focus and editing are accepted.
@@ -704,7 +703,7 @@ public fun UiScope.TextArea(
  * @param modifier active layout, input, and typed action behavior.
  * @param key optional stable sibling identity.
  * @throws IllegalArgumentException when [lineSpacing] is negative.
- * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active; retained attachment also throws when [state] is already attached to another retained editor.
+ * @throws IllegalStateException when the scope or state thread is invalid or no runtime evaluation is active.
  * @throws UnsupportedOperationException when the active runtime does not support multiline editing with explicit font selection.
  */
 @OptIn(InternalStrataRuntimeApi::class)

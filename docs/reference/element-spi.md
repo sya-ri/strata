@@ -240,7 +240,9 @@ Its behavior is exercised by the [external integration test](../../integration/a
 Use that fixture as the executable example.
 Application code emits the external element directly inside `UiDefinition { element(external) }`, alongside any standard component composition.
 The runtime evaluates that callback synchronously under its installed profile, and the callback scope cannot be used for later or cross-thread emission.
-Zero or multiple roots fail before retained-tree creation; a callback failure is propagated unchanged before cardinality validation.
+A managed session retains its last admitted root on invalid cardinality, or starts with a spacer when no root has been admitted.
+Direct construction with `evaluateComponentTree` rejects zero or multiple roots before retained-tree creation.
+Unrelated callback failures propagate unchanged.
 Low-level SPI tests may opt into `evaluateComponentTree` and install its returned element in a `UiTree`, but this privileged bridge is not an application screen builder.
 Call `measure` with constraints.
 Nodes implementing `ConstrainedChildrenNode` materialize their direct children after the parent and active modifiers resolve their measurement constraints, before any child is measured.

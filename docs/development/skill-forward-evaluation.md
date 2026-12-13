@@ -4,7 +4,10 @@ An independent implementation agent received a messaging-screen task and the Str
 
 The first result is preserved unchanged in `integration/docs/src/skillForwardFirst/kotlin/InboxMessage.kt` and compiled in a source set with only `strata-api`. It correctly retained clock/label/enabled projections and list state, used direct source inputs, and restricted Observe to loading structure. No whole-screen observation, polling, screen recreation, or runtime imports were introduced.
 
-The first render exposed a separate authoring pitfall: fixed 160 by 12 constraints were passed to default natural-size single-line Text, including inside the loading Observe. The runtime correctly rejected those constraints. `SkillForwardTest` preserves that failure rather than silently replacing the initial evidence. The skill now explicitly recommends `TextLayout.Multiline()` for reserved text rectangles and explains that direct and literal text share geometry rules.
+The original submission passed fixed 160 by 12 constraints to default single-line Text, including inside the loading Observe.
+The first render failed under the former natural-size requirement.
+`SkillForwardTest` now renders the unchanged submission and verifies the clock inside its allocation.
+Use `TextLayout.Multiline()` when the design calls for wrapping or explicit lines.
 
 The corrected `integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/InboxMessage.kt` keeps the original update structure and uses multiline text in the two reserved rectangles. Its deterministic runtime test measures clock/sending update boundaries, equal clock projection, row construction bounds for 10,000 messages, stable prepend anchors, and draft/focus/composition retention. Both source sets compile against API alone; the independent runtime harness alone imports diagnostics. Agent availability and nondeterministic code generation are not CI requirements.
 

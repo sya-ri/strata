@@ -603,7 +603,7 @@ internal fun createObserveShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Observe is one child of its containing layout. Apply weight, alignment, sizing, and event modifiers to the region itself. Content emits zero or one root; use an inner Row or Column for multiple children. Empty content has zero natural size and still obeys incoming constraints.
+Observe is one child of its containing layout. Apply weight, alignment, sizing, and event modifiers to the region itself. Use an inner Row or Column for multiple children. A callback with zero or multiple roots leaves an empty region that still obeys incoming constraints.
 
 ### Parent scope
 
@@ -689,7 +689,7 @@ internal fun createTextShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Use `TextLayout.Multiline` to fit reserved text rectangles. Set wrapping, overflow, and line spacing on Text; `UiText.withFont` selects fonts within composed labels, with inner selections taking precedence. Add `Modifier.tooltip` for a delayed explanation or a component preview; `decorated = false` displays only the content without the standard tooltip surface or inset.
+Single-line text clips to its allocation and keeps its complete label. Use `TextLayout.Multiline` to wrap, limit lines or show an ellipsis. `UiText.withFont` selects fonts within composed labels, with inner selections taking precedence. Add `Modifier.tooltip` for a delayed explanation or a component preview; `decorated = false` displays only the content without the standard tooltip surface or inset.
 
 ### Parent scope
 
@@ -857,7 +857,7 @@ internal fun createTextAreaShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Choose `TextAreaViewport.Size` or `Lines`; the fixed 9-pixel logical line box has optional extra spacing and four-pixel frame insets. Link an optional `Scrollbar(state.scrollState)` independently.
+Choose `TextAreaViewport.Size` or `Lines` for a preferred size. Minecraft uses a fixed 9-pixel logical line box with optional spacing and four-pixel frame insets. Editors may share committed text and scroll position while keeping separate cursors and compositions. Link a `Scrollbar(state.scrollState)` independently.
 
 ### Parent scope
 
@@ -1086,7 +1086,7 @@ internal fun createCycleButtonShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Use typed change modifiers with an immutable finite option set.
+Use `onCycle(state)` for a handler tied to this option set. `CycleButtonState.createOrNull` returns null for an empty option set, duplicates or a missing initial choice.
 
 ### Parent scope
 
@@ -1245,7 +1245,7 @@ Selection is caller-owned data, while `Underline` or `Custom` controls its reusa
 
 ### Parent scope
 
-`Tab` is a top-level extension on the active `UiScope`. A custom selected indicator emits exactly one nested root; the selected value and event actions remain application-owned.
+`Tab` is a top-level extension on the active `UiScope`. A custom selected indicator appears when it emits exactly one nested root. The application owns selection and event actions.
 
 </details>
 
@@ -1473,7 +1473,7 @@ internal fun createVirtualListShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Omit `viewportSize` to fill a bounded parent allocation, including height assigned by a Column's `weight`; provide it for an exact viewport or a declaration-only remote host. Modifier actions receive leading and trailing load requests while caller-owned state supports index, key, and boundary navigation.
+Omit `viewportSize` to fill bounded axes, including height assigned by a Column's `weight`. Unbounded width follows measured rows. Unbounded height and declaration-only remote projection start with one row. An explicit size is a preference within parent constraints.
 
 ### Parent scope
 
@@ -1546,7 +1546,7 @@ internal fun createSelectionListShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Viewport behavior composes with typed selection actions and caller-owned selection state; row visuals remain application composition rather than a screen-specific built-in.
+Compose row visuals and use `onSelectionChange(selection)` for a handler tied to the caller-owned selection state.
 
 ### Parent scope
 
@@ -1580,7 +1580,7 @@ Display an immutable image or a region of that image.
 
 <details><summary>Usage and compiled example</summary>
 
-Image maps one immutable resource-pack image to an exact logical size with deterministic nearest sampling; it is reusable for icons, portraits, diagrams, and Mod-owned panels.
+Image maps immutable pixels or a resource to the allocated rectangle using nearest sampling. An unavailable image or invalid region leaves the area transparent.
 
 ### Compiled example
 
@@ -1724,7 +1724,7 @@ internal fun createCanvasShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Use an explicit positive logical `size`; the whole source stretches with nearest sampling, and changes to source pixel extent only repaint that destination. Canvas is input-passive. Compose `onCapturedPointerEvent` to forward unclamped local logical pointer coordinates, and use ordinary focus and keyboard modifiers only when the application needs them.
+Request a positive logical `size`. The source stretches to the allocation with nearest sampling, and changes to source pixel extent only repaint that destination. Canvas is input-passive. Compose `onCapturedPointerEvent` to forward unclamped local logical pointer coordinates, and use ordinary focus and keyboard modifiers only when the application needs them.
 
 ### Parent scope
 
@@ -1869,7 +1869,7 @@ private fun createTiledImageShowcaseSource(): TiledImageSource {
 
 ### Modifiers
 
-Use the explicit positive `size` as the clipped viewport, keep navigation in caller-owned `PanZoomState`, and compose `panZoom(state)` when direct drag and wheel navigation is wanted. `PanZoomFit.Contain` or `Cover` defines zoom one; ordinary paint and semantics modifiers apply to the viewport without changing tile identities.
+Set a positive preferred `size` for the clipped viewport, keep navigation in caller-owned `PanZoomState`, and compose `panZoom(state)` when direct drag and wheel navigation is wanted. `PanZoomFit.Contain` or `Cover` defines zoom one; ordinary paint and semantics modifiers apply to the viewport without changing tile identities.
 
 ### Parent scope
 
@@ -1942,7 +1942,7 @@ internal fun createSlotShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Sizing is native-fixed at 18 by 18. `Slots.playerInventory(index)` binds player storage, `Slots.container(index)` addresses logical storage exposed by chests, ender chests, furnaces, and custom server menus, and `Slots.activeMenu(index)` remains the raw-menu escape hatch; the optional-content overload remains portable for custom item visuals.
+A native item needs at least 18 by 18 pixels and a live menu binding. A smaller or unavailable slot skips native drawing and input. `Slots.playerInventory(index)` binds player storage, `Slots.container(index)` addresses logical storage exposed by chests, ender chests, furnaces, and custom server menus, and `Slots.activeMenu(index)` remains the raw-menu escape hatch; the optional-content overload remains portable for custom item visuals.
 
 ### Parent scope
 

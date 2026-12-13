@@ -123,7 +123,7 @@ The sizing modifier chooses exact child constraints during measurement, so chang
 Keep this composition at the screen root; inside another container, the breakpoint uses that container's available size.
 The example requires bounded dimensions and accepts zero-size viewports.
 Its `ClipChildrenNode` clips descendant paint and pointer input to the same measured panel bounds.
-Clipping does not relax a fixed-size component's measurement contract: a Text or control whose required size is outside the supplied constraints still fails measurement.
+Text and controls accept the allocated size and clip labels that do not fit.
 Choose a [text overflow policy](text.md#multiline-display) for bounded text, or give overflowing content an appropriate scrolling viewport; a vertical `ScrollArea` with a linked `Scrollbar` permits vertical overflow while retaining a bounded width.
 
 Minecraft's Fabric screen adapter passes the current scaled Screen width and height to the host, which supplies fixed root constraints in those logical units.

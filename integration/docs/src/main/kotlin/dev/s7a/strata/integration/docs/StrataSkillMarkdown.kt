@@ -261,7 +261,7 @@ ${StrataReactiveSkillMarkdown.patterns(reactiveExample)}
 - Use `ImageSource.Resource(ResourceId(...))` and image backgrounds for resource-pack-replaceable Mod assets.
 - Use `TiledImageSource` for a large logical raster whose tiles load or change independently, keep navigation in `PanZoomState`, compose `panZoom(state)` for direct input, and place fixed-size markers through `TiledImageScope.atContentPosition`; pass a `StateSource<DoubleOffset>` when marker positions change independently.
 - Use `PlayerSkinSource` for profile-driven heads rather than pre-rendering a skin outside the component.
-- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. API portability does not add player-head rendering to the browser runtime.
+- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. For browser player heads, supply pixels or a skin resolver in `WebUiResources`.
 - Bind `Slot` with `Slots.playerInventory`, `Slots.container`, or `Slots.activeMenu`; authoritative inventory mutation belongs to the active server menu.
 
 The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
@@ -386,10 +386,10 @@ An ordinary Mod or plugin can keep its screen definitions in its existing JVM pr
 
 ### Experimental browser preview
 
-The API and retained core support JVM and JavaScript; sharing a declaration does not imply that every host implements every component.
-Use `runtime:web` for native DOM Text, Button, ProgressBar, and common layout primitives.
-Editors, scrolling profiles, resource images, and Minecraft-specific component appearances are not implemented by that adapter and fail explicitly.
-`WebTheme.Minecraft` styles the supported browser controls; it does not add those missing capabilities.
+Use `runtime:web` for browser controls, editors, scrolling and virtual lists, layout, portable Canvas drawing and images.
+Both `WebTheme.Native` and `WebTheme.Minecraft` can present the standard components.
+Provide prepared images, fonts, a skin source and any translation resolver through `WebUiResources` as needed.
+A bound Slot stays inert without Minecraft. Keep server inventory actions and native GPU drawing in their platform host.
 
 Build the [compiled shared scenario](https://github.com/sya-ri/strata/blob/master/integration/web/src/commonMain/kotlin/dev/s7a/strata/integration/web/ReactiveScenario.kt) with `:integration:web:buildWeb`, then serve `integration/web/build/site` over HTTP.
 Follow the [browser entry point](https://github.com/sya-ri/strata/blob/master/integration/web/src/jsMain/kotlin/dev/s7a/strata/integration/web/WebApplication.kt) and [initial-document build guide](https://github.com/sya-ri/strata/blob/master/docs/development/build.md#initial-web-documents) for host wiring and browser verification.
@@ -397,7 +397,7 @@ The [interactive demo catalog](https://github.com/sya-ri/strata/tree/master/exam
 
 `renderWebHtml` renders root-child markup, and `renderWebDocument` renders a complete initial document on a browser agent without starting interactive listeners or frame scheduling.
 Build rendering and client startup create independent one-shot definitions with identical deterministic initial values, viewport, and theme.
-`mountWeb` validates and reuses matching generated DOM; a mismatch fails before changing that HTML.
+`mountWeb` validates and reuses matching generated DOM. Use `mountWebOrNull` to handle mismatched HTML without changing it.
 Keep browser-only application effects outside declaration evaluation and close the returned host when its page or owning application is disposed.
 
 ### Headless preview
@@ -429,7 +429,7 @@ Report missing profile assets and unsupported capabilities instead of substituti
 
         Custom primitives may implement `ChildTransformNode`; see the [Element SPI]($ELEMENT_SPI_GUIDE_URL#measure-and-layout) for transform composition and input mapping.
         Semantics, focus bounds, and overlay anchors use outward integer bounds; drawing clips retain fractional edges until final physical pixel coverage.
-        Opaque platform draws require unit scale and exact integer translation and fail before output otherwise.
+        Opaque platform draws are omitted when their adapter cannot transform them. Native inventory bindings also skip input at unsupported transforms.
         """.trimIndent()
 
     private fun component(
@@ -525,7 +525,8 @@ Use `font = ResourceId("example", "body")` to select `assets/example/font/body.j
 An inner font wrapper wins over outer or component selection.
 Glyph coverage follows the pack: unknown font IDs produce missing glyphs, and Strata adds no system-font, color-emoji, or ZWJ renderer.
 
-Use `TextLayout.Multiline` for wrapping, hard breaks, or reserved text rectangles.
+Single-line text accepts a reserved rectangle, displays hard breaks as spaces and clips overflow.
+Use `TextLayout.Multiline` for wrapping, explicit lines or ellipsis.
 TextField edits one line; TextArea uses LF text and an explicit `TextAreaViewport`.
 Both navigate Unicode scalars rather than grapheme clusters, count `maxLength` in UTF-16 code units, and keep preedit separate until committed.
 Focus loss and terminal cleanup clear composition.

@@ -16,10 +16,10 @@ The 74 compiled overloads below form 44 top-level extension groups.
 | `fillMaxSize` | 1 | Size | Fills both bounded axes supplied by the parent. |
 | `fillMaxWidth` | 1 | Size | Fills the bounded width supplied by the parent while preserving intrinsic height. |
 | `focusable` | 1 | Focus and text | Makes an element participate in focused keyboard and text dispatch. |
-| `height` | 1 | Size | Requires one exact logical height. |
+| `height` | 1 | Size | Requests an exact logical height within the parent constraints. |
 | `heightIn` | 1 | Size | Constrains logical height to an optional minimum and maximum. |
 | `imageBackground` | 2 | Paint | Paints immutable pixels or a resource-pack resource behind any component, using typed stretch or tile mapping. |
-| `initialFocus` | 1 | Focus and text | Requests initial focus when the retained node first attaches. |
+| `initialFocus` | 1 | Focus and text | Requests focus when layout has no retained owner. The first placed and eligible request in tree order wins. |
 | `menuBackground` | 1 | Paint | Paints the active resource-pack menu background without creating a separate background component. |
 | `onAction` | 1 | Advanced actions | Handles an extensible typed action key; prefer a focused built-in action extension when one exists. |
 | `onActivate` | 3 | Activation | Runs one shared action for a primary pointer press or each focused Enter or Space press, makes the owner focusable, and adds no node or action reference when its enabled overload is false. |
@@ -48,10 +48,10 @@ The 74 compiled overloads below form 44 top-level extension groups.
 | `panZoom` | 1 | Pointer | Pans a caller-owned `PanZoomState` with a captured button drag and zooms around the pointer with the vertical wheel delta. |
 | `scaleToFit` | 1 | Layout | Fits one fixed logical design surface into its available size with a uniform child transform. |
 | `semantics` | 1 | Semantics | Adds unresolved accessible semantics without coupling them to rendering. |
-| `size` | 1 | Size | Requires one exact logical width and height. |
+| `size` | 1 | Size | Requests an exact logical width and height within the parent constraints. |
 | `sizeIn` | 1 | Size | Constrains logical width and height to optional minimums and maximums. |
 | `tooltip` | 5 | Semantics | Shows delayed display-only text or component content above the screen; `decorated = false` removes the standard background, frame, and inset. |
-| `width` | 1 | Size | Requires one exact logical width. |
+| `width` | 1 | Size | Requests an exact logical width within the parent constraints. |
 | `widthIn` | 1 | Size | Constrains logical width to an optional minimum and maximum. |
 
 ## Top-level modifier signatures
@@ -436,7 +436,7 @@ A zero outer axis leaves the subtree unplaced.
 
 Custom primitives may implement `ChildTransformNode`; see the [Element SPI](https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md#measure-and-layout) for transform composition and input mapping.
 Semantics, focus bounds, and overlay anchors use outward integer bounds; drawing clips retain fractional edges until final physical pixel coverage.
-Opaque platform draws require unit scale and exact integer translation and fail before output otherwise.
+Opaque platform draws are omitted when their adapter cannot transform them. Native inventory bindings also skip input at unsupported transforms.
 
 ## Selection guide
 
@@ -767,7 +767,7 @@ method dev.s7a.strata.component.TextFieldState.trySetValue(java.lang.String): bo
 
 ### TextAreaState
 
-Caller-owned canonical LF text with a UTF-16 length limit and a stable owned vertical ScrollState. Immutable descriptions can be reused after detachment; simultaneous attachment with the same state throws IllegalStateException.
+Caller-owned canonical LF text with a UTF-16 length limit and a stable owned vertical ScrollState. Multiple editors share committed text and keep independent carets and compositions.
 
 #### `TextAreaState`
 
@@ -1011,7 +1011,7 @@ method dev.s7a.strata.text.TextOverflow.values(): dev.s7a.strata.text.TextOverfl
 
 ### ScrollState
 
-Shared scroll metrics, mutation, observation, and geometry updates linking a viewport to optional controls.
+A shared logical offset with per-viewport clamping. Linked controls follow the longest live range.
 
 #### `ScrollState`
 
