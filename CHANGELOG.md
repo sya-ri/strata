@@ -10,7 +10,7 @@
 Each version below summarizes the release and links to its detailed changes and upgrade notes.
 Keep all Strata artifacts on the same release version.
 
-## Unreleased
+## 0.4.0 - 2026-12-15
 
 - Text, controls, editors, images and Canvas adapt to the space their parent allocates, including small windows and changes in translated text.
   Labels can be clipped while keeping their full accessible text.
@@ -32,6 +32,8 @@ Kotlin callers should pass the state for generic wrappers and values such as `Li
 A type-only callback with unverifiable type arguments receives no events.
 For Kotlin/JS, migrate and recompile libraries containing these calls before relinking the application.
 See the [migration examples](DEPRECATION.md#erased-cycle-and-selection-handlers).
+
+[Detailed changes and upgrade notes](docs/releases/v0.4.0.md)
 
 ## 0.3.4 - 2026-11-15
 

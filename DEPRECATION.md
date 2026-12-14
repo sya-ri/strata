@@ -36,7 +36,7 @@ See the [modifier guide](docs/guides/modifiers.md) and [Modifier SPI](docs/refer
 
 ### Erased cycle and selection handlers
 
-The two-argument JVM methods `ComponentActionExtensionsKt.onCycle` and `ComponentActionExtensionsKt.onSelectionChange` are deprecated in the next release after 0.3.4.
+The two-argument JVM methods `ComponentActionExtensionsKt.onCycle` and `ComponentActionExtensionsKt.onSelectionChange` are deprecated as of 0.4.0.
 They remain as hidden binary bridges until their scheduled removal in 1.0.0.
 Previously compiled JVM callers still dispatch without a runtime type check.
 
