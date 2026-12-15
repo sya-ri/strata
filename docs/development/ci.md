@@ -150,7 +150,8 @@ Superseded JVM and Qodana runs on the same ref are cancelled.
 
 Qodana runs for PRs changing analyzed code or analysis configuration, manual full runs, and first release preparation.
 It uses its recommended JVM profile without a baseline and receives every catalog-declared Java toolchain.
-PR analysis assigns ordinary project paths to one runner and distributes shared compiler views across three runners by stable module ID.
+PR analysis assigns ordinary project paths to one runner and distributes shared compiler views across four runners.
+It assigns whole compiler contexts in descending order of Kotlin and Java file count to the least loaded runner, using the module ID and runner order to break ties.
 Each runner imports and verifies the complete model and applies the same zero-problem threshold to its own inspection paths.
 Manual and release verification retain a single full report.
 PR differential mode stays disabled so analysis does not rebuild and reindex the base commit.

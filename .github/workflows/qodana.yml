@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: ${{ fromJSON(github.event_name == 'pull_request' && inputs.ref == '' && '["project","views-0","views-1","views-2"]' || '["full"]') }}
+        scope: ${{ fromJSON(github.event_name == 'pull_request' && inputs.ref == '' && '["project","views-0","views-1","views-2","views-3"]' || '["full"]') }}
     env:
       SCOPE: ${{ matrix.scope }}
     outputs:
@@ -70,7 +70,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
-        fetch-depth: 0
+        persist-credentials: false
     - name: Record analyzed product identity
       id: identity
       run: echo "source_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -137,9 +137,7 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        key: qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}-${{ github.sha }}
-        restore-keys: |
-          qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}-
+        key: qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}
     - name: Prepare complete model and select PR inspection paths
       if: matrix.scope != 'full'
       run: |

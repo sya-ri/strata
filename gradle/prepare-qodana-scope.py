@@ -6,23 +6,37 @@ import re
 
 
 VIEWS = "qodana-analysis-sources"
-GROUPS = ("views-0", "views-1", "views-2")
+GROUPS = ("views-0", "views-1", "views-2", "views-3")
 BOOTSTRAP = "bootstrap: STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh"
 
 
+def assignments(root):
+    """Balance whole compiler contexts by source count with stable tie breaks across runners."""
+    views = list((root / VIEWS).iterdir())
+    if any(path.is_symlink() or not path.is_dir() or not re.fullmatch("[a-f0-9]{12}", path.name) for path in views):
+        raise ValueError("Expected compiler-owned source view directories")
+    weights = {path.name: sum(1 for file in path.rglob("*") if file.suffix in {".kt", ".java"} and file.is_file())
+               for path in views}
+    loads = dict.fromkeys(GROUPS, 0)
+    assigned = {}
+    for name in sorted(weights, key=lambda name: (-weights[name], name)):
+        group = min(loads, key=loads.get)
+        loads[group] += weights[name]
+        assigned[name] = group
+    if not all(loads.values()):
+        raise ValueError("Empty compiler inspection scope")
+    return assigned
+
+
 def exclusions(root, scope):
-    """Assign each compiler context by its stable hexadecimal ID, independently of filesystem order."""
+    """Keep ordinary paths together and remove other complete contexts from each view scan."""
     if scope == "project":
         return [VIEWS]
-    index = GROUPS.index(scope)
-    views = sorted((root / VIEWS).iterdir())
-    if not views or any(not path.is_dir() or not re.fullmatch("[a-f0-9]{12}", path.name) for path in views):
-        raise ValueError("Expected compiler-owned source view directories")
-    other = [path for path in views if int(path.name, 16) % len(GROUPS) != index]
-    if len(other) == len(views):
-        raise ValueError("Empty compiler inspection scope")
+    if scope not in GROUPS:
+        raise ValueError("Unknown compiler inspection scope")
+    other = sorted(name for name, group in assignments(root).items() if group != scope)
     ordinary = sorted(path.name for path in root.iterdir() if path.name != VIEWS and path.name != ".git")
-    return ordinary + [f"{VIEWS}/{path.name}" for path in other]
+    return ordinary + [f"{VIEWS}/{name}" for name in other]
 
 
 def configuration(root, scope):
