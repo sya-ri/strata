@@ -77,7 +77,14 @@ dependencyResolutionManagement {
                 includeModule("org.lwjgl", "lwjgl-freetype")
             }
         }
-        mavenCentral()
+        mavenCentral {
+            // A throttled Central lookup otherwise prevents Gradle from reaching the Fabric repository.
+            content {
+                excludeModule("net.fabricmc", "fabric-installer")
+                excludeModule("net.fabricmc", "fabric-loader")
+                excludeGroup("net.fabricmc.fabric-api")
+            }
+        }
         maven("https://maven.fabricmc.net/")
         maven("https://libraries.minecraft.net/")
         // Why: Loom publishes generated development artifacts and layered official mappings only into its own Gradle cache.
