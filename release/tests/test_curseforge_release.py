@@ -269,6 +269,14 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.release()
         self.assertEqual([], self.requests)
 
+    def test_java_version_must_match_the_catalog_even_when_approval_is_false(self):
+        self.minecraft[1]["approved"] = False
+        self.run_phase(Release.Operation.PREFLIGHT)
+        self.minecraft[1]["gameVersionTypeId"] = 99
+        with self.assertRaisesRegex(ValueError, "ambiguous CurseForge version tag"):
+            self.run_phase(Release.Operation.STAGE)
+        self.assertEqual([], self.uploads)
+
     def test_ambiguous_game_tag_is_never_guessed(self):
         self.minecraft.append(copy.deepcopy(self.minecraft[1]))
         with self.assertRaisesRegex(ValueError, "ambiguous Java Minecraft version"):
@@ -361,6 +369,32 @@ class CurseForgeReleaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "HTTP 403"):
                 self.run_phase(Release.Operation.STAGE)
         self.assertEqual([], self.uploads)
+
+    def test_edge_redirect_rebuilds_public_request_and_keeps_size_bound(self):
+        public = self.remote(0)["downloadUrl"]
+        edge = public.replace("mediafilez", "edge")
+        data = self.content[self.remote(0)["fileName"]]
+        original = self.open
+
+        def redirect(request, timeout):
+            if request.full_url == edge:
+                raise HTTPError(edge, 302, "", {"Location": public}, None)
+            return original(request, timeout)
+
+        with patch.object(self, "open", side_effect=redirect):
+            self.assertEqual(data, self.release().request(edge, limit=len(data)))
+            with self.assertRaisesRegex(ValueError, "size bound"):
+                self.release().request(edge, limit=len(data) - 1)
+
+    def test_edge_rejects_other_origins_paths_queries_and_second_redirects(self):
+        public = self.remote(0)["downloadUrl"]
+        edge = public.replace("mediafilez", "edge")
+        for url, target in [(edge, public + "?x"), (edge, public + ".other"), (edge, edge),
+                            (edge, public.replace("mediafilez", "untrusted")), (public, edge)]:
+            with patch.object(self, "open", side_effect=HTTPError(url, 302, "", {"Location": target}, None)) as opened:
+                with self.assertRaisesRegex(ValueError, "HTTP 302"):
+                    self.release().request(url)
+                opened.assert_called_once()
 
     def test_read_key_is_sent_only_to_the_authenticated_cdn_origin(self):
         self.remotes = [self.remote(0), self.remote(1)]

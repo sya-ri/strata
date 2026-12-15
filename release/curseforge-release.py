@@ -207,6 +207,11 @@ class CurseForgeRelease:
                     return result
             except HTTPError as error:
                 error.close()
+                if upload is None and error.code == 302 and url.startswith("https://edge.forgecdn.net/files/"):
+                    # Only the same public file may be fetched. Rebuild headers without credentials.
+                    public = url.replace("https://edge.forgecdn.net/", "https://mediafilez.forgecdn.net/", 1)
+                    if error.headers.get("Location") == public:
+                        return self.request(public, limit=limit)
                 if upload or error.code not in {429, 500, 502, 503, 504} or attempt == 2:
                     raise self.RequestError(error.code) from None
             except (URLError, TimeoutError, OSError):
@@ -240,7 +245,9 @@ class CurseForgeRelease:
         for name in {"Fabric", "Client", "Server"} | {a["gameVersion"] for a in self.artifacts}:
             matches = [item for group in catalog for item in group["versions"] if item.get("name") == name]
             if name not in {"Fabric", "Client", "Server"}:
-                native = [item for item in minecraft if item.get("versionString") == name and item.get("approved") is True]
+                # Published Java versions can report approved=false. Bind both numeric identifiers
+                # to the upload catalog instead of relying on a moderation flag or a name alone.
+                native = [item for item in minecraft if item.get("versionString") == name]
                 self.require(len(native) == 1, f"Missing or ambiguous Java Minecraft version: {name}")
                 matches = [item for group in catalog if group["type"] == native[0]["gameVersionTypeId"]
                            for item in group["versions"] if item.get("name") == name and item.get("id") == native[0]["gameVersionId"]]
