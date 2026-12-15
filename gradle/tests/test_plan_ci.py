@@ -125,7 +125,7 @@ class PlanCiTest(unittest.TestCase):
             outputs = {key: json.dumps(value) for key, value in planner.plan([], full=full).items()}
             outputs.update(paired_manifest=manifest, preflight=json.dumps(full or bool(manifest)))
             selected = ({"paired-jvm"} if manifest else set()) | ({"preflight-qualification"} if full or manifest else set())
-            expected = selected | (ordinary - {"docs"} if full else set())
+            expected = selected | (ordinary - {"docs", "web-demos"} if full else set())
             results = {job: {"result": "success" if job in expected else "skipped"} for job in paired | ordinary}
             results["plan"] = {"result": "success", "outputs": outputs}
             self.check_outcomes(results)
@@ -136,6 +136,18 @@ class PlanCiTest(unittest.TestCase):
                         changed = {**results, job: {**results[job], "result": status}}
                         with self.assertRaises(ValueError):
                             self.check_outcomes(changed)
+
+    def test_web_only_requires_screenshots_and_the_browser_matrix(self):
+        outputs = {key: json.dumps(value) for key, value in planner.plan(["tools/web/build.mjs"]).items()}
+        jobs = {name: {"result": "skipped"} for name in ("checks", "inventory", "build-logic-checks", "jvm-fixture", "workflow-checks",
+                "model-guards", "minecraft", "documentation", "docs", "paired-jvm", "preflight-qualification")}
+        jobs["plan"] = {"result": "success", "outputs": outputs}
+        jobs.update({name: {"result": "success"} for name in ("web", "web-demos")})
+        self.check_outcomes(jobs)
+        for name in ("web", "web-demos"):
+            for status in ("cancelled", "failure", "skipped"):
+                with self.subTest(job=name, status=status), self.assertRaises(ValueError):
+                    self.check_outcomes({**jobs, name: {"result": status}})
 
     def test_workflow_result_accepts_runner_omitted_empty_opt_in_output(self):
         outputs = {key: "false" for key in ("common", "web", "docs", "docs_full", "workflow", "all_minecraft")}

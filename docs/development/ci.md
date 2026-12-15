@@ -129,6 +129,9 @@ The shorter controller-failure job also checks resource refusal and terminal cle
 `CI result` requires all three jobs.
 API, core and performance testkit JavaScript tests and Web unit tests run once on Linux; Windows retains the platform-specific browser checks.
 The browser matrix uses the Web project model from [build verification](build.md), avoiding unrelated versioned runtime configuration.
+Linux runs the JavaScript tests and browser checks in one Gradle invocation with one npm installation.
+The documentation job owns demo screenshots when selected.
+Otherwise a Web change runs a separate screenshot job that configures the complete JavaScript workspace and demo tasks on demand.
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
 The publication inventory job seeds a read-only Gradle dependency cache after resolving the verification tools.
@@ -142,7 +145,9 @@ Missing dependencies still resolve through the normal writable Gradle cache.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 Web, documentation, JVM, publication inventory, source discovery, Qodana model setup and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
-The product analysis retains a full Gradle user home writer, while PR Web, documentation, workflow fixtures and Minecraft jobs avoid writing competing copies.
+Product analysis retains a full Gradle user home writer.
+The Linux browser runner saves its own Web build state and avoids restoring an unrelated analysis cache lacking Kotlin/JS dependencies.
+PR documentation, workflow fixtures, demo and Minecraft jobs avoid writing competing copies.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
 Only the main analysis runner, the published API inventory runner without product analysis or a development Pages build can save it.

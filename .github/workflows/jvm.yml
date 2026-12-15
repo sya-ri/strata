@@ -303,45 +303,33 @@ jobs:
         path: build/performance-ci/*.zip
         if-no-files-found: error
   web-demos:
-    name: Web runtime and demos
+    name: Web demo screenshots
+    needs: plan
+    if: needs.plan.outputs.web == 'true' && needs.plan.outputs.docs_full != 'true'
     runs-on: ubuntu-latest
     steps:
-    - name: Check out source
-      uses: actions/checkout@v7
-    - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
-    - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v6
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - name: Check browser runtime and production demos
-      run: |-
-        tasks=(:api:jsTest :runtime:core:jsTest :performance-testkit:jsTest :runtime:web:check :examples:web:check)
-        if [[ "$DOCS_FULL" == true ]]; then
-          tasks+=(-Pstrata.webOnly=true)
-        else
-          tasks+=(:integration:docs:checkWebDemos)
-        fi
-        bash gradle/ci-gradle.sh "${tasks[@]}" -Pstrata.webDemoInstallSystemDependencies=true
-      env:
-        DOCS_FULL: ${{ needs.plan.outputs.docs_full }}
-    - name: Upload core Web test results
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: core-web-test-results
-        path: runtime/core/build/test-results/
-        if-no-files-found: warn
+    - uses: ./.github/actions/restore-verification-dependencies
+    # Configure the complete JS workspace before resolving npm without configuring Fabric projects.
+    - name: Render and verify production demos
+      run: |
+        bash gradle/ci-gradle.sh :api:jsPackageJson :runtime:core:jsPackageJson :performance-testkit:jsPackageJson \
+          :runtime:web:jsPackageJson :examples:web:jsPackageJson :integration:web:jsPackageJson \
+          :examples:web:jsBrowserDistribution :integration:docs:checkWebDemos \
+          -Pstrata.webDemoInstallSystemDependencies=true --configure-on-demand
     - name: Upload fresh demo screenshots
       uses: actions/upload-artifact@v7
       with:
         name: web-demo-screenshots
         path: integration/docs/build/web-demos/evidence
         if-no-files-found: error
-      if: needs.plan.outputs.docs_full != 'true'
-    needs: plan
-    if: needs.plan.outputs.web == 'true'
   workflow-checks:
     name: Workflow checks
     runs-on: ubuntu-latest
@@ -422,21 +410,35 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     steps:
-    - name: Check out source
-      uses: actions/checkout@v7
-    - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
-    - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v6
+    - uses: actions/checkout@v7
       with:
-        cache-read-only: true
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ runner.os != 'Linux' }}
+        gradle-home-cache-strict-match: ${{ runner.os == 'Linux' }}
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: runner.os == 'Linux'
     - name: Verify Web runtime and static build
       timeout-minutes: 30
       shell: bash
-      run: bash gradle/ci-gradle.sh :integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES"
+      run: |
+        tasks=(:integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES")
+        if [[ "$RUNNER_OS" == Linux ]]; then
+          tasks+=(:performance-testkit:jsTest :api:jsTest :runtime:core:jsTest :runtime:web:check :examples:web:check)
+        fi
+        bash gradle/ci-gradle.sh "${tasks[@]}"
       env:
         INSTALL_SYSTEM_DEPENDENCIES: ${{ runner.os == 'Linux' }}
+    - name: Upload core Web test results
+      if: always() && runner.os == 'Linux'
+      uses: actions/upload-artifact@v7
+      with:
+        name: core-web-test-results
+        path: runtime/core/build/test-results/
+        if-no-files-found: warn
     - name: Upload browser evidence
       if: always()
       uses: actions/upload-artifact@v7
