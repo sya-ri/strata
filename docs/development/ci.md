@@ -164,7 +164,8 @@ Otherwise a Web change runs a separate screenshot job that configures the comple
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
 The publication inventory job seeds a read-only Gradle dependency cache after resolving the verification tools.
 The cold release plan resolves shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
-Both cache producers also resolve the shared Dokka Javadoc tools and the Playwright libraries needed by every complete IDE model.
+Both cache producers resolve the Dokka HTML and Javadoc tools separately because their Kotlin runtime dependencies differ.
+They also resolve the Playwright libraries needed by every complete IDE model.
 They resolve the test compile and runtime dependencies for the server APIs, internal Detekt rules and each game test, plus the common Minecraft test compilation.
 TestKit can reuse the common coroutine metadata and versioned font runtimes from the same snapshot in its isolated builds.
 The Web runtime's test classpath supplies the Kotlin/JS libraries for browser checks and the documentation build's npm workspace.

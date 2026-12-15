@@ -14,7 +14,8 @@ gradle.projectsEvaluated {
             names = ['testCompileClasspath', 'testRuntimeClasspath']
         } else if (project.path == ':runtime:core') {
             // The TestKit multiplatform fixture consumes the common metadata behind coroutines.
-            names = ['commonMainResolvableDependenciesMetadata']
+            // HTML uses a different Kotlin runtime than the Javadoc workers.
+            names = ['commonMainResolvableDependenciesMetadata'] + project.configurations.names.findAll { it.startsWith('dokkaHtml') }
         } else if (project.path == ':runtime:web') {
             // Documentation also resolves the JS test libraries when Gradle prepares the npm workspace.
             names = ['jsTestRuntimeClasspath']
