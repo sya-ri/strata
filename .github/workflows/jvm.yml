@@ -434,9 +434,10 @@ jobs:
         path: runtime/core/build/test-results/
         if-no-files-found: warn
     - name: Verify scoped JVM collection without fixture registration
+      id: collection
       run: python3 -B gradle/verify-jvm-fixture-collection.py
     - name: Upload scoped collection evidence
-      if: always()
+      if: always() && steps.collection.outcome != 'skipped'
       uses: actions/upload-artifact@v7
       with:
         name: scoped-jvm-fixture
@@ -546,7 +547,19 @@ jobs:
           if grep -Fxq "$project" gradle/kover-jvm-projects.txt; then args+=(-x "$project:test"); fi
         fi
         mkdir -p build/github-actions
-        bash ./gradlew ${{ matrix.gradle_arguments }} "${args[@]}" -Pstrata.webDemoInstallSystemDependencies=true --stacktrace 2>&1 | tee build/github-actions/minecraft-gradle.log
+        run_check() {
+          bash ./gradlew ${{ matrix.gradle_arguments }} "${args[@]}" -Pstrata.webDemoInstallSystemDependencies=true --stacktrace 2>&1
+        }
+        log=build/github-actions/minecraft-gradle.log
+        if run_check | tee "$log"; then
+          exit 0
+        fi
+        [[ "$GITHUB_EVENT_NAME" == pull_request ]] || exit 1
+        python3 -B gradle/check-tool-throttling.py "$log"
+        mv "$log" build/github-actions/minecraft-rate-limited.log
+        echo "Maven Central throttled verification tools. Retrying once in 60 seconds."
+        sleep 60
+        run_check | tee "$log"
       env:
         SUBJECT: ${{ needs.plan.outputs.subject_ref }}
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
