@@ -184,6 +184,40 @@ grep -F 'Invalid versioned Minecraft project directory' "$malformed_root/stderr.
   [[ ! -s "$GITHUB_OUTPUT" ]]
 )
 
+# Bound only package downloads and keep the final installer responsible for success.
+(
+  export RUNNER_OS=Linux RUNNER_ENVIRONMENT=github-hosted
+  installer="$project_root/gradle/install-client-libraries.sh"
+  run_installer() {
+    DOWNLOAD_STATUS=$1 INSTALL_STATUS=$2 bash -c '
+      sudo() {
+        case "$*" in
+          "apt-get "*"update --no-list-cleanup") echo update ;;
+          "timeout --kill-after=5s 40s apt-get "*"--download-only install "*" vulkan-tools")
+            echo download
+            return "$DOWNLOAD_STATUS" ;;
+          "apt-get "*"install "*" vulkan-tools") echo install; return "$INSTALL_STATUS" ;;
+          *) exit 1 ;;
+        esac
+      }
+      python3() {
+        [[ "$*" == "-B "*/select-ubuntu-mirror.py ]] || exit 1
+        echo fallback
+      }
+      source "$0" vulkan
+    ' "$installer"
+  }
+  [[ $(run_installer 0 0) == $'update\ndownload\ninstall' ]]
+  [[ $(run_installer 124 0) == $'update\ndownload\nfallback\ninstall' ]]
+  [[ $(RUNNER_ENVIRONMENT=self-hosted run_installer 0 0) == $'update\ninstall' ]]
+  status=0
+  commands=$(run_installer 100 0) || status=$?
+  [[ $status == 100 && $commands == $'update\ndownload' ]]
+  status=0
+  commands=$(run_installer 124 19) || status=$?
+  [[ $status == 19 && $commands == $'update\ndownload\nfallback\ninstall' ]]
+)
+
 # The native installer and the cache actions run in different steps on the same hosted runner.
 (
   export RUNNER_TEMP="$fixture_root"

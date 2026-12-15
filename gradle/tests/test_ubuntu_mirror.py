@@ -27,30 +27,26 @@ class UbuntuMirrorTest(unittest.TestCase):
         self.metadata = self.enterContext(patch.object(subprocess, "check_output", return_value="Filename: " + PACKAGE))
         self.run_command = self.enterContext(patch.object(subprocess, "run"))
 
-    def test_only_a_timeout_and_a_complete_fallback_sample_switch_priorities(self):
-        timeout = subprocess.TimeoutExpired("curl", 3)
-        success = subprocess.CompletedProcess([], 0, "206 524288")
-        self.run_command.side_effect = [timeout, success, subprocess.CompletedProcess([], 0)]
+    def test_only_a_complete_https_sample_switches_priorities(self):
+        self.run_command.side_effect = [subprocess.CompletedProcess([], 0, "206 1048576"), subprocess.CompletedProcess([], 0)]
         mirror.main()
-        first, second, change = self.run_command.call_args_list
-        for request, base in ((first, mirror.PRIMARY), (second, mirror.FALLBACK)):
-            self.assertEqual(base + PACKAGE, request.args[0][-1])
-            self.assertEqual(3, request.kwargs["timeout"])
-            self.assertIn("--range", request.args[0])
-            self.assertIn("--max-filesize", request.args[0])
+        request, change = self.run_command.call_args_list
+        self.assertEqual("https://archive.ubuntu.com/ubuntu/" + PACKAGE, request.args[0][-1])
+        self.assertEqual(3, request.kwargs["timeout"])
+        self.assertIn("0-1048575", request.args[0])
+        self.assertIn("--max-filesize", request.args[0])
         self.assertEqual(["sudo", "-n", "sed", "-i"], change.args[0][:4])
         self.assertEqual(str(self.mirrors), change.args[0][-1])
 
-    def test_no_write_for_fast_primary_unavailable_or_incomplete_samples(self):
-        timeout = subprocess.TimeoutExpired("curl", 3)
-        for responses in ([subprocess.CompletedProcess([], 0)], [subprocess.CalledProcessError(22, "curl")],
-                          [timeout, timeout], [timeout, subprocess.CompletedProcess([], 0, "206 17")]):
-            with self.subTest(responses=responses):
+    def test_no_write_for_slow_unavailable_or_incomplete_samples(self):
+        for response in (subprocess.CalledProcessError(22, "curl"), subprocess.TimeoutExpired("curl", 3),
+                         subprocess.CompletedProcess([], 0, "206 17"), subprocess.CompletedProcess([], 0, "200 1048576")):
+            with self.subTest(response=response):
                 self.run_command.reset_mock()
-                self.run_command.side_effect = responses
+                self.run_command.side_effect = [response]
                 mirror.main()
-                self.assertEqual(len(responses), self.run_command.call_count)
-                self.assertTrue(all(call.args[0][0] == "curl" for call in self.run_command.call_args_list))
+                self.run_command.assert_called_once()
+                self.assertEqual("curl", self.run_command.call_args.args[0][0])
 
     def test_unrelated_hosts_mirrors_and_paths_are_left_alone(self):
         with patch.dict(os.environ, RUNNER_ENVIRONMENT="self-hosted"):

@@ -81,6 +81,8 @@ jobs:
         python3 release/verification.py npm || status=$?
         wait "$native" || status=$?
         exit "$status"
+    - name: Check Ubuntu package mirror speed
+      run: python3 -B gradle/select-ubuntu-mirror.py
     - name: Install tagged browser dependencies
       run: python3 release/verification.py browsers
     - name: Check the complete tagged product once

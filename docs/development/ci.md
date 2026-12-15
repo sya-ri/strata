@@ -201,10 +201,13 @@ Individual client jobs and Minecraft release shards overlap this installation wi
 They require its original exit status before querying the device or starting Gradle verification.
 Installation is limited to ten minutes including forced cleanup, and a missing status fails the job.
 On runners with Ubuntu's archive file they limit APT to that file for these requests, so an unrelated package source cannot block client setup.
-On hosted Linux runners with the standard Azure mirror list, native and Playwright jobs sample up to 512 KiB of a package from the local APT index.
-If the primary transfer times out after three seconds and the existing Ubuntu fallback returns the full sample in time, the job swaps their priorities.
+Hosted Linux clients allow 40 seconds for APT to download the native packages before installation.
+Only a timeout during this download allows another transfer attempt during installation.
+Other download failures stop the job.
+Jobs with the standard Azure mirror list check the runner's existing Ubuntu HTTPS archive before installing Playwright's system dependencies or after a native package download times out.
+The job prefers that archive if a 1 MiB sample from the local package index transfers within three seconds.
 The sample is discarded and APT still resolves, downloads and verifies all packages.
-Other runner configurations retain their mirror order.
+The other mirrors remain available for fallback.
 PR Gradle checks and model generation before Qodana starts may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 For a failed task every failure must be a throttled dependency read, including reads from Kotlin's classpath snapshot transform.
 A compiler or test failure alongside a throttled request blocks the retry.
