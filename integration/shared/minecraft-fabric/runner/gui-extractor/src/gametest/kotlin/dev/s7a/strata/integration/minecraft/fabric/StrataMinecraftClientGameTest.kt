@@ -139,6 +139,8 @@ internal class StrataMinecraftClientGameTest {
 
         context.setScreen { DeterministicScrollScreen() }
         context.waitForScreen(DeterministicScrollScreen::class.java)
+        // The headless fixture has no hovered row. Screen transitions can reposition the native pointer.
+        context.movePointerRaw(1.0, 1.0)
         context.waitTicks(2)
         val scrollNativePath =
             context.takeScreenshot(
@@ -156,6 +158,7 @@ internal class StrataMinecraftClientGameTest {
 
             context.setScreen { createMinecraftScreen(createScrollScreenDefinition(), profile, parent = null) }
             context.waitForScreen(FabricMinecraftScreen::class.java)
+            context.movePointerRaw(1.0, 1.0)
             context.waitTicks(2)
             context.assertScreenshotEquals(
                 native,
