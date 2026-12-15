@@ -79,6 +79,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Changed input | Selected work |
 | --- | --- |
 | Publication tools or workflows | Syntax, controller behavior fixtures, and isolated publication-tool compilation |
+| Workflow linter script and tool configuration | Workflow checks including the linter rejection fixtures |
 | Build-logic tests/resources | Included build checks, workflow fixtures and native build-logic Qodana |
 | Native build-logic analysis workflow or profile | Workflow fixtures and native build-logic Qodana |
 | Paper and Velocity main Kotlin sources | JVM checks including both server integrations, product Qodana, documentation and its showcase client |
@@ -89,11 +90,11 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
 | API/core/testkit Kotlin sources in `jsMain` or `jsTest` | JVM checks and coverage, workflow fixtures, and Web verification |
-| Prose and links | Documentation and Skill consistency |
+| Root Markdown documents, prose and links | Documentation and Skill consistency |
 | Documentation generation, examples, images, or Dokka | Compiled documentation and generated-output checks |
 | One Minecraft runtime or shared source | Every version using that source |
 | API, common runtime, or build-wide settings | Common checks and all affected runtimes |
-| Web | Linux unit/demo checks and Windows browser parity |
+| Web or Karma configuration | Linux unit/demo checks and Windows browser parity |
 | Unrecognized input | Full verification |
 
 Native helpers, native compiler inputs, mixed runtime changes and manual full CI keep their existing verification plans.

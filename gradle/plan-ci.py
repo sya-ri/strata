@@ -35,7 +35,7 @@ def plan(paths, model=None, full=False):
     web_sources = (model or {}).get("web", [])
     versions = set()
     for path in paths:
-        if path in (".github/mise.toml", ".github/mise.lock") or path.startswith(".github/.mise/locks/"):
+        if path in (".github/check-workflows.sh", ".github/mise.toml", ".github/mise.lock") or path.startswith(".github/.mise/locks/"):
             result["workflow"] = True
             continue
         if path.startswith(".github/performance/") or path == ".github/performance" or path == "gradle/performance/paired-jvm.example.json":
@@ -78,13 +78,15 @@ def plan(paths, model=None, full=False):
             # These source sets are compiled by Web checks and absent from the imported JVM model.
             result["web"] = True
             result["common"] |= path.startswith(("api/", "runtime/core/", "performance-testkit/"))
+        elif path.startswith("gradle/karma.config.d/") and path.endswith(".js"):
+            result["web"] = True
         elif path.startswith(("runtime/web/", "integration/web/", "examples/web/", "tools/web/", "kotlin-js-store/")):
             result["web"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
         elif path.startswith(("integration/docs/", "docs/images/", "docs/publication/dokka-")) or (path.startswith("docs/") and path.endswith((".png", ".gif", ".svg"))):
             result["docs_full"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
-        elif path.startswith(("docs/", "skills/")) or path in ("README.md", "CHANGELOG.md"):
+        elif path.startswith(("docs/", "skills/")) or path in ("README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "DEPRECATION.md"):
             result["docs"] = True
         elif server := re.fullmatch(
                 r"(?:(?:paper|velocity)-api|(?:runtime|examples|integration)/(?:paper|velocity)|integration/server-performance)"
@@ -108,7 +110,7 @@ def plan(paths, model=None, full=False):
             result.update(common=True, web=True, all_minecraft=True, qodana=True, docs_full=True)
         elif path.startswith("build-logic/") or path in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties") or path.startswith(("gradle/", "config/")):
             full = True
-        elif path in ("AGENTS.md", ".gitignore", ".gitattributes", "LICENSE"):
+        elif path in (".gitignore", ".gitattributes", "LICENSE"):
             continue
         else:
             full = True

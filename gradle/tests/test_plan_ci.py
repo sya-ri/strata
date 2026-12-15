@@ -306,6 +306,17 @@ class PlanCiTest(unittest.TestCase):
                 self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
         self.assertEqual(expected, planner.plan(paths))
 
+    def test_root_reader_files_and_karma_configuration_select_their_consumers(self):
+        docs = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "DEPRECATION.md"]
+        for path in docs:
+            with self.subTest(path=path):
+                self.assertEqual(planner.plan([]) | {"docs": True}, planner.plan([path]))
+        karma = "gradle/karma.config.d/mocha.js"
+        self.assertEqual(planner.plan([]) | {"web": True}, planner.plan([karma]))
+        for paths in (docs + [karma], [karma] + docs):
+            self.assertEqual(planner.plan([]) | {"web": True, "docs": True}, planner.plan(paths))
+            self.assertEqual(planner.plan([], full=True), planner.plan(paths + ["gradle/unknown.js"]))
+
     def test_api_integration_tests_keep_reader_links_without_launching_clients(self):
         path = "integration/api/src/test/kotlin/external/ExternalElement.kt"
         expected = planner.plan(["README.md"])
@@ -458,7 +469,7 @@ class PlanCiTest(unittest.TestCase):
     def test_workflow_tool_configuration_keeps_all_linter_checks_without_loading_clients(self):
         expected = planner.plan([])
         expected["workflow"] = True
-        paths = [".github/mise.toml", ".github/mise.lock", ".github/.mise/locks/pypi-pyflakes/4.0.3/uv.lock"]
+        paths = [".github/check-workflows.sh", ".github/mise.toml", ".github/mise.lock", ".github/.mise/locks/pypi-pyflakes/4.0.3/uv.lock"]
         for path in paths:
             with self.subTest(path=path):
                 self.assertEqual(expected, planner.plan([path]))
