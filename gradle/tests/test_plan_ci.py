@@ -20,6 +20,16 @@ planner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(planner)
 
 
+ORDINARY_JOBS = {"checks", "inventory", "inventory-first", "build-logic-checks", "jvm-fixture", "web-demos",
+                 "web", "workflow-checks", "minecraft", "documentation", "docs"}
+PAIRED_JOBS = {"paired-jvm", "preflight-qualification"}
+
+
+def skipped_jobs():
+    """Give each outcome test a fresh result for every required workflow dependency."""
+    return {name: {"result": "skipped"} for name in ORDINARY_JOBS | PAIRED_JOBS}
+
+
 class PlanCiTest(unittest.TestCase):
     def paired_fixture(self, schema="jvm"):
         """Reuse complete real producer/consumer histories without starting a collector."""
@@ -119,28 +129,35 @@ class PlanCiTest(unittest.TestCase):
                 self.assertNotEqual(0, completed.returncode)
 
     def test_aggregate_requires_exact_selected_successes_and_planned_skips(self):
-        paired = {"paired-jvm", "preflight-qualification"}
-        ordinary = {"checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "minecraft", "documentation", "docs"}
-        for full, manifest in ((False, ""), (False, ".github/performance/owned/manifest.json"), (True, ""), (True, ".github/performance/owned/manifest.json")):
+        for full, manifest, early in ((False, "", False), (False, ".github/performance/owned/manifest.json", False),
+                                      (True, "", False), (True, "", True), (True, ".github/performance/owned/manifest.json", False)):
             outputs = {key: json.dumps(value) for key, value in planner.plan([], full=full).items()}
-            outputs.update(paired_manifest=manifest, preflight=json.dumps(full or bool(manifest)))
+            outputs.update(paired_manifest=manifest, preflight=json.dumps(full or bool(manifest)), inventory_first=json.dumps(early))
             selected = ({"paired-jvm"} if manifest else set()) | ({"preflight-qualification"} if full or manifest else set())
-            expected = selected | (ordinary - {"docs", "web-demos"} if full else set())
-            results = {job: {"result": "success" if job in expected else "skipped"} for job in paired | ordinary}
+            inactive_inventory = "inventory" if early else "inventory-first"
+            expected = selected | (ORDINARY_JOBS - {"docs", "web-demos", inactive_inventory} if full else set())
+            results = {job: {"result": "success" if job in expected else "skipped"} for job in PAIRED_JOBS | ORDINARY_JOBS}
             results["plan"] = {"result": "success", "outputs": outputs}
             self.check_outcomes(results)
             for job in results:
                 statuses = ("failure", "cancelled", "skipped") if job == "plan" or job in expected else ("failure", "cancelled", "success")
                 for status in statuses:
-                    with self.subTest(full=full, manifest=manifest, job=job, status=status):
+                    with self.subTest(full=full, manifest=manifest, early=early, job=job, status=status):
                         changed = {**results, job: {**results[job], "result": status}}
                         with self.assertRaises(ValueError):
                             self.check_outcomes(changed)
 
+    def test_early_inventory_requires_a_valid_route_and_both_owners(self):
+        for paths in ([], ["gradle/install-client-libraries.sh"], ["api/src/jvmTest/kotlin/Test.kt"]):
+            outputs = {key: json.dumps(value) for key, value in planner.plan(paths).items()}
+            for route in (None, "", "unknown", "true"):
+                with self.subTest(paths=paths, route=route), self.assertRaises(ValueError):
+                    self.check_outcomes({"plan": {"result": "success", "outputs": outputs | {"inventory_first": route}}})
+
     def test_web_only_requires_screenshots_and_the_browser_matrix(self):
         outputs = {key: json.dumps(value) for key, value in planner.plan(["tools/web/build.mjs"]).items()}
-        jobs = {name: {"result": "skipped"} for name in ("checks", "inventory", "build-logic-checks", "jvm-fixture", "workflow-checks",
-                "minecraft", "documentation", "docs", "paired-jvm", "preflight-qualification")}
+        outputs["inventory_first"] = "false"
+        jobs = skipped_jobs()
         jobs["plan"] = {"result": "success", "outputs": outputs}
         jobs.update({name: {"result": "success"} for name in ("web", "web-demos")})
         self.check_outcomes(jobs)
@@ -152,8 +169,9 @@ class PlanCiTest(unittest.TestCase):
     def test_workflow_result_accepts_runner_omitted_empty_opt_in_output(self):
         outputs = {key: "false" for key in ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft")}
         outputs["minecraft"] = "[]"
+        outputs["inventory_first"] = "false"
         # The runner omits empty outputs before exposing needs.plan.outputs to the aggregation job.
-        jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "minecraft", "documentation", "docs")}
+        jobs = skipped_jobs()
         jobs["plan"] = {"result": "success", "outputs": outputs}
         self.check_outcomes(jobs)
         outputs["paired_manifest"] = ".github/performance/pilot-issue145/manifest.json"
@@ -165,8 +183,9 @@ class PlanCiTest(unittest.TestCase):
         self.check_outcomes(jobs)
 
     def test_outcome_cli_checks_results_without_creating_a_new_plan(self):
-        jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "minecraft", "documentation", "docs")}
-        jobs["plan"] = {"result": "success", "outputs": {key: json.dumps(value) for key, value in planner.plan([]).items()}}
+        jobs = skipped_jobs()
+        outputs = {key: json.dumps(value) for key, value in planner.plan([]).items()}
+        jobs["plan"] = {"result": "success", "outputs": outputs | {"inventory_first": "false"}}
         with tempfile.TemporaryDirectory() as temporary:
             command = [sys.executable, "-B", str(Path(__file__).resolve().parents[1] / "plan-ci.py"), "--check-results"]
             for optimize in ("0", "1", "2"):
@@ -538,8 +557,8 @@ class PlanCiTest(unittest.TestCase):
 
     def test_standalone_build_result_cannot_be_dropped_or_substituted_with_product_tests(self):
         outputs = {key: json.dumps(value) for key, value in planner.plan(["build-logic/src/test/kotlin/Test.kt"]).items()}
-        jobs = {name: {"result": "skipped"} for name in ("checks", "inventory", "jvm-fixture", "minecraft", "documentation", "docs",
-                                                         "paired-jvm", "preflight-qualification", "web", "web-demos")}
+        outputs["inventory_first"] = "false"
+        jobs = skipped_jobs()
         jobs.update({name: {"result": "success"} for name in ("workflow-checks", "build-logic-checks")})
         jobs["plan"] = {"result": "success", "outputs": outputs}
         self.check_outcomes(jobs)

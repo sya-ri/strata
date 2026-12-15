@@ -165,6 +165,10 @@ Otherwise a Web change runs a separate screenshot job that configures the comple
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
 The publication inventory job seeds a read-only Gradle dependency cache after resolving the verification tools.
+When a plan includes this job and multiple clients, the planner checks for an available dependency snapshot without downloading it.
+If neither an exact match nor a compatible fallback is available, the inventory runs before the client matrix to avoid resolving the same plugins on every runner at once.
+With a usable snapshot, clients start alongside the inventory.
+Both routes run the same inventory steps exactly once, and the result gate requires the other route to skip.
 The cold release plan resolves shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
 Both cache producers resolve the Dokka HTML and Javadoc tools separately because their Kotlin runtime dependencies differ.
 They also resolve the Playwright libraries needed by every complete IDE model.
