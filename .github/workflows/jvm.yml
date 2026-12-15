@@ -356,6 +356,7 @@ jobs:
         cache-read-only: true
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
     - name: Check shell syntax
       shell: bash
       run: |
@@ -372,7 +373,7 @@ jobs:
           "$@" &
           checks[$name]=$!
         }
-        run_check tools bash ./gradlew -p release/tools classes -PpreparedRelease=../../build/empty-prepared
+        run_check tools bash gradle/ci-gradle.sh -p release/tools classes -PpreparedRelease=../../build/empty-prepared
         run_check publication python3 -B -m unittest discover -s release/tests -p "test_*.py"
         run_check controllers python3 -B -m unittest discover -s gradle/tests -p "test_*.py"
         run_check minecraft bash gradle/verify-minecraft-ci-plan-fixtures.sh
