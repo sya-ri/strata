@@ -33,7 +33,6 @@ jobs:
       with:
         ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
     - name: Record analyzed build logic identity
       id: identity
