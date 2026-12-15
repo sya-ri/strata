@@ -580,7 +580,7 @@ jobs:
         [[ "$GITHUB_EVENT_NAME" == pull_request ]] || exit 1
         python3 -B gradle/check-tool-throttling.py "$log"
         mv "$log" build/github-actions/minecraft-rate-limited.log
-        echo "Maven Central throttled verification tools. Retrying once in 60 seconds."
+        echo "Maven Central throttled dependency resolution. Retrying once in 60 seconds."
         sleep 60
         run_check | tee "$log"
       env:

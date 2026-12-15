@@ -32,12 +32,15 @@ Error resolving plugin [id: 'org.jetbrains.kotlin.jvm']
                       plugin.replace("classpath", "runtimeClasspath"), plugin.replace("429", "502")):
             self.assertFalse(throttled(other))
 
-    def test_all_failed_tasks_must_be_throttled_tool_reads(self):
+    def test_all_failed_tasks_must_be_throttled_dependency_reads(self):
         self.assertTrue(throttled(FAILURE + FAILURE.replace("detekt", "ktlint").replace("GET", "HEAD")))
         self.assertTrue(throttled(FAILURE.replace("detekt", "koverJvmAgent")))
-        for other in ("", FAILURE.replace("429", "403"), FAILURE.replace("detekt", "compileClasspath"),
+        self.assertTrue(throttled(FAILURE.replace("configuration ':runtime:detekt'", "configuration ':runtime:gametestCompileClasspath'")))
+        for other in ("", FAILURE.replace("429", "403"), FAILURE.replace("Could not resolve all files", "Compilation failed"),
+                      "e: bad Kotlin\n" + FAILURE, "UnitTest > fails() FAILED\n" + FAILURE,
                       FAILURE.replace("GET", "POST"), FAILURE.replace("repo.maven.apache.org", "example.org"),
                       FAILURE + "> Task :client:runClientGameTest FAILED\n",
+                      FAILURE.replace("* Try:", "> Could not GET 'https://repo.maven.apache.org/maven2/x'.\n* Try:"),
                       FAILURE + FAILURE.replace("429", "500"), FAILURE.replace("* Try:", "")):
             with self.subTest(other=other):
                 self.assertFalse(throttled(other))
