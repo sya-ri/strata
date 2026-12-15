@@ -27,7 +27,10 @@ runs:
           format('{0}/gradle/wrapper/gradle-wrapper.properties', inputs.directory),
           format('{0}/settings.gradle.kts', inputs.directory),
           format('{0}/build.gradle.kts', inputs.directory),
-          format('{0}/build-logic/*.gradle.kts', inputs.directory)) }}
+          format('{0}/build-logic/*.gradle.kts', inputs.directory),
+          format('{0}/runtime/minecraft-fabric-*/build.gradle.kts', inputs.directory),
+          format('{0}/integration/minecraft-fabric-*/build.gradle.kts', inputs.directory),
+          'gradle/resolve-verification-dependencies.gradle') }}
         restore-keys: ${{ inputs.exact != 'true' && format('verification-dependencies-{0}-{1}-', runner.os, runner.arch) || '' }}
     - name: Use the read-only dependency cache
       if: steps.restore.outputs.cache-matched-key != ''

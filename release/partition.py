@@ -94,7 +94,10 @@ def complete_graph(product):
 
 def plan(product):
     """Export the original full graph; dry-run planning is not accepted as verification."""
-    code = v.phase("plan", product, v.check_command() + ["--dry-run"], PLAN)
+    command_line = v.check_command() + ["--dry-run"]
+    if os.environ.get("SEED_MODULES") == "true":
+        command_line += ["--init-script", "../gradle/resolve-verification-dependencies.gradle"]
+    code = v.phase("plan", product, command_line, PLAN)
     v.require(code == 0, "Full release graph planning failed.")
     subprocess.run(["bash", "gradle/plan-minecraft-ci.sh"], cwd=product, check=True,
                    env=dict(os.environ, STRATA_MC_VERSIONS="all", STRATA_CI_DOCS="false"))

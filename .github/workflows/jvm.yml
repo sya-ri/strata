@@ -502,7 +502,12 @@ jobs:
         save: ${{ needs.plan.outputs.qodana != 'true' }}
     # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
     - name: Verify publication and benchmark inventories with every adapter configured
-      run: bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify
+      env:
+        SEED_MODULES: ${{ steps.verification_dependencies.outputs.cache-hit != 'true' }}
+      run: |
+        args=()
+        if [[ "$SEED_MODULES" == true ]]; then args+=(--init-script gradle/resolve-verification-dependencies.gradle); fi
+        bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify "${args[@]}"
     - uses: ./.github/actions/save-verification-dependencies
       if: steps.verification_dependencies.outputs.cache-hit != 'true'
       with:

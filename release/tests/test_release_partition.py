@@ -110,6 +110,14 @@ class PartitionTest(unittest.TestCase):
             self.assertNotIn("--configure-on-demand", common["arguments"])
             self.assertNotIn("checkKotlinAbi", common["arguments"])
 
+    def test_only_cold_plans_resolve_additional_game_test_modules(self):
+        for seed in ("false", "true"):
+            with self.subTest(seed=seed), patch.dict(os.environ, SEED_MODULES=seed), patch.object(v, "phase", return_value=1) as phase:
+                with self.assertRaisesRegex(ValueError, "Full release graph planning failed"):
+                    partition.plan(Path("product"))
+                warmup = ["--init-script", "../gradle/resolve-verification-dependencies.gradle"] if seed == "true" else []
+                self.assertEqual(v.check_command() + ["--dry-run"] + warmup, phase.call_args.args[2])
+
     def test_bootstrap_only_inventory_is_completed_before_shard_selection(self):
         product = Path("product")
         bootstrap, check, test = [dict(root="build-logic", build="strata-build-logic", path=path)
