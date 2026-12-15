@@ -8,13 +8,19 @@ gradle.projectsEvaluated {
         def names = []
         if (project.path == ':quality:detekt-rules') {
             names = ['compileClasspath', 'detekt', 'ktlint', 'kotlinBuildToolsApiClasspath',
-                     'kotlinCompilerPluginClasspathMain', 'koverJvmAgent', 'koverJvmReporter', 'testRuntimeClasspath']
+                     'kotlinCompilerPluginClasspathMain', 'koverJvmAgent', 'koverJvmReporter',
+                     'testCompileClasspath', 'testRuntimeClasspath']
         } else if (project.path in [':paper-api', ':velocity-api']) {
-            // Analysis also resolves the server APIs' transitive test runtime libraries.
-            names = ['testRuntimeClasspath']
+            names = ['testCompileClasspath', 'testRuntimeClasspath']
+        } else if (project.path == ':runtime:core') {
+            // The TestKit multiplatform fixture consumes the common metadata behind coroutines.
+            names = ['commonMainResolvableDependenciesMetadata']
+        } else if (project.path == ':runtime:minecraft-fonts-lwjgl') {
+            // The wiring fixture runs the native font tasks in an isolated Gradle home.
+            names = ['testRuntimeClasspath'] + project.configurations.names.findAll { it.startsWith('fontRuntimeMinecraft') }
         } else if (project.path == ':runtime:minecraft') {
-            // Every adapter uses the same Javadoc plugins and generator.
-            names = project.configurations.names.findAll { it.startsWith('dokkaJavadoc') }
+            // The complete analysis model also compiles this module's tests.
+            names = ['testCompileClasspath'] + project.configurations.names.findAll { it.startsWith('dokkaJavadoc') }
         } else if (project.path == ':integration:docs') {
             // Each complete IDE model compiles the Playwright integration.
             names = ['compileClasspath']
