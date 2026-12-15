@@ -27,6 +27,8 @@ Missing, failed, cancelled, skipped, wrong-revision, or altered required evidenc
 Successful verification from an earlier attempt of the same run remains attributable when only failed jobs are rerun.
 
 Preparation builds and signs the artifacts and checks standalone Maven fixtures in a new isolated Maven repository, including the nested consumer builds.
+When the product and controller commits match, explicit task paths configure the published runtimes on demand without loading the versioned game test projects again.
+Preparation of a different revision retains the original full configuration.
 The authoring fixture loads `strata-detekt-rules` by its coordinate and verifies every [guide example](../guides/authoring-checks.md): corrected code has no findings, while incorrect code triggers exactly one finding per rule.
 Before browser verification, it installs Chromium, Firefox, WebKit, and their Linux system dependencies using the tagged product's pinned Playwright CLI.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.

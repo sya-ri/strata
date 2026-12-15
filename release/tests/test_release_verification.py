@@ -249,6 +249,14 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
             with self.assertRaises(ValueError):
                 prepared.validate(root, "v7.8.9", "a" * 40, scope="rehearsal")
 
+    def test_preparation_keeps_consumer_and_manifests_for_current_and_historical_projects(self):
+        commit = self.identity["sourceCommit"]
+        historical = preparation.preparation_tasks(commit, self.identity["controllerCommit"])
+        self.assertEqual(["verifyPublishedConsumer", "modrinthReleaseManifest", "hangarReleaseManifest"], historical)
+        current = preparation.preparation_tasks(commit, commit)
+        self.assertEqual(["--configure-on-demand", ":runtime:core:publishToMavenLocal"], current[:2])
+        self.assertEqual([":" + task for task in historical], current[2:])
+
     def test_rehearsal_requires_only_selected_successful_topology(self):
         for selected in ("serial", "overlap", "partitioned"):
             inputs = dict(topology=selected)
