@@ -343,8 +343,9 @@ Disable an inspection only with an actionable rationale in the checked-in config
 ## Controller regression checks
 
 `Workflow checks` runs actionlint, shell syntax checks and Java toolchain fixtures.
-The two Python suites, three project model fixtures and publication tool compilation run concurrently in one checkout.
-The job waits for all six commands and reports each failure.
+The two Python suites, project model and toolchain fixtures, publication tool compilation and release fixtures run concurrently in one checkout.
+The Fabric sources and signed preparation fixtures each use their own temporary Gradle build.
+The job waits for every command and reports each failure.
 The scoped JVM fixture runs in a separate checkout from JVM coverage because it creates temporary benchmark sources.
 Declare external production files consumed by TestKit fixtures as inputs of `build-logic:test` so source changes invalidate cached fixture results.
 The linter step uses the official mise action to install the CLI tools declared in `.github/mise.toml` from `.github/mise.lock`, including the locked Pyflakes package graph.

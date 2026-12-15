@@ -363,7 +363,7 @@ jobs:
         for script in gradle/*.sh release/*.sh release/tests/*.sh; do
           bash -n "$script"
         done
-    - name: Test controllers and project models and compile publication tools
+    - name: Check controllers, project models and release tooling in parallel
       shell: bash
       run: |-
         declare -A checks=()
@@ -379,6 +379,11 @@ jobs:
         run_check minecraft bash gradle/verify-minecraft-ci-plan-fixtures.sh
         run_check bootstrap bash gradle/verify-qodana-bootstrap-fixtures.sh
         run_check model bash gradle/verify-qodana-model-fixtures.sh
+        run_check release-preflight bash release/tests/verify-github-release-preflight.sh
+        run_check release-read bash release/tests/verify-github-release-read.sh
+        run_check fabric-sources python3 -B release/tests/verify-fabric-sources.py
+        run_check preparation python3 -B release/tests/verify-release-preparation.py
+        run_check toolchains bash release/tests/verify-java-toolchain-inventory.sh
 
         status=0
         for name in "${!checks[@]}"; do
@@ -388,15 +393,6 @@ jobs:
           fi
         done
         exit "$status"
-    - name: Exercise release and publication workflows
-      run: |-
-        bash release/tests/verify-github-release-preflight.sh
-        bash release/tests/verify-github-release-read.sh
-        python3 -B release/tests/verify-fabric-sources.py
-        python3 -B release/tests/verify-release-preparation.py
-    - name: Test Java toolchain inventory
-      shell: bash
-      run: bash release/tests/verify-java-toolchain-inventory.sh
     needs: plan
     if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
   web:
