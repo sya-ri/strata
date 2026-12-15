@@ -38,7 +38,8 @@ class PartitionTest(unittest.TestCase):
         for shard in self.plan["shards"]:
             tasks = [t for t in self.tasks if (t["path"].startswith(":integration:minecraft-fabric-")
                                              or t["path"].startswith(":runtime:minecraft-fabric-")) == (shard["kind"] == "minecraft")
-                     and (t["path"] in partition.WEB_CHECKS) == (shard["kind"] == "web")]
+                     and (t["path"] in partition.WEB_CHECKS) == (shard["kind"] == "web")
+                     and (t["root"] == "build-logic") == (shard["kind"] == "build-logic")]
             directory = root / "shards" / shard["id"]
             v.write_json(directory / "shard.json", dict(self.identity, shard=shard,
                          planDigest=v.digest(root / "plan/plan.json"), tasks=tasks))
@@ -50,10 +51,65 @@ class PartitionTest(unittest.TestCase):
         self.assertIn(":new-module:check", common["arguments"])
         self.assertNotIn(":integration:minecraft-fabric-1.20:check", common["arguments"])
         self.assertIn("-Pkover", common["arguments"])
+        self.assertNotIn(":build-logic:check", common["arguments"])
+        self.assertIn("-Pstrata.webOnly=true", web["arguments"])
+        self.assertNotIn("-Pstrata.webOnly=true", common["arguments"])
         self.assertIn(":api:check", web["arguments"])
         self.assertIn(":runtime:core:check", web["arguments"])
         self.assertNotIn(":api:check", common["arguments"])
         self.assertIn("-Pstrata.minecraftVersions=1.20", native["arguments"])
+
+    def test_bootstrap_only_inventory_is_completed_before_shard_selection(self):
+        product = Path("product")
+        bootstrap, check, test = [dict(root="build-logic", build="strata-build-logic", path=path)
+                                  for path in (":jar", ":check", ":test")]
+        initial = self.tasks + [bootstrap]
+        with patch.object(partition, "graph", side_effect=[initial, [bootstrap, check, test]]), patch.object(v, "phase", return_value=0) as phase:
+            self.assertEqual(initial + [check, test], partition.complete_graph(product))
+            self.assertEqual("plan-build-logic", phase.call_args.args[0])
+            self.assertIn("--dry-run", phase.call_args.args[2])
+        for unchanged in (self.tasks, initial + [check, test]):
+            with patch.object(partition, "graph", return_value=unchanged), patch.object(v, "phase") as phase:
+                self.assertEqual(unchanged, partition.complete_graph(product))
+                phase.assert_not_called()
+        for result, reported in ((1, []), (0, [check]), (0, [bootstrap]), (0, [{**bootstrap, "build": "other"}, check])):
+            with patch.object(partition, "graph", side_effect=[initial, reported]), patch.object(v, "phase", return_value=result):
+                with self.assertRaises(ValueError):
+                    partition.complete_graph(product)
+
+    def test_included_build_moves_only_when_present_and_remains_required_by_the_full_graph(self):
+        self.tasks.extend(dict(root="build-logic", build="strata-build-logic", path=task)
+                          for task in (":check", ":test", ":validatePlugins"))
+        self.plan = dict(self.identity, **partition.make_plan(self.tasks, ["1.20"]))
+        common, _, logic, _ = self.plan["shards"]
+        self.assertEqual(["-x", ":build-logic:check"], common["arguments"][-2:])
+        self.assertEqual("build-logic", logic["id"])
+        self.assertEqual(["-p", "build-logic", "check"], logic["arguments"][:3])
+        self.assertEqual(["check"], partition.phases(logic))
+        self.assertEqual(["--init-script", "../../release/verification-tasks.gradle"], partition.command(logic)[-2:])
+        self.assertEqual(["--init-script", "../release/verification-tasks.gradle"], partition.command(common)[-2:])
+        with self.aggregation(lambda _: None) as (source, output, _):
+            partition.aggregate(Path("product"))
+            self.assertEqual(partition.keys(self.tasks), partition.keys(json.loads((output / "receipt.json").read_text())["tasks"]))
+            path = source / "shards/build-logic/shard.json"
+            value = json.loads(path.read_text())
+            value["tasks"] = [task for task in value["tasks"] if task["path"] != ":test"]
+            v.write_json(path, value)
+            with self.assertRaisesRegex(ValueError, "omitted 1 full-command tasks"):
+                partition.validate_shards(source, self.identity)
+
+    def test_web_workspace_flag_applies_to_partitioned_npm_only(self):
+        for options in ([], ["--web-only"]):
+            with patch.object(sys, "argv", ["verification.py", "npm", *options]), patch.object(v, "phase", return_value=0) as phase:
+                with self.assertRaises(SystemExit) as done:
+                    v.main()
+                self.assertEqual(0, done.exception.code)
+                self.assertEqual(bool(options), "-Pstrata.webOnly=true" in phase.call_args.args[2])
+        with patch.object(sys, "argv", ["verification.py", "check", "--web-only"]), patch.object(v, "phase") as phase:
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                v.main()
+            self.assertNotEqual(0, error.exception.code)
+            phase.assert_not_called()
 
     def test_missing_native_owner_is_rejected_during_planning(self):
         with self.assertRaises(ValueError):

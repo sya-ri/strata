@@ -92,11 +92,15 @@ All topologies share production's verification, analysis, signed packaging, stan
 `serial` waits for analysis before starting verification; `overlap` starts both independently.
 Every topology uses a separate signing runner, so comparisons include its setup cost.
 
-`partitioned` overlaps analysis with complete verification on isolated common, browser and versioned Minecraft runners, with at most sixteen verification shards running concurrently.
+`partitioned` overlaps analysis with complete verification on isolated common, build logic, browser and versioned Minecraft runners, with at most sixteen verification shards running concurrently.
 Its planner exports the selected product's original full-command graph and derives check owners and all supported Minecraft versions from that product.
+If Gradle initially reports only the tasks needed to load the included plugin, a second dry run inventories the included check and must preserve every bootstrap task.
 Planning does not execute or satisfy verification.
 Each shard runs real checks and retains its own reports, source identity, command, runner profile and producer attempt.
-The browser shard keeps the shared API/core JVM and JS checks together for complete multiplatform test reports; common coverage still runs its own fresh JVM producers.
+When the full graph includes the build logic check, a separate runner verifies the included build while common coverage runs.
+Browser dependency resolution and checks use the complete JavaScript workspace without configuring Minecraft adapters.
+The browser shard keeps the shared API/core JVM and JS checks together for complete multiplatform test reports.
+Common coverage still runs its own fresh JVM producers.
 Aggregation downloads up to four shard archives concurrently, verifies each immutable artifact and records the producers in plan order.
 It requires every planned shard and coverage of every task in the original transitive graph before the signing gate can pass.
 Successful shards from an earlier attempt of the same run remain attributable when only failed jobs are rerun; a changed product, controller or plan cannot reuse them.

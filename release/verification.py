@@ -97,7 +97,7 @@ def classify(text):
 def phase(name, product, command, output=EVIDENCE):
     """Allow one delayed retry for rate-limited Gradle dependency resolution before verification."""
     code = run_phase(name, product, command, output)
-    if code == 0 or name not in {"plan", "check", "npm"} or command[:2] != ["bash", "./gradlew"]:
+    if code == 0 or name not in {"plan", "plan-build-logic", "check", "npm"} or command[:2] != ["bash", "./gradlew"]:
         return code
     log = output / f"{name}.log"
     text = log.read_text(encoding="utf-8")
@@ -299,7 +299,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("init", "profile", "native", "npm", "browsers", "check", "collect", "summary", "receipt", "gate"))
     parser.add_argument("--product", type=Path, default=Path("product"))
+    parser.add_argument("--web-only", action="store_true", help="Resolve npm packages in the browser shard's JavaScript workspace.")
     args = parser.parse_args()
+    if args.web_only and args.operation != "npm":
+        parser.error("--web-only applies only to browser dependency resolution.")
     if args.operation == "init":
         write_json(EVIDENCE / "source.json", identity(args.product))
     elif args.operation == "profile":
@@ -321,6 +324,8 @@ def main():
                     "npm": ["bash", "./gradlew", "kotlinNpmInstall", "--stacktrace"],
                     "browsers": ["node", "build/js/node_modules/playwright/cli.js", "install", "--with-deps", "chromium", "firefox", "webkit"],
                     "check": check_command()}
+        if args.web_only:
+            commands["npm"].append("-Pstrata.webOnly=true")
         sys.exit(phase(args.operation, args.product, commands[args.operation]))
 
 

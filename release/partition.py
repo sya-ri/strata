@@ -12,6 +12,7 @@ import sys
 import verification as v
 
 PLAN = Path("build/verification-plan")
+BUILD_LOGIC = dict(id="build-logic", kind="build-logic", arguments=["-p", "build-logic", "check", "--build-cache"])
 WEB_CHECKS = {":api:check", ":runtime:core:check", ":runtime:web:check", ":examples:web:check", ":integration:web:check"}
 JS_TESTS = [f":{owner}:{task}" for owner in ("api", "runtime:core")
             for task in ("jsBrowserTest", "jsNodeTest")]
@@ -39,7 +40,10 @@ def make_plan(tasks, versions):
     common += [item for task in JS_TESTS for item in ("-x", task)]
     # KMP's allTests report needs its JVM and JS results in one workspace; coverage still owns fresh JVM tests.
     shards = [dict(id="common", kind="common", arguments=common),
-              dict(id="web", kind="web", arguments=sorted(WEB_CHECKS))]
+              dict(id="web", kind="web", arguments=[*sorted(WEB_CHECKS), "-Pstrata.webOnly=true"])]
+    if any(task["root"] == "build-logic" and task["path"] == ":check" for task in tasks):
+        common.extend(["-x", ":build-logic:check"])
+        shards.append(BUILD_LOGIC)
     shards += [dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft",
                     arguments=[":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]) for version in versions]
     return dict(tasks=tasks, shards=shards)
@@ -47,13 +51,29 @@ def make_plan(tasks, versions):
 
 def command(shard):
     """Use existing Gradle ownership and admission rules without editing product sources."""
+    # Gradle resolves -I relative to the directory selected by -p. Always use the controller's observer.
+    observer = "../../release/verification-tasks.gradle" if shard["kind"] == "build-logic" else "../release/verification-tasks.gradle"
     return ["bash", "./gradlew", *shard["arguments"], "-Pstrata.webDemoInstallSystemDependencies=true",
-            "--stacktrace", "--no-configuration-cache", "--init-script", "../release/verification-tasks.gradle"]
+            "--stacktrace", "--no-configuration-cache", "--init-script", observer]
 
 
 def phases(shard):
     """List the real provisioning producers required by each verification owner."""
-    return ["check"] + {"common": [], "web": ["npm", "browsers"], "minecraft": ["native"]}[shard["kind"]]
+    return ["check"] + {"common": [], "build-logic": [], "web": ["npm", "browsers"], "minecraft": ["native"]}[shard["kind"]]
+
+
+def complete_graph(product):
+    """Recover the included check graph when Gradle reports only the earlier plugin bootstrap."""
+    tasks = graph(product)
+    included = [t for t in tasks if t["root"] == "build-logic"]
+    if not included or any(t["path"] == ":check" for t in included):
+        return tasks
+    code = v.phase("plan-build-logic", product, command(BUILD_LOGIC) + ["--dry-run"], PLAN)
+    v.require(code == 0, "Included build graph planning failed.")
+    standalone = [t for t in graph(product) if t["root"] == "build-logic"]
+    v.require(keys(included) <= keys(standalone) and any(t["path"] == ":check" for t in standalone),
+              "The included build graph lost its bootstrap tasks or check entry point.")
+    return [t for t in tasks if t["root"] != "build-logic"] + standalone
 
 
 def plan(product):
@@ -63,7 +83,7 @@ def plan(product):
     subprocess.run(["bash", "gradle/plan-minecraft-ci.sh"], cwd=product, check=True,
                    env=dict(os.environ, STRATA_MC_VERSIONS="all", STRATA_CI_DOCS="false"))
     matrix = json.loads((product / "build/github-actions/minecraft-matrix.json").read_text())
-    value = dict(v.identity(product), **make_plan(graph(product), [row["version"] for row in matrix["include"]]))
+    value = dict(v.identity(product), **make_plan(complete_graph(product), [row["version"] for row in matrix["include"]]))
     v.write_json(PLAN / "plan.json", value)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write("matrix=" + json.dumps(dict(include=value["shards"]), separators=(",", ":")) + "\n")
@@ -166,7 +186,7 @@ def aggregate(product):
     value = json.loads((v.EVIDENCE / "plan/plan.json").read_text())
     labels = [shard["id"] for shard in value["shards"]]
     v.require(labels and len(labels) == len(set(labels)) and
-              all(re.fullmatch(r"common|web|minecraft-[0-9]+(?:-[0-9]+)*", label) for label in labels),
+              all(re.fullmatch(r"common|build-logic|web|minecraft-[0-9]+(?:-[0-9]+)*", label) for label in labels),
               "Expected distinct release shard directories.")
     with ThreadPoolExecutor(max_workers=4) as pool:
         pending = [pool.submit(download, label, v.EVIDENCE / "shards" / label) for label in labels]

@@ -110,7 +110,7 @@ jobs:
       run: python3 release/verification.py native
     - name: Resolve browser dependencies
       if: matrix.kind == 'web'
-      run: python3 release/verification.py npm
+      run: python3 release/verification.py npm --web-only
     - name: Install browsers
       if: matrix.kind == 'web'
       run: python3 release/verification.py browsers
