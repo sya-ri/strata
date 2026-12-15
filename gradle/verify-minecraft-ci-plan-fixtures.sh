@@ -148,4 +148,40 @@ if bash "$project_root/gradle/plan-minecraft-ci.sh" "$malformed_root" "$malforme
 fi
 grep -F 'Invalid versioned Minecraft project directory' "$malformed_root/stderr.log" >/dev/null
 
-echo 'Verified Minecraft CI discovery, version ordering, pairing, and independent version jobs.'
+(
+  cd "$fixture_root"
+  export GRADLE_USER_HOME="$fixture_root/gradle-user"
+  export GITHUB_OUTPUT="$fixture_root/backup-result"
+  script="$project_root/.github/actions/cache-loom-project/backups.sh"
+  shared="$GRADLE_USER_HOME/caches/fabric-loom/minecraftMaven/net/minecraft"
+  intermediary="$shared/minecraft-merged-intermediary/v/game.jar"
+  jars=(
+    "$shared/minecraft-merged/v/game.jar"
+    "$shared/minecraft-merged-deobf/v/game.jar"
+    ".gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-0123456789/v/game.jar"
+  )
+  for jar in "${jars[@]}" "$intermediary"; do
+    mkdir -p "$(dirname "$jar")"
+    echo "$jar" > "$jar"
+  done
+
+  bash "$script" check > missing.log
+  [[ ! -s "$GITHUB_OUTPUT" ]]
+  bash "$script" restore
+  [[ ! -e "$intermediary.backup" ]]
+  bash "$script" check
+  grep -Fxq 'identical=true' "$GITHUB_OUTPUT"
+  for jar in "${jars[@]}"; do
+    cmp -s "$jar" "$jar.backup"
+    [[ ! "$jar" -ef "$jar.backup" ]]
+  done
+
+  : > "$GITHUB_OUTPUT"
+  echo changed > "${jars[2]}.backup"
+  bash "$script" restore
+  bash "$script" check > different.log
+  grep -Fxq changed "${jars[2]}.backup"
+  [[ ! -s "$GITHUB_OUTPUT" ]]
+)
+
+echo 'Verified Minecraft CI discovery, version ordering, pairing, independent version jobs and Loom backup isolation.'

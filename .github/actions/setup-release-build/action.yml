@@ -49,9 +49,8 @@ runs:
     - name: Restore matching remapped inputs
       id: restore
       if: steps.loom.outputs.hash != ''
-      uses: actions/cache/restore@v6
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('product/gradle/libs.versions.toml') }}-${{ steps.loom.outputs.hash }}
     - name: Stage the project cache in the product checkout
       if: steps.restore.outputs.cache-hit == 'true'
