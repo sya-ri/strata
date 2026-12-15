@@ -11,6 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from email.parser import BytesParser
 from pathlib import Path
+from threading import Barrier
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
@@ -216,6 +217,27 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.run_phase(Release.Operation.STAGE, may_upload=False)
         self.remotes = [self.remote(0), self.remote(1)]
         self.run_phase(Release.Operation.STAGE, may_upload=False)
+        self.assertEqual([], self.uploads)
+
+    def test_parallel_reads_commit_in_manifest_order_only_after_every_file_passes(self):
+        self.remotes = [self.remote(1), self.remote(0)]
+        rendezvous = Barrier(2, timeout=10)
+        original = self.open
+
+        def concurrent(request, timeout):
+            if request.full_url.endswith(".jar"):
+                rendezvous.wait()
+            return original(request, timeout)
+
+        with patch.object(self, "open", side_effect=concurrent):
+            result = self.run_phase(Release.Operation.VERIFY)
+        self.assertEqual([a["fileName"] for a in self.manifest["artifacts"]], result["verified"])
+        receipt = self.root / "receipt.json"
+        before = receipt.read_bytes()
+        self.content[self.remotes[0]["fileName"]] = b"corrupt"
+        with self.assertRaisesRegex(ValueError, "Public file bytes differ"):
+            self.run_phase(Release.Operation.STAGE)
+        self.assertEqual(before, receipt.read_bytes())
         self.assertEqual([], self.uploads)
 
     def test_remote_bytes_are_verified(self):

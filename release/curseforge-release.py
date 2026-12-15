@@ -13,6 +13,7 @@ import re
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from enum import Enum, IntEnum
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -155,7 +156,7 @@ class CurseForgeRelease:
                 else:
                     self.require(state is self.State.ATTEMPTING, "Accepted receipt has no file ID.")
             self.receipt = previous
-        self.opener = opener or build_opener(self.NoRedirect())
+        self.opener = opener
         self.read_key = os.environ.get("CURSEFORGE_API_KEY", "")
         self.upload_token = os.environ.get("CURSEFORGE_TOKEN", "")
 
@@ -198,9 +199,10 @@ class CurseForgeRelease:
             if parsed.hostname == "edge.forgecdn.net":
                 self.require(self.read_key, "CURSEFORGE_API_KEY is required for authenticated CDN verification.")
                 headers["x-api-key"] = self.read_key
+        opener = self.opener or build_opener(self.NoRedirect())
         for attempt in range(1 if upload else 3):
             try:
-                with self.opener.open(Request(url, data=upload[1] if upload else None, headers=headers), timeout=60) as response:
+                with opener.open(Request(url, data=upload[1] if upload else None, headers=headers), timeout=60) as response:
                     self.require(response.geturl() == url, "Unexpected response redirect.")
                     result = response.read(limit + 1)
                     self.require(len(result) <= limit, "CurseForge response exceeds its expected size bound.")
@@ -363,6 +365,7 @@ class CurseForgeRelease:
         tags = self.catalog(resolve_tags=operation is not self.Operation.VERIFY)
         files = self.inventory() if self.read_key else []
         absent, pending, verified = [], [], []
+        checks = []
         for artifact in self.artifacts:
             name = artifact["fileName"]
             matches = [f for f in files if f.get("fileName") == name or f.get("displayName") == artifact["versionName"]]
@@ -383,12 +386,21 @@ class CurseForgeRelease:
             if matches:
                 remote = matches[0]
                 self.require(not record or not record.get("fileId") or record["fileId"] == remote["id"], "Receipt file ID differs.")
-                state = self.verify_remote(artifact, remote)
-                self.receipt["files"][name] = {"sha256": artifact["sha256"], "state": state.value, "fileId": remote["id"]}
-                (verified if state is self.State.VERIFIED else pending).append(name)
+                checks.append((artifact, remote))
             else:
                 self.require(record is None, f"Unresolved prior upload for {name}; reconcile the Authors Console before retrying.")
                 absent.append(artifact)
+        # Only independent reads run concurrently. Keep receipts and uploads on the controller thread.
+        if checks:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                artifacts, remotes = zip(*checks)
+                states = list(pool.map(self.verify_remote, artifacts, remotes))
+            for (artifact, remote), state in zip(checks, states, strict=True):
+                name = artifact["fileName"]
+                self.receipt["files"][name] = {"sha256": artifact["sha256"], "state": state.value, "fileId": remote["id"]}
+                (verified if state is self.State.VERIFIED else pending).append(name)
+            order = {artifact["fileName"]: index for index, artifact in enumerate(self.artifacts)}
+            pending.sort(key=order.__getitem__)
         if operation is not self.Operation.VERIFY:
             self.require(may_upload or not absent,
                          "Previous upload evidence is missing; reconcile unresolved files in the Authors Console before retrying.")
