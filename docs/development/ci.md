@@ -283,6 +283,10 @@ Before analysis, disk reclamation runs only when free space is below 40 GiB; fre
 IDE indexes are restored for matching build-model inputs.
 Both indexes and complete Loom inputs are saved after current-revision analysis completes and independent complete-model verification passes, including runs that fail solely on ordinary findings.
 Index identity follows the runner platform, Gradle configuration, wrapper and catalog inputs, model-generation scripts and the analysis profile, including its linter version.
+The IDE also indexes dependency JARs by path.
+Partitioned scans hash the freshly generated IDEA modules so their keys reflect the actual library paths.
+Full scans bootstrap the model in Qodana and use a separate key.
+Both routes can start from indexes for the same build inputs and save updated paths after verification.
 Workflow scheduling, artifact uploads and Python regression tests do not invalidate compatible indexes.
 Private build-logic test sources and fixtures retain their standalone verification without invalidating product indexes.
 Keeping matrix Gradle caches read-only limits storage pressure so these indexes and the complete Loom project cache can coexist.

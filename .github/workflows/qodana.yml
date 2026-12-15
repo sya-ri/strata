@@ -142,7 +142,7 @@ jobs:
         LOOM_PROJECTS="$(< build/github-actions/minecraft-loom-projects.txt)"
         export LOOM_PROJECTS
         bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
-        echo "qodana_hash=${{ hashFiles(
+        echo "qodana_key=qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
           '**/*.gradle.kts', 'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle.properties',
           'gradle/kover-jvm-projects.txt', 'gradle/performance-modules.tsv',
           'gradle/java-toolchains.py', 'gradle/plan-minecraft-ci.sh',
@@ -163,17 +163,18 @@ jobs:
       if: hashFiles('.github/actions/cache-loom-jars/action.yml') != ''
       with:
         save: ${{ !startsWith(matrix.scope, 'views-') }}
-    - name: Restore Qodana indexes
-      id: analysis_cache
-      uses: actions/cache/restore@v6
-      with:
-        path: ${{ runner.temp }}/qodana/caches
-        key: qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ steps.analysis_inputs.outputs.qodana_hash }}
     - name: Prepare complete model and select inspection paths
       if: matrix.scope != 'full'
       run: |
         STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh
         python3 -B gradle/prepare-qodana-scope.py "$SCOPE"
+    - name: Restore Qodana indexes
+      id: analysis_cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/qodana/caches
+        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ matrix.scope == 'full' && 'full' || hashFiles('**/*.iml') }}
+        restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}
     - name: Run Qodana
       uses: JetBrains/qodana-action@v2026.2
       env:
