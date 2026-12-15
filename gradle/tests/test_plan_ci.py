@@ -257,6 +257,36 @@ class PlanCiTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(expected, planner.plan([path]))
 
+    def test_server_sources_keep_both_integration_checks_without_the_unrelated_clients(self):
+        modules = ("paper-api", "velocity-api", "runtime/paper", "runtime/velocity", "examples/paper",
+                   "examples/velocity", "integration/paper", "integration/velocity", "integration/server-performance")
+        for module in modules:
+            for source in ("main", "test"):
+                path = f"{module}/src/{source}/kotlin/Server.kt"
+                expected = planner.plan([]) | dict(common=True, qodana=True, docs_full=source == "main")
+                with self.subTest(path=path):
+                    self.assertEqual(expected, planner.plan([path]))
+                    self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
+                for other in ("examples/paper/src/shared/kotlin/Shared.kt", "api/src/commonMain/kotlin/Shared.kt",
+                              "integration/web/src/jsMain/kotlin/Web.kt", "runtime/paper/build.gradle.kts",
+                              "integration/shared/minecraft-fabric/transport/paper-screens/src/gametest/kotlin/Screen.kt"):
+                    mixed = {k: value or expected[k] for k, value in planner.plan([other]).items()}
+                    for paths in ([path, other], [other, path]):
+                        with self.subTest(paths=paths):
+                            self.assertEqual(mixed, planner.plan(paths))
+        workflow = (Path(__file__).parents[2] / ".github/workflows/jvm.yml").read_text(encoding="utf-8")
+        checks = workflow.split("\n  checks:\n", 1)[1].split("\n  jvm-fixture:\n", 1)[0]
+        for name in ("paper", "velocity"):
+            self.assertIn(f":integration:{name}:check", checks.split())
+
+    def test_shared_paper_sources_and_unknown_server_inputs_keep_their_consumers(self):
+        expected = planner.plan(["api/src/commonMain/kotlin/Component.kt"])
+        for path in ("examples/paper/src/shared/kotlin/Shared.kt", "runtime/paper/src/main/resources/plugin.yml",
+                     "examples/velocity/src/main/kotlin/Script.kts", "integration/server-performance/src/fixture/kotlin/Data.kt",
+                     "integration/paper/src/main/kotlin-fixtures/Plugin.kt", "integration/future/src/main/kotlin/Service.kt"):
+            with self.subTest(path=path):
+                self.assertEqual(expected, planner.plan([path]))
+
     def test_private_jvm_sources_keep_jvm_checks_coverage_and_analysis(self):
         expected = planner.plan([])
         expected.update(common=True, qodana=True)

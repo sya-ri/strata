@@ -546,7 +546,7 @@ jobs:
     # The inventory job verifies every published ABI and the Web runner owns all JS tests.
     - name: Check JVM modules and generate coverage once
       run: bash gradle/ci-gradle.sh :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
-        :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
+        :integration:api:check :integration:paper:check :integration:velocity:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
         :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
         -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
         -x :performance-testkit:jsBrowserTest -x :performance-testkit:jsNodeTest --configure-on-demand -x checkKotlinAbi

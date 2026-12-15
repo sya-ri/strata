@@ -74,11 +74,17 @@ def plan(paths, model=None, full=False):
             result["qodana"] |= path.endswith((".kt", ".kts"))
         elif path.startswith(("docs/", "skills/")) or path in ("README.md", "CHANGELOG.md"):
             result["docs"] = True
+        elif server := re.fullmatch(
+                r"(?:(?:paper|velocity)-api|(?:runtime|examples|integration)/(?:paper|velocity)|integration/server-performance)"
+                r"/src/(main|test)/kotlin/.+\.kt", path):
+            # The Paper example's shared source set still feeds the loaded Minecraft clients.
+            result.update(common=True, qodana=True)
+            result["docs_full"] |= server[1] == "main"
         elif re.fullmatch(r"(?:api|runtime/core|performance-testkit)/src/commonTest/kotlin/.+\.kt", path):
             result.update(common=True, web=True, qodana=True)
         elif re.fullmatch(
                 r"(?:api|runtime/core)/src/(?:test|jvmTest)/kotlin/.+\.kt"
-                r"|runtime/(?:remote|headless|minecraft|minecraft-fonts-lwjgl|paper|velocity)/src/test/kotlin/.+\.kt"
+                r"|runtime/(?:remote|headless|minecraft|minecraft-fonts-lwjgl)/src/test/kotlin/.+\.kt"
                 r"|quality/(?:benchmarks|component-benchmarks|remote-benchmarks)/src/jmh/kotlin/.+\.kt", path):
             # These private source roots have no browser, documentation, or loaded-client consumers.
             result.update(common=True, qodana=True)
