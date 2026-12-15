@@ -136,6 +136,8 @@ Use one unchanged product/task inventory, toolchains and runner class for matche
 Rehearsal reads existing Gradle caches, and the unsigned planner can share its resolved dependencies with subsequent jobs on a cache miss.
 The first samples do not establish controlled cold/warm performance parity.
 Job/step timestamps, phase durations and aggregate runner-minutes by OS are retained with their revision and attempt identities.
+When GitHub carries a completed job into a new attempt under another ID, the timing report links it to the original execution and counts its runner time once.
+A new execution of the same job counts separately.
 Verification also records actual installed Java versions, runner image/architecture, logical processor count and hashes of the selected toolchain catalog and wrapper inputs.
 The summary labels unavailable resource/dependency-ready observations and excludes its still-running result job and post-summary time.
 Compare preparation-to-ready time, medians and ranges over at least three matched repetitions where practical; public visibility and Pages are separate milestones.

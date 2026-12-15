@@ -297,6 +297,20 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
         self.assertEqual(3, len(report["jobs"]))
         self.assertIsNone(next(job["seconds"] for job in report["jobs"] if job["name"] == "unselected"))
 
+    def test_new_job_ids_across_attempts_only_charge_distinct_runner_executions(self):
+        run = dict(created_at="2026-10-23T00:00:00Z", updated_at="2026-10-23T00:00:45Z")
+        first = dict(id=1, run_attempt=1, name="verification", conclusion="success", runner_id=101,
+                     labels=["ubuntu-latest"], started_at="2026-10-23T00:00:01Z", completed_at="2026-10-23T00:00:11Z")
+        copied = dict(first, id=2, run_attempt=2)
+        repeated = dict(first, id=3, run_attempt=3, started_at="2026-10-23T00:00:20Z", completed_at="2026-10-23T00:00:40Z")
+        concurrent = dict(first, id=4, run_attempt=2, runner_id=102)
+        report = recovery.timings(run, [repeated, copied, first, concurrent, copied])
+        jobs = {job["id"]: job for job in report["jobs"]}
+        self.assertEqual({1: 10, 2: None, 3: 20, 4: 10}, {key: job["seconds"] for key, job in jobs.items()})
+        self.assertEqual(1, jobs[2]["carriedFromJobId"])
+        self.assertIsNone(jobs[3]["carriedFromJobId"])
+        self.assertAlmostEqual(40 / 60, report["aggregateRunnerMinutesByOS"]["ubuntu"])
+
     def test_successful_unsigned_checks_do_not_hide_later_signing_or_destination_failure(self):
         results = dict(verification=dict(result="success", outputs=dict(failure_classification="success")))
         self.assertEqual("success", recovery.classify_outcome(results, []))
