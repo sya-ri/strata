@@ -160,7 +160,7 @@ jobs:
       with:
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Hash complete Loom inputs for JVM and documentation consumers
-      if: steps.plan.outputs.source_model == 'true' || steps.plan.outputs.common == 'true' || steps.plan.outputs.docs == 'true' || steps.plan.outputs.docs_full == 'true'
+      if: steps.plan.outputs.source_model == 'true' || steps.plan.outputs.common == 'true' || steps.plan.outputs.docs_full == 'true'
       id: full_loom
       run: |
         bash gradle/plan-minecraft-ci.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/full-loom"
@@ -185,7 +185,7 @@ jobs:
         BASE: ${{ github.event.pull_request.base.sha }}
         HEAD: ${{ github.event.pull_request.head.sha }}
     - name: Generate Minecraft matrix
-      if: (steps.ownership.outputs.all_minecraft || steps.plan.outputs.all_minecraft) == 'true' || (steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft) != '[]' || (steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full) == 'true' || steps.plan.outputs.docs == 'true'
+      if: (steps.ownership.outputs.all_minecraft || steps.plan.outputs.all_minecraft) == 'true' || (steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft) != '[]' || (steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full) == 'true'
       id: matrix
       shell: bash
       run: |-
@@ -775,8 +775,7 @@ jobs:
           caches/fabric-loom
           caches/modules-2
     - *verification_dependencies
-    - &documentation_loom_inputs
-      name: Hash documentation Loom inputs
+    - name: Hash documentation Loom inputs
       id: loom_inputs
       shell: bash
       run: |-
@@ -786,8 +785,7 @@ jobs:
         bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
       env:
         MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
-    - &documentation_loom_restore
-      name: Restore documentation Loom cache
+    - name: Restore documentation Loom cache
       id: loom_cache
       uses: actions/cache/restore@v6
       with:
@@ -812,8 +810,7 @@ jobs:
         path: build/dokka/html
         if-no-files-found: error
         retention-days: 7
-    - &documentation_loom_save
-      name: Save documentation Loom cache
+    - name: Save documentation Loom cache
       if: success() && needs.plan.outputs.qodana != 'true' && steps.loom_cache.outputs.cache-matched-key == ''
       uses: actions/cache/save@v6
       with:
@@ -827,20 +824,15 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
         persist-credentials: false
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - *documentation_loom_inputs
-    - *documentation_loom_restore
-    - uses: ./.github/actions/cache-loom-jars
+    - *verification_dependencies
     - name: Check reader documentation
-      run: bash gradle/ci-gradle.sh :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill -Pstrata.minecraftVersions="$MINECRAFT_VERSION"
-      env:
-        MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
-    - *documentation_loom_save
+      run: bash gradle/ci-gradle.sh :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
   rehearsal:
     if: github.event_name == 'workflow_dispatch' && inputs.rehearsal_source_commit != '' && inputs.paired_manifest == '' && inputs.paired_inputs == '' && inputs.subject_ref == '' && inputs.minecraft_versions == '' && (inputs.minecraft_backend == '' || inputs.minecraft_backend == 'default')
     uses: ./.github/workflows/release-rehearsal.yml

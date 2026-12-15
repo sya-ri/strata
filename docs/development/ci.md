@@ -21,7 +21,8 @@ Web-only checks use `-Pstrata.webOnly=true` to include the complete JavaScript w
 This scope accepts only fully qualified module `check` and `jsTest` tasks; publication and coverage aggregation use the complete build.
 An invocation containing only `:ciMinecraftCheck` includes the Minecraft versions selected by `strata.minecraftVersions` and omits the documentation project.
 Adding `:integration:docs:checkMinecraftShowcaseParity` retains that project for the native showcase comparison without loading other Minecraft versions.
-The separate documentation job and development Pages generation include every runtime for Dokka and only the integration project supplying their assets.
+The full documentation job and development Pages generation include every runtime for Dokka and only the integration project supplying their assets.
+Reader link and Skill checks configure projects on demand and inspect the versioned build files directly without loading Loom.
 Reader documentation checks use the same project scope, selecting the asset owner from the checked documentation build through the existing Minecraft planner.
 All runtime sources remain available for the shared-source and Skill consistency checks.
 Paired dedicated Fabric acceptance launches select their exact target from the requested integration task and invocation identity.
@@ -162,7 +163,7 @@ Only the main analysis runner, the published API inventory runner without produc
 Version-specific checks avoid downloading archives for unrelated targets.
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs only reuse fallback project caches from the same version catalog.
-Full and reader-documentation jobs and development Pages builds use the same Loom ownership, input hash, and cache namespace.
+Full documentation and development Pages builds use the same Loom ownership, input hash and cache namespace.
 Source discovery, the published API inventory and documentation reuse Qodana's complete Loom inputs for the same build model.
 Documentation builds include every versioned runtime.
 They save a separate cache only on a cold documentation run without product analysis, and full Qodana preparation can use that cache as a fallback.
