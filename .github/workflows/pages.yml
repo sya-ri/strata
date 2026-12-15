@@ -131,10 +131,9 @@ jobs:
     - name: Save rendered documentation
       run: |-
         python3 release/pages-archive.py check --store build/dokka/html
-        python3 release/pages-archive.py save --store build/pages-store --source build/dokka/html
+        python3 release/pages-archive.py stage --store build/pages-store --source build/dokka/html
         git -C build/pages-store config user.name 'github-actions[bot]'
         git -C build/pages-store config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-        git -C build/pages-store add --all
         if ! git -C build/pages-store diff --cached --quiet; then
           git -C build/pages-store commit -m 'Update rendered documentation'
           git -C build/pages-store push origin HEAD:gh-pages

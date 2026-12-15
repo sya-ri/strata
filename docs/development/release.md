@@ -206,6 +206,7 @@ The first migration imports historical HTML from a successful Pages artifact and
 If neither saved history nor an eligible migration artifact exists, migration stops and requires the existing rendered site.
 
 The same generated site is validated, committed to `gh-pages`, uploaded, and deployed through GitHub Pages.
+Staging checks that every saved release retains its source receipt and adds the validated site directly to the Pages worktree's Git index, avoiding a second copy of the site.
 Source receipts retain each version's tag and commit; source links are checked against their own version rather than the development revision.
 Actions retains deployment artifacts for 30 days, while `gh-pages` stores the reusable rendered history.
 The new `older/` layout has no redirects for former URLs.

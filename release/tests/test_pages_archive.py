@@ -1,7 +1,9 @@
 """Keep rendered release history intact without invoking a historical build."""
 import importlib.util
+from contextlib import chdir
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -11,6 +13,47 @@ spec.loader.exec_module(pages)
 
 
 class PagesArchiveTest(unittest.TestCase):
+    def test_stage_uses_the_generated_tree_without_replacing_rendered_inputs(self):
+        with tempfile.TemporaryDirectory() as temporary, chdir(temporary):
+            store, source = Path("build/store"), Path("build/site")
+            store.parent.mkdir()
+            subprocess.run(["git", "init", "--quiet", "--separate-git-dir=metadata", store], check=True)
+            (store / "stale.html").write_text("gone")
+            (store / "index.html").write_text("old")
+            subprocess.run(["git", "-C", store, "add", "--all"], check=True)
+            for site in (store, source):
+                archive = site / "older/2.3.4"
+                archive.mkdir(parents=True)
+                (archive / "source-receipt.json").write_text(json.dumps({"revision": "v2.3.4", "commit": "a" * 40}))
+            (source / "index.html").write_text("new")
+            (source / "new.html").write_text("added")
+            pages.stage(source, store)
+            tracked = subprocess.check_output(["git", "-C", store, "ls-files"], text=True).splitlines()
+            self.assertEqual(["index.html", "new.html", "older/2.3.4/source-receipt.json"], tracked)
+            self.assertEqual(b"new", subprocess.check_output(["git", "-C", store, "show", ":index.html"]))
+            self.assertEqual("old", (store / "index.html").read_text())
+            self.assertEqual("gone", (store / "stale.html").read_text())
+            self.assertEqual("new", (source / "index.html").read_text())
+
+    def test_stage_rejects_an_overlapping_tree_or_lost_release_before_updating_the_index(self):
+        with tempfile.TemporaryDirectory() as temporary, chdir(temporary):
+            store, source = Path("build/store"), Path("build/site")
+            store.mkdir(parents=True)
+            (store / ".git").touch()
+            (store / "index.html").touch()
+            with self.assertRaisesRegex(ValueError, "separate"):
+                pages.stage(store, store)
+            (store / "older/2.3.4").mkdir(parents=True)
+            (store / "older/2.3.4/source-receipt.json").write_text(json.dumps({"commit": "a" * 40}))
+            source.mkdir()
+            (source / "index.html").touch()
+            with self.assertRaisesRegex(ValueError, "2.3.4"):
+                pages.stage(source, store)
+            (source / "older/2.3.4").mkdir(parents=True)
+            (source / "older/2.3.4/source-receipt.json").write_text(json.dumps({"commit": "b" * 40}))
+            with self.assertRaisesRegex(ValueError, "2.3.4"):
+                pages.stage(source, store)
+
     def test_legacy_html_gains_native_dokka_template_metadata_only_once(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
