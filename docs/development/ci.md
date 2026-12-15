@@ -84,7 +84,8 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Private JVM Kotlin test or JMH sources, or the Qodana IDEA model | JVM tests and coverage, workflow fixtures, and product Qodana |
 | Scoped JVM fixture collection verifier | JVM checks and coverage, workflow fixtures |
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
-| API/core/testkit JavaScript Kotlin sources or common Kotlin test sources | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
+| API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
+| API/core/testkit Kotlin sources in `jsMain` or `jsTest` | JVM checks and coverage, workflow fixtures, and Web verification |
 | Prose and links | Documentation and Skill consistency |
 | Documentation generation, examples, images, or Dokka | Compiled documentation and generated-output checks |
 | One Minecraft runtime or shared source | Every version using that source |
@@ -97,7 +98,11 @@ Private JVM test and JMH sources, including the Paper/Folia and Velocity runtime
 Shared verification helpers belong in their declared shared roots.
 The shared benchmark fixture and workload roots retain their broader verification plans because the core, Web, and loaded-client tests also consume them.
 JavaScript sources and common tests in the API, core, and performance testkit retain both JVM and Web verification, including the existing ABI and static checks.
-They do not select loaded clients or full documentation; their owning tests still run through the existing job commands.
+They do not select loaded clients or full documentation.
+The product JVM model imports common and JVM Kotlin roots.
+It omits the `jsMain/kotlin` and `jsTest/kotlin` roots of those modules and the Web runtime, examples and integration.
+Changes confined to Kotlin files in those JavaScript roots run their compiler, lint and Web checks without scheduling product Qodana.
+Common tests, JVM sources and mixed changes retain their analysis.
 Resources and unrecognized source roots keep their broader plans, since fixtures such as fonts are also browser inputs.
 Build-logic test-only changes and the IDEA analysis model do not select loaded clients, Web, documentation generation or compiled performance boundary qualification; production build logic and shared build settings still select full verification.
 Private build-logic tests and their analysis configuration retain the standalone native scan without importing the unrelated product model.

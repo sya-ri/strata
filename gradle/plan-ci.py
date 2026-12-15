@@ -62,6 +62,10 @@ def plan(paths, model=None, full=False):
             result["docs_full"] |= any(path == root or path.startswith(root.rstrip("/") + "/") for root in documentation_sources)
             result["qodana"] = True
             result["qodana_build_logic"] |= path.startswith(PACING_SOURCES)
+        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit|(?:runtime|integration|examples)/web)/src/(?:jsMain|jsTest)/kotlin/.+\.kt", path):
+            # These source sets are compiled by Web checks and absent from the imported JVM model.
+            result["web"] = True
+            result["common"] |= path.startswith(("api/", "runtime/core/", "performance-testkit/"))
         elif path.startswith(("runtime/web/", "integration/web/", "examples/web/", "tools/web/", "kotlin-js-store/")):
             result["web"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
@@ -70,7 +74,7 @@ def plan(paths, model=None, full=False):
             result["qodana"] |= path.endswith((".kt", ".kts"))
         elif path.startswith(("docs/", "skills/")) or path in ("README.md", "CHANGELOG.md"):
             result["docs"] = True
-        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit)/src/(?:jsMain|jsTest|commonTest)/kotlin/.+\.kt", path):
+        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit)/src/commonTest/kotlin/.+\.kt", path):
             result.update(common=True, web=True, qodana=True)
         elif re.fullmatch(
                 r"(?:api|runtime/core)/src/(?:test|jvmTest)/kotlin/.+\.kt"

@@ -210,13 +210,31 @@ class PlanCiTest(unittest.TestCase):
                 path = f"{module}/src/{source_set}/kotlin/Contract.kt"
                 paths.append(path)
                 expected = planner.plan([])
-                expected.update(common=True, web=True, qodana=True)
+                expected.update(common=True, web=True, qodana=source_set == "commonTest")
                 with self.subTest(path=path):
                     self.assertEqual(expected, planner.plan([path]))
                     self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
         expected = planner.plan([])
         expected.update(common=True, web=True, qodana=True)
         self.assertEqual(expected, planner.plan(paths))
+
+    def test_only_known_web_js_kotlin_roots_skip_product_analysis(self):
+        expected = planner.plan([])
+        expected["web"] = True
+        for module in ("runtime/web", "integration/web", "examples/web"):
+            for source in ("jsMain", "jsTest"):
+                path = f"{module}/src/{source}/kotlin/Browser.kt"
+                with self.subTest(path=path):
+                    self.assertEqual(expected, planner.plan([path]))
+                    self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
+                    for other in ("integration/web/src/jvmTest/kotlin/Contract.kt",
+                                  "integration/web/src/commonMain/kotlin/Host.kt",
+                                  f"{module}/src/{source}/kotlin-fixtures/Host.kt",
+                                  f"{module}/src/{source}/kotlin/Script.kts", "api/src/commonTest/kotlin/Contract.kt"):
+                        mixed = planner.plan([other])
+                        self.assertTrue(mixed["qodana"])
+                        self.assertEqual(mixed, planner.plan([path, other]))
+                        self.assertEqual(mixed, planner.plan([other, path]))
 
     def test_multiplatform_inputs_do_not_narrow_other_changed_inputs(self):
         for path in ("api/src/jsMain/kotlin/Implementation.kt", "runtime/core/src/commonTest/kotlin/Contract.kt"):
@@ -336,7 +354,7 @@ class PlanCiTest(unittest.TestCase):
 
     def test_product_analysis_does_not_select_unrelated_build_logic(self):
         paths = ["api/src/commonMain/kotlin/Element.kt", "runtime/core/src/main/kotlin/Node.kt",
-                 "runtime/web/src/jsMain/kotlin/Host.kt", "integration/docs/src/main/kotlin/Example.kt",
+                 "integration/web/src/commonMain/kotlin/Host.kt", "integration/docs/src/main/kotlin/Example.kt",
                  "qodana.yaml", "gradle/prepare-qodana-project.py", "gradle/verify-qodana-declarations.py"]
         for path in paths:
             with self.subTest(path=path):
