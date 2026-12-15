@@ -171,7 +171,9 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-minecraft-all-${{ steps.full_loom.outputs.hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.full_loom.outputs.hash }}
+    - uses: ./.github/actions/cache-loom-jars
+      if: steps.plan.outputs.source_model == 'true'
     - name: Resolve native source ownership
       if: steps.plan.outputs.source_model == 'true'
       id: ownership
@@ -465,11 +467,6 @@ jobs:
         persist-credentials: false
     - name: Set up Java
       uses: ./.github/actions/setup-strata-java
-    - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
     - &verification_dependencies
       name: Restore shared verification dependencies
       id: verification_dependencies
@@ -478,15 +475,26 @@ jobs:
       with:
         path: ${{ runner.temp }}/verification-dependencies
         key: verification-dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'settings.gradle.kts', 'build.gradle.kts', 'build-logic/*.gradle.kts') }}
+        restore-keys: ${{ github.job == 'minecraft' && format('verification-dependencies-{0}-{1}-', runner.os, runner.arch) || '' }}
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: false
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
     - &use_verification_dependencies
       name: Use the read-only dependency cache
-      if: steps.verification_dependencies.outputs.cache-hit == 'true'
+      if: steps.verification_dependencies.outputs.cache-matched-key != ''
       run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
     - name: Restore complete Loom inputs for coverage
       uses: actions/cache/restore@v6
       with:
         path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-minecraft-all-${{ needs.plan.outputs.full_loom_hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
+    - uses: ./.github/actions/cache-loom-jars
+      with:
+        save: ${{ needs.plan.outputs.qodana != 'true' }}
     - name: Check JVM modules and generate coverage once
       run: bash ./gradlew :check :quality:benchmarks:check :quality:component-benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
         :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
@@ -745,9 +753,10 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-minecraft-all-${{ needs.plan.outputs.full_loom_hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
         restore-keys: |
-          loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
+          loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
+    - uses: ./.github/actions/cache-loom-jars
     - name: Generate and check documentation
       run: |-
         args=(-x :integration:docs:checkMinecraftShowcaseParity -x :integration:docs:checkComponentShowcase)
@@ -770,7 +779,7 @@ jobs:
       uses: actions/cache/save@v6
       with:
         path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
+        key: loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
   docs:
     name: Documentation links
     needs: plan
@@ -787,6 +796,7 @@ jobs:
         gradle-home-cache-excludes: caches/fabric-loom
     - *documentation_loom_inputs
     - *documentation_loom_restore
+    - uses: ./.github/actions/cache-loom-jars
     - name: Check reader documentation
       run: bash ./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill -Pstrata.minecraftVersions="$MINECRAFT_VERSION"
       env:

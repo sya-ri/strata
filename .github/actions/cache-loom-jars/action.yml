@@ -1,0 +1,40 @@
+name: Cache Minecraft distribution JARs
+description: Reuse only the client, server and merged JARs used by complete Loom builds on Linux.
+inputs:
+  directory:
+    description: Product checkout containing the target builds and catalog
+    default: .
+  save:
+    description: Allow the designated successful producer to save a cache miss
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Identify distribution inputs
+      id: inventory
+      working-directory: ${{ inputs.directory }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        export LC_ALL=C
+        hash=$(sha256sum gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties runtime/minecraft-fabric-*/build.gradle.kts | sha256sum | cut -d ' ' -f 1)
+        {
+          echo "key=loom-jars-$RUNNER_OS-$hash"
+          echo 'paths<<JARS'
+          for name in client server merged; do
+            echo "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/fabric-loom/*/minecraft-$name.jar"
+          done
+          echo 'JARS'
+        } >> "$GITHUB_OUTPUT"
+    - name: Restore distribution JARs
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.inventory.outputs.paths }}
+        key: ${{ steps.inventory.outputs.key }}
+    - name: Restore and save distribution JARs
+      if: inputs.save == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.inventory.outputs.paths }}
+        key: ${{ steps.inventory.outputs.key }}

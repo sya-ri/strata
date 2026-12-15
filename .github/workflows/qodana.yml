@@ -128,10 +128,14 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-minecraft-all-${{ steps.analysis_inputs.outputs.hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.analysis_inputs.outputs.hash }}
         restore-keys: |
-          loom-${{ runner.os }}-minecraft-
-          loom-${{ runner.os }}-documentation-
+          loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-
+          loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-
+    - uses: ./.github/actions/cache-loom-jars
+      if: hashFiles('.github/actions/cache-loom-jars/action.yml') != ''
+      with:
+        save: ${{ !startsWith(matrix.scope, 'views-') }}
     - name: Restore Qodana indexes
       id: analysis_cache
       uses: actions/cache/restore@v6

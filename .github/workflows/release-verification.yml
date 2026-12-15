@@ -73,6 +73,9 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/cache-loom-jars
+      with:
+        directory: product
     - name: Record actual toolchain and runner profile
       run: python3 release/verification.py profile
     - name: Install native dependencies and resolve tagged npm packages in parallel

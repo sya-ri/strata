@@ -128,12 +128,20 @@ Gradle dependency caches may be saved and restored inside PRs, subject to GitHub
 JVM checks seed a read-only Gradle dependency cache after resolving the verification tools.
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
+The JVM producer needs an exact dependency snapshot or seeds a new one.
+Minecraft consumers can fall back to an older read-only snapshot on the same platform.
+The JVM producer also refreshes compiled build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Missing dependencies still resolve through the normal writable Gradle cache.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 Qodana model setup and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
 The product analysis retains a full Gradle user home writer, while PR Web, documentation, workflow fixtures and Minecraft jobs avoid writing competing copies.
-Loom project caches use the OS, selected projects, and build-model hash; successful misses save their regenerated inputs.
+Complete Loom builds share a separate cache for the client, server and merged JARs.
+It follows the OS, catalog, wrapper and runtime target builds.
+Only the main analysis runner, a JVM runner without product analysis or a development Pages build can save it.
+Version-specific checks avoid downloading archives for unrelated targets.
+Loom project caches use the OS, selected projects and build-model hash.
+Complete and documentation jobs only reuse fallback project caches from the same version catalog.
 Full and reader-documentation jobs and development Pages builds use the same Loom ownership, input hash, and cache namespace.
 Source discovery, JVM coverage and documentation reuse Qodana's complete Loom inputs for the same build model.
 Documentation builds include every versioned runtime.
