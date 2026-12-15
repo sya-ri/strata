@@ -72,7 +72,7 @@ internal object ShowcaseAssetJson {
         var tokens = 0
         while (reader.peek() != JsonToken.END_DOCUMENT) {
             require(++tokens <= limits.maxJsonValues) { "Showcase JSON exceeds its token ceiling." }
-            when (reader.peek()) {
+            when (checkNotNull(reader.peek())) {
                 JsonToken.BEGIN_OBJECT -> {
                     reader.beginObject()
                     depth++
@@ -94,15 +94,15 @@ internal object ShowcaseAssetJson {
                 }
 
                 JsonToken.NAME -> {
-                    reader.nextName()
+                    val _ = reader.nextName()
                 }
 
                 JsonToken.STRING, JsonToken.NUMBER -> {
-                    reader.nextString()
+                    val _ = reader.nextString()
                 }
 
                 JsonToken.BOOLEAN -> {
-                    reader.nextBoolean()
+                    val _ = reader.nextBoolean()
                 }
 
                 JsonToken.NULL -> {
