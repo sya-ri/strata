@@ -176,9 +176,11 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
+        # A replacement Maven snapshot can change thousands of file stamps at unchanged library paths.
         key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{
           matrix.scope == 'full' && format('full-{0}', steps.analysis_inputs.outputs.full_model) ||
-          hashFiles('**/*.iml', 'strata.ipr', '.idea/modules.xml', '.idea/misc.xml') }}
+          hashFiles('**/*.iml', 'strata.ipr', '.idea/modules.xml', '.idea/misc.xml') }}-${{
+          steps.verification_dependencies.outputs.cache-matched-key || 'local' }}
         restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-
     - name: Run Qodana
       uses: JetBrains/qodana-action@v2026.2

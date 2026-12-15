@@ -321,8 +321,9 @@ Other shared roots, including authored showcase inputs, are accepted only when t
 Before analysis, disk reclamation runs only when free space is below 40 GiB; free space is logged again afterward.
 Both indexes and complete Loom inputs are saved after current-revision analysis completes and independent complete-model verification passes, including runs that fail solely on ordinary findings.
 Partitioned scans key IDE indexes to the generated project and module files, including the actual library paths.
-Build script edits that leave this model unchanged can reuse the same indexes.
 Full scans generate the model inside Qodana and instead key their indexes to the Gradle configuration and model-generation inputs.
+Both keys include the dependency snapshot actually restored, including a fallback.
+This lets the analysis job save refreshed indexes when a new snapshot changes file timestamps at the same library paths.
 On a miss, both routes can refresh older indexes for the same runner platform, Gradle wrapper, catalog, Java setup and Qodana profile.
 Workflow scheduling, artifact uploads and Python regression tests do not invalidate compatible indexes.
 Private build-logic test sources and fixtures retain their standalone verification without invalidating product indexes.
