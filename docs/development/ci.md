@@ -167,7 +167,8 @@ Every compilation, check and test still resolves its complete classpath strictly
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
 The producer needs an exact dependency snapshot or seeds a new one.
-Source discovery, JVM, Minecraft, documentation and product analysis consumers can fall back to an older read-only snapshot on the same platform.
+Source discovery, JVM checks and fixtures, Minecraft, documentation and analysis can fall back to an older read-only snapshot on the same platform.
+The standalone build-logic checks and native analysis use that snapshot too, since they resolve the same Kotlin DSL plugins as the root build.
 Release verification and preparation first look for an exact inventory snapshot visible to the workflow ref.
 If absent, they can read a separate snapshot of the same build's planned dependencies.
 Only the unsigned planner seeds that fallback after a successful dry run, so cold shards share the resolved plugins without competing for Maven Central.

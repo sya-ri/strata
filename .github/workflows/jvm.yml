@@ -457,6 +457,7 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
     - name: Check the included build independently of the product
       run: bash gradle/ci-gradle.sh -p build-logic check --build-cache -Pstrata.testKitForks=2
     - name: Upload build logic test results and ABI dumps
@@ -578,6 +579,7 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
     - name: Verify scoped JVM collection without fixture registration
       run: python3 -B gradle/verify-jvm-fixture-collection.py
     - name: Upload scoped collection evidence
