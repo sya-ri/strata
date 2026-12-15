@@ -235,8 +235,9 @@ internal class VelocityScreenService(
                 changes.toMap().also { changes.clear() }
             }
         for ((player, change) in batch) {
-            val _ = runCatching { refreshConnection(player, change.disconnected) }
-                .fold(change.result::complete, change.result::completeExceptionally)
+            val _ =
+                runCatching { refreshConnection(player, change.disconnected) }
+                    .fold(change.result::complete, change.result::completeExceptionally)
         }
     }
 
