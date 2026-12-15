@@ -414,6 +414,32 @@ jobs:
         path: integration/web/build/parity
     needs: plan
     if: needs.plan.outputs.web == 'true'
+  build-logic-checks:
+    name: Build logic checks and functional tests
+    needs: plan
+    if: needs.plan.outputs.common == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: true
+        gradle-home-cache-excludes: caches/fabric-loom
+    - name: Check the included build independently of the product
+      run: bash ./gradlew -p build-logic check --build-cache
+    - name: Upload build logic test results and ABI dumps
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: build-logic-verification
+        path: |
+          build-logic/build/test-results/test/*.xml
+          build-logic/build/kotlin/abi/
+        if-no-files-found: warn
+        retention-days: 7
   checks:
     name: JVM checks and coverage
     runs-on: ubuntu-latest
@@ -445,7 +471,7 @@ jobs:
       run: bash ./gradlew :check :quality:benchmarks:check :quality:component-benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
         :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
         :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
-        -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+        -x :build-logic:check -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
     - name: Snapshot resolved dependencies without Gradle locks or cleanup state
       if: steps.verification_dependencies.outputs.cache-hit != 'true'
       run: |
@@ -771,6 +797,7 @@ jobs:
     - jvm-fixture
     - web
     - checks
+    - build-logic-checks
     - minecraft
     - documentation
     - docs

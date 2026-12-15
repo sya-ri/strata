@@ -121,7 +121,7 @@ def check_results(jobs):
     outputs = jobs["plan"]["outputs"]
     common, web, docs, full_docs, workflow = (outputs[key] == "true" for key in ("common", "web", "docs", "docs_full", "workflow"))
     minecraft = outputs["all_minecraft"] == "true" or json.loads(outputs["minecraft"]) != [] or full_docs
-    expected = {"checks": common, "jvm-fixture": common, "web-demos": web, "web": web,
+    expected = {"checks": common, "build-logic-checks": common, "jvm-fixture": common, "web-demos": web, "web": web,
                 "workflow-checks": workflow or common, "model-guards": workflow or common,
                 "minecraft": minecraft, "documentation": full_docs, "docs": docs and not full_docs,
                 "paired-jvm": outputs.get("paired_manifest", "") != "", "preflight-qualification": outputs.get("preflight", "false") == "true"}
