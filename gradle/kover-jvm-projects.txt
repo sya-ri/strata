@@ -19,3 +19,4 @@
 :runtime:minecraft-fabric-26.1
 :runtime:minecraft-fabric-26.2
 :runtime:minecraft-fabric-26.3
+:runtime:minecraft-fabric-26.4

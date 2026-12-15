@@ -323,6 +323,11 @@ internal object MinecraftFontParityFixture {
          * RenderPearl retains interleaved shadows and restores integer Unihex advance rounding on its own dependency generation.
          */
         RenderPearlFreeType("26.3", MinecraftFontCompatibility(MinecraftTrueTypeRasterizer.FreeType, 0, fractionalUnihexAdvance = false, rejectMalformedOverlayMetadata = true, bakedGlyphMetrics = true, saturatingCeil = true, preparedTextBounds = true)),
+
+        /**
+         * The 26.4 providers use the same integer Unihex advance policy.
+         */
+        RenderPearl264("26.4", RenderPearlFreeType.compatibility),
         ;
 
         /**

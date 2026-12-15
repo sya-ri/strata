@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Transfers an empty adapter owner before allocating both destinations and uploading exact command metadata.
@@ -16,8 +15,8 @@ internal fun initializeFabricMinecraftCompositionTexture(
     indices: NativeImage,
     factors: NativeImage,
     size: IntSize,
-    sources: List<AbstractTexture?>,
-    retain: (AbstractTexture, NativeGuiResource) -> Unit,
+    sources: List<FabricTexture?>,
+    retain: (FabricTexture, NativeGuiResource) -> Unit,
 ) {
     retainFabricMinecraftPortableStorage(retain).native.initializeComposition(indices, factors, size, sources)
 }

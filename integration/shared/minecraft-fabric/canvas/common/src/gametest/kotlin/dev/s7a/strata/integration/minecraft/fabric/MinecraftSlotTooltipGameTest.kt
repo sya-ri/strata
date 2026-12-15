@@ -112,7 +112,7 @@ internal object MinecraftSlotTooltipGameTest {
                             check(hoveredField.trySetAccessible())
                             (hoveredField.get(inventory) != null).toString()
                         }.getOrElse { failure -> "unreadable:${failure.javaClass.name}:${failure.message}" }
-                    "logicalPointer=$pointer\nrawPointer=${client.mouseHandler.xpos()},${client.mouseHandler.ypos()}\n" +
+                    "logicalPointer=$pointer\n" +
                         "logicalViewport=${window.guiScaledWidth}x${window.guiScaledHeight}\n" +
                         "nativeWindow=${window.screenWidth}x${window.screenHeight}\nframebuffer=${window.width}x${window.height}\n" +
                         "guiScale=${window.guiScale}\nforeground=${context.currentScreen() === screen}\noverlay=${context.hasOverlay()}\n" +

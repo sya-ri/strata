@@ -5,7 +5,6 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasTarget
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.RenderPipelines
 
 /**
  * Extracts one prepared Canvas target into the current GUI command queue without executing a producer.
@@ -28,7 +27,7 @@ internal fun drawFabricNativeCanvas(
     RenderSystem.assertOnRenderThread()
     val native = target as FabricNativeCanvasTarget
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
+        fabricTexturedPipeline,
         native.location,
         bounds.left,
         bounds.top,

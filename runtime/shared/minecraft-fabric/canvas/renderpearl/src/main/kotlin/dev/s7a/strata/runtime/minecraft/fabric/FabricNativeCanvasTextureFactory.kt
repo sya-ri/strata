@@ -3,7 +3,6 @@ package dev.s7a.strata.runtime.minecraft.fabric
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.FilterMode
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Creates a texture wrapper borrowing Canvas color storage and Minecraft's nearest clamp sampler without transferring ownership.
@@ -19,11 +18,11 @@ import net.minecraft.client.renderer.texture.AbstractTexture
  * @throws Throwable when native sampler acquisition fails; target ownership remains with the caller.
  */
 @JvmSynthetic
-internal fun createFabricNativeCanvasTexture(target: RenderTarget): AbstractTexture = FabricCanvasBorrowedTexture(target)
+internal fun createFabricNativeCanvasTexture(target: RenderTarget): FabricTexture = FabricCanvasBorrowedTexture(target)
 
 private class FabricCanvasBorrowedTexture(
     target: RenderTarget,
-) : AbstractTexture() {
+) : FabricTexture() {
     init {
         texture = checkNotNull(target.colorTexture)
         textureView = checkNotNull(target.colorTextureView)

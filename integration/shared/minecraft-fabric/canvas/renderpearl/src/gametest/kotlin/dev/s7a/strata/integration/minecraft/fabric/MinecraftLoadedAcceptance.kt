@@ -4,7 +4,7 @@ import dev.s7a.strata.geometry.IntSize
 import java.nio.file.Path
 
 /**
- * Runs the explicitly selected acceptance scope before arming the 26.3 client shutdown proof.
+ * Runs the explicitly selected acceptance scope before arming the RenderPearl client shutdown proof.
  *
  * The wrapper remains on the standalone verification thread and delegates all native access through the client context.
  * Arming transfers only immutable receipt configuration; it does not install a screen or allocate a GPU resource.

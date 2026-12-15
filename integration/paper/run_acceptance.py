@@ -77,14 +77,14 @@ def main() -> None:
     parser.add_argument("--java", type=Path, required=True)
     parser.add_argument("--port", type=int, default=25588)
     parser.add_argument("--development-only", action="store_true")
-    parser.add_argument("--manual-ime", action="store_true", help="Run a normal 26.2 or 26.3 client for operator-driven OS IME input.")
+    parser.add_argument("--manual-ime", action="store_true", help="Run a normal 26.2, 26.3, or 26.4 client for operator-driven OS IME input.")
     arguments = parser.parse_args()
     if not arguments.version.replace(".", "").isdigit():
         parser.error("An exact numeric Minecraft release is required.")
     if not 1024 <= arguments.port <= 65535:
         parser.error("Use an unprivileged local port.")
-    if arguments.manual_ime and arguments.version not in ("26.2", "26.3"):
-        parser.error("The manual OS IME fixture supports the 26.2 and 26.3 clients.")
+    if arguments.manual_ime and arguments.version not in ("26.2", "26.3", "26.4"):
+        parser.error("The manual OS IME fixture supports the 26.2, 26.3, and 26.4 clients.")
     if arguments.minecart and (arguments.platform != "folia" or arguments.manual_ime):
         parser.error("Minecart verification requires automated Folia acceptance.")
     run_id = str(uuid.uuid4())

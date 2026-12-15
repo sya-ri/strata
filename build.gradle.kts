@@ -125,6 +125,7 @@ private data class MinecraftFabricTarget(
     val canvasFamily: CanvasFamily,
     val nativePacingFamily: NativePacingFamily,
     val sourceLinkPaths: List<String>,
+    val graphicsContext: Boolean = false,
     val hudApi: HudApi = HudApi.Callback,
     val remoteNetworkFamily: RemoteNetworkFamily = RemoteNetworkFamily.StreamCodec,
     val paperDistribution: PaperDistribution = PaperDistribution.Available,
@@ -156,20 +157,33 @@ private data class MinecraftFabricTarget(
             when (hudApi) {
                 HudApi.Callback -> "callback-gui-graphics"
                 HudApi.Layer -> "layer-delta-tracker"
-                HudApi.Registry -> if (uiFamily == UiFamily.Delta) "registry-delta-tracker" else "registry-extractor"
+                HudApi.Registry ->
+                    when {
+                        uiFamily == UiFamily.Delta -> "registry-delta-tracker"
+                        graphicsContext -> "registry-graphics"
+                        else -> "registry-extractor"
+                    }
             }
     val serverSourcePaths: List<String> =
         listOf("runtime/shared/minecraft-fabric/server/common") +
             if (remoteNetworkFamily == RemoteNetworkFamily.StreamCodec) emptyList() else listOf("runtime/shared/minecraft-fabric/server/buffer-networking")
     val networkingDirectionSourcePath: List<String> = if (remoteNetworkFamily == RemoteNetworkFamily.StreamCodec) listOf("runtime/shared/minecraft-fabric/transport/${if (remapped) "typed-directions" else "named-directions"}") else emptyList()
+    private fun nativeApiPaths(): List<String> =
+        buildList {
+            if (graphicsContext.not()) {
+                add("runtime/shared/minecraft-fabric/native/legacy")
+                if (uiFamily == UiFamily.ExtractHud || uiFamily == UiFamily.ExtractGui) add("runtime/shared/minecraft-fabric/native/gui-extractor")
+            }
+        }
+
     val allSourceLinkPaths: List<String> =
-        (sourceLinkPaths + networkingDirectionSourcePath + canvasSourcePaths + inputSourcePaths + uiInputSourcePath + serverSourcePaths + hudSourcePath + "runtime/shared/minecraft-fabric/transport/${remoteNetworkFamily.sourceRoot}").distinct()
+        (sourceLinkPaths + nativeApiPaths() + networkingDirectionSourcePath + canvasSourcePaths + inputSourcePaths + uiInputSourcePath + serverSourcePaths + hudSourcePath + "runtime/shared/minecraft-fabric/transport/${remoteNetworkFamily.sourceRoot}").distinct()
     /** Independent vanilla carried-item context selected by the verified native framebuffer API. */
     val tooltipReferenceSourcePath: String =
         when (canvasFamily) {
             CanvasFamily.OpenGlPlatformBuffers, CanvasFamily.OpenGlBuffers, CanvasFamily.OpenGlNonReloadableTextures, CanvasFamily.Blaze3dDirectTextures -> "integration/shared/minecraft-fabric/canvas/tooltip-reference/pose-gui-graphics"
             CanvasFamily.Blaze3dTextureViews, CanvasFamily.Blaze3dSamplers -> "integration/shared/minecraft-fabric/canvas/tooltip-reference/stratum-gui-graphics"
-            CanvasFamily.Blaze3dGuiExtractor, CanvasFamily.Blaze3dBindGroups, CanvasFamily.RenderPearl -> "integration/shared/minecraft-fabric/canvas/tooltip-reference/gui-extractor"
+            CanvasFamily.Blaze3dGuiExtractor, CanvasFamily.Blaze3dBindGroups, CanvasFamily.RenderPearl -> if (graphicsContext) "integration/shared/minecraft-fabric/canvas/tooltip-reference/graphics" else "integration/shared/minecraft-fabric/canvas/tooltip-reference/gui-extractor"
         }
     val canvasTestSourcePaths: List<String> =
         (if (canvasFamily == CanvasFamily.RenderPearl) emptyList() else listOf("integration/shared/minecraft-fabric/canvas/target/blaze3d")) +
@@ -242,16 +256,47 @@ val velocityJavaVersion = libs.versions.java.velocity.get().toInt()
 val minecraftJavaVersion = libs.versions.java.minecraft.get().toInt()
 val minecraftJava21Version = libs.versions.java.minecraft121.get().toInt()
 private val legacyScrollTargets = setOf(libs.versions.minecraft120.get(), libs.versions.minecraft1201.get())
-private val fabricLoaderVersion = libs.versions.fabric.loader.get()
+// The graphics-context release also raises the Fabric Loader floor and changes its bundled Mixin.
+private val legacyLoader = libs.fabric.loader
+private val currentLoader = libs.fabric.loader264
+private val legacyMixin = libs.fabric.mixin
+private val currentMixin = libs.fabric.mixin264
+private val MinecraftFabricTarget.loaderDependency get() = if (graphicsContext) currentLoader else legacyLoader
+private val MinecraftFabricTarget.mixinDependency get() = if (graphicsContext) currentMixin else legacyMixin
 private val fabricLanguageKotlinVersion = libs.versions.fabric.language.kotlin.get()
-private val fabricMixinDependency = libs.fabric.mixin
-private val canvasMixinDependency = libs.fabric.mixin
 private val canvasMixinExtrasDependency = libs.mixin.extras
 val guiGraphicsRuntimeSourceLinks =
     listOf(
         "runtime/shared/minecraft-fabric/input/gui-graphics", "runtime/shared/minecraft-fabric/rendering/gui-graphics", "runtime/shared/minecraft-fabric/screen/gui-graphics",
         "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
     )
+/** Both RenderPearl releases share the same source families except for the native extraction boundary. */
+private fun renderPearlTarget(version: String, graphicsContext: Boolean = false): MinecraftFabricTarget =
+    MinecraftFabricTarget(
+        version = version,
+        graphicsContext = graphicsContext,
+        nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
+        hudApi = MinecraftFabricTarget.HudApi.Registry,
+        uiFamily = MinecraftFabricTarget.UiFamily.ExtractHud,
+        canvasFamily = MinecraftFabricTarget.CanvasFamily.RenderPearl,
+        javaVersion = minecraftJavaVersion,
+        remapped = false,
+        sourceLinkPaths =
+            listOf(
+                "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
+                "runtime/shared/minecraft-fabric/resources/font-free-type-saturating-metrics",
+                "runtime/shared/minecraft-fabric/screen/gui-holder",
+                "runtime/shared/minecraft-fabric/resources/argb-pixels",
+                "runtime/shared/minecraft-fabric/resources/asset-skin",
+                "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
+                "runtime/minecraft-fabric-$version",
+                "runtime/shared/minecraft-fabric/screen/tooltip/gui-extractor",
+                "runtime/shared/minecraft-fabric/resources/identifier",
+                "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
+                "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
+            ),
+    )
+
 private val minecraftFabricTargets =
     listOf(
         MinecraftFabricTarget(
@@ -808,29 +853,8 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
                 ),
         ),
-        MinecraftFabricTarget(
-            version = libs.versions.minecraft263.get(),
-            nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
-            hudApi = MinecraftFabricTarget.HudApi.Registry,
-            uiFamily = MinecraftFabricTarget.UiFamily.ExtractHud,
-            canvasFamily = MinecraftFabricTarget.CanvasFamily.RenderPearl,
-            javaVersion = minecraftJavaVersion,
-            remapped = false,
-            sourceLinkPaths =
-                listOf(
-                    "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
-                    "runtime/shared/minecraft-fabric/resources/font-free-type-saturating-metrics",
-                    "runtime/shared/minecraft-fabric/screen/gui-holder",
-                    "runtime/shared/minecraft-fabric/resources/argb-pixels",
-                    "runtime/shared/minecraft-fabric/resources/asset-skin",
-                    "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
-                    "runtime/minecraft-fabric-26.3",
-                    "runtime/shared/minecraft-fabric/screen/tooltip/gui-extractor",
-                    "runtime/shared/minecraft-fabric/resources/identifier",
-                    "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
-                    "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
-                ),
-        ),
+        renderPearlTarget(libs.versions.minecraft263.get()),
+        renderPearlTarget(libs.versions.minecraft264.get(), graphicsContext = true),
     )
 private val releaseMinecraftTargetsByJavaVersion =
     minecraftFabricTargets
@@ -1342,6 +1366,7 @@ private val fontParityComparisonsByVersion =
         libs.versions.minecraft120.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft120",
         libs.versions.minecraft1205.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft1205",
         libs.versions.minecraft263.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft263",
+        libs.versions.minecraft264.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft264",
     )
 private val fontParityMinecraftVersions = fontParityComparisonsByVersion.keys
 private val selectedMinecraftExecutionTargets =
@@ -2046,14 +2071,14 @@ subprojects {
                 dependencies.add("testImplementation", dependencies.project(dependency))
             }
             dependencies.add("runtimeOnly", rootProject.libs.fabric.language.kotlin)
-            dependencies.add("testRuntimeOnly", rootProject.libs.fabric.loader)
+            dependencies.add("testRuntimeOnly", target.loaderDependency)
             dependencies.add("testImplementation", rootProject.libs.junit.jupiter)
             dependencies.add("testRuntimeOnly", rootProject.libs.junit.platform.launcher)
             extensions.configure<LoomGradleExtensionAPI> {
                 mods.register("strata") { sourceSet(project.extensions.getByType<SourceSetContainer>().named("main").get()) }
             }
         }
-        dependencies.add("compileOnly", canvasMixinDependency)
+        dependencies.add("compileOnly", target.mixinDependency)
         dependencies.add("compileOnly", canvasMixinExtrasDependency)
         val runtimeRoots = target.allSourceLinkPaths.map { sourcePath -> rootProject.file("$sourcePath/src/main") }.filter { sourceRoot -> sourceRoot != layout.projectDirectory.dir("src/main").asFile }
         val testRoots = target.allSourceLinkPaths.map { sourcePath -> rootProject.file("$sourcePath/src/test") }
@@ -2077,7 +2102,7 @@ subprojects {
         val nativeTests = target.canvasTestSourcePaths.map { sourcePath -> rootProject.file("$sourcePath/src/gametest") }
         val canvasTestDependencies = dependencies
         configurations.matching { it.name == "gametestCompileOnly" }.configureEach {
-            canvasTestDependencies.add(name, canvasMixinDependency)
+            canvasTestDependencies.add(name, target.mixinDependency)
             canvasTestDependencies.add(name, canvasMixinExtrasDependency)
         }
         extensions.configure<SourceSetContainer> {
@@ -2513,10 +2538,9 @@ subprojects {
 
     if (publishableModule) {
         if (minecraftTargetByProjectPath[project.path]?.runtimeProjectPath == project.path) {
-            dependencies.add("compileOnly", fabricMixinDependency)
             val target = minecraftTargetByProjectPath.getValue(project.path)
-            val loaderVersion = fabricLoaderVersion
-            val mixin = fabricMixinDependency.get()
+            val loaderVersion = target.loaderDependency.get().versionConstraint.requiredVersion
+            val mixin = target.mixinDependency.get()
             val mixinVersion = mixin.versionConstraint.requiredVersion
             val mixinGroup = mixin.module.group
             val toolchainManifest = FabricToolchainManifest(loaderVersion, mixinVersion, mixinGroup)

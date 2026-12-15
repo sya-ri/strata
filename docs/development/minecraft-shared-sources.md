@@ -43,6 +43,7 @@ Tracks `FabricNativeCanvasDriver`, `FabricNativeCanvasShaders`, `FabricMinecraft
 | 26.1 | ✓ |  |  |  |  |  | ✓ |  | ✓ | ✓ |  | ✓ | ✓ |  |  |
 | 26.2 | ✓ |  |  |  |  |  | ✓ |  | ✓ |  |  | ✓ |  | ✓ |  |
 | 26.3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |
+| 26.4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |
 
 ### GUI drawing
 
@@ -72,6 +73,7 @@ Tracks `FabricNativeCanvasDrawing`, `FabricMinecraftExactSampledImageDrawing` in
 | 26.1 |  | ✓ | ✓ |
 | 26.2 |  | ✓ | ✓ |
 | 26.3 |  | ✓ |  |
+| 26.4 |  | ✓ |  |
 
 ### GUI consumption and discard
 
@@ -101,6 +103,7 @@ Tracks `FabricMinecraftCanvasGuiConsumption`, `FabricMinecraftCanvasRenderStateA
 | 26.1 |  | ✓ |  | ✓ |  |
 | 26.2 |  |  |  | ✓ | ✓ |
 | 26.3 |  |  |  | ✓ | ✓ |
+| 26.4 |  |  |  | ✓ | ✓ |
 
 ### Resource lifecycle
 
@@ -130,34 +133,36 @@ Tracks `FabricNativeCanvasDestructionFactory`, `FabricNativeCanvasPortableDestru
 | 26.1 | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |
 | 26.2 |  |  | ✓ | ✓ | ✓ | ✓ |  |
 | 26.3 |  |  | ✓ | ✓ | ✓ |  | ✓ |
+| 26.4 |  |  | ✓ | ✓ | ✓ |  | ✓ |
 
 
 ## hud
 
-| Minecraft | [`callback-gui-graphics`](../../runtime/shared/minecraft-fabric/hud/callback-gui-graphics) | [`layer-delta-tracker`](../../runtime/shared/minecraft-fabric/hud/layer-delta-tracker) | [`registry-delta-tracker`](../../runtime/shared/minecraft-fabric/hud/registry-delta-tracker) | [`registry-extractor`](../../runtime/shared/minecraft-fabric/hud/registry-extractor) |
-| --- | --- | --- | --- | --- |
-| 1.20 | ✓ |  |  |  |
-| 1.20.1 | ✓ |  |  |  |
-| 1.20.2 | ✓ |  |  |  |
-| 1.20.3 | ✓ |  |  |  |
-| 1.20.4 | ✓ |  |  |  |
-| 1.20.5 | ✓ |  |  |  |
-| 1.20.6 | ✓ |  |  |  |
-| 1.21 | ✓ |  |  |  |
-| 1.21.1 | ✓ |  |  |  |
-| 1.21.2 | ✓ |  |  |  |
-| 1.21.3 | ✓ |  |  |  |
-| 1.21.4 |  | ✓ |  |  |
-| 1.21.5 |  | ✓ |  |  |
-| 1.21.6 |  |  | ✓ |  |
-| 1.21.7 |  |  | ✓ |  |
-| 1.21.8 |  |  | ✓ |  |
-| 1.21.9 |  |  | ✓ |  |
-| 1.21.10 |  |  | ✓ |  |
-| 1.21.11 |  |  | ✓ |  |
-| 26.1 |  |  |  | ✓ |
-| 26.2 |  |  |  | ✓ |
-| 26.3 |  |  |  | ✓ |
+| Minecraft | [`callback-gui-graphics`](../../runtime/shared/minecraft-fabric/hud/callback-gui-graphics) | [`layer-delta-tracker`](../../runtime/shared/minecraft-fabric/hud/layer-delta-tracker) | [`registry-delta-tracker`](../../runtime/shared/minecraft-fabric/hud/registry-delta-tracker) | [`registry-extractor`](../../runtime/shared/minecraft-fabric/hud/registry-extractor) | [`registry-graphics`](../../runtime/shared/minecraft-fabric/hud/registry-graphics) |
+| --- | --- | --- | --- | --- | --- |
+| 1.20 | ✓ |  |  |  |  |
+| 1.20.1 | ✓ |  |  |  |  |
+| 1.20.2 | ✓ |  |  |  |  |
+| 1.20.3 | ✓ |  |  |  |  |
+| 1.20.4 | ✓ |  |  |  |  |
+| 1.20.5 | ✓ |  |  |  |  |
+| 1.20.6 | ✓ |  |  |  |  |
+| 1.21 | ✓ |  |  |  |  |
+| 1.21.1 | ✓ |  |  |  |  |
+| 1.21.2 | ✓ |  |  |  |  |
+| 1.21.3 | ✓ |  |  |  |  |
+| 1.21.4 |  | ✓ |  |  |  |
+| 1.21.5 |  | ✓ |  |  |  |
+| 1.21.6 |  |  | ✓ |  |  |
+| 1.21.7 |  |  | ✓ |  |  |
+| 1.21.8 |  |  | ✓ |  |  |
+| 1.21.9 |  |  | ✓ |  |  |
+| 1.21.10 |  |  | ✓ |  |  |
+| 1.21.11 |  |  | ✓ |  |  |
+| 26.1 |  |  |  | ✓ |  |
+| 26.2 |  |  |  | ✓ |  |
+| 26.3 |  |  |  | ✓ |  |
+| 26.4 |  |  |  |  | ✓ |
 
 ## input
 
@@ -189,6 +194,7 @@ Tracks `FabricMinecraftInventoryBridge`, `FabricMinecraftInventoryNative`, `Fabr
 | 26.1 |  | ✓ |  |  | ✓ |
 | 26.2 |  | ✓ |  |  | ✓ |
 | 26.3 |  | ✓ |  |  | ✓ |
+| 26.4 |  | ✓ |  |  | ✓ |
 
 ### Focused keyboard and text input
 
@@ -218,6 +224,7 @@ Tracks `FabricMinecraftFocusedInputMapping` in each runtime's configured main so
 | 26.1 |  | ✓ |
 | 26.2 |  | ✓ |
 | 26.3 |  | ✓ |
+| 26.4 |  | ✓ |
 
 ### Native keyboard and pointer mapping
 
@@ -247,6 +254,7 @@ Tracks `FabricMinecraftKeyMapping`, `FabricMinecraftPointerMapping` in each runt
 | 26.1 | ✓ | ✓ |  |
 | 26.2 | ✓ | ✓ |  |
 | 26.3 |  |  | ✓ |
+| 26.4 |  |  | ✓ |
 
 ### Mouse routing
 
@@ -276,6 +284,7 @@ Tracks `FabricUiMouseMixin` in each runtime's configured main sources.
 | 26.1 | ✓ |  |
 | 26.2 |  | ✓ |
 | 26.3 |  | ✓ |
+| 26.4 |  | ✓ |
 
 ### Window focus hook
 
@@ -305,7 +314,36 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 | 26.1 | ✓ |  |
 | 26.2 | ✓ |  |
 | 26.3 |  | ✓ |
+| 26.4 |  | ✓ |
 
+
+## native
+
+| Minecraft | [`legacy`](../../runtime/shared/minecraft-fabric/native/legacy) | [`gui-extractor`](../../runtime/shared/minecraft-fabric/native/gui-extractor) |
+| --- | --- | --- |
+| 1.20 | ✓ |  |
+| 1.20.1 | ✓ |  |
+| 1.20.2 | ✓ |  |
+| 1.20.3 | ✓ |  |
+| 1.20.4 | ✓ |  |
+| 1.20.5 | ✓ |  |
+| 1.20.6 | ✓ |  |
+| 1.21 | ✓ |  |
+| 1.21.1 | ✓ |  |
+| 1.21.2 | ✓ |  |
+| 1.21.3 | ✓ |  |
+| 1.21.4 | ✓ |  |
+| 1.21.5 | ✓ |  |
+| 1.21.6 | ✓ |  |
+| 1.21.7 | ✓ |  |
+| 1.21.8 | ✓ |  |
+| 1.21.9 | ✓ |  |
+| 1.21.10 | ✓ |  |
+| 1.21.11 | ✓ |  |
+| 26.1 | ✓ | ✓ |
+| 26.2 | ✓ | ✓ |
+| 26.3 | ✓ | ✓ |
+| 26.4 |  |  |
 
 ## rendering
 
@@ -333,6 +371,7 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 | 26.1 |  |  |  |  |  |  | ✓ |
 | 26.2 |  |  |  |  |  |  | ✓ |
 | 26.3 |  |  |  |  |  |  | ✓ |
+| 26.4 |  |  |  |  |  |  | ✓ |
 
 ## resources
 
@@ -360,6 +399,7 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 | 26.1 |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ | ✓ |  |  |  | ✓ |  |  | ✓ | ✓ | ✓ |  |
 | 26.2 |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ | ✓ |  |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ |
 | 26.3 |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ | ✓ |  |  |  | ✓ |  |  | ✓ | ✓ | ✓ |  |
+| 26.4 |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ | ✓ |  |  |  | ✓ |  |  | ✓ | ✓ | ✓ |  |
 
 ## screen
 
@@ -387,6 +427,7 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 | 26.1 |  |  | ✓ |  |  |  |  |  | ✓ | ✓ | ✓ |  |
 | 26.2 |  |  |  |  |  |  |  |  |  | ✓ | ✓ | ✓ |
 | 26.3 |  |  |  |  |  |  |  |  |  | ✓ | ✓ | ✓ |
+| 26.4 |  |  |  |  |  |  |  |  |  | ✓ | ✓ | ✓ |
 
 ## server
 
@@ -414,6 +455,7 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 | 26.1 |  |
 | 26.2 |  |
 | 26.3 |  |
+| 26.4 |  |
 
 ## transport
 
@@ -441,3 +483,4 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 | 26.1 |  | ✓ |  | ✓ |
 | 26.2 |  | ✓ |  | ✓ |
 | 26.3 |  | ✓ |  | ✓ |
+| 26.4 |  | ✓ |  | ✓ |

@@ -100,7 +100,7 @@ internal class FabricNativeCanvasTarget private constructor(
             val location = minecraftResourceLocation("strata", "runtime/canvas/${sequence.getAndIncrement().toULong()}")
             val target = FabricNativeCanvasTarget(renderTarget, location)
             try {
-                Minecraft.getInstance().textureManager.register(location, createFabricNativeCanvasTexture(renderTarget))
+                registerCanvasTexture(location, createFabricNativeCanvasTexture(renderTarget))
             } catch (failure: Throwable) {
                 throw NativeCanvasAllocationFailure(target, failure)
             }

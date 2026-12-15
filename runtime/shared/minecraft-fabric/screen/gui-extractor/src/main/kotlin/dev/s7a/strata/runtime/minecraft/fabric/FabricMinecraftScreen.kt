@@ -60,7 +60,7 @@ public class FabricMinecraftScreen private constructor(
     private var parent: Screen?,
     private val minecraftClient: Minecraft,
     private val controls: RuntimeUiController?,
-) : Screen(mapMinecraftText(host.title)),
+) : FabricScreenBase(mapMinecraftText(host.title)),
     AutoCloseable {
     private var closed = false
 

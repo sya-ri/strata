@@ -1,14 +1,13 @@
 package dev.s7a.strata.runtime.minecraft.fabric
 
 import com.mojang.blaze3d.systems.RenderSystem
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Owns staged device allocations while exposing an inert texture-manager view.
  * The generation fences initialization and GUI consumption before requesting destruction.
  * The compatible texture/view fields are cleared only after every independent native close succeeds.
  */
-internal abstract class FabricMinecraftPortableTextureStorage : AbstractTexture() {
+internal abstract class FabricMinecraftPortableTextureStorage : FabricTexture() {
     /**
      * Records each allocation before another operation can fail and retains it through physical acknowledgement.
      */

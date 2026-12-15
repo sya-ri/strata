@@ -19,7 +19,6 @@ import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResourceSet
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResources
 import dev.s7a.strata.runtime.minecraft.fabric.FabricVulkanDestroyedResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import net.minecraft.client.renderer.texture.AbstractTexture
 import java.lang.reflect.InvocationTargetException
 
 /**
@@ -92,7 +91,7 @@ internal object MinecraftCanvasVulkanPortableQuotaValidation : MinecraftCanvasIn
             val pixels = NativeImage(1, 1, false)
             generation.pixels = pixels
             pixels.setPixel(0, 0, 0xFFFF0000.toInt())
-            val retain: (AbstractTexture, NativeGuiResource) -> Unit = { texture, storage ->
+            val retain: (Any, NativeGuiResource) -> Unit = { texture, storage ->
                 control.resources.add(token, storage)
                 generation.texture = texture
                 generation.storage = storage
@@ -122,7 +121,7 @@ internal object MinecraftCanvasVulkanPortableQuotaValidation : MinecraftCanvasIn
     @Suppress("StringLiteralComparison") // The method selector is JVM adapter metadata, not a domain discriminator.
     private fun initializeTexture(
         pixels: NativeImage,
-        retain: (AbstractTexture, NativeGuiResource) -> Unit,
+        retain: (Any, NativeGuiResource) -> Unit,
     ) {
         val type = Class.forName("dev.s7a.strata.runtime.minecraft.fabric.FabricMinecraftPortableTextureOwnershipKt", true, javaClass.classLoader)
         val method = type.declaredMethods.single { it.name == "initializeFabricMinecraftPortableTexture" && it.parameterCount == 2 }
@@ -256,7 +255,7 @@ internal object MinecraftCanvasVulkanPortableQuotaValidation : MinecraftCanvasIn
         val token: NativeGuiResourceSet,
     ) {
         var pixels: NativeImage? = null
-        var texture: AbstractTexture? = null
+        var texture: Any? = null
         var storage: NativeGuiResource? = null
         var nativeTexture: VulkanGpuTexture? = null
         var nativeView: VulkanGpuTextureView? = null

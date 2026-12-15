@@ -6,7 +6,6 @@ import dev.s7a.strata.component.PlayerSkinSource
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.ResourceId
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.core.ClientAsset
 import net.minecraft.world.entity.player.PlayerSkin
 import net.minecraft.world.item.component.ResolvableProfile
@@ -51,10 +50,7 @@ internal fun fabricMinecraftSkinReference(skin: PlayerSkin): FabricMinecraftSkin
             }
 
             is ClientAsset.DownloadedTexture -> {
-                val texture = minecraft.textureManager.getTexture(body.texturePath())
-                check(texture is DynamicTexture) { "The downloaded player skin is not backed by a dynamic texture." }
-                val image = checkNotNull(texture.pixels) { "The downloaded player skin has already been released." }
-                createPlayerSkinSnapshot(image)
+                snapshotDownloadedSkin(minecraft, body.texturePath())
             }
 
             else -> {

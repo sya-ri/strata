@@ -96,7 +96,7 @@ internal object MinecraftNativeFontVertices {
         val device = RenderSystem.getDevice()
         device.createBuffer({ "Strata actual native font atlas readback" }, GpuBuffer.USAGE_COPY_DST or GpuBuffer.USAGE_MAP_READ, rowBytes.toLong() * height).use { buffer ->
             val encoder = device.createCommandEncoder()
-            encoder.copyTextureToBuffer(texture, buffer, 0L, {}, 0)
+            copyTestTexture(encoder, texture, buffer)
             encoder.createFence().use { fence ->
                 encoder.submit()
                 check(fence.awaitCompletion(5_000_000_000L)) { "Actual native atlas readback did not finish before its bounded GPU timeout." }

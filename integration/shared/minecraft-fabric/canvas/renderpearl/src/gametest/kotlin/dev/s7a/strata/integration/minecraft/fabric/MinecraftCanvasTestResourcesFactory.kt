@@ -37,7 +37,7 @@ internal fun createMinecraftCanvasTestResources(): MinecraftCanvasTestResources 
             throw failure
         }
     try {
-        device.createCommandEncoder().writeToTexture(texture, image)
+        uploadTestImage(device.createCommandEncoder(), texture, image)
     } catch (failure: Throwable) {
         texture.close()
         image.close()

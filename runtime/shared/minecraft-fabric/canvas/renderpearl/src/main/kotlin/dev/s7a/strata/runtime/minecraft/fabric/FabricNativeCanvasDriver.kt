@@ -6,9 +6,7 @@ import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.GpuFence
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout
-import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.UniformType
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTexture
@@ -102,8 +100,8 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
         val uniform = createUniform(target.size)
         retain(uniform)
         val encoder = device.createCommandEncoder()
-        encoder.createRenderPass({ "Strata Canvas capture" }, checkNotNull(target.renderTarget.colorTextureView), Optional.empty()).use { pass ->
-            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+        FabricRenderPasses.begin(encoder, { "Strata Canvas capture" }, checkNotNull(target.renderTarget.colorTextureView)).use { pass ->
+            pass.setPipeline(FabricRenderPasses.compile(pipeline))
             pass.setUniform("CanvasCapture", uniform)
             pass.setUniform("InSampler", sourceView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
             pass.draw(3, 1, 0, 0)
@@ -172,9 +170,9 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
         return fence
     }
 
-    private fun pipeline(origin: MinecraftCanvasTextureOrigin): RenderPipeline {
+    private fun pipeline(origin: MinecraftCanvasTextureOrigin): FabricPipeline {
         val suffix = if (origin == MinecraftCanvasTextureOrigin.TopLeft) "top_left" else "bottom_left"
-        return RenderPipeline
+        return FabricPipeline
             .builder()
             .withLocation(minecraftResourceLocation("strata", "pipeline/canvas_$suffix"))
             .withVertexShader(minecraftResourceLocation("strata", "core/canvas"))
@@ -186,7 +184,7 @@ internal object FabricNativeCanvasDriver : NativeCanvasDriver {
                     .withUniform("CanvasCapture", UniformType.UNIFORM_BUFFER)
                     .build(),
             ).withDepthStencilState(Optional.empty())
-            .withColorTargetState(ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+            .withColorTargetState(FabricRenderPasses.colorTarget)
             .withCull(false)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build()

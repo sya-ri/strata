@@ -45,7 +45,9 @@ It does not apply a blanket image tolerance or reuse historical accepted pixels.
 
 The standard native renderer draws the unchanged scene into both its ordinary RGBA8 target and an owned RGBA32F target at the same physical viewport and GUI scale.
 Minecraft 26.2 and 26.3 validate a pipeline's declared color format against the actual target, so their capture copies the native pipeline declaration and changes only its color attachment format.
-The GPU capture source roots use each generation's native APIs, including RenderPearl in 26.3, while the scene and independent comparison contract remain shared.
+In 26.4 the attachment format belongs to the render pass.
+The test-only GUI mixin selects a float pass for the RGBA32F target and leaves ordinary GUI passes unchanged.
+The GPU capture source roots use each generation's native APIs, including RenderPearl in 26.3 and 26.4, while the scene and independent comparison contract remain shared.
 Every scale first renders the same declaration into RGBA8, requires every ordinary screenshot pixel to be opaque, and requires exact RGB equality at every pixel; `visibleRgbCalibration=exact` records this observation.
 Minecraft normalizes ordinary screenshot alpha to 255, so that screenshot cannot establish equality of hidden framebuffer alpha.
 The raw calibration image is retained without changing its alpha, hashed in the receipt, and compared again offline.
@@ -68,14 +70,14 @@ The native oracle serializes the standard font manager's preparation work to avo
 The Minecraft 1.20.5 development and production test launches also set the game's `max.bg.threads` limit to one, keeping ordinary resource reloads serial when the reference-font fixture shares an unsynchronized native face.
 This test-only launch setting leaves font resources, providers, rendering, and acceptance assertions unchanged.
 
-The representative ordinary-font fixtures compare Minecraft 1.20, 1.20.5, and 26.3 at GUI scales 1, 2, and 3; a pass requires fresh successful receipts from the selected revision and environment.
+The representative ordinary-font fixtures compare Minecraft 1.20, 1.20.5, 26.3, and 26.4 at GUI scales 1, 2, and 3; a pass requires fresh successful receipts from the selected revision and environment.
 Each target compares 23 provider metric probes, 21 glyph rasters, 20 layout rows, and 1,146,880 final pixels across the three scales, with no unclassified final-image differences.
 The scene includes a custom muted foreground without a shadow through the standard Text API.
 A successful receipt establishes evidence for its resources, target contract, and device observations, not pixel identity for every resource pack or graphics device.
 Build-only native evidence lives under each representative integration module's `font-parity` output; the separate CPU receipts live under `runtime/minecraft-fonts-lwjgl/build/font-offline-parity`.
 Earlier failed runs remain diagnostics, not acceptance receipts.
 
-Minecraft 26.3 also runs a separate default-font readability scene with Japanese, Korean, and a supplementary emoji, using the active resource stack and unchanged native font options.
+Minecraft 26.3 and 26.4 also run a separate default-font readability scene with Japanese, Korean, and a supplementary emoji, using the active resource stack and unchanged native font options.
 Its custom muted shadowless text must match native Minecraft, Fabric, and headless ARGB exactly at GUI scales 1, 2, and 3, without a GPU-difference allowance.
 The `font-parity/readability` receipt records resource hashes, options, actual scales, and full-frame captures; separately labelled Text and TextArea previews are newly rasterized headlessly at scales 2 and 3.
 These previews explain the loss of CJK strokes at scale 1 without substituting a different font or enlarging an existing raster; see [rendering density](../guides/text.md#rendering-density).

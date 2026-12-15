@@ -2,7 +2,6 @@ package dev.s7a.strata.runtime.minecraft.fabric
 
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Separates a borrowed texture-manager view from its staged, generation-owned native allocations.
@@ -21,7 +20,7 @@ internal class FabricMinecraftPortableNativeStorage : NativeGuiResource {
      * Non-owning registration view whose close never releases generation-owned storage.
      */
     @get:JvmSynthetic
-    internal val texture: AbstractTexture
+    internal val texture: FabricTexture
         get() = native
 
     @JvmSynthetic

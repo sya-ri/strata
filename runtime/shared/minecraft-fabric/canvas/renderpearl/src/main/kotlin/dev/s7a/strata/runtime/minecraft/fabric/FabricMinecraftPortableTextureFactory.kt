@@ -3,9 +3,6 @@ package dev.s7a.strata.runtime.minecraft.fabric
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.GpuFormat
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
-import com.mojang.renderpearl.api.pipeline.UniformType
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTexture
 import dev.s7a.strata.geometry.IntRect
@@ -14,12 +11,9 @@ import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.render.TextureSetup
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.state.gui.BlitRenderState
-import net.minecraft.client.renderer.texture.AbstractTexture
 import org.joml.Matrix3x2f
 import org.joml.Vector4f
-import java.util.Optional
 
 /**
  * Uploads only exact axis metadata for deferred GUI sampling, transferring ownership before allocation.
@@ -32,8 +26,8 @@ import java.util.Optional
 internal fun initializeFabricMinecraftSampledTexture(
     indices: NativeImage,
     size: IntSize,
-    source: AbstractTexture,
-    retain: (AbstractTexture, NativeGuiResource) -> Unit,
+    source: FabricTexture,
+    retain: (FabricTexture, NativeGuiResource) -> Unit,
 ): Boolean {
     initializeFabricMinecraftPortableTexture(indices, retain)
     return true
@@ -46,8 +40,8 @@ internal fun initializeFabricMinecraftSampledTexture(
 @JvmSynthetic
 internal fun drawFabricMinecraftExactSampledImage(
     graphics: GuiGraphicsExtractor,
-    source: AbstractTexture,
-    prepared: AbstractTexture,
+    source: FabricTexture,
+    prepared: FabricTexture,
     bounds: IntRect,
 ) {
     RenderSystem.assertOnRenderThread()
@@ -88,7 +82,7 @@ internal class FabricMinecraftPortableNativeTexture : FabricMinecraftPortableTex
         texture = owned.allocate { device.createTexture({ "Strata immutable portable layer" }, GpuTexture.USAGE_COPY_DST or GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, pixels.width, pixels.height, 1, 1) }
         sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
         textureView = owned.allocate { device.createTextureView(checkNotNull(texture)) }
-        device.createCommandEncoder().writeToTexture(checkNotNull(texture), pixels)
+        FabricRenderPasses.upload(device.createCommandEncoder(), checkNotNull(texture), pixels)
     }
 
     /**
@@ -101,7 +95,7 @@ internal class FabricMinecraftPortableNativeTexture : FabricMinecraftPortableTex
         indices: NativeImage,
         factors: NativeImage,
         size: IntSize,
-        sources: List<AbstractTexture?>,
+        sources: List<FabricTexture?>,
     ) {
         RenderSystem.assertOnRenderThread()
         val device = RenderSystem.getDevice()
@@ -120,14 +114,14 @@ internal class FabricMinecraftPortableNativeTexture : FabricMinecraftPortableTex
         val (factorTexture, factorView) = targets.factors
         val nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
         val encoder = device.createCommandEncoder()
-        encoder.writeToTexture(indexTexture, indices)
-        encoder.writeToTexture(factorTexture, factors)
+        FabricRenderPasses.upload(encoder, indexTexture, indices)
+        FabricRenderPasses.upload(encoder, factorTexture, factors)
         encoder.clearColorTexture(outputs[0].first, Vector4f(0f, 0f, 0f, 0f))
-        val compiled = RenderSystem.getCompiledPipeline(fabricMinecraftCompositionPipeline())
+        val compiled = FabricRenderPasses.compile(fabricMinecraftCompositionPipeline())
         sources.forEachIndexed { index, source ->
             val previous = outputs[index % 2].second
             val target = outputs[(index + 1) % 2].second
-            encoder.createRenderPass({ "Strata ordered portable composition" }, target, Optional.empty()).use { pass ->
+            FabricRenderPasses.begin(encoder, { "Strata ordered portable composition" }, target).use { pass ->
                 pass.setPipeline(compiled)
                 pass.setUniform("InSampler", source?.getTextureView() ?: previous, nearest)
                 pass.setUniform("DestinationSampler", previous, nearest)
@@ -141,15 +135,3 @@ internal class FabricMinecraftPortableNativeTexture : FabricMinecraftPortableTex
         sampler = nearest
     }
 }
-
-private val samplingPipeline: RenderPipeline =
-    RenderPipeline
-        .builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation(minecraftResourceLocation("strata", "pipeline/sampled_gui"))
-        .withFragmentShader(minecraftResourceLocation("strata", "core/sampled_gui"))
-        .withBindGroupLayout(
-            BindGroupLayout
-                .builder()
-                .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
-                .build(),
-        ).build()

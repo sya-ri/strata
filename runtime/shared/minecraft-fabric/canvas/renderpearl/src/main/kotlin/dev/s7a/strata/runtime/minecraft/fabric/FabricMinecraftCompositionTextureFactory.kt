@@ -1,11 +1,8 @@
 package dev.s7a.strata.runtime.minecraft.fabric
 
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout
-import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.UniformType
 import java.util.Optional
 
@@ -18,8 +15,8 @@ internal fun supportsFabricMinecraftOrderedComposition(): Boolean {
     return 4096 <= fabricMinecraftMaximumTextureSize()
 }
 
-private val compositionPipeline: RenderPipeline =
-    RenderPipeline
+private val compositionPipeline: FabricPipeline =
+    FabricPipeline
         .builder()
         .withLocation(minecraftResourceLocation("strata", "pipeline/portable_composition"))
         .withVertexShader(minecraftResourceLocation("strata", "core/portable_composition"))
@@ -33,7 +30,7 @@ private val compositionPipeline: RenderPipeline =
                 .withUniform("FactorSampler", UniformType.COMBINED_IMAGE_SAMPLER)
                 .build(),
         ).withDepthStencilState(Optional.empty())
-        .withColorTargetState(ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+        .withColorTargetState(FabricRenderPasses.colorTarget)
         .withCull(false)
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .build()
@@ -42,4 +39,4 @@ private val compositionPipeline: RenderPipeline =
  * Borrows the fixed pipeline description; compiled programs follow the existing host device cache lifetime.
  */
 @JvmSynthetic
-internal fun fabricMinecraftCompositionPipeline(): RenderPipeline = compositionPipeline
+internal fun fabricMinecraftCompositionPipeline(): FabricPipeline = compositionPipeline

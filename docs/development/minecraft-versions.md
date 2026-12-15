@@ -73,6 +73,7 @@ The following distinctions describe implementation ownership, not cross-version 
 
 | Minecraft | Native boundary |
 | --- | --- |
+| 26.4 | GUI callbacks read pointer coordinates and partial ticks from the extractor. Texture providers own registration and RenderPearl passes declare their attachment layout. |
 | 26.3 | SDL physical input, `Window.onFocus(boolean)`, and RenderPearl GPU interfaces and compiled pipelines, with the GUI holder screen API and integer Unihex advance |
 | 26.2 | `Minecraft.gui.screen()` and `Minecraft.gui.setScreen` |
 | 26.1 | `Minecraft.screen` and `Minecraft.setScreen` |

@@ -19,5 +19,5 @@ dependencies {
 }
 
 loom {
-    accessWidenerPath.set(rootProject.file("runtime/shared/minecraft-fabric/canvas/renderpearl/src/main/resources/strata-sampled-gui.accesswidener"))
+    accessWidenerPath.set(file("src/main/resources/strata-sampled-gui.accesswidener"))
 }

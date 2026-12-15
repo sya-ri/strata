@@ -1,8 +1,6 @@
 package dev.s7a.strata.integration.minecraft.fabric
 
 import com.mojang.blaze3d.platform.NativeImage
-import dev.s7a.strata.component.ImageSource
-import dev.s7a.strata.component.PlayerSkinSource
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.ResourceId
@@ -16,10 +14,7 @@ import dev.s7a.strata.runtime.minecraft.fabric.loadCurrentMinecraftPlayerSkin
 import dev.s7a.strata.runtime.minecraft.fabric.loadMinecraftUiImage
 import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFactory
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import dev.s7a.strata.text.UiText
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.social.SocialInteractionsScreen
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import java.nio.file.Files
 import java.nio.file.Path
@@ -66,7 +61,7 @@ internal object MinecraftSocialParity {
                 require(native.width == viewport.width && native.height == viewport.height) {
                     "The native Social Interactions capture has the wrong size."
                 }
-                val rendered = renderHeadless(profile, assets)
+                val rendered = context.computeOnClient { renderHeadless(profile, assets) }
                 Files.write(output.resolve("strata-social-headless.png"), rendered.encodePng())
                 requireExactPixels(native, rendered)
                 context.setScreen { createMinecraftScreen(definition(assets), profile, parent = null) }
@@ -108,11 +103,7 @@ internal object MinecraftSocialParity {
         createMinecraftUiHost(definition(assets), profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
             val frame = host.frame(viewport)
-            val expectedPlayerLabels =
-                setOf(
-                    UiText.Literal("${assets.playerName} - New World - 1 player"),
-                    UiText.Literal(assets.playerName),
-                )
+            val expectedPlayerLabels = socialLabels(assets.playerName)
             val actualLabels = frame.semantics.mapNotNull { entry -> entry.semantics.label }.toSet()
             require(actualLabels.containsAll(expectedPlayerLabels)) {
                 "The headless Social Interactions definition did not retain the active production profile name '${assets.playerName}'."
@@ -120,13 +111,7 @@ internal object MinecraftSocialParity {
             rasterizeHeadless(frame.drawCommands, viewport)
         }
 
-    private fun definition(assets: SocialAssets) =
-        createSocialScreenDefinition(
-            panel = ImageSource.Pixels(assets.panel),
-            searchIcon = ImageSource.Pixels(assets.search),
-            playerSkin = PlayerSkinSource.Pixels(assets.skin),
-            playerName = assets.playerName,
-        )
+    private fun definition(assets: SocialAssets) = socialDefinition(assets.panel, assets.search, assets.skin, assets.playerName)
 
     private fun requireExactPixels(
         native: NativeImage,
@@ -153,19 +138,14 @@ internal object MinecraftSocialParity {
         context.waitFor { minecraft -> (MinecraftClientScreenAccess.currentScreen(minecraft) is FabricMinecraftScreen).not() }
     }
 
-    private class DeterministicSocialInteractionsScreen : SocialInteractionsScreen() {
-        override fun extractBackground(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
+    private class DeterministicSocialInteractionsScreen : ReferenceSocialInteractionsScreen() {
+        override fun drawBackground(graphics: GuiGraphicsExtractor) {
             graphics.fill(0, 0, width, height, OPAQUE_BLACK)
             extractMenuBackgroundTexture(graphics, MENU_BACKGROUND, 0, 0, 0.0f, 0.0f, width, height)
             val marginX = (width - 238) / 2
             val windowHeight = maxOf(52, height - 144)
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, socialBackground, marginX + 3, 64, 236, windowHeight + 16)
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, searchIcon, marginX + 13, 76, 12, 12)
+            graphics.blitSprite(testGuiPipeline, socialBackground, marginX + 3, 64, 236, windowHeight + 16)
+            graphics.blitSprite(testGuiPipeline, searchIcon, marginX + 13, 76, 12, 12)
         }
     }
 
