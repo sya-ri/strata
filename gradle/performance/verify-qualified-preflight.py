@@ -34,8 +34,9 @@ class QualificationCase(Enum):
 def ci_matrix():
     """Separate independent rejection cases from the complete paired timing route."""
     return {"include": [
-        {"id": "complete", "cases": [QualificationCase.COMPLETE.selector], "host_boundary": True},
-        {"id": "negative", "cases": [case.selector for case in QualificationCase if case is not QualificationCase.COMPLETE], "host_boundary": False},
+        {"id": "complete", "cases": [QualificationCase.COMPLETE.selector], "host_boundary": False},
+        {"id": "negative", "cases": [QualificationCase.MISSING_CONTROL.selector, QualificationCase.ALTERED_BYTES.selector], "host_boundary": False},
+        {"id": "controller-failure", "cases": [QualificationCase.CONTROLLER_FAILURE.selector], "host_boundary": True},
     ]}
 
 

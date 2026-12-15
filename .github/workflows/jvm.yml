@@ -258,7 +258,6 @@ jobs:
     - uses: actions/checkout@v7
       with:
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
-        fetch-depth: 0
         persist-credentials: false
     - uses: ./.github/actions/setup-strata-java
       id: java
@@ -266,7 +265,7 @@ jobs:
         paired: 'true'
     - uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: ${{ matrix.id != 'complete' }}
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Verify real resource refusal and terminal cleanup
       if: matrix.host_boundary
@@ -333,7 +332,7 @@ jobs:
     - name: Check out source
       uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        persist-credentials: false
     - name: Set up workflow tools
       uses: jdx/mise-action@v5
       with:
@@ -422,7 +421,7 @@ jobs:
     - name: Check out source
       uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        persist-credentials: false
     - name: Set up Java
       uses: ./.github/actions/setup-strata-java
     - name: Set up Gradle
