@@ -123,7 +123,7 @@ jobs:
           'gradle/kover-jvm-projects.txt', 'gradle/performance-modules.tsv',
           'gradle/java-toolchains.py', 'gradle/plan-minecraft-ci.sh',
           'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
-          'build-logic/src/main/**', 'qodana.yaml', '.github/workflows/qodana.yml',
+          'build-logic/src/main/**', 'qodana.yaml',
           '!build-logic/src/test/**'
           ) }}" >> "$GITHUB_OUTPUT"
     - name: Restore Minecraft Loom project cache
@@ -144,7 +144,7 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        key: qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}
+        key: qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ steps.analysis_inputs.outputs.qodana_hash }}
     - name: Prepare complete model and select PR inspection paths
       if: matrix.scope != 'full'
       run: |
