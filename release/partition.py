@@ -12,7 +12,7 @@ import sys
 import verification as v
 
 PLAN = Path("build/verification-plan")
-BUILD_LOGIC = dict(id="build-logic", kind="build-logic", arguments=["-p", "build-logic", "check", "--build-cache"])
+BUILD_LOGIC = dict(id="build-logic", kind="build-logic", arguments=["-p", "build-logic", "check", "--build-cache", "-Pstrata.testKitForks=2"])
 WEB_CHECKS = {":api:check", ":runtime:core:check", ":runtime:web:check", ":examples:web:check", ":integration:web:check"}
 JS_TESTS = [f":{owner}:{task}" for owner in ("api", "runtime:core")
             for task in ("jsBrowserTest", "jsNodeTest")]

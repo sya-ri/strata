@@ -444,7 +444,7 @@ jobs:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Check the included build independently of the product
-      run: bash ./gradlew -p build-logic check --build-cache
+      run: bash ./gradlew -p build-logic check --build-cache -Pstrata.testKitForks=2
     - name: Upload build logic test results and ABI dumps
       if: always()
       uses: actions/upload-artifact@v7

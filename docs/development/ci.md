@@ -114,6 +114,7 @@ Only the native showcase comparison and its CPU reference rendering stay with th
 An explicitly empty Minecraft selection admits only the documentation asset owner when full documentation is requested.
 Common checks and Kover share one Gradle invocation so JVM tests run once.
 The included build runs its own complete `check` in parallel with product checks, including TestKit functional tests, plugin validation, lint and ABI verification.
+The standalone CI jobs run up to two test classes at a time, each in its own worker so that the associated TestKit daemons terminate when the class finishes.
 The common Gradle invocation excludes only the included build's check entry point in addition to the separately owned browser and Node tests.
 The result gate requires both jobs for every common plan.
 The complete compiled fixture keeps every paired sample on one Windows host.
