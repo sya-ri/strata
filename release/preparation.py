@@ -23,7 +23,7 @@ def select_rehearsal(commit, controller):
                          "Rehearsal requires full immutable product and controller SHAs.")
     verification.require(controller == os.environ["GITHUB_SHA"], "Selected rehearsal controller differs from this workflow.")
     subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], check=True)
-    source = subprocess.check_output(["git", "show", commit + ":build.gradle.kts"], text=True)
+    source = subprocess.check_output(["git", "show", commit + ":build.gradle.kts"], encoding="utf-8")
     match = re.search(r'^version = "([0-9]+\.[0-9]+\.[0-9]+)"$', source, re.MULTILINE)
     verification.require(match is not None, "Rehearsal requires the product's existing stable build version.")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:

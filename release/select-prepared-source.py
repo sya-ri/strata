@@ -18,7 +18,7 @@ def main():
         raise ValueError("Expected a stable tag and full product commit.")
     subprocess.run(["bash", "release/verify-release-tag.sh", tag, commit], check=True)
     subprocess.run(["git", "merge-base", "--is-ancestor", commit, os.environ["GITHUB_SHA"]], check=True)
-    source = subprocess.check_output(["git", "show", commit + ":build.gradle.kts"], text=True)
+    source = subprocess.check_output(["git", "show", commit + ":build.gradle.kts"], encoding="utf-8")
     if re.search(r'^version = "' + re.escape(tag[1:]) + '"$', source, re.MULTILINE) is None:
         raise ValueError("Root project version differs from the release tag.")
     subprocess.run(["bash", "release/verify-github-tag-ruleset.sh", "release/github-release-tag-ruleset.json",
