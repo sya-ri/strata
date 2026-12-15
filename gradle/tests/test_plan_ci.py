@@ -120,7 +120,7 @@ class PlanCiTest(unittest.TestCase):
 
     def test_aggregate_requires_exact_selected_successes_and_planned_skips(self):
         paired = {"paired-jvm", "preflight-qualification"}
-        ordinary = {"checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "model-guards", "minecraft", "documentation", "docs"}
+        ordinary = {"checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "minecraft", "documentation", "docs"}
         for full, manifest in ((False, ""), (False, ".github/performance/owned/manifest.json"), (True, ""), (True, ".github/performance/owned/manifest.json")):
             outputs = {key: json.dumps(value) for key, value in planner.plan([], full=full).items()}
             outputs.update(paired_manifest=manifest, preflight=json.dumps(full or bool(manifest)))
@@ -140,7 +140,7 @@ class PlanCiTest(unittest.TestCase):
     def test_web_only_requires_screenshots_and_the_browser_matrix(self):
         outputs = {key: json.dumps(value) for key, value in planner.plan(["tools/web/build.mjs"]).items()}
         jobs = {name: {"result": "skipped"} for name in ("checks", "inventory", "build-logic-checks", "jvm-fixture", "workflow-checks",
-                "model-guards", "minecraft", "documentation", "docs", "paired-jvm", "preflight-qualification")}
+                "minecraft", "documentation", "docs", "paired-jvm", "preflight-qualification")}
         jobs["plan"] = {"result": "success", "outputs": outputs}
         jobs.update({name: {"result": "success"} for name in ("web", "web-demos")})
         self.check_outcomes(jobs)
@@ -153,7 +153,7 @@ class PlanCiTest(unittest.TestCase):
         outputs = {key: "false" for key in ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft")}
         outputs["minecraft"] = "[]"
         # The runner omits empty outputs before exposing needs.plan.outputs to the aggregation job.
-        jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "model-guards", "minecraft", "documentation", "docs")}
+        jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "minecraft", "documentation", "docs")}
         jobs["plan"] = {"result": "success", "outputs": outputs}
         self.check_outcomes(jobs)
         outputs["paired_manifest"] = ".github/performance/pilot-issue145/manifest.json"
@@ -165,7 +165,7 @@ class PlanCiTest(unittest.TestCase):
         self.check_outcomes(jobs)
 
     def test_outcome_cli_checks_results_without_creating_a_new_plan(self):
-        jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "model-guards", "minecraft", "documentation", "docs")}
+        jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "minecraft", "documentation", "docs")}
         jobs["plan"] = {"result": "success", "outputs": {key: json.dumps(value) for key, value in planner.plan([]).items()}}
         with tempfile.TemporaryDirectory() as temporary:
             command = [sys.executable, "-B", str(Path(__file__).resolve().parents[1] / "plan-ci.py"), "--check-results"]
@@ -466,7 +466,7 @@ class PlanCiTest(unittest.TestCase):
         outputs = {key: json.dumps(value) for key, value in planner.plan(["build-logic/src/test/kotlin/Test.kt"]).items()}
         jobs = {name: {"result": "skipped"} for name in ("checks", "inventory", "jvm-fixture", "minecraft", "documentation", "docs",
                                                          "paired-jvm", "preflight-qualification", "web", "web-demos")}
-        jobs.update({name: {"result": "success"} for name in ("workflow-checks", "model-guards", "build-logic-checks")})
+        jobs.update({name: {"result": "success"} for name in ("workflow-checks", "build-logic-checks")})
         jobs["plan"] = {"result": "success", "outputs": outputs}
         self.check_outcomes(jobs)
         for status in ("skipped", "failure", "cancelled"):

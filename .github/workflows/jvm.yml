@@ -362,17 +362,30 @@ jobs:
         for script in gradle/*.sh release/*.sh release/tests/*.sh; do
           bash -n "$script"
         done
-    - name: Test CI controllers and compile isolated publication tools
+    - name: Test controllers and project models and compile publication tools
       shell: bash
       run: |-
-        bash ./gradlew -p release/tools classes -PpreparedRelease=../../build/empty-prepared &
-        tools=$!
-        python3 -B -m unittest discover -s release/tests -p "test_*.py" &
-        publication=$!
+        declare -A checks=()
+        run_check() {
+          local name=$1
+          shift
+          "$@" &
+          checks[$name]=$!
+        }
+        run_check tools bash ./gradlew -p release/tools classes -PpreparedRelease=../../build/empty-prepared
+        run_check publication python3 -B -m unittest discover -s release/tests -p "test_*.py"
+        run_check controllers python3 -B -m unittest discover -s gradle/tests -p "test_*.py"
+        run_check minecraft bash gradle/verify-minecraft-ci-plan-fixtures.sh
+        run_check bootstrap bash gradle/verify-qodana-bootstrap-fixtures.sh
+        run_check model bash gradle/verify-qodana-model-fixtures.sh
+
         status=0
-        python3 -B -m unittest discover -s gradle/tests -p "test_*.py" || status=$?
-        wait "$publication" || status=$?
-        wait "$tools" || status=$?
+        for name in "${!checks[@]}"; do
+          if ! wait "${checks[$name]}"; then
+            echo "::error::$name failed"
+            status=1
+          fi
+        done
         exit "$status"
     - name: Exercise release and publication workflows
       run: |-
@@ -385,26 +398,6 @@ jobs:
       run: bash release/tests/verify-java-toolchain-inventory.sh
     needs: plan
     if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
-  model-guards:
-    name: CI project model guards
-    needs: plan
-    if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v7
-      with:
-        persist-credentials: false
-    - name: Test CI project model guards
-      run: |
-        bash gradle/verify-minecraft-ci-plan-fixtures.sh &
-        minecraft=$!
-        bash gradle/verify-qodana-bootstrap-fixtures.sh &
-        bootstrap=$!
-        status=0
-        bash gradle/verify-qodana-model-fixtures.sh || status=$?
-        wait "$minecraft" || status=$?
-        wait "$bootstrap" || status=$?
-        exit "$status"
   web:
     name: Web build and browser parity (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -847,7 +840,6 @@ jobs:
     - preflight-qualification
     - web-demos
     - workflow-checks
-    - model-guards
     - jvm-fixture
     - web
     - checks

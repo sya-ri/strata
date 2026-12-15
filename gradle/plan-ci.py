@@ -133,7 +133,7 @@ def check_results(jobs):
     common, build_logic, web, docs, full_docs, workflow, all_minecraft = (outputs[key] == "true" for key in flags)
     minecraft = all_minecraft or json.loads(outputs["minecraft"]) != [] or full_docs
     expected = {"checks": common, "inventory": common, "build-logic-checks": build_logic, "jvm-fixture": common, "web-demos": web and not full_docs, "web": web,
-                "workflow-checks": workflow or common, "model-guards": workflow or common,
+                "workflow-checks": workflow or common,
                 "minecraft": minecraft, "documentation": full_docs, "docs": docs and not full_docs,
                 "paired-jvm": outputs.get("paired_manifest", "") != "", "preflight-qualification": outputs.get("preflight", "false") == "true"}
     for job, selected in expected.items():
