@@ -37,6 +37,7 @@ runs:
           format('{0}/settings.gradle.kts', inputs.directory),
           format('{0}/build.gradle.kts', inputs.directory),
           format('{0}/build-logic/*.gradle.kts', inputs.directory),
+          format('{0}/quality/detekt-rules/build.gradle.kts', inputs.directory),
           format('{0}/runtime/minecraft-fabric-*/build.gradle.kts', inputs.directory),
           format('{0}/integration/minecraft-fabric-*/build.gradle.kts', inputs.directory),
           'gradle/resolve-verification-dependencies.gradle') }}

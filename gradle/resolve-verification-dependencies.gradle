@@ -1,18 +1,28 @@
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
-// The publication inventory resolves runtime dependencies, while game test classpaths
-// can select additional library versions that would otherwise miss the shared cache.
+// A dry run loads the build plugins without running the compiler, lint or tests.
+// Resolve shared tools once through their owning projects before the workers start.
 gradle.projectsEvaluated {
     if (gradle.parent != null) return
     gradle.rootProject.subprojects { project ->
-        def classpath = project.configurations.findByName('gametestCompileClasspath')
-        if (project.path.startsWith(':integration:minecraft-fabric-') && classpath?.canBeResolved) {
-            def libraries = classpath.incoming.artifactView {
-                componentFilter { it instanceof ModuleComponentIdentifier }
-                // Cache warming is optional. The owning compilation resolves the full classpath strictly.
-                lenient(true)
-            }.files
-            project.logger.info("Resolved ${libraries.files.size()} external game test libraries for ${project.path}")
+        def names = []
+        if (project.path == ':quality:detekt-rules') {
+            names = ['compileClasspath', 'detekt', 'ktlint', 'kotlinBuildToolsApiClasspath',
+                     'kotlinCompilerPluginClasspathMain', 'testRuntimeClasspath']
+        } else if (project.path.startsWith(':integration:minecraft-fabric-')) {
+            // Game tests can select different library versions from their runtime.
+            names = ['gametestCompileClasspath']
+        }
+        names.each { name ->
+            def classpath = project.configurations.findByName(name)
+            if (classpath?.canBeResolved) {
+                def libraries = classpath.incoming.artifactView {
+                    componentFilter { it instanceof ModuleComponentIdentifier }
+                    // Only cache warming is optional. Each owning task resolves its inputs strictly.
+                    lenient(true)
+                }.files
+                project.logger.info("Resolved ${libraries.files.size()} external libraries for ${project.path}:$name")
+            }
         }
     }
 }
