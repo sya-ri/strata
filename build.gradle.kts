@@ -86,6 +86,11 @@ plugins.withType<YarnPlugin> {
     extensions.configure<YarnRootExtension> {
         // The test runner's transitive ranges predate these upstream security fixes.
         resolution("diff", libs.versions.npm.diff.get())
+        resolution("ws", libs.versions.npm.ws.get())
+        // Karma itself still calls the legacy callback API. Limit the new exports to compatible consumers.
+        resolution("**/mocha/glob", libs.versions.npm.glob.get())
+        resolution("**/mocha/minimatch", libs.versions.npm.minimatch.get())
+        resolution("**/karma-webpack/minimatch", libs.versions.npm.minimatch.get())
         resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
     }
 }
@@ -1948,7 +1953,7 @@ subprojects {
         val multiplatformArtifact = releaseArtifactByProjectPath.getValue(path).substringAfter(':')
         val metadataArtifact = if (hasJvmTarget) "$multiplatformArtifact-multiplatform" else multiplatformArtifact
         extensions.configure<MavenPublishBaseExtension> {
-            coordinates(group.toString(), metadataArtifact, version.toString())
+            // Assign all target coordinates together after Kotlin creates its publications.
             configure(
                 KotlinMultiplatform(
                     javadocJar = JavadocJar.Dokka("dokkaGeneratePublicationHtml"),
@@ -2400,7 +2405,7 @@ subprojects {
         tasks.named<Detekt>("detekt") {
             // Standard type resolution covers aliases and references; benchmark sampling belongs to JMH/the kit.
             source(fixtureKotlin.map { it.kotlin })
-            classpath.from(fixture.map { it.runtimeClasspath })
+            libraries.from(fixture.map { it.runtimeClasspath })
             jvmTarget.set(javaVersion.toString())
             jdkHome.set(analysisJava.map { it.metadata.installationPath })
         }
@@ -2415,7 +2420,7 @@ subprojects {
             val fixtureKotlin = extensions.getByType<KotlinJvmProjectExtension>().sourceSets.named(sourceSetName)
             tasks.named<Detekt>(taskName) {
                 setSource(fixtureKotlin.map { it.kotlin })
-                classpath.setFrom(fixture.map { it.compileClasspath }, fixture.map { it.runtimeClasspath })
+                libraries.setFrom(fixture.map { it.compileClasspath }, fixture.map { it.runtimeClasspath })
                 jvmTarget.set(javaVersion.toString())
                 jdkHome.set(analysisJava.map { it.metadata.installationPath })
             }

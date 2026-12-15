@@ -429,7 +429,7 @@ internal class MinecraftUiElementTest {
             )
         host.attach()
         assertThrows(IllegalStateException::class.java) {
-            checkNotNull(escaped).invoke()
+            val _ = checkNotNull(escaped).invoke()
         }
         host.close()
     }

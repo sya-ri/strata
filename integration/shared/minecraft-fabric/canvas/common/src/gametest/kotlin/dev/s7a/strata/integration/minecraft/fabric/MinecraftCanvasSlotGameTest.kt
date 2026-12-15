@@ -176,7 +176,7 @@ internal object MinecraftCanvasSlotGameTest {
                 )
             }
         }
-        verified.getOrThrow()
+        val _ = verified.getOrThrow()
     }
 
     private fun verifyPanels(

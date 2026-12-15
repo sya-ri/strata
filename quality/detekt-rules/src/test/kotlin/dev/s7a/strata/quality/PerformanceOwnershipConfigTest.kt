@@ -1,5 +1,6 @@
 package dev.s7a.strata.quality
 
+import dev.detekt.api.valueOrDefault
 import dev.detekt.core.config.YamlConfig
 import dev.detekt.rules.style.ForbiddenMethodCall
 import dev.detekt.test.utils.KotlinAnalysisApiEngine

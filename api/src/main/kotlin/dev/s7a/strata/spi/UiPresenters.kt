@@ -43,7 +43,7 @@ public object UiPresenters {
 
         override fun close() {
             val installed = entry.exchange(null) ?: return
-            current.compareAndSet(installed, null)
+            val _ = current.compareAndSet(installed, null)
         }
     }
 

@@ -46,7 +46,7 @@ internal class PortableStateSubscriptionTest {
         lateinit var handle: StateSubscription<Unit>
         handle =
             StateSubscription(StateSnapshot(StateRevision(0), Unit)) {
-                runCatching { handle.close() }
+                val _ = runCatching { handle.close() }
             }
 
         val failure = assertFailsWith<IllegalStateException> { handle.close() }
@@ -60,7 +60,7 @@ internal class PortableStateSubscriptionTest {
         lateinit var handle: StateSubscription<Unit>
         handle =
             StateSubscription(StateSnapshot(StateRevision(0), Unit)) {
-                runCatching { handle.close() }
+                val _ = runCatching { handle.close() }
                 throw cleanupFailure
             }
 

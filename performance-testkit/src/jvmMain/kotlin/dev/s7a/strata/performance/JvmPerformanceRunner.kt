@@ -20,7 +20,7 @@ public object JvmPerformanceRunner {
         afterOperation: (Int, T) -> Unit = { _, _ -> },
         operation: (Int) -> T,
     ): PerformanceSample<T> {
-        repeat(plan.warmup) { operation(it) }
+        repeat(plan.warmup) { val _ = operation(it) }
         val monitor = diagnosticsOwner?.let(::RuntimeWorkAccumulator)
         return monitor.use {
             val meter = JvmPerformanceMeter(name, plan.samples)

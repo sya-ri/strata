@@ -58,7 +58,7 @@ internal class MinecraftNativeFontFloatTarget : AutoCloseable {
         check(frame.width == window.width && frame.height == window.height) { "Native float capture frame has a stale physical viewport." }
         check(frame.width == MinecraftFontParityFixture.viewport.width * scale && frame.height == MinecraftFontParityFixture.viewport.height * scale) { "Native float capture viewport differs from the fixture." }
         val backend = MinecraftCanvasTestBackend.parse(RenderSystem.getDevice().deviceInfo.backendName())
-        val capture = {
+        val capture: () -> Unit = {
             val atlas = atlasSize()
             val size = IntSize(frame.width, frame.height)
             val calibration = output.resolve("font-native-calibration-$scale.png")

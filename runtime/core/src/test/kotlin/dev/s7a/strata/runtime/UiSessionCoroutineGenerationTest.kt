@@ -84,7 +84,7 @@ internal class UiSessionCoroutineGenerationTest {
         var bodyRuns = 0
         session.attach()
         scope.launch { throw failure }
-        runCatching { dispatcher.drain() }
+        val _ = runCatching { dispatcher.drain() }
         assertTrue(session.lifecycleState is UiSessionState.Failed)
         val failedJob = scope.coroutineContext[Job]
         assertTrue(failedJob?.isCancelled == true)

@@ -79,7 +79,7 @@ public abstract class Node {
             "Node is already bound or retired."
         }
         return {
-            binding.compareAndSet(active, BindingState.Retired)
+            val _ = binding.compareAndSet(active, BindingState.Retired)
         }
     }
 

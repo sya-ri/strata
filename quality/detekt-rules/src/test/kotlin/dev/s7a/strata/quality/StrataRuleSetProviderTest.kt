@@ -36,7 +36,7 @@ internal class StrataRuleSetProviderTest {
             ruleSet.rules.keys,
         )
         ruleSet.rules.values.forEach { factory ->
-            factory.invoke(Config.empty)
+            val _ = factory.invoke(Config.empty)
         }
     }
 }

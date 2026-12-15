@@ -20,7 +20,7 @@ kotlin {
             implementation(libs.kotlinx.browser)
             implementation(libs.kotlinx.coroutines.core)
         }
-        jsTest.dependencies { implementation(npm("playwright", libs.versions.playwright.get())) }
+        jsTest.dependencies { npm("playwright", libs.versions.playwright.get()) }
         jvmTest.dependencies {
             implementation(project(":runtime:minecraft"))
             implementation(project(":runtime:headless"))

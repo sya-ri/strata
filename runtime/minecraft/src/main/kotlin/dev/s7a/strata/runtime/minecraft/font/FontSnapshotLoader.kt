@@ -107,7 +107,7 @@ internal class FontSnapshotLoader(
         }
         val file = FontJson.identifier(FontJson.string(document.get("file")))
         return asset(font, source, ResourceId(file.namespace, "textures/${file.path}")) { resource ->
-            bitmapChecks
+            val _ = bitmapChecks
                 .getOrPut(resource) {
                     runCatching { resource.checkBitmap(limits) { amount -> budget.claim(FontLoadBudget.Kind.DecompressedBytes, amount) } }
                 }.getOrThrow()
