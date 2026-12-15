@@ -182,12 +182,24 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.run_phase(Release.Operation.VERIFY)
         self.assertEqual([], self.uploads)
 
-    def test_verify_checks_existing_files_without_upload_version_catalogs(self):
+    def test_existing_files_do_not_depend_on_upload_version_catalogs(self):
         self.remotes = [self.remote(0), self.remote(1)]
         self.catalog = []
         self.minecraft = []
-        self.run_phase(Release.Operation.VERIFY)
+        for operation in Release.Operation:
+            with self.subTest(operation=operation):
+                result = self.run_phase(operation)
+                self.assertEqual(2, len(result["verified"]))
+        self.assertFalse(any(url.endswith(("/games/432/versions", "/minecraft/version")) for _, url, _ in self.requests))
         self.assertEqual([], self.uploads)
+
+    def test_missing_upload_requires_only_its_own_unambiguous_tags(self):
+        self.remotes = [self.remote(0)]
+        self.minecraft = [self.minecraft[1]]
+        self.run_phase(Release.Operation.PREFLIGHT)
+        self.run_phase(Release.Operation.STAGE)
+        self.assertEqual(1, len(self.uploads))
+        self.assertEqual([5, 1, 2, 3], self.uploads[0][1]["gameVersions"])
 
     def test_conflicting_later_target_prevents_every_upload(self):
         remote = self.remote(1)
@@ -332,7 +344,7 @@ class CurseForgeReleaseTest(unittest.TestCase):
         with patch.dict(os.environ, {"CURSEFORGE_API_KEY": ""}):
             self.assertFalse(self.run_phase(Release.Operation.PREFLIGHT)["remoteChecks"])
             release = self.release()
-            release.upload(release.artifacts[0], release.catalog())
+            release.upload(release.artifacts[0], release.upload_tags(release.artifacts[:1]))
             summary = self.run_phase(Release.Operation.STAGE)
             self.assertEqual(2, len(summary["pending"]))
             self.assertEqual([], summary["verified"])

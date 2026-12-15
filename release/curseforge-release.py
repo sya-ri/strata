@@ -226,11 +226,11 @@ class CurseForgeRelease:
         """Decode a response from the fixed read API."""
         return json.loads(self.request(self.API + path))
 
-    def catalog(self, *, resolve_tags=True):
-        """Resolve numeric tags with the read API, or let the Upload API resolve exact names."""
+    def verify_project(self):
+        """Validate the configured project and required dependencies before reconciling any files."""
         if not self.read_key:
             self.require(self.upload_token, "CURSEFORGE_TOKEN is required; no upload was attempted.")
-            return None
+            return
         project = self.api(f"/v1/mods/{self.project_id}")["data"]
         self.require(project.get("id") == self.project_id and project.get("slug") == self.project["slug"]
                      and project.get("name") == self.project["title"] and project.get("gameId") == 432
@@ -239,12 +239,15 @@ class CurseForgeRelease:
             dependency = self.api(f"/v1/mods/{identifier}")["data"]
             self.require(dependency.get("id") == identifier and dependency.get("slug") == slug
                          and dependency.get("gameId") == 432, f"{slug} dependency identity differs.")
-        if not resolve_tags:
+
+    def upload_tags(self, artifacts):
+        """Resolve numeric tags only for new uploads. Token-only uploads use exact names."""
+        if not self.read_key:
             return None
         catalog = self.api("/v2/games/432/versions")["data"]
         minecraft = self.api("/v1/minecraft/version")["data"]
         tags = {}
-        for name in {"Fabric", "Client", "Server"} | {a["gameVersion"] for a in self.artifacts}:
+        for name in {"Fabric", "Client", "Server"} | {a["gameVersion"] for a in artifacts}:
             matches = [item for group in catalog for item in group["versions"] if item.get("name") == name]
             if name not in {"Fabric", "Client", "Server"}:
                 # Published Java versions can report approved=false. Bind both numeric identifiers
@@ -362,7 +365,7 @@ class CurseForgeRelease:
                        "verification": "skipped", "reason": "CURSEFORGE_API_KEY is not configured"}
             print(json.dumps(summary))
             return summary
-        tags = self.catalog(resolve_tags=operation is not self.Operation.VERIFY)
+        self.verify_project()
         files = self.inventory() if self.read_key else []
         absent, pending, verified = [], [], []
         checks = []
@@ -401,9 +404,11 @@ class CurseForgeRelease:
                 (verified if state is self.State.VERIFIED else pending).append(name)
             order = {artifact["fileName"]: index for index, artifact in enumerate(self.artifacts)}
             pending.sort(key=order.__getitem__)
-        if operation is not self.Operation.VERIFY:
-            self.require(may_upload or not absent,
+        tags = None
+        if absent and operation is not self.Operation.VERIFY:
+            self.require(may_upload,
                          "Previous upload evidence is missing; reconcile unresolved files in the Authors Console before retrying.")
+            tags = self.upload_tags(absent)
         self.save()
         if operation is self.Operation.STAGE:
             for artifact in absent:

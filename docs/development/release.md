@@ -163,6 +163,8 @@ Do not shadow the repository read key with another environment value.
 Without the read key, accepted file IDs still prevent duplicate submissions, but public status and download verification are explicitly unchecked.
 A rejected configured read key is an error, not an instruction to skip verification.
 
+With the read key, reconciliation checks the identity and contents of existing files independently of the upload version catalog.
+Only missing files require upload tags.
 Before each CurseForge write, the client persists an attempting record and then records the accepted file ID.
 The attempt-qualified receipt is uploaded even on failure.
 Later runs validate historical receipts and their producer/digest before continuing; an uncertain write or missing prior receipt forbids another upload until reconciled.
