@@ -317,7 +317,7 @@ jobs:
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Check browser runtime and production demos
       run: |-
-        tasks=(:api:jsTest :runtime:core:jsTest :runtime:web:check :examples:web:check)
+        tasks=(:api:jsTest :runtime:core:jsTest :performance-testkit:jsTest :runtime:web:check :examples:web:check)
         if [[ "$DOCS_FULL" == true ]]; then
           tasks+=(-Pstrata.webOnly=true)
         else
@@ -471,8 +471,8 @@ jobs:
           build-logic/build/kotlin/abi/
         if-no-files-found: warn
         retention-days: 7
-  checks:
-    name: JVM checks and coverage
+  inventory:
+    name: Published API and component checks
     runs-on: ubuntu-latest
     steps:
     - name: Check out source
@@ -501,7 +501,7 @@ jobs:
       name: Use the read-only dependency cache
       if: steps.verification_dependencies.outputs.cache-matched-key != ''
       run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
-    - name: Restore complete Loom inputs for coverage
+    - name: Restore complete Loom inputs for publication checks
       uses: actions/cache/restore@v6
       with:
         path: .gradle/loom-cache
@@ -509,11 +509,9 @@ jobs:
     - uses: ./.github/actions/cache-loom-jars
       with:
         save: ${{ needs.plan.outputs.qodana != 'true' }}
-    - name: Check JVM modules and generate coverage once
-      run: bash ./gradlew :check :quality:benchmarks:check :quality:component-benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
-        :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
-        :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
-        -x :build-logic:check -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+    # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
+    - name: Verify publication and benchmark inventories with every adapter configured
+      run: bash ./gradlew :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify
     - name: Snapshot resolved dependencies without Gradle locks or cleanup state
       if: steps.verification_dependencies.outputs.cache-hit != 'true'
       run: |
@@ -526,6 +524,42 @@ jobs:
       with:
         key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
         path: ${{ runner.temp }}/verification-dependencies
+    - name: Upload compiler ABI dumps
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: compiler-abi-dumps
+        path: '**/build/kotlin/abi/'
+        if-no-files-found: ignore
+        retention-days: 7
+    needs: plan
+    if: needs.plan.outputs.common == 'true'
+  checks:
+    name: JVM checks and coverage
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out source
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Set up Java
+      uses: ./.github/actions/setup-strata-java
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: false
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
+    - *verification_dependencies
+    - *use_verification_dependencies
+    # The inventory job verifies every published ABI and the Web runner owns all JS tests.
+    - name: Check JVM modules and generate coverage once
+      run: bash ./gradlew :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
+        :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
+        :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
+        -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+        -x :performance-testkit:jsBrowserTest -x :performance-testkit:jsNodeTest --configure-on-demand -x checkKotlinAbi
     - name: Upload core JVM test results
       if: always()
       uses: actions/upload-artifact@v7
@@ -539,14 +573,6 @@ jobs:
         name: kover-reports
         path: build/reports/kover
         if-no-files-found: error
-    - name: Upload compiler ABI dumps
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: compiler-abi-dumps
-        path: '**/build/kotlin/abi/'
-        if-no-files-found: ignore
-        retention-days: 7
     needs: plan
     if: needs.plan.outputs.common == 'true'
   jvm-fixture:
@@ -840,6 +866,7 @@ jobs:
     - jvm-fixture
     - web
     - checks
+    - inventory
     - build-logic-checks
     - minecraft
     - documentation

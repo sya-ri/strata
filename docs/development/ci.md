@@ -112,11 +112,14 @@ GitHub runs these jobs independently within the available runner concurrency, an
 Documentation and Dokka run in their own parallel job and upload the checked site.
 Only the native showcase comparison and its CPU reference rendering stay with the Minecraft job producing that evidence; the documentation job does not repeat either check or start a game.
 An explicitly empty Minecraft selection admits only the documentation asset owner when full documentation is requested.
-Common checks and Kover share one Gradle invocation so JVM tests run once.
+The common JVM job runs tests, Kover verification and both reports in one Gradle invocation.
+It configures projects on demand, including every runtime declared by the coverage inventory.
+A parallel job runs the root and component benchmark checks with all adapters configured.
+Its published host inventory requires every compiler ABI check and reads the actual registered verification tasks on all physical hosts.
+This job owns the ABI dumps, so the coverage runner omits the duplicate ABI checks.
 The included build runs its own complete `check` in parallel with product checks, including TestKit functional tests, plugin validation, lint and ABI verification.
 The standalone CI jobs run up to two test classes at a time, each in its own worker so that the associated TestKit daemons terminate when the class finishes.
-The common Gradle invocation excludes only the included build's check entry point in addition to the separately owned browser and Node tests.
-The result gate requires both jobs for every common plan.
+The result gate requires the JVM, publication inventory and included build jobs for every common plan.
 The complete compiled fixture keeps every paired sample on one Windows host.
 After fixture preparation, only the single-use Gradle daemons in this qualification use first-tier compilation to limit startup work.
 Qualification checks the actual JVM arguments for every process, including the benchmark forks.
@@ -124,16 +127,16 @@ Ordinary paired measurement manifests keep their original JVM profiles.
 Two other Windows jobs verify rejection of missing controls, altered inputs and controller failures.
 The shorter controller-failure job also checks resource refusal and terminal cleanup.
 `CI result` requires all three jobs.
-API/core JavaScript tests and Web unit tests run once on Linux; Windows retains the platform-specific browser checks.
+API, core and performance testkit JavaScript tests and Web unit tests run once on Linux; Windows retains the platform-specific browser checks.
 The browser matrix uses the Web project model from [build verification](build.md), avoiding unrelated versioned runtime configuration.
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
-JVM checks seed a read-only Gradle dependency cache after resolving the verification tools.
+The publication inventory job seeds a read-only Gradle dependency cache after resolving the verification tools.
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
-The JVM producer needs an exact dependency snapshot or seeds a new one.
+The producer needs an exact dependency snapshot or seeds a new one.
 Minecraft consumers can fall back to an older read-only snapshot on the same platform.
-The JVM producer also refreshes compiled build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
+The inventory and coverage jobs refresh compiled build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Missing dependencies still resolve through the normal writable Gradle cache.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 Qodana model setup and release verification permit that retry only before product tasks start.
@@ -141,12 +144,12 @@ The original logs are retained, and compilation, verification and checksum failu
 The product analysis retains a full Gradle user home writer, while PR Web, documentation, workflow fixtures and Minecraft jobs avoid writing competing copies.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
-Only the main analysis runner, a JVM runner without product analysis or a development Pages build can save it.
+Only the main analysis runner, the published API inventory runner without product analysis or a development Pages build can save it.
 Version-specific checks avoid downloading archives for unrelated targets.
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs only reuse fallback project caches from the same version catalog.
 Full and reader-documentation jobs and development Pages builds use the same Loom ownership, input hash, and cache namespace.
-Source discovery, JVM coverage and documentation reuse Qodana's complete Loom inputs for the same build model.
+Source discovery, the published API inventory and documentation reuse Qodana's complete Loom inputs for the same build model.
 Documentation builds include every versioned runtime.
 They save a separate cache only on a cold documentation run without product analysis, and full Qodana preparation can use that cache as a fallback.
 Gradle prepares missing integration inputs before analysis, and the complete cache is saved only after model and report verification succeeds.
