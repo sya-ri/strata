@@ -60,7 +60,8 @@ def read_bundle(artifact, archive, run):
             raise ValueError("Publication archive inventory differs.")
         evidence = {}
         for entry in bundle.infolist():
-            if entry.is_dir():
+            # The controller's recovery history grows across attempts and is never approval evidence.
+            if entry.is_dir() or entry.filename == "recovery.json":
                 continue
             if entry.file_size > 256 * 1024 or not re.fullmatch(r"(?:modrinth-receipts/|curseforge/|hangar/)?[a-z_-]+\.json", entry.filename):
                 raise ValueError("Unexpected publication archive entry.")
@@ -171,6 +172,9 @@ def main():
     cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat().replace("+00:00", "Z")
     for run in runs:
         if run.get("created_at", "") < cutoff or run.get("conclusion") != "success" or not run.get("display_title", "").startswith("Publish release "):
+            continue
+        title = re.fullmatch(r"Publish release (v[0-9.]+) \(([0-9a-f]{40})\) - CurseForge (?:true|false)", run["display_title"])
+        if title and verification_requested({"tag": title[1], "sourceCommit": title[2]}, run, runs):
             continue
         artifacts = receipts.pages(f"{prefix}/actions/runs/{run['id']}/artifacts", "artifacts")
         suffix = f"-{run['id']}-{run['run_attempt']}"

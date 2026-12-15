@@ -56,7 +56,7 @@ run-name: Publish ${{ inputs.operation }} ${{ inputs.tag }} (${{ inputs.source_c
 permissions:
   contents: read
 concurrency:
-  group: strata-release
+  group: ${{ inputs.operation == 'verify' && format('strata-verify-{0}', inputs.tag) || 'strata-release' }}
   cancel-in-progress: false
 jobs:
   source:

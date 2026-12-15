@@ -38,10 +38,12 @@ class PublicationApprovalTest(unittest.TestCase):
         buffer = io.BytesIO()
         with ZipFile(buffer, "w") as archive:
             archive.writestr("publication-request.json", json.dumps(self.request))
+            archive.writestr("recovery.json", b"x" * (512 * 1024))
         content = buffer.getvalue()
         artifact = {"name": "publication-v0.2.0-123-2", "size_in_bytes": len(content),
                     "digest": "sha256:" + hashlib.sha256(content).hexdigest(), "workflow_run": {"id": 123, "head_sha": "b" * 40}}
-        request, _ = approval.read_bundle(artifact, content, self.run)
+        request, evidence = approval.read_bundle(artifact, content, self.run)
+        self.assertNotIn("recovery.json", evidence)
         self.assertEqual(self.request, request)
         for changed in ({**artifact, "digest": "sha256:" + "0" * 64}, {**artifact, "name": "publication-v0.2.0-123-1"},
                         {**artifact, "workflow_run": {"id": 1, "head_sha": "b" * 40}}):
