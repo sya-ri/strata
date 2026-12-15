@@ -320,6 +320,10 @@ jobs:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - uses: ./.github/actions/restore-verification-dependencies
+    - &browser_mirror
+      name: Check Ubuntu package mirror speed
+      if: runner.os == 'Linux'
+      run: python3 -B gradle/select-ubuntu-mirror.py
     # Configure the complete JS workspace before resolving npm without configuring Fabric projects.
     - name: Render and verify production demos
       run: |
@@ -414,6 +418,7 @@ jobs:
         gradle-home-cache-excludes: caches/fabric-loom
     - uses: ./.github/actions/restore-verification-dependencies
       if: runner.os == 'Linux'
+    - *browser_mirror
     - name: Verify Web runtime and static build
       timeout-minutes: 30
       shell: bash
@@ -648,6 +653,7 @@ jobs:
         sparse-checkout: |
           gradle/verify-selected-clients.init.gradle.kts
           gradle/install-client-libraries.sh
+          gradle/select-ubuntu-mirror.py
           gradle/parallel-client-setup.sh
         sparse-checkout-cone-mode: false
         persist-credentials: false
@@ -812,6 +818,7 @@ jobs:
         restore-keys: |
           loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
     - uses: ./.github/actions/cache-loom-jars
+    - *browser_mirror
     - name: Generate and check documentation
       run: |-
         args=(-x :integration:docs:checkMinecraftShowcaseParity -x :integration:docs:checkComponentShowcase)

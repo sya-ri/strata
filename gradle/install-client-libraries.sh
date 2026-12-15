@@ -9,9 +9,15 @@ case "${1:-opengl}" in
   *) echo 'Unknown client backend.' >&2; exit 1 ;;
 esac
 
-options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+options=()
+if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -s /etc/apt/apt-mirrors.txt ]]; then
+  # Keep the runner's own retry policy for its mirror list.
+  python3 -B "$(dirname "$0")/select-ubuntu-mirror.py"
+else
+  options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+fi
 if [[ -s /etc/apt/sources.list.d/ubuntu.sources ]]; then
-  # Keep unrelated runner repositories out of both requests without changing system configuration.
+  # Limit both requests to Ubuntu without removing unrelated runner repositories.
   options+=(-o Dir::Etc::SourceList=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::SourceParts=-)
 fi
 sudo apt-get "${options[@]}" update --no-list-cleanup

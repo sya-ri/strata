@@ -732,6 +732,10 @@ class PlanCiTest(unittest.TestCase):
         self.assertEqual(["1.20", "26.3"], renamed["minecraft"])
         self.assertTrue(renamed["docs_full"] and renamed["web"])
 
+    def test_mirror_probe_selects_clients_and_browser_consumers(self):
+        self.assertEqual(planner.plan([]) | {"workflow": True, "all_minecraft": True, "web": True, "docs_full": True},
+                         planner.plan(["gradle/select-ubuntu-mirror.py"]))
+
     def test_client_controllers_select_every_target_and_their_fixtures(self):
         for path in ("gradle/install-client-libraries.sh", "gradle/parallel-client-setup.sh", "integration/fabric/run_acceptance.py"):
             with self.subTest(path=path):

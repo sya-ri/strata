@@ -50,6 +50,8 @@ def plan(paths, model=None, full=False):
             result.update(workflow=True, qodana_build_logic=True)
         elif path == "gradle/verify-jvm-fixture-collection.py":
             result.update(common=True, workflow=True)
+        elif path == "gradle/select-ubuntu-mirror.py":
+            result.update(workflow=True, all_minecraft=True, web=True, docs_full=True)
         elif path in CLIENT_CONTROLLERS:
             result.update(workflow=True, all_minecraft=True)
         elif path == "gradle/qodana-idea-model.gradle.kts":
