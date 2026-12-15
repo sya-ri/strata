@@ -143,13 +143,15 @@ jobs:
         export LOOM_PROJECTS
         bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
         echo "qodana_key=qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
-          '**/*.gradle.kts', 'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle.properties',
-          'gradle/kover-jvm-projects.txt', 'gradle/performance-modules.tsv',
-          'gradle/java-toolchains.py', 'gradle/plan-minecraft-ci.sh',
-          'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
-          'build-logic/src/main/**', 'qodana.yaml',
-          '!build-logic/src/test/**'
+          'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle/java-toolchains.py', 'qodana.yaml'
           ) }}" >> "$GITHUB_OUTPUT"
+        # Full scans generate the model inside Qodana, so only their build inputs are available here.
+        echo "full_model=${{ matrix.scope == 'full' && hashFiles(
+          '**/*.gradle.kts', 'gradle.properties', 'gradle/kover-jvm-projects.txt',
+          'gradle/performance-modules.tsv', 'gradle/plan-minecraft-ci.sh',
+          'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
+          'build-logic/src/main/**', '!build-logic/src/test/**'
+          ) || '' }}" >> "$GITHUB_OUTPUT"
     - name: Restore Minecraft Loom project cache
       id: loom_cache
       uses: actions/cache/restore@v6
@@ -173,8 +175,10 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ matrix.scope == 'full' && 'full' || hashFiles('**/*.iml') }}
-        restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}
+        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{
+          matrix.scope == 'full' && format('full-{0}', steps.analysis_inputs.outputs.full_model) ||
+          hashFiles('**/*.iml', 'strata.ipr', '.idea/modules.xml', '.idea/misc.xml') }}
+        restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-
     - name: Run Qodana
       uses: JetBrains/qodana-action@v2026.2
       env:

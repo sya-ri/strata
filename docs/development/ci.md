@@ -292,13 +292,11 @@ Native consumers retain their exact canonical component `TestSource` links.
 Other shared roots, including authored showcase inputs, are accepted only when the foreign owner independently declares the same exact root and kind in the configured project inventory.
 
 Before analysis, disk reclamation runs only when free space is below 40 GiB; free space is logged again afterward.
-IDE indexes are restored for matching build-model inputs.
 Both indexes and complete Loom inputs are saved after current-revision analysis completes and independent complete-model verification passes, including runs that fail solely on ordinary findings.
-Index identity follows the runner platform, Gradle configuration, wrapper and catalog inputs, model-generation scripts and the analysis profile, including its linter version.
-The IDE also indexes dependency JARs by path.
-Partitioned scans hash the freshly generated IDEA modules so their keys reflect the actual library paths.
-Full scans bootstrap the model in Qodana and use a separate key.
-Both routes can start from indexes for the same build inputs and save updated paths after verification.
+Partitioned scans key IDE indexes to the generated project and module files, including the actual library paths.
+Build script edits that leave this model unchanged can reuse the same indexes.
+Full scans generate the model inside Qodana and instead key their indexes to the Gradle configuration and model-generation inputs.
+On a miss, both routes can refresh older indexes for the same runner platform, Gradle wrapper, catalog, Java setup and Qodana profile.
 Workflow scheduling, artifact uploads and Python regression tests do not invalidate compatible indexes.
 Private build-logic test sources and fixtures retain their standalone verification without invalidating product indexes.
 Keeping matrix Gradle caches read-only limits storage pressure so these indexes and the complete Loom project cache can coexist.
