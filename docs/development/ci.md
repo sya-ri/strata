@@ -195,6 +195,7 @@ Version-specific checks avoid downloading archives for unrelated targets.
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs restore the shared mappings and mapped Minecraft JARs with the project inputs so that Loom can reuse both stages of the remap.
 Only these jobs share the expanded archive, and any permitted fallback must use the same version catalog.
+Individual client jobs retain the selected project inputs without storing the shared mapped archive or duplicate backups.
 A producer skips saving if any named or processed JAR differs from its backup or lacks one.
 Restoration recreates an independent copy for each of these JARs, leaving intermediary JARs without backups.
 Full documentation and development Pages builds use the same Loom ownership, input hash and cache namespace.

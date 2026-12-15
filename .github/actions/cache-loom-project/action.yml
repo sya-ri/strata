@@ -1,12 +1,15 @@
-name: Cache complete Loom inputs
+name: Cache Loom project inputs
 description: Restore mapped Minecraft and project inputs together, or save a verified cache miss.
 inputs:
   key:
-    description: Complete or documentation build model key
+    description: Build model key for the selected projects
     required: true
   restore-keys:
     description: Fallbacks from the same version catalog for development builds
     default: ''
+  single-version:
+    description: Store the selected client project without the complete mapped archive
+    default: 'false'
   save:
     description: Only save the inputs prepared by this producer
     default: 'false'
@@ -26,6 +29,8 @@ runs:
     - name: Select reusable Loom files
       id: inventory
       shell: bash
+      env:
+        SINGLE: ${{ inputs.single-version }}
       run: |
         loom="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/fabric-loom"
         {
@@ -34,11 +39,13 @@ runs:
           echo '.gradle/loom-cache/remapped_mods'
           echo '.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/*/*.jar'
           echo '.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/*/*.pom'
-          echo "$loom/*/intermediary-v2.tiny"
-          echo "$loom/*/layered/loom.mappings-*.jar"
-          echo "$loom/*/loom.mappings.*/mappings*"
-          echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar"
-          echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.pom"
+          if [[ "$SINGLE" != true ]]; then
+            echo "$loom/*/intermediary-v2.tiny"
+            echo "$loom/*/layered/loom.mappings-*.jar"
+            echo "$loom/*/loom.mappings.*/mappings*"
+            echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar"
+            echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.pom"
+          fi
           echo 'LOOM'
         } >> "$GITHUB_OUTPUT"
     - name: Restore matching inputs

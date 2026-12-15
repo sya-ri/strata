@@ -649,9 +649,10 @@ jobs:
       run: bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
     - name: Restore Loom project cache
       id: loom_cache
-      uses: actions/cache/restore@v6
+      if: hashFiles('.github/actions/cache-loom-project/action.yml') != ''
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
+        single-version: 'true'
         key: loom-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
     - name: Install client graphics libraries
       timeout-minutes: 10
@@ -744,10 +745,11 @@ jobs:
         if-no-files-found: ignore
         retention-days: 7
     - name: Save Loom project cache
-      if: success() && steps.loom_cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
+      if: success() && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true'
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
+        single-version: 'true'
+        save: 'true'
         key: ${{ steps.loom_cache.outputs.cache-primary-key }}
   documentation:
     name: Documentation and Dokka
