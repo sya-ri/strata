@@ -89,31 +89,38 @@ jobs:
         fi
         if [[ -n "$RELEASE_TAG" ]]; then
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          commit=$(git rev-parse "$RELEASE_TAG^{commit}")
+          commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
           bash release/verify-release-tag.sh "$RELEASE_TAG" "$commit"
-          if [[ ! -d "build/pages-store/older/${RELEASE_TAG#v}" ]]; then echo 'build_release=true' >> "$GITHUB_OUTPUT"; fi
+          if [[ ! -d "build/pages-store/older/${RELEASE_TAG#v}" ]]; then echo "release_commit=$commit" >> "$GITHUB_OUTPUT"; fi
         fi
       id: archive
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.release_tag }}
     - uses: actions/checkout@v7
-      if: steps.archive.outputs.build_release == 'true'
+      if: steps.archive.outputs.release_commit != ''
       with:
-        ref: ${{ inputs.release_tag }}
+        ref: ${{ steps.archive.outputs.release_commit }}
         path: product
         persist-credentials: false
     - name: Generate the new release documentation once
       run: |-
-        commit=$(git rev-parse HEAD)
-        bash ./gradlew :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision="$RELEASE_TAG" -Pstrata.sourceCommit="$commit" -Pstrata.webDemoInstallSystemDependencies=true
-      if: steps.archive.outputs.build_release == 'true'
+        [[ "$(git rev-parse HEAD)" == "$RELEASE_COMMIT" ]]
+        args=()
+        # Older tags may select their documentation sources differently.
+        if cmp -s settings.gradle.kts ../settings.gradle.kts && cmp -s integration/docs/build.gradle.kts ../integration/docs/build.gradle.kts; then
+          args+=(-Pstrata.minecraftVersions="$MINECRAFT_VERSION")
+        fi
+        bash ./gradlew :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision="$RELEASE_TAG" -Pstrata.sourceCommit="$RELEASE_COMMIT" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
+      if: steps.archive.outputs.release_commit != ''
       working-directory: product
       env:
+        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
+        RELEASE_COMMIT: ${{ steps.archive.outputs.release_commit }}
         RELEASE_TAG: ${{ inputs.release_tag }}
     - name: Archive the new release
       run: python3 release/pages-archive.py snapshot --store build/pages-store --source product/build/dokka/html --tag "$RELEASE_TAG"
-      if: steps.archive.outputs.build_release == 'true'
+      if: steps.archive.outputs.release_commit != ''
       env:
         RELEASE_TAG: ${{ inputs.release_tag }}
     - name: Generate and check development documentation

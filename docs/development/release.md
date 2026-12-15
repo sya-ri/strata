@@ -199,6 +199,9 @@ Reader Markdown stays on GitHub; Dokka and Web demos form the Pages site.
 `pages.yml` runs for documentation inputs on `master`, or with `release_tag` to add a newly published release.
 The release workflow dispatches that addition separately from binary publication.
 The Pages job restores rendered history from `gh-pages`, generates a missing new release once, and passes existing release directories to the plugin without rebuilding their tags.
+For a missing release it checks out the commit verified against the signed tag.
+When the project settings and documentation build match the controller, the release uses the same single integration target as development and keeps every runtime for Dokka.
+Other tags use their complete project model.
 The first migration imports historical HTML from a successful Pages artifact and adds each version's `version.json` metadata.
 If neither saved history nor an eligible migration artifact exists, migration stops and requires the existing rendered site.
 
