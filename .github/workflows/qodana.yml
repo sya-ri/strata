@@ -56,6 +56,12 @@ jobs:
         HEAD: ${{ github.event.pull_request.head.sha }}
   qodana:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: ${{ fromJSON(github.event_name == 'pull_request' && inputs.ref == '' && '["project","views-0","views-1","views-2"]' || '["full"]') }}
+    env:
+      SCOPE: ${{ matrix.scope }}
     outputs:
       source_commit: ${{ steps.identity.outputs.source_commit }}
       report_digest: ${{ steps.report.outputs.artifact-digest }}
@@ -97,7 +103,7 @@ jobs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: ${{ startsWith(matrix.scope, 'views-') }}
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Generate Minecraft cache inventory
@@ -134,6 +140,11 @@ jobs:
         key: qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}-${{ github.sha }}
         restore-keys: |
           qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}-
+    - name: Prepare complete model and select PR inspection paths
+      if: matrix.scope != 'full'
+      run: |
+        STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh
+        python3 -B gradle/prepare-qodana-scope.py "$SCOPE"
     - name: Run Qodana
       uses: JetBrains/qodana-action@v2026.2
       env:
@@ -145,6 +156,7 @@ jobs:
         pr-mode: false
         args: >-
           --linter=qodana-jvm-community --within-docker=false
+          ${{ matrix.scope != 'full' && '--config=build/qodana/pr.yaml' || '' }}
           --property=idea.config.path=${{ github.workspace }}/build/qodana/ide-config
     - name: Verify complete Gradle IDE model
       id: model
@@ -164,7 +176,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: qodana-model-evidence
+        name: qodana-model-evidence${{ matrix.scope != 'full' && format('-{0}', matrix.scope) || '' }}
         path: |-
           build/qodana
           .idea/modules.xml
@@ -178,18 +190,18 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: qodana-report
+        name: qodana-report${{ matrix.scope != 'full' && format('-{0}', matrix.scope) || '' }}
         path: ${{ runner.temp }}/qodana/results
         if-no-files-found: error
         include-hidden-files: true
     - name: Save verified Qodana indexes
-      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.analysis_cache.outputs.cache-hit != 'true' }}
+      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.analysis_cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
         key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
     - name: Save complete Minecraft Loom project cache
-      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.loom_cache.outputs.cache-hit != 'true' }}
+      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.loom_cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@v6
       with:
         path: .gradle/loom-cache

@@ -150,7 +150,10 @@ Superseded JVM and Qodana runs on the same ref are cancelled.
 
 Qodana runs for PRs changing analyzed code or analysis configuration, manual full runs, and first release preparation.
 It uses its recommended JVM profile without a baseline and receives every catalog-declared Java toolchain.
-Each run analyzes the complete selected revision once with a zero-problem threshold; PR differential mode is disabled so it does not rebuild and reindex the base commit.
+PR analysis assigns ordinary project paths to one runner and distributes shared compiler views across three runners by stable module ID.
+Each runner imports and verifies the complete model and applies the same zero-problem threshold to its own inspection paths.
+Manual and release verification retain a single full report.
+PR differential mode stays disabled so analysis does not rebuild and reindex the base commit.
 The product scan lifts the recommended profile's default test-source exclusion so imported test roots receive the same configured inspections.
 The workflow explicitly selects `qodana-jvm-community` in native mode so analysis can use the installed toolchains and restored Gradle user home.
 The included `build-logic` build also receives a standalone native Gradle import, covering its production and test sources, resources, and linked game-independent pacing tests with their actual dependencies.
@@ -216,6 +219,7 @@ Keeping matrix Gradle caches read-only limits storage pressure so these indexes 
 Every run recreates the project model and analysis reports and verifies every expected module.
 The `qodana-model-evidence` artifact retains the fresh declaration inventory, generated IML/project metadata, and bootstrap task log in their repository-relative paths.
 The `qodana-report` artifact retains the imported model, inspection logs, and SARIF.
+PR report and model artifact names include the corresponding inspection scope.
 Both uploads run after failed analysis so available evidence remains inspectable.
 Gradle task outcomes distinguish executed work from `NO-SOURCE`, `SKIPPED`, `UP-TO-DATE`, and `FROM-CACHE`; build-cache reuse does not establish current source membership or analysis.
 Cold and reused-index acceptance must retain equivalent revision-bound owner/root/dependency inventories and fresh reports; zero findings, compilation, or Detekt cannot establish analysis of an omitted JMH corpus.
@@ -223,7 +227,8 @@ Disable an inspection only with an actionable rationale in the checked-in config
 
 ## Controller regression checks
 
-`Workflow checks` runs actionlint, shell syntax checks, Python behavior tests, and Java/CI/Qodana model fixtures without starting Minecraft.
+`Workflow checks` runs actionlint, shell syntax checks, Python behavior tests, and Java toolchain fixtures alongside the separate CI project model guards.
+The scoped JVM fixture runs in a separate checkout from JVM coverage because it creates temporary benchmark sources.
 Declare external production files consumed by TestKit fixtures as inputs of `build-logic:test` so source changes invalidate cached fixture results.
 The linter step uses the official mise action to install the CLI tools declared in `.github/mise.toml` from `.github/mise.lock`, including the locked Pyflakes package graph.
 Run `mise -C .github install --locked` and `mise -C .github exec -- bash check-workflows.sh` locally; tool updates regenerate the lockfile rather than changing bootstrap code or embedded checksums.
