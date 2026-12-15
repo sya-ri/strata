@@ -176,6 +176,8 @@ Product analysis excludes the Gradle dependency directory when a shared snapshot
 This leaves room for compiled outputs, the Gradle wrapper and analysis indexes.
 Missing dependencies still resolve through the normal writable Gradle cache.
 Gradle may reuse cacheable Dokka module output while the staging checks still validate the staged layout, links and revision from this checkout.
+On GitHub Actions, the short-lived Dokka workers in subprojects use first-tier compilation.
+The full site generator, Gradle daemon and product code retain their usual JVM settings.
 The client and release jobs install EGL and any selected software Vulkan packages in one pass.
 On runners with Ubuntu's archive file they limit APT to that file for these requests, so an unrelated package source cannot block client setup.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.

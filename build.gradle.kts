@@ -1881,6 +1881,15 @@ subprojects {
         return@subprojects
     }
 
+    // Each module starts a short-lived Dokka worker. Keep the site aggregator on the normal JVM profile.
+    if (providers.environmentVariable("GITHUB_ACTIONS").orNull.toBoolean()) {
+        pluginManager.withPlugin("org.jetbrains.dokka") {
+            extensions.configure<DokkaExtension> {
+                dokkaGeneratorIsolation.set(ProcessIsolation { jvmArgs.add("-XX:TieredStopAtLevel=1") })
+            }
+        }
+    }
+
     if (path in multiplatformProjectPaths) {
         val hasJvmTarget = path in legacyJvmMultiplatformProjectPaths || path == ":integration:web"
         val published = path in releaseArtifactByProjectPath
