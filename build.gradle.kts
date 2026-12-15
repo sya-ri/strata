@@ -2918,7 +2918,12 @@ tasks.register("writeCiSourceModel") {
                 rootProject.relativePath(file).replace('\\', '/')
             }
         ).distinct().sorted()
-        val model = mapOf("minecraft" to minecraftSources, "documentation" to documentationSources)
+        val webSources = project(":integration:web").extensions.getByType<KotlinMultiplatformExtension>().sourceSets
+            .flatMap { source -> source.kotlin.srcDirs + source.resources.srcDirs }
+            .map { directory -> rootProject.relativePath(directory).replace('\\', '/') }
+            .distinct()
+            .sorted()
+        val model = mapOf("minecraft" to minecraftSources, "documentation" to documentationSources, "web" to webSources)
         destination.get().asFile.apply {
             parentFile.mkdirs()
             writeText(JsonOutput.prettyPrint(JsonOutput.toJson(model)) + "\n")

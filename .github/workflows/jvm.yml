@@ -53,7 +53,7 @@ jobs:
       common: ${{ steps.plan.outputs.common }}
       build_logic: ${{ steps.plan.outputs.build_logic }}
       full_loom_hash: ${{ steps.full_loom.outputs.hash }}
-      web: ${{ steps.plan.outputs.web }}
+      web: ${{ steps.ownership.outputs.web || steps.plan.outputs.web }}
       docs: ${{ steps.plan.outputs.docs }}
       docs_full: ${{ steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full }}
       workflow: ${{ steps.plan.outputs.workflow }}

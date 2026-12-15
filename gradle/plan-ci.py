@@ -15,14 +15,21 @@ TESTKIT_HELPERS = {"gradle/verify-qodana-declarations.py", "gradle/prepare-qodan
                    "gradle/tests/fixtures/assert_qodana_compiler_model.py"}
 
 
+def owns_source(roots, path):
+    """Match the configured input itself or a descendant, including a removed file."""
+    return any(path == root or path.startswith(root.rstrip("/") + "/") for root in roots)
+
+
 def plan(paths, model=None, full=False):
     """Unknown inputs deliberately select the complete suite instead of silently skipping it."""
     result = {name: False for name in ("common", "build_logic", "web", "docs", "docs_full", "workflow", "qodana", "qodana_build_logic", "all_minecraft", "preflight")}
-    if model is not None and (not isinstance(model, dict) or set(model) != {"minecraft", "documentation"}
-                              or not isinstance(model["minecraft"], dict) or not isinstance(model["documentation"], list)):
+    if model is not None and (not isinstance(model, dict) or set(model) != {"minecraft", "documentation", "web"}
+                              or not isinstance(model["minecraft"], dict) or not isinstance(model["documentation"], list)
+                              or not isinstance(model["web"], list)):
         full, model = True, None
     native_sources = (model or {}).get("minecraft", {})
     documentation_sources = (model or {}).get("documentation", [])
+    web_sources = (model or {}).get("web", [])
     versions = set()
     for path in paths:
         if path in (".github/mise.toml", ".github/mise.lock") or path.startswith(".github/.mise/locks/"):
@@ -53,13 +60,13 @@ def plan(paths, model=None, full=False):
             result["workflow"] = True
             result["docs_full"] |= path.startswith(".github/workflows/pages")
         elif path.startswith(("runtime/minecraft-fabric-", "integration/minecraft-fabric-", "runtime/shared/", "integration/shared/")):
-            consumers = {version for version, roots in native_sources.items()
-                         if any(path == root or path.startswith(root.rstrip("/") + "/") for root in roots)}
+            consumers = {version for version, roots in native_sources.items() if owns_source(roots, path)}
             if consumers:
                 versions.update(consumers)
             else:
                 result["all_minecraft"] = True
-            result["docs_full"] |= any(path == root or path.startswith(root.rstrip("/") + "/") for root in documentation_sources)
+            result["docs_full"] |= owns_source(documentation_sources, path)
+            result["web"] |= owns_source(web_sources, path)
             result["qodana"] = True
             result["qodana_build_logic"] |= path.startswith(PACING_SOURCES)
         elif re.fullmatch(r"(?:api|runtime/core|performance-testkit|(?:runtime|integration|examples)/web)/src/(?:jsMain|jsTest)/kotlin/.+\.kt", path):
@@ -209,7 +216,9 @@ def main():
         parser.error(str(error))
     if args.paired_manifest is not None:
         result["preflight"] = True
-    result["source_model"] = args.base is not None and args.model is None and result["all_minecraft"] and not result["common"]
+    # A JVM-only change alongside a shared native source still needs its Web and documentation consumers.
+    complete = result["common"] and result["web"] and result["docs_full"]
+    result["source_model"] = args.base is not None and args.model is None and result["all_minecraft"] and not complete
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     if os.environ.get("GITHUB_OUTPUT"):

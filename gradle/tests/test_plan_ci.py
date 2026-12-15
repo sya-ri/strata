@@ -529,13 +529,16 @@ class PlanCiTest(unittest.TestCase):
         cases = [([native], None, (True, True, False)),
                  (["integration/minecraft-fabric-26.3/Changed.kt"], None, (True, True, False)),
                  ([native, "api/Changed.kt"], None, (False, True, True)),
+                 ([native, "api/src/jvmTest/kotlin/Test.kt"], None, (True, True, True)),
+                 ([native, "api/src/commonTest/kotlin/Test.kt"], None, (True, True, True)),
+                 ([native, "runtime/paper/src/main/kotlin/Main.kt"], None, (True, True, True)),
                  (["api/Changed.kt"], None, (False, True, True)),
                  (["docs/development/ci.md"], None, (False, False, False)),
                  (["tools/web/package.json"], None, (False, False, False)),
                  (["unknown-input"], None, (False, True, True)),
                  ([native], {}, (False, True, True)),
-                 ([native], {"minecraft": {}, "documentation": []}, (False, True, False)),
-                 ([native], {"minecraft": {"26.3": ["runtime/shared/minecraft-fabric/input"]}, "documentation": []}, (False, False, False))]
+                 ([native], {"minecraft": {}, "documentation": [], "web": []}, (False, True, False)),
+                 ([native], {"minecraft": {"26.3": ["runtime/shared/minecraft-fabric/input"]}, "documentation": [], "web": []}, (False, False, False))]
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "plan.json"
             model_file = Path(temporary) / "model.json"
@@ -662,12 +665,12 @@ class PlanCiTest(unittest.TestCase):
             git("commit", "--quiet", "-m", "Move source")
             model = root / "model.json"
             model.write_text(json.dumps({"minecraft": {"1.20": ["runtime/shared/old"], "26.3": ["runtime/shared/new"]},
-                                         "documentation": ["runtime/shared/old"]}))
+                                         "documentation": ["runtime/shared/old"], "web": ["runtime/shared/new"]}))
             script = Path(__file__).parents[1] / "plan-ci.py"
             output = subprocess.check_output([sys.executable, str(script), "--base", base, "--model", str(model)], cwd=root)
             result = json.loads(output)
             self.assertEqual(["1.20", "26.3"], result["minecraft"])
-            self.assertTrue(result["docs_full"])
+            self.assertTrue(result["docs_full"] and result["web"])
 
     def test_tooling_and_prose_changes_do_not_start_clients(self):
         for path in ("release/hangar-release.py", "docs/guides/screens.md", ".github/workflows/publish-release.yml", "gradle/tests/test_plan_ci.py", "gradle/verify-qodana-model-fixtures.sh"):
@@ -678,31 +681,42 @@ class PlanCiTest(unittest.TestCase):
             self.assertFalse(result["qodana"])
 
     def test_shared_and_renamed_sources_include_both_owners(self):
-        model = {"minecraft": {"1.20": ["runtime/shared/old"], "26.3": ["runtime/shared/new"]}, "documentation": []}
+        model = {"minecraft": {"1.20": ["runtime/shared/old"], "26.3": ["runtime/shared/new"]}, "documentation": [], "web": []}
         result = planner.plan(["runtime/shared/old/Deleted.kt", "runtime/shared/new/Added.kt"], model)
         self.assertEqual(["1.20", "26.3"], result["minecraft"])
         self.assertFalse(result["all_minecraft"])
 
     def test_shared_documentation_sources_keep_native_and_documentation_checks(self):
         root = "integration/shared/minecraft-fabric/scenarios/gui-extractor/src/gametest/kotlin"
-        model = {"minecraft": {"26.3": [root], "1.20": ["runtime/shared/native"]}, "documentation": [root]}
+        model = {"minecraft": {"26.3": [root], "1.20": ["runtime/shared/native"]}, "documentation": [root], "web": [root]}
         for path in (root, root + "/MinecraftProgressExample.kt", root + "/RemovedExample.kt"):
             with self.subTest(path=path):
                 result = planner.plan([path], model)
                 self.assertEqual(["26.3"], result["minecraft"])
-                self.assertTrue(result["docs_full"] and result["qodana"])
-                self.assertFalse(result["all_minecraft"] or result["common"] or result["web"])
+                self.assertTrue(result["docs_full"] and result["qodana"] and result["web"])
+                self.assertFalse(result["all_minecraft"] or result["common"])
         for path in ("runtime/shared/native/Changed.kt", root + "-other/Changed.kt"):
             with self.subTest(path=path):
-                self.assertFalse(planner.plan([path], model)["docs_full"])
+                result = planner.plan([path], model)
+                self.assertFalse(result["docs_full"] or result["web"])
         renamed = planner.plan([root + "/Deleted.kt", "runtime/shared/native/Added.kt"], model)
         self.assertEqual(["1.20", "26.3"], renamed["minecraft"])
-        self.assertTrue(renamed["docs_full"])
+        self.assertTrue(renamed["docs_full"] and renamed["web"])
+
+    def test_web_and_jvm_inputs_keep_their_native_consumers_in_either_order(self):
+        root = "integration/shared/web"
+        model = {"minecraft": {"26.4": [root], "1.20": ["runtime/shared/native"]}, "documentation": [], "web": [root]}
+        paths = [root + "/Removed.kt", "api/src/jvmTest/kotlin/Test.kt"]
+        for changes in (paths, paths[::-1]):
+            result = planner.plan(changes, model)
+            self.assertEqual(["26.4"], result["minecraft"])
+            self.assertTrue(result["common"] and result["web"] and result["qodana"])
+            self.assertFalse(result["docs_full"] or result["all_minecraft"])
 
     def test_native_inventory_source_keeps_documentation_without_broadening_siblings(self):
         root = "integration/shared/minecraft-fabric/screen/gui-extractor/src/gametest/kotlin"
         inventory = root + "/dev/s7a/strata/integration/minecraft/fabric/MinecraftInventoryExample.kt"
-        model = {"minecraft": {version: [root] for version in ("26.1", "26.2", "26.3")}, "documentation": [inventory]}
+        model = {"minecraft": {version: [root] for version in ("26.1", "26.2", "26.3")}, "documentation": [inventory], "web": []}
         result = planner.plan([inventory], model)
         self.assertEqual(["26.1", "26.2", "26.3"], result["minecraft"])
         self.assertTrue(result["docs_full"] and result["qodana"])
@@ -713,7 +727,8 @@ class PlanCiTest(unittest.TestCase):
 
     def test_unknown_source_model_shapes_keep_full_verification(self):
         for model in ({}, [], {"26.3": ["runtime/shared/native"]},
-                      {"minecraft": [], "documentation": []}, {"minecraft": {}, "documentation": {}}):
+                      {"minecraft": [], "documentation": [], "web": []}, {"minecraft": {}, "documentation": {}, "web": []},
+                      {"minecraft": {}, "documentation": []}, {"minecraft": {}, "documentation": [], "web": {}}):
             with self.subTest(model=model):
                 self.assertEqual(planner.plan([], full=True), planner.plan(["runtime/shared/native/Changed.kt"], model))
 

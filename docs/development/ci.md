@@ -119,7 +119,8 @@ Product analysis workflow changes, build-wide inputs, unrecognized inputs, manua
 Mixed changes retain every selected owner regardless of path order.
 The always-running Qodana result job requires each selected scan to succeed and each unselected scan to skip.
 
-`writeCiSourceModel` exports the configured runtime/integration source roots from the existing Gradle target model and the documentation project's actual source roots.
+`writeCiSourceModel` exports the configured Minecraft runtime and integration roots alongside the documentation and Web integration source roots.
+A shared scenario compiled by the Web integration selects the browser matrix in addition to its native targets, including when a JVM-only change is present.
 Shared-source selection uses that output; deletions and both sides of renames participate in the diff.
 Changes under a shared documentation source root also select documentation verification, including removed files; this conservatively includes files filtered out by that source set.
 The planner creates one matrix job per selected Minecraft version in numeric order, with fail-fast disabled.
