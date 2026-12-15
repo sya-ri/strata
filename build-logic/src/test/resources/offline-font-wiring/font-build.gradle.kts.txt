@@ -1,5 +1,12 @@
 plugins { java }
-repositories { mavenCentral() }
+repositories {
+    // Use the same repository as the production font workers so Gradle can reuse the cached metadata.
+    exclusiveContent {
+        forRepository { maven("https://libraries.minecraft.net/") }
+        filter { includeModule("org.lwjgl", "lwjgl-freetype") }
+    }
+    mavenCentral()
+}
 dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

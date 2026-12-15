@@ -3,7 +3,6 @@ plugins { base }
 __PARITY_MAPPING__
 
 subprojects {
-    repositories { mavenCentral() }
     if (path.startsWith(":integration:minecraft-fabric-")) {
         apply(plugin = "base")
         val target = object { val version = name.removePrefix("minecraft-fabric-") }
