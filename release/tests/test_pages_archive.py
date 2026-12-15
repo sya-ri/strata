@@ -1,11 +1,14 @@
 """Keep rendered release history intact without invoking a historical build."""
 import importlib.util
 from contextlib import chdir
+from functools import partial
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("pages", Path(__file__).parents[1] / "pages-archive.py")
 pages = importlib.util.module_from_spec(spec)
@@ -14,7 +17,13 @@ spec.loader.exec_module(pages)
 
 class PagesArchiveTest(unittest.TestCase):
     def test_stage_uses_the_generated_tree_without_replacing_rendered_inputs(self):
-        with tempfile.TemporaryDirectory() as temporary, chdir(temporary):
+        # Keep Git hooks' checkout and index out of this fixture. Passing the environment explicitly
+        # also preserves empty Git config values after other tests restore os.environ on Windows.
+        environment = os.environ.copy()
+        for name in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"):
+            environment.pop(name, None)
+        with (tempfile.TemporaryDirectory() as temporary, chdir(temporary),
+              patch.object(subprocess, "run", partial(subprocess.run, env=environment))):
             store, source = Path("build/store"), Path("build/site")
             store.parent.mkdir()
             subprocess.run(["git", "init", "--quiet", "--separate-git-dir=metadata", store], check=True)
