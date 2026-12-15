@@ -30,6 +30,19 @@ if [[ "${BLOCK_READ:-}" == always || ( "${BLOCK_READ:-}" == once && ! -e blocked
   echo "Could not GET 'https://repo.maven.apache.org/maven2/org/example/file.jar'. Received status code 429 from server"
   exit 32
 fi
+if [[ -n "${BLOCK_CLASSPATH:-}" ]]; then
+  cat <<'FAILURE'
+> Task :integration:docs:compileKotlin FAILED
+* What went wrong:
+Execution failed for task ':integration:docs:compileKotlin'.
+> Could not resolve all files for configuration ':integration:docs:compileClasspath'.
+   > Could not GET 'https://repo.maven.apache.org/maven2/com/microsoft/playwright/playwright.pom'.
+      > Received status code 429 from server: Too Many Requests
+* Try:
+FAILURE
+  [[ "$BLOCK_CLASSPATH" != mixed ]] || echo 'e: Unresolved reference'
+  exit 33
+fi
 if [[ "${OMIT_INVENTORY:-false}" != true ]]; then
   cat > build/qodana/declarations.json <<'JSON'
 {"owners":[],"projects":[
@@ -111,5 +124,15 @@ grep -Fq 'Received status code 429' "$fixture_root/build/qodana/gradle-first-att
 status=0
 BLOCK_READ=always bash "$fixture_root/gradle/prepare-qodana-idea-model.sh" || status=$?
 [[ "$status" -eq 32 && $(wc -l < "$fixture_root/gradle-invocations.txt") -eq $((before + 4)) ]]
+
+check_classpath_failure() {
+  local before status=0
+  before=$(wc -l < "$fixture_root/gradle-invocations.txt")
+  GITHUB_EVENT_NAME=$1 BLOCK_CLASSPATH=$2 bash "$fixture_root/gradle/prepare-qodana-idea-model.sh" || status=$?
+  [[ "$status" -eq 33 && $(wc -l < "$fixture_root/gradle-invocations.txt") -eq $((before + $3)) ]]
+}
+check_classpath_failure pull_request throttled 2
+check_classpath_failure pull_request mixed 1
+check_classpath_failure workflow_dispatch throttled 1
 
 echo 'Verified Qodana bootstrap invocation and bounded retries, structured module preparation, daemon lifetime, local IDEA protection, and failure propagation.'
