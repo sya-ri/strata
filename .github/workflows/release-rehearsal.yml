@@ -42,7 +42,8 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        # Selecting another revision reads its historical build script.
+        fetch-depth: ${{ inputs.source_commit == github.sha && 1 || 0 }}
         persist-credentials: false
     - name: Validate immutable rehearsal sources
       id: source
@@ -104,13 +105,11 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
         persist-credentials: false
     - uses: actions/checkout@v7
       with:
         ref: ${{ inputs.source_commit }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
     - name: Verify complete rehearsal quality results before signing
       run: |-
