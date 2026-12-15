@@ -42,20 +42,10 @@ prepare_model() {
     idea qodanaDeclarationInventory qodanaKotlinModel 2>&1 | tee build/qodana/gradle.log
 }
 
-retry_model_setup() {
-  [[ "${GITHUB_ACTIONS:-}" == true ]] || return 1
-  if "$qodana_python" -B gradle/check-tool-throttling.py --configuration-only build/qodana/gradle.log; then
-    return 0
-  fi
-  # PRs can repeat model generation after a throttled classpath read, before any inspection runs.
-  [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]] &&
-    "$qodana_python" -B gradle/check-tool-throttling.py build/qodana/gradle.log
-}
-
 status=0
 prepare_model || status=$?
 if (( status != 0 )); then
-  if ! retry_model_setup; then
+  if [[ "${GITHUB_ACTIONS:-}" != true ]] || ! "$qodana_python" -B gradle/check-tool-throttling.py --check-event "${GITHUB_EVENT_NAME:-}" build/qodana/gradle.log; then
     exit "$status"
   fi
   mv build/qodana/gradle.log build/qodana/gradle-first-attempt.log

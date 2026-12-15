@@ -180,10 +180,10 @@ On GitHub Actions, the short-lived Dokka workers in subprojects use first-tier c
 The full site generator, Gradle daemon and product code retain their usual JVM settings.
 The client and release jobs install EGL and any selected software Vulkan packages in one pass.
 On runners with Ubuntu's archive file they limit APT to that file for these requests, so an unrelated package source cannot block client setup.
-PR clients and PR model generation before Qodana starts may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
+PR Gradle checks and model generation before Qodana starts may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 For a failed task every failure must be a throttled dependency read, including reads from Kotlin's classpath snapshot transform.
 A compiler or test failure alongside a throttled request blocks the retry.
-Web, documentation, JVM, publication inventory, source discovery, non-PR model setup and release verification permit that retry only before product tasks start.
+Outside PRs, ordinary Gradle checks, model setup and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
 One product analysis job saves reusable Gradle state for the next analysis.
 The Linux browser runner saves its own Web build state and avoids restoring an unrelated analysis cache lacking Kotlin/JS dependencies.

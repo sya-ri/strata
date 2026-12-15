@@ -7,6 +7,7 @@ import unittest
 policy = runpy.run_path(str(Path(__file__).parents[1] / "check-tool-throttling.py"))
 throttled = policy["throttled"]
 retryable_resolution = policy["retryable_resolution"]
+retryable_check = policy["retryable_check"]
 FAILURE = """> Task :runtime:detekt FAILED
 * What went wrong:
 Execution failed for task ':runtime:detekt' (registered by plugin 'dev.detekt').
@@ -114,6 +115,25 @@ Execution failed for task ':api:compileKotlinJvm' (registered in build file 'bui
                       failure + FAILURE.replace("429", "500")):
             with self.subTest(log=other):
                 self.assertFalse(throttled(other))
+
+    def test_only_pr_checks_retry_throttled_coverage_tasks(self):
+        agent = """> Task :api:koverFindJar FAILED
+* What went wrong:
+Execution failed for task ':api:koverFindJar' (registered by plugin 'org.jetbrains.kotlinx.kover').
+> Could not resolve all files for configuration ':api:koverJvmAgent'.
+   > Could not HEAD 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kover-jvm-agent/agent.pom'.
+      > Received status code 429 from server: Too Many Requests
+
+* Try:
+"""
+        log = agent + agent.replace(":api:", ":performance-testkit:")
+        self.assertTrue(retryable_check(log, "pull_request"))
+        self.assertFalse(retryable_resolution(log))
+        for event in ("workflow_dispatch", "workflow_call", "push", "", "pull_request_target"):
+            self.assertFalse(retryable_check(log, event))
+        for other in (log.replace("429", "503", 1), log + "e: compilation failed\n", log + "AssertionError\n",
+                      log + "Test > failed() FAILED\n", log + "> Task :api:test FAILED\n"):
+            self.assertFalse(retryable_check(other, "pull_request"))
 
     def test_all_failed_tasks_must_be_throttled_dependency_reads(self):
         self.assertTrue(throttled(FAILURE + FAILURE.replace("detekt", "ktlint").replace("GET", "HEAD")))

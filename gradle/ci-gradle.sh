@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ordinary verification may retry interrupted resolution only before any product task starts.
+# Retry only isolated dependency failures, with stricter admission outside pull requests.
 set -euo pipefail
 
 if [[ ${GITHUB_ACTIONS:-} != true ]]; then
@@ -17,10 +17,10 @@ interpreter=python3
 if [[ ${RUNNER_OS:-} == Windows ]]; then
   interpreter=python
 fi
-if ! "$interpreter" -B gradle/check-tool-throttling.py --configuration-only "$log"; then
+if ! "$interpreter" -B gradle/check-tool-throttling.py --check-event "${GITHUB_EVENT_NAME:-}" "$log"; then
   exit "$status"
 fi
 mv "$log" build/github-actions/gradle-first-attempt.log
-echo 'Dependency resolution was interrupted. Retrying Gradle setup once in 60 seconds.'
+echo 'Dependency resolution was interrupted. Retrying the Gradle check once in 60 seconds.'
 sleep 60
 bash ./gradlew "$@" 2>&1 | tee "$log"

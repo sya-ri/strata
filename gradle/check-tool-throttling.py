@@ -34,7 +34,7 @@ def dependency_problems(log):
 
 
 def retryable_resolution(log):
-    """Analysis and release can retry only before any product task starts."""
+    """Match setup failures before any product task starts, including release verification."""
     if re.search(r"(?m)^> Task (?!:build-logic:)|^e: |^Execution failed for task |^.* FAILED$|^BUILD SUCCESSFUL", log):
         return False
     problems = dependency_problems(log)
@@ -89,10 +89,16 @@ def throttled(log):
     return True
 
 
+def retryable_check(log, event):
+    """Only PR checks can repeat started tasks after an exclusively throttled dependency failure."""
+    return retryable_resolution(log) or (event == "pull_request" and throttled(log))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--configuration-only", action="store_true")
+    parser.add_argument("--check-event")
     parser.add_argument("log", type=Path)
     args = parser.parse_args()
-    check = retryable_resolution if args.configuration_only else throttled
-    sys.exit(0 if check(args.log.read_text(encoding="utf-8", errors="replace")) else 1)
+    log = args.log.read_text(encoding="utf-8", errors="replace")
+    retry = throttled(log) if args.check_event is None else retryable_check(log, args.check_event)
+    sys.exit(0 if retry else 1)
