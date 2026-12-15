@@ -294,7 +294,7 @@ private fun renderPearlTarget(version: String, graphicsContext: Boolean = false)
                 "runtime/shared/minecraft-fabric/resources/identifier",
                 "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
                 "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
-            ),
+            ) + if (graphicsContext) emptyList() else listOf("runtime/shared/minecraft-fabric/resources/dynamic-skin"),
     )
 
 private val minecraftFabricTargets =
@@ -746,6 +746,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/client-initialization",
@@ -770,6 +771,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/client-initialization",
@@ -793,6 +795,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/viewport-initialization",
@@ -818,6 +821,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/font-free-type-saturating-metrics",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/viewport-initialization",
@@ -844,6 +848,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/screen/gui-holder",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/minecraft-fabric-26.2",
                     "runtime/shared/minecraft-fabric/screen/tooltip/gui-extractor",

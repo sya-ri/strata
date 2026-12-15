@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At
 @Mixin(SkinTextureDownloader::class)
 private abstract class SkinTextureDownloaderMixin {
     @ModifyExpressionValue(
-        method = ["lambda\$registerTextureInManager\$0"],
+        method = [$$"lambda$registerTextureInManager$0"],
         at = [At(value = "NEW", target = "net/minecraft/client/renderer/texture/ExternalTextureProvider")],
     )
     private fun retainSkin(

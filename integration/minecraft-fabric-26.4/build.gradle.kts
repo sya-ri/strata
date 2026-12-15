@@ -88,6 +88,8 @@ extensions.configure<KotlinJvmProjectExtension> {
             rootProject.file("integration/shared/minecraft-fabric/screen/gui-extractor/src/gametest/kotlin"),
             rootProject.file("integration/shared/minecraft-fabric/transport/gui-extractor/src/gametest/kotlin"),
         )
+        // This client renders Other Players instead of the earlier Social Interactions example.
+        kotlin.exclude("**/MinecraftSocialExample.kt")
         kotlin.srcDir(rootProject.file("integration/shared/font-parity/src/gametest/kotlin"))
         kotlin.srcDir(rootProject.file("integration/shared/minecraft-fabric/font-parity/common/src/gametest/kotlin"))
         kotlin.srcDir(rootProject.file("integration/shared/minecraft-fabric/font-parity/gui-extractor/src/gametest/kotlin"))
