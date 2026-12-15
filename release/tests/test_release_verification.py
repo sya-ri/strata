@@ -45,6 +45,26 @@ class ReleaseVerificationTest(unittest.TestCase):
         value.update(changes)
         verification.write_json(root / "receipt.json", value)
 
+    def test_rate_limit_retry_requires_pre_task_dependency_failure(self):
+        failure = "Could not GET 'https://repo.maven.apache.org/maven2/org/example/a.pom'. Received status code 429 from server"
+        self.assertTrue(verification.retryable_resolution("> Task :build-logic:jar UP-TO-DATE\n" + failure))
+        for prefix in ("> Task :api:test", "> Task :build-logic:test FAILED", "Execution failed for task ':check'.", "e: compilation"):
+            self.assertFalse(verification.retryable_resolution(prefix + "\n" + failure))
+        for other in (failure.replace("429", "404"), failure.replace("GET", "POST"), failure.replace("apache.org", "example.org")):
+            self.assertFalse(verification.retryable_resolution(other))
+
+    def test_rate_limit_retry_is_bounded_and_preserves_original_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(verification.time, "sleep") as delay:
+            root = Path(temporary)
+            log = "Could not HEAD 'https://repo.maven.apache.org/maven2/x.pom'. Received status code 429 from server"
+            (root / "plan.log").write_text(log)
+            (root / "plan.json").write_text("{}")
+            with patch.object(verification, "run_phase", side_effect=[1, 2]) as attempt:
+                self.assertEqual(2, verification.phase("plan", root, ["bash", "./gradlew", "--dry-run"], root))
+                self.assertEqual(2, attempt.call_count)
+            delay.assert_called_once_with(60)
+            self.assertEqual(log, (root / "rate-limited/plan.log").read_text())
+
     def test_unknown_release_topology_is_rejected_before_source_or_publication_work(self):
         with patch.dict(os.environ, RELEASE_INPUTS=json.dumps(dict(verification_topology="changed_paths"))), \
                 patch.object(source_selector.subprocess, "run") as command:

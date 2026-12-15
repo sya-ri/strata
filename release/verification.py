@@ -95,7 +95,33 @@ def classify(text):
 
 
 def phase(name, product, command, output=EVIDENCE):
-    """Run one real phase once, preserving its exit status and sanitized complete console."""
+    """Allow one delayed retry for rate-limited Gradle dependency resolution before verification."""
+    code = run_phase(name, product, command, output)
+    if code == 0 or name not in {"plan", "check", "npm"} or command[:2] != ["bash", "./gradlew"]:
+        return code
+    log = output / f"{name}.log"
+    text = log.read_text(encoding="utf-8")
+    if not retryable_resolution(text):
+        return code
+    # Keep each original log and identity in the sealed evidence without adding a new phase.
+    previous = output / "rate-limited"
+    previous.mkdir(exist_ok=True)
+    for path in (log, output / f"{name}.json"):
+        path.replace(previous / path.name)
+    print("Dependency resolution was rate limited before verification. Retrying once in 60 seconds.", flush=True)
+    time.sleep(60)
+    return run_phase(name, product, command, output)
+
+
+def retryable_resolution(text):
+    """Only retry explicit Maven Central throttling before any product task starts."""
+    if re.search(r"(?m)^> Task (?!:build-logic:)|^e: |^Execution failed for task |^.* FAILED$|^BUILD SUCCESSFUL", text):
+        return False
+    return bool(re.search(r"Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'.*status code 429\b", text))
+
+
+def run_phase(name, product, command, output):
+    """Run a single attempt, preserving its exit status and sanitized complete console."""
     require(re.fullmatch(r"[a-z][a-z-]*", name), "Unsafe phase name.")
     output.mkdir(parents=True, exist_ok=True)
     record = dict(identity(product), phase=name, command=command, startedAt=datetime.now(timezone.utc).isoformat())
