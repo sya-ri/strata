@@ -35,10 +35,13 @@ class PartitionTest(unittest.TestCase):
     def fixture(self, root):
         """Write successful distinct owners; shared prerequisites may appear in several shards."""
         v.write_json(root / "plan/plan.json", self.plan)
+        inventory = partition.INVENTORY_TASKS - {":koverVerify"} | {":api:checkKotlinAbi"} if any(
+            shard["kind"] == "inventory" for shard in self.plan["shards"]) else set()
         for shard in self.plan["shards"]:
             tasks = [t for t in self.tasks if (t["path"].startswith(":integration:minecraft-fabric-")
                                              or t["path"].startswith(":runtime:minecraft-fabric-")) == (shard["kind"] == "minecraft")
-                     and (t["path"] in partition.WEB_CHECKS) == (shard["kind"] == "web")
+                     and (t["root"] == "." and t["path"] in inventory) == (shard["kind"] == "inventory")
+                     and (t["path"] in partition.WEB_CHECKS | {":performance-testkit:check"}) == (shard["kind"] == "web")
                      and (t["root"] == "build-logic") == (shard["kind"] == "build-logic")]
             directory = root / "shards" / shard["id"]
             v.write_json(directory / "shard.json", dict(self.identity, shard=shard,
@@ -58,6 +61,54 @@ class PartitionTest(unittest.TestCase):
         self.assertIn(":runtime:core:check", web["arguments"])
         self.assertNotIn(":api:check", common["arguments"])
         self.assertIn("-Pstrata.minecraftVersions=1.20", native["arguments"])
+
+    def test_published_inventory_owns_root_abi_checks_and_the_complete_model(self):
+        extra = partition.INVENTORY_TASKS | {":new-module:koverHtmlReport", ":new-module:koverXmlReport",
+                                               ":performance-testkit:check", ":api:checkKotlinAbi"}
+        self.tasks.extend(dict(root=".", build="strata", path=p) for p in sorted(extra - {":check"}))
+        self.tasks.append(dict(root="build-logic", build="strata-build-logic", path=":check"))
+        self.plan = dict(self.identity, **partition.make_plan(self.tasks, ["1.20"]))
+        owners = {s["kind"]: s for s in self.plan["shards"]}
+        inventory, common = (owners[k]["arguments"] for k in ("inventory", "common"))
+        self.assertEqual(["check"], partition.phases(owners["inventory"]))
+        self.assertTrue(partition.INVENTORY_CHECKS <= set(inventory))
+        self.assertNotIn("--configure-on-demand", inventory)
+        self.assertNotIn("checkKotlinAbi", inventory)
+        self.assertEqual(["-x", ":koverVerify", "-x", ":build-logic:check"], inventory[-4:])
+        self.assertTrue(partition.INVENTORY_CHECKS.isdisjoint(common))
+        self.assertIn("--configure-on-demand", common)
+        self.assertIn(":koverVerify", common)
+        self.assertNotIn(":build-logic:check", common)
+        self.assertIn(":performance-testkit:check", owners["web"]["arguments"])
+        self.assertNotIn(":performance-testkit:check", common)
+        for task in (":performance-testkit:jsBrowserTest", ":performance-testkit:jsNodeTest", "checkKotlinAbi"):
+            self.assertEqual("-x", common[common.index(task) - 1])
+        for kind in ("Html", "Xml"):
+            self.assertIn(f":new-module:kover{kind}Report", common)
+            self.assertIn(f":kover{kind}Report", common)
+            self.assertNotIn(f"kover{kind}Report", common)
+        with self.aggregation(lambda _: None) as (source, output, _):
+            partition.aggregate(Path("product"))
+            self.assertTrue((output / "shards/inventory/shard.json").is_file())
+            path = source / "shards/inventory/shard.json"
+            value = json.loads(path.read_text())
+            value["tasks"] = [t for t in value["tasks"] if t["path"] != ":api:checkKotlinAbi"]
+            v.write_json(path, value)
+            with self.assertRaisesRegex(ValueError, "omitted 1 full-command tasks"):
+                partition.validate_shards(source, self.identity)
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                partition.validate_shards(source, self.identity)
+
+    def test_missing_host_inventory_keeps_full_common_configuration(self):
+        owners = partition.INVENTORY_TASKS | {":api:checkKotlinAbi"}
+        for absent in owners - {":check"}:
+            paths = owners - {absent}
+            tasks = self.tasks + [dict(root=".", build="strata", path=p) for p in paths]
+            common, web, native = partition.make_plan(tasks, ["1.20"])["shards"]
+            self.assertIn(":check", common["arguments"])
+            self.assertNotIn("--configure-on-demand", common["arguments"])
+            self.assertNotIn("checkKotlinAbi", common["arguments"])
 
     def test_bootstrap_only_inventory_is_completed_before_shard_selection(self):
         product = Path("product")

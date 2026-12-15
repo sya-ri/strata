@@ -16,7 +16,7 @@ Leave `prepared_run_id` empty only for the first preparation.
 The protected `release` environment controls signing and publication credentials.
 
 Unsigned full-product verification and Qodana start independently after signed-source admission.
-Initial verification defaults to `verification_topology=partitioned`, with isolated common, browser and complete Minecraft-version checks and Kover after its JVM producers.
+Initial verification defaults to `verification_topology=partitioned`, with isolated common, publication inventory, browser and complete Minecraft-version checks and Kover after its JVM producers.
 It derives the selected product's original full-command graph and requires every transitive task before signing; it does not use PR changed-path selection.
 Use `verification_topology=full` for the original single-runner command, including when qualifying a product whose ownership model predates the partitioned route.
 The single runner installs native dependencies while resolving npm packages, then waits for both phases to succeed before installing browsers.
@@ -92,14 +92,17 @@ All topologies share production's verification, analysis, signed packaging, stan
 `serial` waits for analysis before starting verification; `overlap` starts both independently.
 Every topology uses a separate signing runner, so comparisons include its setup cost.
 
-`partitioned` overlaps analysis with complete verification on isolated common, build logic, browser and versioned Minecraft runners, with at most sixteen verification shards running concurrently.
+`partitioned` overlaps analysis with complete verification on isolated common, publication inventory, build logic, browser and versioned Minecraft runners, with at most sixteen verification shards running concurrently.
 Its planner exports the selected product's original full-command graph and derives check owners and all supported Minecraft versions from that product.
 If Gradle initially reports only the tasks needed to load the included plugin, a second dry run inventories the included check and must preserve every bootstrap task.
 Planning does not execute or satisfy verification.
 Each shard runs real checks and retains its own reports, source identity, command, runner profile and producer attempt.
+When the full graph includes published host verification, the root and component benchmark checks run together with all adapters configured and verify every published ABI.
+Common coverage then requests every HTML and XML report by its full task path and configures projects on demand.
+Products without that inventory retain the full common configuration.
 When the full graph includes the build logic check, a separate runner verifies the included build while common coverage runs.
 Browser dependency resolution and checks use the complete JavaScript workspace without configuring Minecraft adapters.
-The browser shard keeps the shared API/core JVM and JS checks together for complete multiplatform test reports.
+The browser shard keeps the shared API, core and performance testkit JVM and JS checks together for complete multiplatform test reports.
 Common coverage still runs its own fresh JVM producers.
 Aggregation downloads up to four shard archives concurrently, verifies each immutable artifact and records the producers in plan order.
 It requires every planned shard and coverage of every task in the original transitive graph before the signing gate can pass.

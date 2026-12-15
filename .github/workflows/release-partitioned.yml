@@ -109,11 +109,11 @@ jobs:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - uses: ./.github/actions/restore-verification-dependencies
-      if: matrix.kind == 'common' || matrix.kind == 'minecraft'
+      if: matrix.kind == 'inventory' || matrix.kind == 'common' || matrix.kind == 'minecraft'
       with:
         directory: product
     - uses: ./.github/actions/cache-loom-jars
-      if: matrix.kind == 'common'
+      if: matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand'))
       with:
         directory: product
     - name: Record actual runner and toolchains

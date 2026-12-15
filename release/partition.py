@@ -14,8 +14,9 @@ import verification as v
 PLAN = Path("build/verification-plan")
 BUILD_LOGIC = dict(id="build-logic", kind="build-logic", arguments=["-p", "build-logic", "check", "--build-cache", "-Pstrata.testKitForks=2"])
 WEB_CHECKS = {":api:check", ":runtime:core:check", ":runtime:web:check", ":examples:web:check", ":integration:web:check"}
-JS_TESTS = [f":{owner}:{task}" for owner in ("api", "runtime:core")
-            for task in ("jsBrowserTest", "jsNodeTest")]
+INVENTORY_CHECKS = {":check", ":quality:component-benchmarks:check"}
+INVENTORY_TASKS = INVENTORY_CHECKS | {":quality:component-benchmarks:verifyPublishedHostInventory",
+                                       ":verifyPublishedPerformanceInventory", ":koverVerify"}
 
 
 def graph(product):
@@ -32,17 +33,32 @@ def keys(tasks):
 
 def make_plan(tasks, versions):
     """Derive all check owners from the full graph, never from changed paths or a version allowlist."""
-    checks = sorted({t["path"] for t in tasks if t["root"] == "." and t["path"].endswith(":check")})
+    paths = {t["path"] for t in tasks if t["root"] == "."}
+    checks = {path for path in paths if path.endswith(":check")}
     native = {f":{owner}:minecraft-fabric-{version}:check" for version in versions for owner in ("runtime", "integration")}
-    v.require(native <= set(checks) and WEB_CHECKS <= set(checks), "Full graph lacks expected native or browser owners.")
-    common = [p for p in checks if p not in native | WEB_CHECKS]
-    common += ["koverHtmlReport", "koverXmlReport", "-Pkover"]
-    common += [item for task in JS_TESTS for item in ("-x", task)]
+    v.require(native <= checks and WEB_CHECKS <= checks, "Full graph lacks expected native or browser owners.")
     # KMP's allTests report needs its JVM and JS results in one workspace; coverage still owns fresh JVM tests.
+    web = WEB_CHECKS | (checks & {":performance-testkit:check"})
+    inventory = INVENTORY_CHECKS if INVENTORY_TASKS <= paths and any(p.endswith(":checkKotlinAbi") for p in paths) else set()
+    common = sorted(checks - native - web - inventory)
+    if inventory:
+        # A bare report selector would force Gradle to configure every adapter again.
+        common += sorted(p for p in paths if p.endswith((":koverHtmlReport", ":koverXmlReport")))
+        common += [":koverVerify", "-Pkover", "--configure-on-demand", "-x", "checkKotlinAbi"]
+    else:
+        common += ["koverHtmlReport", "koverXmlReport", "-Pkover"]
+    for owner in ("api", "runtime:core", "performance-testkit"):
+        if f":{owner}:check" in web:
+            common += ["-x", f":{owner}:jsBrowserTest", "-x", f":{owner}:jsNodeTest"]
     shards = [dict(id="common", kind="common", arguments=common),
-              dict(id="web", kind="web", arguments=[*sorted(WEB_CHECKS), "-Pstrata.webOnly=true"])]
+              dict(id="web", kind="web", arguments=[*sorted(web), "-Pstrata.webOnly=true"])]
+    root_checks = common
+    if inventory:
+        # The published host inventory requires all configured integration tasks and compiler ABI outputs.
+        root_checks = [*sorted(inventory), "-Pkover", "-x", ":koverVerify"]
+        shards.append(dict(id="inventory", kind="inventory", arguments=root_checks))
     if any(task["root"] == "build-logic" and task["path"] == ":check" for task in tasks):
-        common.extend(["-x", ":build-logic:check"])
+        root_checks.extend(["-x", ":build-logic:check"])
         shards.append(BUILD_LOGIC)
     shards += [dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft",
                     arguments=[":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]) for version in versions]
@@ -59,7 +75,7 @@ def command(shard):
 
 def phases(shard):
     """List the real provisioning producers required by each verification owner."""
-    return ["check"] + {"common": [], "build-logic": [], "web": ["npm", "browsers"], "minecraft": ["native"]}[shard["kind"]]
+    return ["check"] + {"common": [], "inventory": [], "build-logic": [], "web": ["npm", "browsers"], "minecraft": ["native"]}[shard["kind"]]
 
 
 def complete_graph(product):
@@ -186,7 +202,7 @@ def aggregate(product):
     value = json.loads((v.EVIDENCE / "plan/plan.json").read_text())
     labels = [shard["id"] for shard in value["shards"]]
     v.require(labels and len(labels) == len(set(labels)) and
-              all(re.fullmatch(r"common|build-logic|web|minecraft-[0-9]+(?:-[0-9]+)*", label) for label in labels),
+              all(re.fullmatch(r"common|inventory|build-logic|web|minecraft-[0-9]+(?:-[0-9]+)*", label) for label in labels),
               "Expected distinct release shard directories.")
     with ThreadPoolExecutor(max_workers=4) as pool:
         pending = [pool.submit(download, label, v.EVIDENCE / "shards" / label) for label in labels]
