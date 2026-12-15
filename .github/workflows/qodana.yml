@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       partitioned: ${{ steps.plan.outputs.partitioned }}
+      pr_inventory: ${{ github.event_name == 'pull_request' && inputs.ref == '' && steps.plan.outputs.common == 'true' }}
       qodana: ${{ steps.plan.outputs.qodana }}
       qodana_build_logic: ${{ steps.plan.outputs.qodana_build_logic }}
     steps:
@@ -132,7 +133,7 @@ jobs:
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: |
           caches/fabric-loom
-          ${{ (inputs.partitioned || steps.verification_dependencies.outputs.restored == 'true') && 'caches/modules-2' || '' }}
+          ${{ (inputs.partitioned || needs.plan.outputs.pr_inventory == 'true' || steps.verification_dependencies.outputs.restored == 'true') && 'caches/modules-2' || '' }}
     - name: Generate Minecraft cache inventory
       run: bash gradle/plan-minecraft-ci.sh
     - name: Hash analysis cache inputs
