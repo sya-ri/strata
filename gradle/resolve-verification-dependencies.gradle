@@ -9,6 +9,9 @@ gradle.projectsEvaluated {
         if (project.path == ':quality:detekt-rules') {
             names = ['compileClasspath', 'detekt', 'ktlint', 'kotlinBuildToolsApiClasspath',
                      'kotlinCompilerPluginClasspathMain', 'koverJvmAgent', 'koverJvmReporter', 'testRuntimeClasspath']
+        } else if (project.path in [':paper-api', ':velocity-api']) {
+            // Analysis also resolves the server APIs' transitive test runtime libraries.
+            names = ['testRuntimeClasspath']
         } else if (project.path == ':runtime:minecraft') {
             // Every adapter uses the same Javadoc plugins and generator.
             names = project.configurations.names.findAll { it.startsWith('dokkaJavadoc') }
@@ -17,7 +20,7 @@ gradle.projectsEvaluated {
             names = ['compileClasspath']
         } else if (project.path.startsWith(':integration:minecraft-fabric-')) {
             // Game tests can select different library versions from their runtime.
-            names = ['gametestCompileClasspath']
+            names = ['gametestCompileClasspath', 'gametestRuntimeClasspath']
         }
         names.each { name ->
             def classpath = project.configurations.findByName(name)

@@ -160,7 +160,8 @@ Gradle dependency caches may be saved and restored inside PRs, subject to GitHub
 The publication inventory job seeds a read-only Gradle dependency cache after resolving the verification tools.
 The cold release plan resolves shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
 Both cache producers also resolve the shared Dokka Javadoc tools and the Playwright libraries needed by every complete IDE model.
-They resolve external modules from each game test compile classpath because its versions can differ from the corresponding runtime.
+They resolve external modules from the Paper and Velocity API test runtime classpaths and each game test compile and runtime classpath.
+This covers the server test libraries and client launch dependencies that a compile-only snapshot misses.
 Only the cache warm-up is lenient.
 Every compilation, check and test still resolves its complete classpath strictly.
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
