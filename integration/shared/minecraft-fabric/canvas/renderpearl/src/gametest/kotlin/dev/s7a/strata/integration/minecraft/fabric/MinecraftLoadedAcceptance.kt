@@ -47,6 +47,7 @@ internal object MinecraftLoadedAcceptance {
             }
 
             MinecraftCanvasSuiteScope.TerminalOnly -> {
+                context.runDedicatedTransportIfRequested()
                 context.waitTicks(5)
             }
         }

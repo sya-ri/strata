@@ -23,12 +23,31 @@ def command(arguments: list[str]) -> list[str]:
     return [*toolchain, str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")), *arguments, "--no-daemon", "--max-workers=2", "-Pkotlin.compiler.execution.strategy=in-process", "--console=plain"]
 
 
+def verify_exchange(candidates: list[Path], receipt: Path, invocation: str, previous: int) -> dict[str, str]:
+    """Require one fresh client receipt and two new, closed connections on the same production server."""
+    evidence = [path for path in candidates if path.is_file()]
+    if len(evidence) != 1:
+        raise RuntimeError("Expected exactly one dedicated client receipt.")
+    client = properties(evidence[0])
+    shared = {"runId": invocation, "server": "dedicated", "input": "confirmed"}
+    if not (shared | {"update": "visible", "reconnect": "confirmed"}).items() <= client.items():
+        raise RuntimeError("Fresh client input, update, and reconnect evidence is missing.")
+    authoritative = properties(receipt)
+    expected = str(previous + 2)
+    if not (shared | {"connections": expected, "completions": expected}).items() <= authoritative.items():
+        raise RuntimeError("The production server did not confirm both independent UI sessions.")
+    return client
+
+
 def main() -> None:
     """Own one isolated loopback server, verify both ends, and stop that server on every exit."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version")
     parser.add_argument("--port", type=int, default=25589)
-    parser.add_argument("--development-only", action="store_true")
+    clients = parser.add_mutually_exclusive_group()
+    clients.add_argument("--development-only", action="store_true")
+    clients.add_argument("--transport-only", action="store_true",
+                         help="Run the dedicated exchange on a development client after full loaded verification.")
     args = parser.parse_args()
     if not args.version.replace(".", "").isdigit() or not 1024 <= args.port <= 65535:
         parser.error("An exact numeric release and an unprivileged local port are required.")
@@ -62,25 +81,24 @@ def main() -> None:
                 if deadline <= time.monotonic():
                     raise TimeoutError(f"Fabric server startup timed out; inspect {log_path}")
                 time.sleep(1)
-            runs = ["runClientGameTest"] if args.development_only else ["runClientGameTest", "runProductionClientGameTest"]
-            for task in runs:
-                previous = int(properties(receipt).get("completions", "0")) if receipt.exists() else 0
+            runs = ["runClientGameTest"] if args.development_only or args.transport_only else ["runClientGameTest", "runProductionClientGameTest"]
+            for index, task in enumerate(runs):
                 is_production = task == "runProductionClientGameTest"
+                outputs = ["minecraft-production-verification", "minecraft-production-parity"] if is_production else ["minecraft-verification", "minecraft-parity"]
+                scope = []
+                if args.transport_only:
+                    scope = ["-Pstrata.fabric.transportOnly=true", "-Pstrata.canvas.scope=terminal-only"]
+                    outputs.append("minecraft-canvas-terminal-default")
                 candidates = [ROOT / f"integration/minecraft-fabric-{args.version}/build" / name / "fabric-client.properties"
-                              for name in (["minecraft-production-verification", "minecraft-production-parity"] if is_production else ["minecraft-verification", "minecraft-parity"])]
+                              for name in outputs]
                 for candidate in candidates:
                     candidate.unlink(missing_ok=True)
                 with (output / f"{task}.log").open("w", encoding="utf-8") as client_log:
                     subprocess.run(command([f":integration:minecraft-fabric-{args.version}:{task}",
                                             f"-Pstrata.fabric.address=127.0.0.1:{args.port}",
-                                            f"-Pstrata.fabric.run={invocation}"]), cwd=ROOT, stdout=client_log,
+                                            f"-Pstrata.fabric.run={invocation}", *scope]), cwd=ROOT, stdout=client_log,
                                    stderr=subprocess.STDOUT, check=True, timeout=1800)
-                client = properties(next(path for path in candidates if path.is_file()))
-                authoritative = properties(receipt)
-                if client.get("runId") != invocation or client.get("reconnect") != "confirmed":
-                    raise RuntimeError("Fresh client input, update, and reconnect evidence is missing.")
-                if authoritative.get("runId") != invocation or int(authoritative.get("completions", "0")) != previous + 2:
-                    raise RuntimeError("The production server did not confirm both independent UI sessions.")
+                client = verify_exchange(candidates, receipt, invocation, index * 2)
                 (output / f"{task}.properties").write_text("\n".join(f"{key}={value}" for key, value in client.items()) + "\n", encoding="utf-8")
         finally:
             stop.touch()

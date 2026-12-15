@@ -133,7 +133,10 @@ Dedicated Fabric servers unpack bundled runtime inputs into task-owned temporary
 Aggregate Kover HTML and XML reports are regenerated after their JVM tests and are never stored in or loaded from the build cache.
 Acceptance evidence is generated for the selected revision.
 Each ordinary PR or full-CI Minecraft matrix job also runs `integration/fabric/run_acceptance.py` against a fresh loopback Fabric server using the production runtime and test Mod archives.
-The paired client confirms server-owned input, visible revisions, and two independent connections; the server confirms both closures and clean shutdown.
+This additional client runs only the dedicated exchange after the full development and production clients have passed.
+It confirms server-owned input, visible revisions, and two independent connections.
+The server confirms both closures and clean shutdown.
+Targets with a Canvas shutdown receipt use the terminal scope for this extra client and keep both full-suite receipts intact.
 Fresh logs and receipts are uploaded separately from build caches.
 
 For loaded client verification alone, dispatch `jvm.yml` with `minecraft_versions` as comma-separated exact paired targets, `minecraft_backend` as `opengl` or `vulkan`, and `subject_ref` as the full lowercase public commit SHA in this repository.

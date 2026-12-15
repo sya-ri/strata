@@ -11,6 +11,7 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.SourcesJar
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.DetektExtension
+import dev.s7a.strata.gradle.fabric.CanvasVerification
 import dev.s7a.strata.gradle.fabric.FabricClientTestOptions
 import dev.s7a.strata.gradle.fabric.FabricClientResourceService
 import dev.s7a.strata.gradle.fabric.FabricToolchainManifest
@@ -2292,6 +2293,17 @@ subprojects {
         // Why: Loom otherwise selects native library upgrades using the Gradle daemon's Java instead of this game's toolchain.
         extensions.extraProperties["fabric.loom.runtimeJavaCompatibilityVersion"] = target.javaVersion
         if (path == target.integrationProjectPath) {
+            if (providers.gradleProperty("strata.fabric.transportOnly").map(String::toBooleanStrict).getOrElse(false)) {
+                require(
+                    requestedTaskNames == listOf("$path:runClientGameTest") &&
+                        providers.gradleProperty("strata.fabric.address").orNull.isNullOrBlank().not() &&
+                        providers.gradleProperty("strata.fabric.run").orNull.isNullOrBlank().not() &&
+                        providers.gradleProperty("strata.canvas.scope").orNull == CanvasVerification.Scope.TerminalOnly.argument,
+                ) { "Fabric transport-only verification requires a standalone development client, dedicated server and terminal scope." }
+                tasks.withType<JavaExec>().matching { it.name == "runClientGameTest" }.configureEach {
+                    systemProperty("strata.fabric.transportOnly", true)
+                }
+            }
             tasks.register<ServerProductionRunTask>("runProductionServerUiTest") {
                 group = "verification"
                 description = "Starts an isolated production Fabric server for paired public UI acceptance."

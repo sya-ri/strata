@@ -145,5 +145,6 @@ Their tests establish ordering and safe release; ordinary tick, reload, or clien
 Play connection retirement ends remote sessions before a successor connection negotiates, including configuration transitions on a continuing socket.
 
 Run `python integration/fabric/run_acceptance.py <exact-version>` for dedicated-server acceptance against both development and production clients.
-`--development-only` selects the client run used by each exact-version CI job.
+`--development-only` runs just the development client with the full screen suite.
+After both full client checks pass, each exact-version CI job uses `--transport-only` to run the dedicated exchange without repeating unrelated rendering and font checks.
 The runner owns its loopback server and validates fresh input, revision, reconnection, closure, and shutdown receipts; installed server Mods use the same production Strata archive as clients.

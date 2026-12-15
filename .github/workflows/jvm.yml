@@ -615,7 +615,7 @@ jobs:
         MINECRAFT_VERSION: ${{ matrix.version }}
     - name: Verify dedicated Fabric server UI
       if: needs.plan.outputs.subject_ref == ''
-      run: python3 integration/fabric/run_acceptance.py "$MINECRAFT_VERSION" --development-only
+      run: python3 integration/fabric/run_acceptance.py "$MINECRAFT_VERSION" --transport-only
       env:
         MINECRAFT_VERSION: ${{ matrix.version }}
     - name: Upload dedicated Fabric server evidence
@@ -659,6 +659,7 @@ jobs:
           integration/*/build/minecraft-verification/
           integration/*/build/minecraft-production-verification/
           integration/*/build/minecraft-*parity*/
+          integration/*/build/minecraft-canvas-terminal-*/
           integration/docs/build/component-showcase/check/
           integration/*/build/run/*/crash-reports/
           integration/*/build/run/*/logs/latest.log

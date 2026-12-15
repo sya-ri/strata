@@ -8,6 +8,7 @@ internal object MinecraftLoadedAcceptance {
      * Keeps world and presentation ownership inside the supplied verification invocation.
      */
     fun run(context: MinecraftLoadedTestContext) {
+        if (context.runDedicatedTransportIfRequested()) return
         StrataMinecraftClientGameTest().runTest(context)
     }
 }
