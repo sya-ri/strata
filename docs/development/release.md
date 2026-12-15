@@ -163,6 +163,7 @@ Upload acceptance does not imply moderation approval.
 
 `publication-status.yml` reads successful publication receipts on completion and hourly.
 It checks anonymous Modrinth version visibility and Hangar visibility, plus CurseForge status when the optional read key exists, then requests one protected verification run using the original preparation.
+The monitor checks up to four versions or files at a time within each service and stops before the next batch if any item is pending.
 It neither retries uploads nor changes project descriptions or moderation state.
 A failed verification requires inspection and an explicit retry.
 The run summary and independent destination receipts distinguish accepted uploads, pending moderation, verified downloads, and unchecked CurseForge status.
