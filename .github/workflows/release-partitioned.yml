@@ -125,6 +125,7 @@ jobs:
       with:
         name: ${{ inputs.scope }}-partition-${{ matrix.id }}-${{ github.run_attempt }}
         path: build/release-verification
+        compression-level: 3
         retention-days: 30
         if-no-files-found: warn
         include-hidden-files: true
@@ -158,6 +159,7 @@ jobs:
       with:
         name: ${{ inputs.scope }}-verification-${{ github.run_attempt }}
         path: build/release-verification
+        compression-level: 3
         retention-days: 30
         if-no-files-found: warn
         include-hidden-files: true

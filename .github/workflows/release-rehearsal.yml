@@ -134,6 +134,7 @@ jobs:
         path: |-
           build/rehearsal-prepared.tar.gz
           build/rehearsal-prepared.sha256
+        compression-level: 0 # The prepared tarball is already gzip-compressed.
         retention-days: 30
         if-no-files-found: error
     - name: Retain rehearsal preparation diagnostics
