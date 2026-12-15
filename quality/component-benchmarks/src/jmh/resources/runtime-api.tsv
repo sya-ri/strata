@@ -1583,13 +1583,6 @@ api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:scrollByDrag:(D)D
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:sessionAttached:()V
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#method:1:sessionDetached:()V
 api	Api	dev.s7a.strata.layout.VirtualListElement$Node#type:25:dev.s7a.strata.node.Node:dev.s7a.strata.component.VirtualListController,dev.s7a.strata.node.ClipChildrenNode,dev.s7a.strata.node.ConstrainedChildrenNode,dev.s7a.strata.node.DeclarationProjectionNode,dev.s7a.strata.node.DragScrollNode,dev.s7a.strata.node.LayoutNode,dev.s7a.strata.node.MeasureNode,dev.s7a.strata.node.SessionAttachmentNode
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$1#constructor:1:()V
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$1#field:25:INSTANCE:Ldev/s7a/strata/layout/VirtualListElement$Node$resolveIndex$1;
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$1#method:17:invoke:()Ljava/lang/Integer;
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$1#type:25:java.lang.Object:kotlin.jvm.functions.Function0
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$3#constructor:1:(Ljava/lang/Object;Ljava/lang/Object;)V
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$3#method:17:invoke:()Ljava/lang/Boolean;
-api	Api	dev.s7a.strata.layout.VirtualListElement$Node$resolveIndex$3#type:25:java.lang.Object:kotlin.jvm.functions.Function0
 api	Api	dev.s7a.strata.layout.WeightParentData#field:25:INSTANCE:Ldev/s7a/strata/layout/WeightParentData;
 api	Api	dev.s7a.strata.layout.WeightParentData#method:17:decode:(Ldev/s7a/strata/projection/ProjectionValue;)Ldev/s7a/strata/modifier/ModifierElement;
 api	Api	dev.s7a.strata.layout.WeightParentData#method:17:getKEY$dev_s7a_strata_api:()Ldev/s7a/strata/layout/ParentDataKey;
