@@ -186,6 +186,9 @@ Gradle may reuse cacheable Dokka module output while the staging checks still va
 On GitHub Actions, the short-lived Dokka workers in subprojects use first-tier compilation.
 The full site generator, Gradle daemon and product code retain their usual JVM settings.
 The client and release jobs install EGL and any selected software Vulkan packages in one pass.
+Individual client jobs and Minecraft release shards overlap this installation with Java setup and cache restoration.
+They require its original exit status before querying the device or starting Gradle verification.
+Installation is limited to ten minutes including forced cleanup, and a missing status fails the job.
 On runners with Ubuntu's archive file they limit APT to that file for these requests, so an unrelated package source cannot block client setup.
 PR Gradle checks and model generation before Qodana starts may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 For a failed task every failure must be a throttled dependency read, including reads from Kotlin's classpath snapshot transform.

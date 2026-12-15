@@ -184,4 +184,34 @@ grep -F 'Invalid versioned Minecraft project directory' "$malformed_root/stderr.
   [[ ! -s "$GITHUB_OUTPUT" ]]
 )
 
-echo 'Verified Minecraft CI discovery, version ordering, pairing, independent version jobs and Loom backup isolation.'
+# The native installer and the cache actions run in different steps on the same hosted runner.
+(
+  export RUNNER_TEMP="$fixture_root"
+  setup="$project_root/gradle/parallel-client-setup.sh"
+  bash "$setup" start bash -c '
+    for _ in {1..100}; do
+      if [[ -f "$RUNNER_TEMP/restored" ]]; then echo ready; exit 0; fi
+      sleep 0.1
+    done
+    exit 1
+  '
+  touch "$RUNNER_TEMP/restored"
+  [[ $(bash "$setup" wait) == ready ]]
+  if bash "$setup" start true 2>/dev/null; then exit 1; fi
+
+  export RUNNER_TEMP="$fixture_root/failed-setup"
+  mkdir "$RUNNER_TEMP"
+  bash "$setup" start bash -c 'echo diagnostic >&2; exit 23'
+  status=0
+  bash "$setup" wait > "$RUNNER_TEMP/output" || status=$?
+  [[ "$status" == 23 ]]
+  grep -Fxq diagnostic "$RUNNER_TEMP/output"
+
+  export RUNNER_TEMP="$fixture_root/interrupted-setup"
+  mkdir -p "$RUNNER_TEMP/strata-client-setup"
+  echo 99999999 > "$RUNNER_TEMP/strata-client-setup/pid"
+  touch "$RUNNER_TEMP/strata-client-setup/log"
+  if bash "$setup" wait 2>/dev/null; then exit 1; fi
+)
+
+echo 'Verified Minecraft CI discovery, version ordering, pairing, independent version jobs, Loom backup isolation and parallel client setup.'

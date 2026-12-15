@@ -99,6 +99,10 @@ jobs:
       run: python3 release/partition.py restore-plan
     - name: Record selected source
       run: python3 release/verification.py init
+    - name: Start installing native dependencies
+      id: native
+      if: matrix.kind == 'minecraft'
+      run: bash gradle/parallel-client-setup.sh start python3 release/verification.py native
     - uses: ./.github/actions/setup-release-build
       with:
         complete-loom: ${{ matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand')) }}
@@ -109,10 +113,10 @@ jobs:
       with:
         directory: product
         version: ${{ matrix.version }}
-    - name: Install native dependencies
-      if: matrix.kind == 'minecraft'
+    - name: Require native dependencies
+      if: ${{ !cancelled() && steps.native.outcome == 'success' }}
       timeout-minutes: 10
-      run: python3 release/verification.py native
+      run: bash gradle/parallel-client-setup.sh wait
     - name: Resolve browser dependencies
       if: matrix.kind == 'web'
       run: python3 release/verification.py npm --web-only
