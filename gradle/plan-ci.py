@@ -87,10 +87,14 @@ def plan(paths, model=None, full=False):
             # The Paper example's shared source set still feeds the loaded Minecraft clients.
             result.update(common=True, qodana=True)
             result["docs_full"] |= server[1] == "main"
+        elif re.fullmatch(r"integration/api/src/test/kotlin/.+\.kt", path):
+            # The reader guides and Skill link to these compiled API examples.
+            result.update(common=True, docs=True, qodana=True)
         elif re.fullmatch(r"(?:api|runtime/core|performance-testkit)/src/commonTest/kotlin/.+\.kt", path):
             result.update(common=True, web=True, qodana=True)
         elif re.fullmatch(
-                r"(?:api|runtime/core)/src/(?:test|jvmTest)/kotlin/.+\.kt"
+                r"(?:api|runtime/core|performance-testkit)/src/(?:test|jvmTest)/kotlin/.+\.kt"
+                r"|(?:detekt-rules|quality/(?:detekt-rules|component-benchmarks))/src/test/kotlin/.+\.kt"
                 r"|runtime/(?:remote|headless|minecraft|minecraft-fonts-lwjgl)/src/test/kotlin/.+\.kt"
                 r"|quality/(?:benchmarks|component-benchmarks|remote-benchmarks)/src/jmh/kotlin/.+\.kt", path):
             # These private source roots have no browser, documentation, or loaded-client consumers.

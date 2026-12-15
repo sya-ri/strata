@@ -83,6 +83,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Native build-logic analysis workflow or profile | Workflow fixtures and native build-logic Qodana |
 | Paper and Velocity main Kotlin sources | JVM checks including both server integrations, product Qodana, documentation and its showcase client |
 | Private JVM Kotlin test or JMH sources, or the Qodana IDEA model | JVM tests and coverage, workflow fixtures, and product Qodana |
+| API integration Kotlin tests | JVM checks, coverage, reader links, Skill consistency and product Qodana |
 | Scoped JVM fixture collection verifier | JVM checks and coverage, workflow fixtures |
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
@@ -101,6 +102,8 @@ Changes confined to their main Kotlin roots retain documentation and the showcas
 The Paper example's separate shared source set still selects every Minecraft version because the client tests compile it.
 Private JVM test and JMH sources, including the Paper/Folia and Velocity runtime tests, are consumed only by their owning JVM checks.
 Shared verification helpers belong in their declared shared roots.
+JVM-only test sources in the performance testkit, both Detekt rule modules and the component benchmarks keep their JVM and product analysis checks.
+API integration tests also retain link and Skill checks because the reader documentation references their source files.
 The shared benchmark fixture and workload roots retain their broader verification plans because the core, Web, and loaded-client tests also consume them.
 JavaScript sources and common tests in the API, core, and performance testkit retain both JVM and Web verification, including the existing ABI and static checks.
 They do not select loaded clients or full documentation.

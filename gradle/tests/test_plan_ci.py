@@ -292,6 +292,8 @@ class PlanCiTest(unittest.TestCase):
         expected.update(common=True, qodana=True)
         paths = [f"{module}/src/{source_set}/kotlin/PrivateJvmTest.kt"
                  for module, source_sets in (("api", ("test", "jvmTest")), ("runtime/core", ("test", "jvmTest")),
+                                             ("performance-testkit", ("test", "jvmTest")), ("detekt-rules", ("test",)),
+                                             ("quality/detekt-rules", ("test",)), ("quality/component-benchmarks", ("test",)),
                                              ("runtime/remote", ("test",)), ("runtime/headless", ("test",)),
                                              ("runtime/minecraft", ("test",)), ("runtime/minecraft-fonts-lwjgl", ("test",)),
                                              ("runtime/paper", ("test",)), ("runtime/velocity", ("test",)))
@@ -303,6 +305,17 @@ class PlanCiTest(unittest.TestCase):
                 self.assertEqual(expected, planner.plan([path]))
                 self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
         self.assertEqual(expected, planner.plan(paths))
+
+    def test_api_integration_tests_keep_reader_links_without_launching_clients(self):
+        path = "integration/api/src/test/kotlin/external/ExternalElement.kt"
+        expected = planner.plan(["README.md"])
+        expected.update(common=True, qodana=True)
+        self.assertEqual(expected, planner.plan([path]))
+        for other in ("tools/web/build.mjs", "integration/docs/build.gradle.kts", "build.gradle.kts"):
+            mixed = planner.plan([other, "README.md"])
+            mixed.update(common=True, qodana=True)
+            self.assertEqual(mixed, planner.plan([path, other]))
+            self.assertEqual(mixed, planner.plan([other, path]))
 
     def test_private_jvm_sources_do_not_narrow_other_changed_inputs(self):
         for source in ("runtime/minecraft/src/test/kotlin/PrivateJvmTest.kt", "runtime/paper/src/test/kotlin/PrivateJvmTest.kt",
@@ -330,7 +343,9 @@ class PlanCiTest(unittest.TestCase):
                      "quality/component-benchmarks/src/workload/kotlin/Shared.kt", "quality/remote-benchmarks/src/main/kotlin/Future.kt",
                      "quality/benchmarks/src/jmh/resources/fixture.ttf", "quality/future/src/jmh/kotlin/Workload.kt",
                      "quality/benchmarks/src/jmh/kotlin-fixtures/Workload.kt", "quality/benchmarks/src/jmh/kotlin/Workload.kt.disabled",
-                     "quality/benchmarks/src/jmh/Other.txt"):
+                     "quality/benchmarks/src/jmh/Other.txt", "performance-testkit/src/test/resources/input.json",
+                     "integration/api/src/testFixtures/kotlin/Shared.kt", "quality/detekt-rules/src/main/kotlin/Rule.kt",
+                     "quality/component-benchmarks/src/main/kotlin/Runner.kt"):
             with self.subTest(path=path):
                 self.assertEqual(expected, planner.plan([path]))
 
