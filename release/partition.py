@@ -50,8 +50,11 @@ def make_plan(tasks, versions):
     for owner in ("api", "runtime:core", "performance-testkit"):
         if f":{owner}:check" in web:
             common += ["-x", f":{owner}:jsBrowserTest", "-x", f":{owner}:jsNodeTest"]
+    web_arguments = [*sorted(web), "-Pstrata.webOnly=true"]
+    if inventory and any(check.removesuffix("check") + "checkKotlinAbi" in paths for check in web):
+        web_arguments += ["-x", "checkKotlinAbi"]
     shards = [dict(id="common", kind="common", arguments=common),
-              dict(id="web", kind="web", arguments=[*sorted(web), "-Pstrata.webOnly=true"])]
+              dict(id="web", kind="web", arguments=web_arguments)]
     root_checks = common
     if inventory:
         # The published host inventory requires all configured integration tasks and compiler ABI outputs.
@@ -60,8 +63,19 @@ def make_plan(tasks, versions):
     if any(task["root"] == "build-logic" and task["path"] == ":check" for task in tasks):
         root_checks.extend(["-x", ":build-logic:check"])
         shards.append(BUILD_LOGIC)
-    shards += [dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft", version=version,
-                    arguments=[":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]) for version in versions]
+    for version in versions:
+        runtime = f":runtime:minecraft-fabric-{version}"
+        arguments = [":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]
+        if inventory and f"{runtime}:checkKotlinAbi" in paths:
+            arguments += ["-x", f"{runtime}:checkKotlinAbi"]
+        # Run the module's coverage gate beside its fresh test data, including on future Kover targets.
+        coverage = [f"{runtime}:test", f"{runtime}:koverVerify"]
+        if inventory and {*coverage, f"{runtime}:koverHtmlReport", f"{runtime}:koverXmlReport"} <= paths:
+            common += coverage
+            for task in coverage:
+                arguments += ["-x", task]
+        shards.append(dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft", version=version,
+                           arguments=arguments))
     return dict(tasks=tasks, shards=shards)
 
 

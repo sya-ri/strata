@@ -103,7 +103,10 @@ If Gradle initially reports only the tasks needed to load the included plugin, a
 Planning does not execute or satisfy verification.
 Each shard runs real checks and retains its own reports, source identity, command, runner profile and producer attempt.
 When the full graph includes published host verification, the root and component benchmark checks run together with all adapters configured and verify every published ABI.
-Common coverage then requests every HTML and XML report by its full task path and configures projects on demand.
+The Web and Minecraft shards then leave the compiler ABI checks to that inventory.
+Common coverage requests every HTML and XML report by its full task path and configures projects on demand.
+When a versioned runtime has a JVM test, a Kover verification task and both report tasks in that graph, common coverage runs its test and coverage gate together.
+Its Minecraft shard still runs the integration tests and both loaded clients.
 Products without that inventory retain the full common configuration.
 When the full graph includes the build logic check, a separate runner verifies the included build while common coverage runs.
 Browser dependency resolution and checks use the complete JavaScript workspace without configuring Minecraft adapters.

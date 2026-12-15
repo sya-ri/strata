@@ -101,6 +101,28 @@ class PartitionTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 partition.validate_shards(source, self.identity)
 
+    def test_only_move_runtime_tests_and_abi_checks_with_a_complete_owner(self):
+        runtime = ":runtime:minecraft-fabric-1.20"
+        abi = runtime + ":checkKotlinAbi"
+        coverage = {runtime + ":" + task for task in ("test", "koverVerify", "koverHtmlReport", "koverXmlReport")}
+        extra = partition.INVENTORY_TASKS | coverage | {abi, ":api:checkKotlinAbi"}
+        for absent in (None, abi, ":api:checkKotlinAbi", ":verifyPublishedPerformanceInventory", *sorted(coverage)):
+            with self.subTest(absent=absent):
+                tasks = self.tasks + [dict(root=".", build="strata", path=p) for p in sorted(extra - {":check", absent})]
+                plan = partition.make_plan(tasks, ["1.20"])
+                owners = {s["kind"]: s["arguments"] for s in plan["shards"]}
+                native = owners["minecraft"]
+                inventory = "inventory" in owners
+                self.assertEqual(inventory and absent != ":api:checkKotlinAbi", "checkKotlinAbi" in owners["web"])
+                excluded = {task for flag, task in zip(native, native[1:]) if flag == "-x"}
+                self.assertEqual(inventory and absent != abi, abi in excluded)
+                for task in (runtime + ":test", runtime + ":koverVerify"):
+                    moved = inventory and absent not in coverage
+                    self.assertEqual(moved, task in excluded)
+                    self.assertEqual(moved, task in owners["common"])
+                    if moved:
+                        self.assertNotEqual("-x", owners["common"][owners["common"].index(task) - 1])
+
     def test_missing_host_inventory_keeps_full_common_configuration(self):
         owners = partition.INVENTORY_TASKS | {":api:checkKotlinAbi"}
         for absent in owners - {":check"}:
