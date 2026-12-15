@@ -67,6 +67,9 @@ jobs:
     - name: Record selected source before provisioning
       run: python3 release/verification.py init
     - uses: ./.github/actions/setup-release-build
+    - uses: ./.github/actions/cache-loom-assets
+      with:
+        directory: product
     - name: Record actual toolchain and runner profile
       run: python3 release/verification.py profile
     - name: Install native dependencies and resolve tagged npm packages in parallel

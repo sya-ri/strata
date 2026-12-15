@@ -1,0 +1,37 @@
+name: Cache client asset objects
+description: Share content-addressed downloads while Loom still resolves the selected index and verifies each hash.
+inputs:
+  directory:
+    description: Product checkout containing the paired runtimes
+    default: .
+  version:
+    description: Selected client version, or empty for full verification
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Select shared objects
+      id: inventory
+      working-directory: ${{ inputs.directory }}
+      shell: bash
+      env:
+        CLIENT_VERSION: ${{ inputs.version }}
+      run: python3 -B "$GITHUB_ACTION_PATH/inventory.py"
+    - name: Restore and save from the designated client
+      if: steps.inventory.outputs.seed == 'true'
+      uses: actions/cache@v6
+      with:
+        key: ${{ steps.inventory.outputs.key0 }}
+        path: ${{ steps.inventory.outputs.objects }}
+    - name: Restore shared objects
+      if: steps.inventory.outputs.seed != 'true' && steps.inventory.outputs.key0 != ''
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.inventory.outputs.key0 }}
+        path: ${{ steps.inventory.outputs.objects }}
+    - name: Restore remaining objects for full verification
+      if: steps.inventory.outputs.key1 != ''
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.inventory.outputs.key1 }}
+        path: ${{ steps.inventory.outputs.objects }}

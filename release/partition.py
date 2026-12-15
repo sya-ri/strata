@@ -60,7 +60,7 @@ def make_plan(tasks, versions):
     if any(task["root"] == "build-logic" and task["path"] == ":check" for task in tasks):
         root_checks.extend(["-x", ":build-logic:check"])
         shards.append(BUILD_LOGIC)
-    shards += [dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft",
+    shards += [dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft", version=version,
                     arguments=[":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]) for version in versions]
     return dict(tasks=tasks, shards=shards)
 

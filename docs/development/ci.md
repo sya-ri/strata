@@ -192,6 +192,10 @@ Complete Loom builds share a separate cache for the client, server and merged JA
 It follows the OS, catalog, wrapper and runtime target builds.
 Only the main analysis runner, the published API inventory runner without product analysis or a development Pages build can save it.
 Version-specific checks avoid downloading archives for unrelated targets.
+Client jobs share only the content-addressed files under `assets/objects`.
+The asset indexes on either side of Minecraft 1.21.2 have little overlap, so the newest client on each side seeds a separate cache after a successful check.
+A selected client restores one set and full release verification can read both.
+Loom still retrieves the selected client's index, verifies every object's hash and downloads absent or invalid files.
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs restore the shared mappings and mapped Minecraft JARs with the project inputs so that Loom can reuse both stages of the remap.
 Only these jobs share the expanded archive, and any permitted fallback must use the same version catalog.

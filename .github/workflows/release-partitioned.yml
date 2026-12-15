@@ -104,6 +104,11 @@ jobs:
         complete-loom: ${{ matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand')) }}
     - name: Record actual runner and toolchains
       run: python3 release/verification.py profile
+    - uses: ./.github/actions/cache-loom-assets
+      if: matrix.kind == 'minecraft'
+      with:
+        directory: product
+        version: ${{ matrix.version }}
     - name: Install native dependencies
       if: matrix.kind == 'minecraft'
       timeout-minutes: 10

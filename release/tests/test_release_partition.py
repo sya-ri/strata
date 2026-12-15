@@ -60,6 +60,7 @@ class PartitionTest(unittest.TestCase):
         self.assertIn(":api:check", web["arguments"])
         self.assertIn(":runtime:core:check", web["arguments"])
         self.assertNotIn(":api:check", common["arguments"])
+        self.assertEqual("1.20", native["version"])
         self.assertIn("-Pstrata.minecraftVersions=1.20", native["arguments"])
 
     def test_published_inventory_owns_root_abi_checks_and_the_complete_model(self):

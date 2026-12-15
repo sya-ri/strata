@@ -654,6 +654,10 @@ jobs:
       with:
         single-version: 'true'
         key: loom-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
+    - uses: ./.github/actions/cache-loom-assets
+      if: needs.plan.outputs.subject_ref == ''
+      with:
+        version: ${{ matrix.version }}
     - name: Install client graphics libraries
       timeout-minutes: 10
       env:
