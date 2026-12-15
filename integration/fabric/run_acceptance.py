@@ -16,11 +16,13 @@ def properties(path: Path) -> dict[str, str]:
     return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines() if "=" in line)
 
 
-def command(arguments: list[str]) -> list[str]:
+def command(arguments: list[str], *, reuse_daemon: bool = False) -> list[str]:
     """Launch the workspace-pinned toolchain and wrapper without shell interpolation."""
     mise = shutil.which("mise.exe" if os.name == "nt" else "mise")
     toolchain = [mise, "exec", "--"] if mise else []
-    return [*toolchain, str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")), *arguments, "--no-daemon", "--max-workers=2", "-Pkotlin.compiler.execution.strategy=in-process", "--console=plain"]
+    daemon = "--daemon" if reuse_daemon else "--no-daemon"
+    return [*toolchain, str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")), *arguments,
+            daemon, "--max-workers=2", "-Pkotlin.compiler.execution.strategy=in-process", "--console=plain"]
 
 
 def verify_exchange(candidates: list[Path], receipt: Path, invocation: str, previous: int) -> dict[str, str]:
@@ -71,7 +73,9 @@ def main() -> None:
                    f"-Pstrata.fabric.serverReceipt={receipt}", f"-Pstrata.fabric.serverStop={stop}"]
     log_path = output / "server.log"
     with log_path.open("w", encoding="utf-8") as log:
-        process = subprocess.Popen(command(server_args), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+        # The preceding client checks leave an idle Gradle daemon on the runner. The server occupies it during the exchange.
+        reuse_daemon = args.transport_only and os.environ.get("GITHUB_ACTIONS") == "true"
+        process = subprocess.Popen(command(server_args, reuse_daemon=reuse_daemon), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
                                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         try:
             deadline = time.monotonic() + 900

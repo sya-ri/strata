@@ -20,15 +20,20 @@ class FabricAcceptanceTest(unittest.TestCase):
         self.root = Path(directory.name)
 
     def test_only_the_additional_transport_run_uses_the_bounded_client(self):
-        for arguments, expected in (([], ["runClientGameTest", "runProductionClientGameTest"]),
-                                    (["--development-only"], ["runClientGameTest"]),
-                                    (["--transport-only"], ["runClientGameTest"])):
-            with self.subTest(arguments=arguments):
+        for arguments, ci, expected in (([], True, ["runClientGameTest", "runProductionClientGameTest"]),
+                                        (["--development-only"], True, ["runClientGameTest"]),
+                                        (["--transport-only"], True, ["runClientGameTest"]),
+                                        (["--transport-only"], False, ["runClientGameTest"])):
+            environment = dict(ACCEPTANCE.os.environ, GITHUB_ACTIONS=str(ci).lower())
+            with self.subTest(arguments=arguments, ci=ci), patch.object(ACCEPTANCE.os, "environ", environment):
                 commands = []
                 output = None
 
                 def launch_server(command, **kwargs):
                     nonlocal output
+                    reuse = ci and "--transport-only" in arguments
+                    self.assertEqual("--daemon" in command, reuse)
+                    self.assertEqual("--no-daemon" in command, not reuse)
                     output = Path(kwargs["stdout"].name).parent
                     kwargs["stdout"].write("Done (1s)!\n")
                     kwargs["stdout"].flush()
@@ -56,6 +61,8 @@ class FabricAcceptanceTest(unittest.TestCase):
                 self.assertTrue((output / "stop").is_file())
                 self.assertEqual(len(commands), len(expected))
                 for command, task in zip(commands, expected):
+                    self.assertIn("--no-daemon", command)
+                    self.assertNotIn("--daemon", command)
                     self.assertIn(f":integration:minecraft-fabric-26.4:{task}", command)
                     self.assertIn(f"-Pstrata.fabric.run={output.name}", command)
                     self.assertEqual("-Pstrata.fabric.transportOnly=true" in command, "--transport-only" in arguments)

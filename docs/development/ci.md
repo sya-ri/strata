@@ -228,7 +228,9 @@ Aggregate Kover HTML and XML reports are regenerated after their JVM tests and a
 Acceptance evidence is generated for the selected revision.
 Each ordinary PR or full-CI Minecraft matrix job also runs `integration/fabric/run_acceptance.py` against a fresh loopback Fabric server using the production runtime and test Mod archives.
 This additional client runs only the dedicated exchange after the full development and production clients have passed.
-It confirms server-owned input, visible revisions, and two independent connections.
+The server task can reuse the Gradle daemon from those checks while the concurrent client uses a separate single-use process.
+The server JVM, settings, world and receipts are new for every invocation.
+The client confirms server-owned input, visible revisions and two independent connections.
 The server confirms both closures and clean shutdown.
 Targets with a Canvas shutdown receipt use the terminal scope for this extra client and keep both full-suite receipts intact.
 Fresh logs and receipts are uploaded separately from build caches.
