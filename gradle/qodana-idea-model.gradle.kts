@@ -7,6 +7,7 @@ import javax.xml.transform.OutputKeys
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
+import org.gradle.plugins.ide.idea.model.IdeaModel
 import org.w3c.dom.Element
 import org.w3c.dom.Document
 
@@ -122,6 +123,19 @@ val cleanQodanaSourceViews = tasks.register<Delete>("cleanQodanaSourceViews") {
             workingDir(rootProject.rootDir)
             commandLine("git", "ls-files", "--", "qodana-analysis-sources")
         }.standardOutput.asText.get().isBlank()) { "Analysis source views must not replace tracked files." }
+    }
+}
+
+// The disposable inspection model consumes binary libraries and Strata's own compiler roots.
+// Avoid probing Maven for optional attachments while preserving regular IDE imports.
+if (gradle.startParameter.taskNames.any { it.removePrefix(":") == "qodanaKotlinModel" }) {
+    allprojects {
+        plugins.withId("idea") {
+            extensions.getByType<IdeaModel>().module.apply {
+                isDownloadSources = false
+                isDownloadJavadoc = false
+            }
+        }
     }
 }
 

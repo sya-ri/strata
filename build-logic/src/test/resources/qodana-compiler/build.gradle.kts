@@ -52,3 +52,13 @@ __JMH_CALLBACK__
     }
 __AUXILIARY_CALLBACK__
 }
+
+// Checking the configured flags catches network requests even when the repository has no attachments.
+gradle.projectsEvaluated {
+    allprojects {
+        val module = extensions.getByType<IdeaModel>().module
+        check(module.isDownloadSources.not() && module.isDownloadJavadoc.not()) {
+            "Unexpected external attachments for the Qodana model in $path"
+        }
+    }
+}

@@ -284,6 +284,8 @@ Kotlin facets retain the owning JVM compilation's module name, explicit API mode
 
 Bootstrap disables configuration on demand and sets `strata.completeIdeaModel` plus `fabric.loom.ci`.
 The latter preserves mapped binaries without optional source remapping.
+The explicit `qodanaKotlinModel` task suppresses optional dependency source and Javadoc downloads for this disposable model.
+Regular IDE imports retain their defaults, and analysis still uses all declared compiler roots, binary libraries and SDKs.
 The generated IDEA model assigns linked source roots, compiler classpaths, and language levels to each compilation; `rootJavaProjects` opens that model directly.
 Bootstrap may replace its disposable `.idea`/`*.iml` outputs between revisions.
 Module registration and project SDK validation read XML structure rather than attribute order or line layout.
