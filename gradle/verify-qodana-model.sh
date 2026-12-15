@@ -65,7 +65,14 @@ else
 fi
 
 inventory_directory=$(mktemp -d)
-trap 'rm -rf -- "$inventory_directory"' EXIT
+declarations_pid=''
+cleanup() {
+  if [[ -n "$declarations_pid" ]]; then
+    wait "$declarations_pid" || true
+  fi
+  rm -rf -- "$inventory_directory"
+}
+trap cleanup EXIT
 model="$inventory_directory/qodana-modules.json"
 readonly model
 
@@ -423,6 +430,10 @@ else
   echo "Minecraft project modules have an incomplete imported model: $incomplete_modules" >&2
   exit 1
 fi
+
+# Both checks read the same validated model. Join the reader before removing it even on a shell failure.
+"$qodana_python" "$script_root/verify-qodana-declarations.py" "$project_root" "$model" "$qodana_container_project_root" "$(dirname "$input_model")/Java.json" &
+declarations_pid=$!
 
 canonical_compiler_ownership=false
 if portable_jq -e '.projects | all(.[]; has("native"))' "$project_root/build/qodana/declarations.json" >/dev/null; then
@@ -1169,4 +1180,7 @@ else
   exit 1
 fi
 
-"$qodana_python" "$script_root/verify-qodana-declarations.py" "$project_root" "$model" "$qodana_container_project_root" "$(dirname "$input_model")/Java.json"
+status=0
+wait "$declarations_pid" || status=$?
+declarations_pid=''
+exit "$status"
