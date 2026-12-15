@@ -178,7 +178,7 @@ jobs:
       if: steps.plan.outputs.source_model == 'true'
       id: ownership
       run: |-
-        bash ./gradlew :writeCiSourceModel
+        bash gradle/ci-gradle.sh :writeCiSourceModel
         python3 gradle/plan-ci.py --base "$BASE" --head "$HEAD" --model build/github-actions/source-model.json
       env:
         BASE: ${{ github.event.pull_request.base.sha }}
@@ -323,7 +323,7 @@ jobs:
         else
           tasks+=(:integration:docs:checkWebDemos)
         fi
-        bash ./gradlew "${tasks[@]}" -Pstrata.webDemoInstallSystemDependencies=true
+        bash gradle/ci-gradle.sh "${tasks[@]}" -Pstrata.webDemoInstallSystemDependencies=true
       env:
         DOCS_FULL: ${{ needs.plan.outputs.docs_full }}
     - name: Upload core Web test results
@@ -434,7 +434,7 @@ jobs:
     - name: Verify Web runtime and static build
       timeout-minutes: 30
       shell: bash
-      run: bash ./gradlew :integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES"
+      run: bash gradle/ci-gradle.sh :integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES"
       env:
         INSTALL_SYSTEM_DEPENDENCIES: ${{ runner.os == 'Linux' }}
     - name: Upload browser evidence
@@ -460,7 +460,7 @@ jobs:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Check the included build independently of the product
-      run: bash ./gradlew -p build-logic check --build-cache -Pstrata.testKitForks=2
+      run: bash gradle/ci-gradle.sh -p build-logic check --build-cache -Pstrata.testKitForks=2
     - name: Upload build logic test results and ABI dumps
       if: always()
       uses: actions/upload-artifact@v7
@@ -503,7 +503,7 @@ jobs:
         save: ${{ needs.plan.outputs.qodana != 'true' }}
     # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
     - name: Verify publication and benchmark inventories with every adapter configured
-      run: bash ./gradlew :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify
+      run: bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify
     - name: Snapshot resolved dependencies without Gradle locks or cleanup state
       if: steps.verification_dependencies.outputs.cache-hit != 'true'
       run: |
@@ -549,7 +549,7 @@ jobs:
       uses: ./.github/actions/restore-verification-dependencies
     # The inventory job verifies every published ABI and the Web runner owns all JS tests.
     - name: Check JVM modules and generate coverage once
-      run: bash ./gradlew :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
+      run: bash gradle/ci-gradle.sh :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
         :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
         :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
         -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
@@ -795,7 +795,7 @@ jobs:
       run: |-
         args=(-x :integration:docs:checkMinecraftShowcaseParity -x :integration:docs:checkComponentShowcase)
         if [[ "$COMMON_CHECKS" == true ]]; then args+=(-x :integration:docs:test); fi
-        bash ./gradlew :integration:docs:check :integration:docs:checkDokkaPagesStaging \
+        bash gradle/ci-gradle.sh :integration:docs:check :integration:docs:checkDokkaPagesStaging \
           -Pstrata.minecraftVersions="$MINECRAFT_VERSION" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
       env:
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
@@ -832,7 +832,7 @@ jobs:
     - *documentation_loom_restore
     - uses: ./.github/actions/cache-loom-jars
     - name: Check reader documentation
-      run: bash ./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill -Pstrata.minecraftVersions="$MINECRAFT_VERSION"
+      run: bash gradle/ci-gradle.sh :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill -Pstrata.minecraftVersions="$MINECRAFT_VERSION"
       env:
         MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
     - *documentation_loom_save

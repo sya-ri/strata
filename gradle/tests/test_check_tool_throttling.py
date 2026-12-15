@@ -73,6 +73,23 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
                     self.assertFalse(check(other))
         self.assertFalse(retryable_resolution(FAILURE))
 
+    def test_js_package_resolution_can_retry_only_before_execution(self):
+        failure = """> Task :build-logic:jar
+* What went wrong:
+Could not determine the dependencies of task ':kotlinNpmInstall'.
+> Failed to query the value of task ':kotlinNpmInstall' property 'packageJsonFiles'.
+   > Could not resolve all artifacts for configuration ':api:jsTestNpmAggregated'.
+      > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test-js/test.klib'.
+         > Received status code 429 from server: Too Many Requests
+
+* Try:
+"""
+        self.assertTrue(retryable_resolution(failure))
+        for other in (failure.replace("429", "404"), "> Task :kotlinNpmInstall\n" + failure, failure + FAILURE,
+                      failure.replace("repo.maven.apache.org", "registry.npmjs.org"), failure.replace("GET", "POST")):
+            with self.subTest(log=other):
+                self.assertFalse(retryable_resolution(other))
+
     def test_all_failed_tasks_must_be_throttled_dependency_reads(self):
         self.assertTrue(throttled(FAILURE + FAILURE.replace("detekt", "ktlint").replace("GET", "HEAD")))
         self.assertTrue(throttled(FAILURE.replace("detekt", "koverJvmAgent")))

@@ -140,7 +140,7 @@ Release verification can read snapshots visible to its ref, including during pla
 The inventory and coverage jobs refresh compiled build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Missing dependencies still resolve through the normal writable Gradle cache.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
-Qodana model setup and release verification permit that retry only before product tasks start.
+Web, documentation, JVM, publication inventory, source discovery, Qodana model setup and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
 The product analysis retains a full Gradle user home writer, while PR Web, documentation, workflow fixtures and Minecraft jobs avoid writing competing copies.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
