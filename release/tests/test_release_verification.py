@@ -53,6 +53,29 @@ class ReleaseVerificationTest(unittest.TestCase):
         for other in (failure.replace("429", "404"), failure.replace("GET", "POST"), failure.replace("apache.org", "example.org")):
             self.assertFalse(verification.retryable_resolution(other))
 
+    def test_multiline_maven_failure_keeps_stack_trace_repeats_out_of_the_read_count(self):
+        read = "Could not GET 'https://repo.maven.apache.org/maven2/org/example/a.jar'."
+        problem = f"""* What went wrong:
+Error resolving plugin [id: 'example']
+> Could not resolve all artifacts for configuration 'classpath'.
+   > {read}
+      > Received status code 429 from server: Too Many Requests
+
+* Try:
+Run with --info
+* Exception is:
+Caused by: HttpRequestException: {read}
+Caused by: HttpErrorStatusCodeException: Received status code 429 from server
+"""
+        self.assertTrue(verification.retryable_resolution(problem))
+        self.assertTrue(verification.retryable_resolution(problem + problem.replace("GET", "HEAD")))
+        for mixed in (problem + problem.replace("429", "502"), problem + problem.replace("apache.org", "example.org"),
+                      problem + "* What went wrong:\nMissing configuration\n* Try:\n", problem + "* What went wrong:\n",
+                      problem.replace(read, read + "\n   > " + read), "Could not find x\n" + problem,
+                      "AssertionError\n" + problem, "> Task :api:check\n" + problem):
+            with self.subTest(mixed=mixed):
+                self.assertFalse(verification.retryable_resolution(mixed))
+
     def test_rate_limit_retry_is_bounded_and_preserves_original_evidence(self):
         with tempfile.TemporaryDirectory() as temporary, patch.object(verification.time, "sleep") as delay:
             root = Path(temporary)

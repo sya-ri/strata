@@ -74,7 +74,11 @@ Phases that never reach screenshot capture are recorded without requiring nonexi
 Signing diagnostics are retained separately from both unsigned evidence and immutable publication inputs.
 The result summary validates the reusable archive before offering its original producer run/attempt and digest with exact destination-only retry inputs.
 Unexpected skips and cancellation fail result aggregation.
-The verification controller retries a Maven Central HTTP 429 once after 60 seconds when dependency resolution fails before any product task runs.\nThe original log and phase record remain in the evidence bundle under `rate-limited/`.\nInspect the primary cause before retrying: compiler errors, assertions, quality findings and integrity conflicts require a correction, while a demonstrated transient infrastructure failure may justify rerunning only failed jobs and their dependents.
+The verification controller retries a Maven Central HTTP 429 once after 60 seconds when dependency resolution fails before any product task runs.
+The original log and phase record remain in the evidence bundle under `rate-limited/`.
+Inspect the primary cause before retrying.
+Compiler errors, assertions, quality findings and integrity conflicts require a correction.
+For a demonstrated transient infrastructure failure, rerun only failed jobs and their dependents.
 A rerun retains the original controller revision; a controller fix requires a new dispatch using the original successful `prepared_run_id`.
 The signing gate also refuses another preparation when the same run already saved a signed archive; select its original producer for recovery.
 

@@ -117,7 +117,18 @@ def retryable_resolution(text):
     """Only retry explicit Maven Central throttling before any product task starts."""
     if re.search(r"(?m)^> Task (?!:build-logic:)|^e: |^Execution failed for task |^.* FAILED$|^BUILD SUCCESSFUL", text):
         return False
-    return bool(re.search(r"Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'.*status code 429\b", text))
+    if re.search(r"Received status code (?!429\b)|Could not find |Could not (?:POST|PUT|PATCH|DELETE) |(?:Assertion|Compilation)Error|checksum.*differ", text):
+        return False
+    # Gradle repeats the failed reads in stack traces without their adjacent HTTP status.
+    problems = re.findall(r"^\* What went wrong:\n(.*?)(?=^\* Try:)", text, re.MULTILINE | re.DOTALL)
+    if len(problems) != text.count("* What went wrong:"):
+        return False
+    for problem in problems or [text]:
+        reads = re.findall(r"Could not (?:GET|HEAD) '[^'\n]+'", problem)
+        limited = re.findall(r"Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'\.(?: +|\n +> )Received status code 429\b", problem)
+        if not reads or len(reads) != len(limited):
+            return False
+    return True
 
 
 def run_phase(name, product, command, output):
