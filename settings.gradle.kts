@@ -9,8 +9,13 @@ val releaseRepository = providers.gradleProperty("strata.releaseRepository")
 pluginManagement {
     includeBuild("build-logic")
     repositories {
-        gradlePluginPortal()
-        mavenCentral()
+        // A throttled marker or plugin lookup would prevent Gradle from reaching Fabric.
+        gradlePluginPortal {
+            content { excludeGroupAndSubgroups("net.fabricmc") }
+        }
+        mavenCentral {
+            content { excludeGroupAndSubgroups("net.fabricmc") }
+        }
         maven("https://maven.fabricmc.net/")
     }
 }
@@ -58,7 +63,6 @@ dependencyResolutionManagement {
             }
             filter { includeModule("com.yarnpkg", "yarn") }
         }
-        // Why: Minecraft's patched Intel macOS FreeType classifier is absent from the upstream Maven Central module.
         maven("https://repo.papermc.io/repository/maven-public/") {
             content {
                 includeGroup("io.papermc.paper")
@@ -69,21 +73,19 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository {
                 maven {
-                    name = "MinecraftFreeType"
+                    name = "MinecraftLibraries"
                     url = uri("https://libraries.minecraft.net/")
                 }
             }
             filter {
+                includeGroup("com.mojang")
+                // Minecraft's patched Intel macOS classifier is absent from Maven Central.
                 includeModule("org.lwjgl", "lwjgl-freetype")
             }
         }
         mavenCentral {
-            // A throttled Central lookup otherwise prevents Gradle from reaching the Fabric repository.
-            content {
-                excludeModule("net.fabricmc", "fabric-installer")
-                excludeModule("net.fabricmc", "fabric-loader")
-                excludeGroup("net.fabricmc.fabric-api")
-            }
+            // Loom also resolves Intermediary mappings in detached configurations.
+            content { excludeGroupAndSubgroups("net.fabricmc") }
         }
         maven("https://maven.fabricmc.net/")
         maven("https://libraries.minecraft.net/")
