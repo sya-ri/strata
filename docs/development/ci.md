@@ -202,6 +202,10 @@ Workflow fixtures, demo screenshots and individual Minecraft jobs keep the Gradl
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
 Only the main analysis runner, the published API inventory runner without product analysis or a development Pages build can save it.
+Complete builds store distribution and mapped JARs in separate Zstandard archives with long-distance matching.
+The distribution archive groups server versions together and pairs each client with its merged JAR.
+The mapped archive groups the intermediary, named and processed JARs by game version.
+Restoration stages regular JARs with validated names and checks the full compressed stream before installing them.
 Version-specific checks avoid downloading archives for unrelated targets.
 Client jobs share only the content-addressed files under `assets/objects`.
 The asset indexes on either side of Minecraft 1.21.2 have little overlap, so the newest client on each side seeds a separate cache after a successful check.

@@ -37,13 +37,16 @@ runs:
           echo 'paths<<LOOM'
           echo '.gradle/loom-cache/projects'
           echo '.gradle/loom-cache/remapped_mods'
-          echo '.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/*/*.jar'
+          if [[ "$SINGLE" == true ]]; then
+            echo '.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/*/*.jar'
+          else
+            echo "$RUNNER_TEMP/loom-mapped.tar.zst"
+          fi
           echo '.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/*/*.pom'
           if [[ "$SINGLE" != true ]]; then
             echo "$loom/*/intermediary-v2.tiny"
             echo "$loom/*/layered/loom.mappings-*.jar"
             echo "$loom/*/loom.mappings.*/mappings*"
-            echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar"
             echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.pom"
           fi
           echo 'LOOM'
@@ -56,6 +59,10 @@ runs:
         path: ${{ steps.inventory.outputs.paths }}
         key: ${{ inputs.key }}
         restore-keys: ${{ inputs.restore-keys }}
+    - name: Restore mapped JARs
+      if: steps.restore.outputs.cache-matched-key != '' && inputs.single-version != 'true'
+      shell: bash
+      run: python3 -B gradle/loom-jar-cache.py restore mapped
     - name: Recreate separate backup copies
       if: steps.restore.outputs.cache-matched-key != ''
       shell: bash
@@ -65,8 +72,13 @@ runs:
       id: backups
       shell: bash
       run: bash "$GITHUB_ACTION_PATH/backups.sh" check
+    - name: Pack mapped JARs
+      if: steps.backups.outputs.identical == 'true' && inputs.single-version != 'true'
+      id: archive
+      shell: bash
+      run: python3 -B gradle/loom-jar-cache.py pack mapped
     - name: Save mapped inputs
-      if: steps.backups.outputs.identical == 'true'
+      if: steps.backups.outputs.identical == 'true' && (inputs.single-version == 'true' || steps.archive.outputs.ready == 'true')
       uses: actions/cache/save@v6
       with:
         path: ${{ steps.inventory.outputs.paths }}

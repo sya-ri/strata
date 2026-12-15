@@ -164,9 +164,8 @@ jobs:
           loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-
           loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-
     - uses: ./.github/actions/cache-loom-jars
+      id: distribution
       if: hashFiles('.github/actions/cache-loom-jars/action.yml') != ''
-      with:
-        save: ${{ !startsWith(matrix.scope, 'views-') }}
     - name: Prepare complete model and select inspection paths
       if: matrix.scope != 'full'
       run: |
@@ -244,6 +243,11 @@ jobs:
       with:
         path: ${{ runner.temp }}/qodana/caches
         key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
+    - name: Save verified distribution JARs
+      if: ${{ !startsWith(matrix.scope, 'views-') && steps.distribution.outputs.missing-key != '' }}
+      uses: ./.github/actions/cache-loom-jars
+      with:
+        save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Save complete Minecraft Loom project cache
       if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.receipt.outcome != 'failure' && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' }}
       uses: ./.github/actions/cache-loom-project

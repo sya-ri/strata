@@ -76,8 +76,7 @@ jobs:
           loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-
           loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-
     - uses: ./.github/actions/cache-loom-jars
-      with:
-        save: 'true'
+      id: distribution
     - name: Restore rendered versions
       run: |-
         if git ls-remote --exit-code --heads origin gh-pages; then
@@ -138,6 +137,11 @@ jobs:
         name: ${{ env.PAGES_ARTIFACT_NAME }}
         path: build/dokka/html
         retention-days: 30
+    - name: Save distribution JARs
+      if: steps.distribution.outputs.missing-key != ''
+      uses: ./.github/actions/cache-loom-jars
+      with:
+        save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Save documentation Loom cache
       if: success() && steps.loom_cache.outputs.cache-hit != 'true'
       uses: ./.github/actions/cache-loom-project

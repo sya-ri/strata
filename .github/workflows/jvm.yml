@@ -497,8 +497,7 @@ jobs:
       with:
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
     - uses: ./.github/actions/cache-loom-jars
-      with:
-        save: ${{ needs.plan.outputs.qodana != 'true' }}
+      id: distribution
     # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
     - name: Verify publication and benchmark inventories with every adapter configured
       env:
@@ -511,6 +510,11 @@ jobs:
       if: steps.verification_dependencies.outputs.cache-hit != 'true'
       with:
         key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
+    - name: Save verified distribution JARs
+      if: needs.plan.outputs.qodana != 'true' && steps.distribution.outputs.missing-key != ''
+      uses: ./.github/actions/cache-loom-jars
+      with:
+        save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Upload compiler ABI dumps
       if: always()
       uses: actions/upload-artifact@v7
