@@ -73,6 +73,9 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+      with:
+        directory: product
     - uses: ./.github/actions/cache-loom-jars
       with:
         directory: product

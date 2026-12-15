@@ -135,7 +135,8 @@ The publication inventory job seeds a read-only Gradle dependency cache after re
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
 The producer needs an exact dependency snapshot or seeds a new one.
-Minecraft consumers can fall back to an older read-only snapshot on the same platform.
+JVM, Minecraft, documentation and product analysis consumers can fall back to an older read-only snapshot on the same platform.
+Release verification can read snapshots visible to its ref, including during planning.
 The inventory and coverage jobs refresh compiled build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Missing dependencies still resolve through the normal writable Gradle cache.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.

@@ -1,0 +1,35 @@
+name: Restore verification dependencies
+description: Share resolved Maven dependencies without sharing Gradle locks or verification results.
+inputs:
+  producer:
+    description: Require an exact snapshot before deciding whether to seed a new one
+    default: 'false'
+  directory:
+    description: Product checkout owning the dependency inputs
+    default: .
+outputs:
+  cache-hit:
+    description: Whether the exact snapshot was restored
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-primary-key:
+    description: Cache key for the designated producer
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - name: Restore verification modules
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/verification-dependencies
+        key: verification-dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
+          format('{0}/gradle/libs.versions.toml', inputs.directory),
+          format('{0}/gradle/wrapper/gradle-wrapper.properties', inputs.directory),
+          format('{0}/settings.gradle.kts', inputs.directory),
+          format('{0}/build.gradle.kts', inputs.directory),
+          format('{0}/build-logic/*.gradle.kts', inputs.directory)) }}
+        restore-keys: ${{ inputs.producer != 'true' && format('verification-dependencies-{0}-{1}-', runner.os, runner.arch) || '' }}
+    - name: Use the read-only dependency cache
+      if: steps.restore.outputs.cache-matched-key != ''
+      shell: bash
+      run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"

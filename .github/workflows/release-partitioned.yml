@@ -57,6 +57,9 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+      with:
+        directory: product
     - uses: ./.github/actions/cache-loom-jars
       with:
         directory: product
@@ -105,6 +108,10 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: matrix.kind == 'common' || matrix.kind == 'minecraft'
+      with:
+        directory: product
     - uses: ./.github/actions/cache-loom-jars
       if: matrix.kind == 'common'
       with:

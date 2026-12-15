@@ -106,6 +106,9 @@ jobs:
         cache-read-only: ${{ startsWith(matrix.scope, 'views-') }}
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: caches/fabric-loom
+    - name: Restore shared verification dependencies
+      if: hashFiles('.github/actions/restore-verification-dependencies/action.yml') != ''
+      uses: ./.github/actions/restore-verification-dependencies
     - name: Generate Minecraft cache inventory
       run: bash gradle/plan-minecraft-ci.sh
     - name: Hash analysis cache inputs
