@@ -366,15 +366,24 @@ jobs:
     - name: Test Java toolchain inventory
       shell: bash
       run: bash release/tests/verify-java-toolchain-inventory.sh
+    - name: Compile isolated publication tools
+      run: bash ./gradlew -p release/tools classes -PpreparedRelease=../../build/empty-prepared
+    needs: plan
+    if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
+  model-guards:
+    name: CI project model guards
+    needs: plan
+    if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Test CI project model guards
       run: |
         bash gradle/verify-minecraft-ci-plan-fixtures.sh
         bash gradle/verify-qodana-model-fixtures.sh
         bash gradle/verify-qodana-bootstrap-fixtures.sh
-    - name: Compile isolated publication tools
-      run: bash ./gradlew -p release/tools classes -PpreparedRelease=../../build/empty-prepared
-    needs: plan
-    if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
   web:
     name: Web build and browser parity (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -433,16 +442,6 @@ jobs:
         name: core-jvm-test-results
         path: runtime/core/build/test-results/
         if-no-files-found: warn
-    - name: Verify scoped JVM collection without fixture registration
-      id: collection
-      run: python3 -B gradle/verify-jvm-fixture-collection.py
-    - name: Upload scoped collection evidence
-      if: always() && steps.collection.outcome != 'skipped'
-      uses: actions/upload-artifact@v7
-      with:
-        name: scoped-jvm-fixture
-        path: build/fixture-tests/jvm-collection
-        if-no-files-found: error
     - name: Upload coverage reports
       uses: actions/upload-artifact@v7
       with:
@@ -459,6 +458,30 @@ jobs:
         retention-days: 7
     needs: plan
     if: needs.plan.outputs.common == 'true'
+  jvm-fixture:
+    name: Scoped JVM fixture
+    needs: plan
+    if: needs.plan.outputs.common == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    # The fixture temporarily writes benchmark sources and must own its checkout.
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: true
+        gradle-home-cache-excludes: caches/fabric-loom
+    - name: Verify scoped JVM collection without fixture registration
+      run: python3 -B gradle/verify-jvm-fixture-collection.py
+    - name: Upload scoped collection evidence
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: scoped-jvm-fixture
+        path: build/fixture-tests/jvm-collection
+        if-no-files-found: error
   minecraft:
     if: needs.plan.outputs.all_minecraft == 'true' || needs.plan.outputs.minecraft != '[]' || needs.plan.outputs.docs_full == 'true'
     name: ${{ matrix.name }}
@@ -718,6 +741,8 @@ jobs:
     - preflight-qualification
     - web-demos
     - workflow-checks
+    - model-guards
+    - jvm-fixture
     - web
     - checks
     - minecraft
