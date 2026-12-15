@@ -281,6 +281,22 @@ path_is_child_of() {
   [[ "$candidate" == "$parent/"* ]]
 }
 
+is_compiler_view() {
+  [[ "$1" =~ ^qodana-analysis-sources/[0-9a-f]{12}/[0-9a-f]{16}$ ]]
+}
+
+resolve_source_path() {
+  local path=$1
+  # The physical checkout root and three plain directories form a canonical compiler view.
+  # Keep realpath's full resolution for aliases, missing directories and all other paths.
+  if [[ "$path" == "$project_root/"* ]] && is_compiler_view "${path#"$project_root/"}" &&
+    [[ -d "$path" && ! -L "$project_root/qodana-analysis-sources" && ! -L "${path%/*}" && ! -L "$path" ]]; then
+    resolved_path=$path
+  else
+    resolved_path=$(realpath -m -- "$path")
+  fi
+}
+
 resolve_iml_posix_absolute_source_path() {
   local absolute_path=$1
   local source_url=$2
@@ -290,14 +306,14 @@ resolve_iml_posix_absolute_source_path() {
     resolved_path=$project_root
   elif [[ -n "$qodana_container_project_root" && "$absolute_path" == "$qodana_container_project_root/"* ]]; then
     container_relative_path=${absolute_path#"$qodana_container_project_root/"}
-    resolved_path=$(realpath -m -- "$project_root/$container_relative_path")
+    resolve_source_path "$project_root/$container_relative_path"
     if paths_equal "$project_root/$container_relative_path" "$resolved_path"; then
       return
     fi
     echo "The generated IDEA module contains a non-canonical container source URL: $source_url" >&2
     exit 1
   else
-    resolved_path=$(realpath -m -- "$absolute_path")
+    resolve_source_path "$absolute_path"
     if paths_equal "$absolute_path" "$resolved_path"; then
       :
     else
@@ -693,7 +709,7 @@ PY
     case "$source_url" in
       'file://$PROJECT_DIR$/'*)
         repository_relative_path=${source_url#'file://$PROJECT_DIR$/'}
-        resolved_path=$(realpath -m -- "$project_root/$repository_relative_path")
+        resolve_source_path "$project_root/$repository_relative_path"
         if path_is_child_of "$resolved_path" "$project_root" && \
           paths_equal "$project_root/$repository_relative_path" "$resolved_path"; then
           if path_is_child_of "$resolved_path" "$module_directory"; then
@@ -713,16 +729,13 @@ PY
         ;;
       file:///[A-Za-z]:/*)
         resolve_iml_windows_absolute_source_path "${source_url#file:///}" "$source_url"
-        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
         ;;
       file://[A-Za-z]:/*)
         resolve_iml_windows_absolute_source_path "${source_url#file://}" "$source_url"
-        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
         ;;
       file:///*)
         absolute_path=${source_url#file://}
         resolve_iml_posix_absolute_source_path "$absolute_path" "$source_url"
-        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
         ;;
       *)
         echo "The generated IDEA module contains an unsupported source URL: $iml: $source_url" >&2
@@ -734,6 +747,10 @@ PY
       echo "The generated IDEA module must not use the entire module directory as a source root: $iml: $source_url" >&2
       exit 1
     elif path_is_child_of "$resolved_path" "$module_directory"; then
+      # Linked roots outside the module never use a module-relative path.
+      if [[ -z "$relative_path" ]]; then
+        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
+      fi
       owner_relative_path=${resolved_path:$(( ${#module_directory} + 1 ))}
       if $windows_paths; then owner_relative_path=${owner_relative_path,,}; fi
       if [[ -n "$relative_path" ]] && paths_equal "$relative_path" "$owner_relative_path"; then
@@ -748,7 +765,7 @@ PY
     elif path_is_child_of "$resolved_path" "$project_root"; then
       repository_relative_path=${resolved_path:$(( ${#project_root} + 1 ))}
       if $windows_paths; then repository_relative_path=${repository_relative_path,,}; fi
-      if $canonical_compiler_ownership && [[ "$repository_relative_path" =~ ^qodana-analysis-sources/[0-9a-f]{12}/[0-9a-f]{16}$ ]]; then
+      if $canonical_compiler_ownership && is_compiler_view "$repository_relative_path"; then
         # The declaration verifier checks each generated view's exact module, origin, kind, membership and bytes.
         [[ -d "$resolved_path" ]] || { echo "Missing generated compiler source view: $source_url" >&2; exit 1; }
         printf '%s\t%s\t%s\tfile://$PROJECT_DIR$/%s\n' \
@@ -1005,7 +1022,7 @@ while IFS=$'\t' read -r module_name source_type source_url; do
       ;;
     'file://$PROJECT_DIR$/'*)
       relative_path=${source_url#'file://$PROJECT_DIR$/'}
-      resolved_path=$(realpath -m -- "$project_root/$relative_path")
+      resolve_source_path "$project_root/$relative_path"
       ;;
     file:///[A-Za-z]:/*)
       absolute_path=${source_url#file:///}
@@ -1015,7 +1032,7 @@ while IFS=$'\t' read -r module_name source_type source_url; do
         echo "Qodana project modules contain a platform-incompatible source URL: $source_url" >&2
         exit 1
       fi
-      resolved_path=$(realpath -m -- "$absolute_path")
+      resolve_source_path "$absolute_path"
       ;;
     file://[A-Za-z]:/*)
       absolute_path=${source_url#file://}
@@ -1025,11 +1042,11 @@ while IFS=$'\t' read -r module_name source_type source_url; do
         echo "Qodana project modules contain a platform-incompatible source URL: $source_url" >&2
         exit 1
       fi
-      resolved_path=$(realpath -m -- "$absolute_path")
+      resolve_source_path "$absolute_path"
       ;;
     file:///*)
       absolute_path=${source_url#file://}
-      resolved_path=$(realpath -m -- "$absolute_path")
+      resolve_source_path "$absolute_path"
       ;;
     *)
       echo "Qodana project modules contain an unsupported source URL: $source_url" >&2
@@ -1146,9 +1163,10 @@ target_source_mismatches=$(
       ) as $expected
       | (
           [
-            actualSources[]
-            | . as $source
-            | ({name: $source.module} | targetIdentity($runtimePattern; $integrationPattern; $docsPattern; $fontPattern)) as $identity
+            actualSources
+            | group_by(.module)[]
+            | ({name: .[0].module} | targetIdentity($runtimePattern; $integrationPattern; $docsPattern; $fontPattern)) as $identity
+            | .[] as $source
             # Keep native consumers exact; the final declaration verifier checks every JMH owner.
             | select(
                 $identity.owner != "unexpected-module"

@@ -1211,6 +1211,18 @@ if ln -s 'minecraft-fabric-1.10' "$container_inside_alias" 2>/dev/null && [[ -L 
     exit 1
   }
   rm -f -- "$container_inside_alias"
+
+  # A compiler-shaped path must still resolve its intermediate directories.
+  views="$fixture_project/qodana-analysis-sources"
+  mkdir -p "$views" "$fixture_root/view-target/0123456789abcdef"
+  ln -s "$fixture_root/view-target" "$views/0123456789ab"
+  set_absolute_iml_link '/data/project/qodana-analysis-sources/0123456789ab/0123456789abcdef'
+  assert_project_rejected 'a compiler source view with a symlinked parent'
+  grep -Fq 'non-canonical container source URL' "$fixture_root/invalid.log" || {
+    echo 'The compiler view alias was rejected for the wrong reason.' >&2
+    exit 1
+  }
+  rm -f -- "$views/0123456789ab"
 fi
 
 container_outside_alias="$fixture_project/runtime/container-outside-alias"
