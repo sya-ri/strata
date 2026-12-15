@@ -4,9 +4,10 @@ inputs:
   complete-loom:
     description: Restore all paired adapters for full-model builds
     default: 'true'
-  modules:
-    description: Restore shared verification modules
-    default: 'true'
+outputs:
+  missing-plan-key:
+    description: Key the unsigned planner can populate when neither snapshot exists
+    value: ${{ steps.plan.outputs.cache-hit != 'true' && steps.plan.outputs.cache-primary-key || '' }}
 runs:
   using: composite
   steps:
@@ -18,9 +19,21 @@ runs:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - uses: ./.github/actions/restore-verification-dependencies
-      if: inputs.modules == 'true'
+      id: inventory
       with:
         directory: product
+        exact: 'true'
+    - name: Restore modules resolved by the unsigned planner
+      if: steps.inventory.outputs.cache-hit != 'true' && steps.inventory.outputs.cache-primary-key != ''
+      id: plan
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/verification-dependencies
+        key: release-plan-${{ steps.inventory.outputs.cache-primary-key }}
+    - name: Read the planned dependencies
+      if: steps.plan.outputs.cache-hit == 'true'
+      shell: bash
+      run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
     - uses: ./.github/actions/cache-loom-jars
       if: inputs.complete-loom == 'true'
       with:

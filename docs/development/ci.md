@@ -143,8 +143,11 @@ The publication inventory job seeds a read-only Gradle dependency cache after re
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
 The producer needs an exact dependency snapshot or seeds a new one.
-JVM, Minecraft, documentation and product analysis consumers can fall back to an older read-only snapshot on the same platform.
-Release verification and preparation can read snapshots visible to the selected workflow ref.
+Source discovery, JVM, Minecraft, documentation and product analysis consumers can fall back to an older read-only snapshot on the same platform.
+Release verification and preparation first look for an exact inventory snapshot visible to the workflow ref.
+If absent, they can read a separate snapshot of the same build's planned dependencies.
+Only the unsigned planner seeds that fallback after a successful dry run, so cold shards share the resolved plugins without competing for Maven Central.
+A plan snapshot never counts as a complete inventory hit.
 The full planner, publication inventory, full fallback and preparation job also restore remapped Loom inputs when the complete model key matches.
 Signing still requires the gate and a fresh, empty Maven repository.
 The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.

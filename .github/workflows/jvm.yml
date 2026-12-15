@@ -155,6 +155,8 @@ jobs:
         GH_TOKEN: ${{ github.token }}
     - uses: ./.github/actions/setup-strata-java
       if: steps.plan.outputs.source_model == 'true'
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: steps.plan.outputs.source_model == 'true'
     - uses: gradle/actions/setup-gradle@v6
       if: steps.plan.outputs.source_model == 'true'
       with:
@@ -488,7 +490,7 @@ jobs:
       id: verification_dependencies
       uses: ./.github/actions/restore-verification-dependencies
       with:
-        producer: 'true'
+        exact: 'true'
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
@@ -507,18 +509,10 @@ jobs:
     # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
     - name: Verify publication and benchmark inventories with every adapter configured
       run: bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify
-    - name: Snapshot resolved dependencies without Gradle locks or cleanup state
+    - uses: ./.github/actions/save-verification-dependencies
       if: steps.verification_dependencies.outputs.cache-hit != 'true'
-      run: |
-        mkdir -p "$RUNNER_TEMP/verification-dependencies"
-        rsync -a --exclude='*.lock' --exclude='gc.properties' \
-          "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2" "$RUNNER_TEMP/verification-dependencies/"
-    - name: Save shared verification dependencies
-      if: steps.verification_dependencies.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
       with:
         key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
-        path: ${{ runner.temp }}/verification-dependencies
     - name: Upload compiler ABI dumps
       if: always()
       uses: actions/upload-artifact@v7

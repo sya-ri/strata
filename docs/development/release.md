@@ -131,7 +131,8 @@ The local preparation fixture exercises real Gradle signatures, an initially emp
 Ordinary controller fixtures exercise failed/cancelled gates, late assertions, transient read failures, altered evidence, original-archive recovery and uncertain publication writes.
 
 Use one unchanged product/task inventory, toolchains and runner class for matched trials, record both controller revisions, alternate order, and retain cold/warm reusable-input conditions without caching acceptance evidence.
-The current rehearsal uses the ordinary read-only Gradle cache policy; its first samples do not establish controlled cold/warm performance parity.
+Rehearsal reads existing Gradle caches, and the unsigned planner can share its resolved dependencies with subsequent jobs on a cache miss.
+The first samples do not establish controlled cold/warm performance parity.
 Job/step timestamps, phase durations and aggregate runner-minutes by OS are retained with their revision and attempt identities.
 Verification also records actual installed Java versions, runner image/architecture, logical processor count and hashes of the selected toolchain catalog and wrapper inputs.
 The summary labels unavailable resource/dependency-ready observations and excludes its still-running result job and post-summary time.

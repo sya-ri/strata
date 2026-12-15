@@ -51,9 +51,14 @@ jobs:
         path: product
         persist-credentials: false
     - uses: ./.github/actions/setup-release-build
+      id: setup
     - name: Plan full product graph and owners
       id: plan
       run: python3 release/partition.py plan
+    - uses: ./.github/actions/save-verification-dependencies
+      if: steps.setup.outputs.missing-plan-key != ''
+      with:
+        key: ${{ steps.setup.outputs.missing-plan-key }}
     - uses: actions/upload-artifact@v7
       id: evidence
       if: always()
@@ -91,7 +96,6 @@ jobs:
       run: python3 release/verification.py init
     - uses: ./.github/actions/setup-release-build
       with:
-        modules: ${{ matrix.kind == 'inventory' || matrix.kind == 'common' || matrix.kind == 'minecraft' }}
         complete-loom: ${{ matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand')) }}
     - name: Record actual runner and toolchains
       run: python3 release/verification.py profile
