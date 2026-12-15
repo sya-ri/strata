@@ -88,6 +88,23 @@ Caused by: HttpErrorStatusCodeException: Received status code 429 from server
             delay.assert_called_once_with(60)
             self.assertEqual(log, (root / "rate-limited/plan.log").read_text())
 
+    def test_interrupted_loom_transfer_retains_the_original_attempt(self):
+        message = """* What went wrong:
+A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
+> Failed to setup Minecraft, net.fabricmc.loom.util.download.DownloadException: Failed to download https://piston-data.mojang.com/v1/objects/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/client.jar after 3 attempts: java.lang.IllegalStateException: This operation (Download Minecraft jars - Download Minecraft jars) has not been started.
+* Try:
+"""
+        with tempfile.TemporaryDirectory() as temporary, patch.object(verification.time, "sleep") as delay:
+            root = Path(temporary)
+            (root / "check.log").write_text(message)
+            (root / "check.json").write_text("{}")
+            with patch.object(verification, "run_phase", side_effect=[1, 0]) as attempt:
+                self.assertEqual(0, verification.phase("check", root, verification.check_command(), root))
+            self.assertEqual(2, attempt.call_count)
+            delay.assert_called_once_with(60)
+            self.assertEqual(message, (root / "interrupted-download/check.log").read_text())
+            self.assertFalse(verification.retryable_resolution("> Task :api:check\n" + message))
+
     def test_unknown_release_topology_is_rejected_before_source_or_publication_work(self):
         with patch.dict(os.environ, RELEASE_INPUTS=json.dumps(dict(verification_topology="changed_paths"))), \
                 patch.object(source_selector.subprocess, "run") as command:

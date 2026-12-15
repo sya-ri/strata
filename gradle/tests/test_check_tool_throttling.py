@@ -4,7 +4,9 @@ import runpy
 import unittest
 
 
-throttled = runpy.run_path(str(Path(__file__).parents[1] / "check-tool-throttling.py"))["throttled"]
+policy = runpy.run_path(str(Path(__file__).parents[1] / "check-tool-throttling.py"))
+throttled = policy["throttled"]
+retryable_resolution = policy["retryable_resolution"]
 FAILURE = """> Task :runtime:detekt FAILED
 * What went wrong:
 Execution failed for task ':runtime:detekt' (registered by plugin 'dev.detekt').
@@ -52,6 +54,24 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.20.4'.
                       failure.replace("* Try:", "> checksum differs\n* Try:")):
             with self.subTest(other=other):
                 self.assertFalse(throttled(other))
+
+    def test_only_the_interrupted_minecraft_transfer_can_restart_configuration(self):
+        problem = """* What went wrong:
+A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
+> Failed to setup Minecraft, net.fabricmc.loom.util.download.DownloadException: Failed to download https://piston-data.mojang.com/v1/objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/client.jar after 3 attempts: java.lang.IllegalStateException: This operation (Download Minecraft jars - Download Minecraft jars) has not been started.
+
+* Try:
+"""
+        for check in (retryable_resolution, throttled):
+            self.assertTrue(check(problem))
+            self.assertTrue(check("> Task :build-logic:jar UP-TO-DATE\n" + problem.replace("client.jar", "server.jar")))
+            for other in (problem.replace("piston-data.mojang.com", "example.org"), problem.replace("client.jar", "other.jar"),
+                          problem.replace("has not been started", "checksum differs"), problem + problem,
+                          problem.replace("* Try:", "> Another problem.\n* Try:"), problem + "* What went wrong:\n",
+                          "> Task :api:test\n" + problem, "AssertionError\n" + problem, problem + FAILURE):
+                with self.subTest(policy=check.__name__, problem=other):
+                    self.assertFalse(check(other))
+        self.assertFalse(retryable_resolution(FAILURE))
 
     def test_all_failed_tasks_must_be_throttled_dependency_reads(self):
         self.assertTrue(throttled(FAILURE + FAILURE.replace("detekt", "ktlint").replace("GET", "HEAD")))

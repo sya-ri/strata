@@ -128,6 +128,9 @@ JVM checks seed a read-only Gradle dependency cache after resolving the verifica
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
 Missing dependencies still resolve through the normal writable Gradle cache.
+PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
+Qodana model setup and release verification permit that retry only before product tasks start.
+The original logs are retained, and compilation, verification and checksum failures remain terminal.
 The product analysis retains a full Gradle user home writer, while PR Web, documentation, workflow fixtures and Minecraft jobs avoid writing competing copies.
 Loom project caches use the OS, selected projects, and build-model hash; successful misses save their regenerated inputs.
 Full and reader-documentation jobs and development Pages builds use the same Loom ownership, input hash, and cache namespace.

@@ -1,20 +1,56 @@
-"""Admit one PR check retry only for Maven Central throttling of Gradle dependencies."""
+"""Classify bounded dependency retries for Gradle checks, model generation and release verification."""
+import argparse
 from pathlib import Path
 import re
 import sys
 
 
+def maven_reads_only(problem):
+    """Require every failed dependency read in this error to be a throttled Maven Central GET or HEAD."""
+    reads = re.findall(r"Could not (?:GET|HEAD) '[^'\n]+'", problem)
+    limited = re.findall(r"Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'\.(?: +|\n +> )Received status code 429\b", problem)
+    return bool(reads) and len(reads) == len(limited)
+
+
+def interrupted_download(problem):
+    """Match Loom's interrupted progress operation only for a content-addressed Minecraft distribution."""
+    return bool(re.fullmatch(
+        r"A problem occurred configuring project ':(?:runtime|integration):minecraft-fabric-[0-9.]+'\.\n"
+        r"> Failed to setup Minecraft, net\.fabricmc\.loom\.util\.download\.DownloadException: Failed to download "
+        r"https://piston-data\.mojang\.com/v1/objects/[a-f0-9]{40}/(?:client|server)\.jar after 3 attempts: "
+        r"java\.lang\.IllegalStateException: This operation \(Download Minecraft jars - Download Minecraft jars\) has not been started\.",
+        problem.strip()))
+
+
+def dependency_problems(log):
+    """Ignore repeated stack-trace reads but reject incomplete diagnostics and conflicting failures."""
+    if re.search(r"Received status code (?!429\b)|Could not find |Could not (?:POST|PUT|PATCH|DELETE) |(?:Assertion|Compilation)Error|checksum.*differ", log):
+        return []
+    problems = re.findall(r"^\* What went wrong:\n(.*?)(?=^\* Try:)", log, re.MULTILINE | re.DOTALL)
+    if len(problems) != log.count("* What went wrong:"):
+        return []
+    return problems or [log]
+
+
+def retryable_resolution(log):
+    """Analysis and release can retry only before any product task starts."""
+    if re.search(r"(?m)^> Task (?!:build-logic:)|^e: |^Execution failed for task |^.* FAILED$|^BUILD SUCCESSFUL", log):
+        return False
+    problems = dependency_problems(log)
+    return bool(problems) and (all(maven_reads_only(p) for p in problems)
+                               or len(problems) == 1 and interrupted_download(problems[0]))
+
+
 def throttled(log):
     """Require an explicit dependency failure for every failed Gradle task."""
     failed = re.findall(r"^> Task (:\S+) FAILED$", log, re.MULTILINE)
-    problems = re.findall(r"^\* What went wrong:\n(.*?)(?=^\* Try:)", log, re.MULTILINE | re.DOTALL)
-    if not problems or re.search(r"^e: |^.* > .* FAILED$|^.*Lint error >", log, re.MULTILINE):
+    problems = dependency_problems(log)
+    if not problems or re.search(r"^e: |^.* > .* FAILED$|^.*Lint error >|^BUILD SUCCESSFUL", log, re.MULTILINE):
         return False
-    for problem in problems:
-        reads = re.findall(r"> Could not (?:GET|HEAD) '[^'\n]+'", problem)
-        limited = re.findall(r"> Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'\.(?: +|\n +> )Received status code 429\b", problem)
-        if not reads or len(reads) != len(limited) or re.search(r"Received status code (?!429\b)|Could not (?:find |(?:POST|PUT|PATCH|DELETE) )|checksum.*differ", problem):
-            return False
+    if len(problems) == 1 and interrupted_download(problems[0]):
+        return retryable_resolution(log)
+    if not all(maven_reads_only(problem) for problem in problems):
+        return False
     if not failed:
         if len(problems) != 1 or re.search(r"^> Task (?!:build-logic:)|^.* FAILED$", log, re.MULTILINE):
             return False
@@ -38,4 +74,9 @@ def throttled(log):
 
 
 if __name__ == "__main__":
-    sys.exit(0 if throttled(Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")) else 1)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--configuration-only", action="store_true")
+    parser.add_argument("log", type=Path)
+    args = parser.parse_args()
+    check = retryable_resolution if args.configuration_only else throttled
+    sys.exit(0 if check(args.log.read_text(encoding="utf-8", errors="replace")) else 1)

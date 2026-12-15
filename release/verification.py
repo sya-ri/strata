@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -95,7 +96,7 @@ def classify(text):
 
 
 def phase(name, product, command, output=EVIDENCE):
-    """Allow one delayed retry for rate-limited Gradle dependency resolution before verification."""
+    """Allow one delayed retry for a transient dependency read before verification."""
     code = run_phase(name, product, command, output)
     if code == 0 or name not in {"plan", "plan-build-logic", "check", "npm"} or command[:2] != ["bash", "./gradlew"]:
         return code
@@ -104,31 +105,19 @@ def phase(name, product, command, output=EVIDENCE):
     if not retryable_resolution(text):
         return code
     # Keep each original log and identity in the sealed evidence without adding a new phase.
-    previous = output / "rate-limited"
+    previous = output / ("interrupted-download" if "DownloadException:" in text else "rate-limited")
     previous.mkdir(exist_ok=True)
     for path in (log, output / f"{name}.json"):
         path.replace(previous / path.name)
-    print("Dependency resolution was rate limited before verification. Retrying once in 60 seconds.", flush=True)
+    print("A transient dependency read failed before verification. Retrying once in 60 seconds.", flush=True)
     time.sleep(60)
     return run_phase(name, product, command, output)
 
 
 def retryable_resolution(text):
-    """Only retry explicit Maven Central throttling before any product task starts."""
-    if re.search(r"(?m)^> Task (?!:build-logic:)|^e: |^Execution failed for task |^.* FAILED$|^BUILD SUCCESSFUL", text):
-        return False
-    if re.search(r"Received status code (?!429\b)|Could not find |Could not (?:POST|PUT|PATCH|DELETE) |(?:Assertion|Compilation)Error|checksum.*differ", text):
-        return False
-    # Gradle repeats the failed reads in stack traces without their adjacent HTTP status.
-    problems = re.findall(r"^\* What went wrong:\n(.*?)(?=^\* Try:)", text, re.MULTILINE | re.DOTALL)
-    if len(problems) != text.count("* What went wrong:"):
-        return False
-    for problem in problems or [text]:
-        reads = re.findall(r"Could not (?:GET|HEAD) '[^'\n]+'", problem)
-        limited = re.findall(r"Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'\.(?: +|\n +> )Received status code 429\b", problem)
-        if not reads or len(reads) != len(limited):
-            return False
-    return True
+    """Use the controller checkout's shared pre-task retry rules for release verification."""
+    policy = Path(__file__).resolve().parents[1] / "gradle/check-tool-throttling.py"
+    return runpy.run_path(str(policy))["retryable_resolution"](text)
 
 
 def run_phase(name, product, command, output):

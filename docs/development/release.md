@@ -75,8 +75,8 @@ Phases that never reach screenshot capture are recorded without requiring nonexi
 Signing diagnostics are retained separately from both unsigned evidence and immutable publication inputs.
 The result summary validates the reusable archive before offering its original producer run/attempt and digest with exact destination-only retry inputs.
 Unexpected skips and cancellation fail result aggregation.
-The verification controller retries a Maven Central HTTP 429 once after 60 seconds when dependency resolution fails before any product task runs.
-The original log and phase record remain in the evidence bundle under `rate-limited/`.
+Before any product task runs, the verification controller permits one retry after 60 seconds for Maven Central HTTP 429 or a specific interrupted Loom progress operation while downloading a Minecraft client or server JAR.
+The original log and phase record remain in the evidence bundle under `rate-limited/` or `interrupted-download/` respectively.
 Inspect the primary cause before retrying.
 Compiler errors, assertions, quality findings and integrity conflicts require a correction.
 For a demonstrated transient infrastructure failure, rerun only failed jobs and their dependents.

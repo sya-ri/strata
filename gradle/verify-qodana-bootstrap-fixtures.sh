@@ -11,6 +11,7 @@ mkdir -p "$fixture_root/gradle" "$fixture_root/runtime/minecraft-fabric-1.21" \
 cp "$project_root/gradle/prepare-qodana-idea-model.sh" \
   "$project_root/gradle/prepare-qodana-project.py" \
   "$project_root/gradle/plan-minecraft-ci.sh" \
+  "$project_root/gradle/check-tool-throttling.py" \
   "$project_root/gradle/java-toolchains.py" "$fixture_root/gradle/"
 printf '[versions]\njava-baseline = "17"\njava-current = "25"\n' > "$fixture_root/gradle/libs.versions.toml"
 touch "$fixture_root/runtime/minecraft-fabric-1.21/build.gradle.kts" \
@@ -24,6 +25,11 @@ set -euo pipefail
 printf '%s\n' "$@" >> gradle-arguments.txt
 echo invocation >> gradle-invocations.txt
 [[ "${FAIL_COMPILATION:-false}" != true ]] || exit 23
+if [[ "${BLOCK_READ:-}" == always || ( "${BLOCK_READ:-}" == once && ! -e blocked ) ]]; then
+  touch blocked
+  echo "Could not GET 'https://repo.maven.apache.org/maven2/org/example/file.jar'. Received status code 429 from server"
+  exit 32
+fi
 if [[ "${OMIT_INVENTORY:-false}" != true ]]; then
   cat > build/qodana/declarations.json <<'JSON'
 {"owners":[],"projects":[
@@ -93,4 +99,17 @@ status=0
 STRATA_QODANA_BOOTSTRAP=true FAIL_COMPILATION=true bash "$fixture_root/gradle/prepare-qodana-idea-model.sh" || status=$?
 [[ "$status" -eq 23 && ! -e "$fixture_root/.idea/modules.xml" && ! -e "$fixture_root/strata.ipr" ]]
 
-echo 'Verified one Qodana bootstrap invocation, structured module preparation, daemon lifetime, local IDEA protection, and failure propagation.'
+# Exercise the real retry policy without sleeping or contacting a dependency service.
+mkdir -p "$fixture_root/bin"
+printf '%s\n' '#!/usr/bin/env bash' '[[ "$1" == 60 ]]' > "$fixture_root/bin/sleep"
+chmod +x "$fixture_root/bin/sleep"
+export PATH="$fixture_root/bin:$PATH" GITHUB_ACTIONS=true STRATA_QODANA_BOOTSTRAP=true
+before=$(wc -l < "$fixture_root/gradle-invocations.txt")
+BLOCK_READ=once bash "$fixture_root/gradle/prepare-qodana-idea-model.sh"
+[[ $(wc -l < "$fixture_root/gradle-invocations.txt") -eq $((before + 2)) ]]
+grep -Fq 'Received status code 429' "$fixture_root/build/qodana/gradle-first-attempt.log"
+status=0
+BLOCK_READ=always bash "$fixture_root/gradle/prepare-qodana-idea-model.sh" || status=$?
+[[ "$status" -eq 32 && $(wc -l < "$fixture_root/gradle-invocations.txt") -eq $((before + 4)) ]]
+
+echo 'Verified Qodana bootstrap invocation and bounded retries, structured module preparation, daemon lifetime, local IDEA protection, and failure propagation.'
