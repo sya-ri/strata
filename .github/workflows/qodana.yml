@@ -141,17 +141,19 @@ jobs:
       run: |
         LOOM_PROJECTS="$(< build/github-actions/minecraft-loom-projects.txt)"
         export LOOM_PROJECTS
-        bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
-        echo "qodana_key=qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
-          'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle/java-toolchains.py', 'qodana.yaml'
-          ) }}" >> "$GITHUB_OUTPUT"
-        # Full scans generate the model inside Qodana, so only their build inputs are available here.
-        echo "full_model=${{ matrix.scope == 'full' && hashFiles(
-          '**/*.gradle.kts', 'gradle.properties', 'gradle/kover-jvm-projects.txt',
-          'gradle/performance-modules.tsv', 'gradle/plan-minecraft-ci.sh',
-          'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
-          'build-logic/src/main/**', '!build-logic/src/test/**'
-          ) || '' }}" >> "$GITHUB_OUTPUT"
+        {
+          bash gradle/loom-cache-key.sh
+          echo "qodana_key=qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
+            'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle/java-toolchains.py', 'qodana.yaml'
+            ) }}"
+          # Full scans generate the model inside Qodana, so only their build inputs are available here.
+          echo "full_model=${{ matrix.scope == 'full' && hashFiles(
+            '**/*.gradle.kts', 'gradle.properties', 'gradle/kover-jvm-projects.txt',
+            'gradle/performance-modules.tsv', 'gradle/plan-minecraft-ci.sh',
+            'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
+            'build-logic/src/main/**', '!build-logic/src/test/**'
+            ) || '' }}"
+        } >> "$GITHUB_OUTPUT"
     - name: Restore Minecraft Loom project cache
       id: loom_cache
       uses: actions/cache/restore@v6
