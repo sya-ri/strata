@@ -1,6 +1,9 @@
 name: Set up release build inputs
-description: Restore reusable compiler and dependency inputs for the selected product without writing caches.
+description: Restore reusable compiler and dependency inputs for the selected product.
 inputs:
+  planner:
+    description: Allow only the unsigned planning job to seed Gradle build inputs on a cold ref
+    default: 'false'
   complete-loom:
     description: Restore all paired adapters for full-model builds
     default: 'true'
@@ -14,10 +17,6 @@ runs:
     - uses: ./.github/actions/setup-strata-java
       with:
         directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
     - uses: ./.github/actions/restore-verification-dependencies
       id: inventory
       with:
@@ -34,6 +33,12 @@ runs:
       if: steps.plan.outputs.cache-hit == 'true'
       shell: bash
       run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ inputs.planner != 'true' || steps.plan.outputs.cache-primary-key == '' || steps.plan.outputs.cache-hit == 'true' }}
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
     - uses: ./.github/actions/cache-loom-jars
       if: inputs.complete-loom == 'true'
       with:

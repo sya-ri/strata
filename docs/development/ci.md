@@ -155,6 +155,9 @@ Release verification and preparation first look for an exact inventory snapshot 
 If absent, they can read a separate snapshot of the same build's planned dependencies.
 Only the unsigned planner seeds that fallback after a successful dry run, so cold shards share the resolved plugins without competing for Maven Central.
 A plan snapshot never counts as a complete inventory hit.
+On a cold ref the planner can also seed Gradle's wrapper, transforms and compiled build logic for the verification jobs.
+It excludes Loom and the separately saved modules.
+Verification shards and preparation always use the Gradle cache in read-only mode.
 The full planner, publication inventory, full fallback and preparation job also restore remapped Loom inputs when the complete model key matches.
 Signing still requires the gate and a fresh, empty Maven repository.
 The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.

@@ -52,6 +52,8 @@ jobs:
         persist-credentials: false
     - uses: ./.github/actions/setup-release-build
       id: setup
+      with:
+        planner: 'true'
     - name: Plan full product graph and owners
       id: plan
       run: python3 release/partition.py plan
