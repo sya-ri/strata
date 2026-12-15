@@ -542,6 +542,9 @@ class PlanCiTest(unittest.TestCase):
     def test_source_model_setup_is_limited_to_unresolved_native_changes(self):
         native = "runtime/shared/minecraft-fabric/input/Changed.kt"
         cases = [([native], None, (True, True, False)),
+                 (["gradle/parallel-client-setup.sh"], None, (False, True, False)),
+                 (["integration/fabric/run_acceptance.py", "api/src/jvmTest/kotlin/Test.kt"], None, (False, True, True)),
+                 (["gradle/install-client-libraries.sh", native], None, (True, True, False)),
                  (["integration/minecraft-fabric-26.3/Changed.kt"], None, (True, True, False)),
                  ([native, "api/Changed.kt"], None, (False, True, True)),
                  ([native, "api/src/jvmTest/kotlin/Test.kt"], None, (True, True, True)),
@@ -717,6 +720,22 @@ class PlanCiTest(unittest.TestCase):
         renamed = planner.plan([root + "/Deleted.kt", "runtime/shared/native/Added.kt"], model)
         self.assertEqual(["1.20", "26.3"], renamed["minecraft"])
         self.assertTrue(renamed["docs_full"] and renamed["web"])
+
+    def test_client_controllers_select_every_target_and_their_fixtures(self):
+        for path in ("gradle/install-client-libraries.sh", "gradle/parallel-client-setup.sh", "integration/fabric/run_acceptance.py"):
+            with self.subTest(path=path):
+                self.assertEqual(planner.plan([]) | {"workflow": True, "all_minecraft": True}, planner.plan([path]))
+                self.assertEqual(planner.plan([], full=True), planner.plan([path, "unknown-input"]))
+                self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
+        self.assertEqual(planner.plan([], full=True), planner.plan(["gradle/install-client-libraries.sh.old"]))
+
+    def test_client_controller_changes_preserve_mixed_source_owners_in_either_order(self):
+        root = "integration/shared/web"
+        model = {"minecraft": {"26.4": [root]}, "documentation": [root], "web": [root]}
+        sources = [root + "/Removed.kt", "api/src/jvmTest/kotlin/Test.kt"]
+        expected = planner.plan(sources, model) | {"workflow": True, "all_minecraft": True}
+        for paths in (["gradle/parallel-client-setup.sh", *sources], [*sources, "integration/fabric/run_acceptance.py"]):
+            self.assertEqual(expected, planner.plan(paths, model))
 
     def test_web_and_jvm_inputs_keep_their_native_consumers_in_either_order(self):
         root = "integration/shared/web"

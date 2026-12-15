@@ -85,6 +85,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Private JVM Kotlin test or JMH sources, or the Qodana IDEA model | JVM tests and coverage, workflow fixtures, and product Qodana |
 | API integration Kotlin tests | JVM checks, coverage, reader links, Skill consistency and product Qodana |
 | Scoped JVM fixture collection verifier | JVM checks and coverage, workflow fixtures |
+| Client graphics setup scripts or the dedicated Fabric server controller | Workflow fixtures and all Minecraft targets, including the dedicated server exchange |
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
 | API/core/testkit Kotlin sources in `jsMain` or `jsTest` | JVM checks and coverage, workflow fixtures, and Web verification |

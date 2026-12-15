@@ -13,6 +13,9 @@ import subprocess
 PACING_SOURCES = "integration/shared/minecraft-fabric/canvas/pacing/common/src/gametest/kotlin/"
 TESTKIT_HELPERS = {"gradle/verify-qodana-declarations.py", "gradle/prepare-qodana-project.py",
                    "gradle/tests/fixtures/assert_qodana_compiler_model.py"}
+CLIENT_CONTROLLERS = {"gradle/install-client-libraries.sh", "gradle/parallel-client-setup.sh",
+                      "integration/fabric/run_acceptance.py"}
+NATIVE_SOURCE_PREFIXES = ("runtime/minecraft-fabric-", "integration/minecraft-fabric-", "runtime/shared/", "integration/shared/")
 
 
 def owns_source(roots, path):
@@ -47,6 +50,8 @@ def plan(paths, model=None, full=False):
             result.update(workflow=True, qodana_build_logic=True)
         elif path == "gradle/verify-jvm-fixture-collection.py":
             result.update(common=True, workflow=True)
+        elif path in CLIENT_CONTROLLERS:
+            result.update(workflow=True, all_minecraft=True)
         elif path == "gradle/qodana-idea-model.gradle.kts":
             result.update(common=True, workflow=True, qodana=True)
         elif path.startswith("gradle/tests/") or (path.startswith("gradle/") and path.endswith("-fixtures.sh")) or (path.startswith("gradle/performance/") and path.endswith(".py")):
@@ -59,7 +64,7 @@ def plan(paths, model=None, full=False):
         elif path.startswith((".github/workflows/", ".github/actions/", "gradle/plan-", "gradle/verify-minecraft-ci")):
             result["workflow"] = True
             result["docs_full"] |= path.startswith(".github/workflows/pages")
-        elif path.startswith(("runtime/minecraft-fabric-", "integration/minecraft-fabric-", "runtime/shared/", "integration/shared/")):
+        elif path.startswith(NATIVE_SOURCE_PREFIXES):
             consumers = {version for version, roots in native_sources.items() if owns_source(roots, path)}
             if consumers:
                 versions.update(consumers)
@@ -222,7 +227,8 @@ def main():
         result["preflight"] = True
     # A JVM-only change alongside a shared native source still needs its Web and documentation consumers.
     complete = result["common"] and result["web"] and result["docs_full"]
-    result["source_model"] = args.base is not None and args.model is None and result["all_minecraft"] and not complete
+    result["source_model"] = (args.base is not None and args.model is None and not complete
+                              and any(path.startswith(NATIVE_SOURCE_PREFIXES) for path in paths))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     if os.environ.get("GITHUB_OUTPUT"):
