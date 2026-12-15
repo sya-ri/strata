@@ -32,8 +32,8 @@ gradle.projectsEvaluated {
             // Each complete IDE model compiles the Playwright integration.
             names = ['compileClasspath']
         } else if (project.path.startsWith(':integration:minecraft-fabric-')) {
-            // Game tests can select different library versions from their runtime.
-            names = ['gametestCompileClasspath', 'gametestRuntimeClasspath']
+            // Remapping needs the game's own libraries even when the test classpaths select newer versions.
+            names = ['minecraftRuntimeLibraries', 'gametestCompileClasspath', 'gametestRuntimeClasspath']
         }
         names.each { name ->
             def classpath = project.configurations.findByName(name)
