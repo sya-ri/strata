@@ -1768,6 +1768,9 @@ class PairedJvmTest(unittest.TestCase):
                     terminal_path = Path(arguments[arguments.index("-Report") + 1])
                     name, args = terminal_path.parent.name, request["arguments"]
                     events.append(("invoke", name))
+                    cache_flag = "--build-cache" if qualify and shared and name == "prepare-fixture" else "--no-build-cache"
+                    self.assertEqual([arg for arg in args if arg in ("--build-cache", "--no-build-cache")], [cache_flag])
+                    self.assertIn("--no-configuration-cache", args)
                     compiler = [arg for arg in args if "-XX:TieredStopAtLevel=" in arg]
                     if qualify and not name.startswith("prepare-"):
                         self.assertEqual(len(compiler), 1)

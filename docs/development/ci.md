@@ -144,7 +144,10 @@ The result gate requires the JVM and publication inventory jobs for every common
 It selects the included build independently for build logic, Gradle project scripts, external TestKit inputs and shared pacing tests.
 A full plan always requires all three jobs.
 The complete compiled fixture keeps every paired sample on one Windows host.
-When the qualification uses the same frozen checkout for both sides and the fixture, one invocation compiles their identical inputs.
+When the qualification uses the same frozen checkout for both sides and the fixture, one invocation prepares their identical inputs.
+Only this preparation can reuse Gradle compilation outputs.
+Admission, preflight, collection, comparison and ordinary paired invocations disable the task output cache.
+Every invocation disables the configuration cache.
 Each side retains separate archive bindings, admission, preflight and collection.
 After fixture preparation, only the single-use Gradle daemons in this qualification use first-tier compilation to limit startup work.
 Qualification checks the actual JVM arguments for every process, including the benchmark forks.

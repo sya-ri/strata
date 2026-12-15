@@ -1640,7 +1640,7 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
         class_staging = output / "class-loads"
         class_staging.mkdir()
         captured_class_loads = {}
-        common = ["-Pstrata.jvmOnly=true", "--no-daemon", "--no-parallel", "--max-workers=1", "--no-build-cache", "--no-configuration-cache", "--console=plain",
+        common = ["-Pstrata.jvmOnly=true", "--no-daemon", "--no-parallel", "--max-workers=1", "--no-configuration-cache", "--console=plain",
                   "-Pkotlin.compiler.execution.strategy=in-process", "-Pdetekt.use.worker.api=false", "-Dorg.gradle.java.installations.auto-detect=false",
                   "-Dorg.gradle.java.installations.auto-download=false", "-Dorg.gradle.java.installations.fromEnv=", "-Dorg.gradle.java.installations.paths=" + ",".join(homes), "-I", str(init)]
 
@@ -1676,7 +1676,10 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
             # Short-lived Gradle processes orchestrate the fixture. Compilation and benchmark VMs keep their normal JIT.
             short_lived = qualify_fixture and not preparing
             compiler = " -XX:TieredStopAtLevel=1" if short_lived else ""
-            args = arguments + input_flags + common + [f"-Dorg.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 {flags}{compiler}"]
+            # Only the single-checkout tooling fixture may reuse compilation outputs.
+            # Admission, controls and measurements always collect fresh evidence.
+            cache_flag = "--build-cache" if preparing and shared_fixture else "--no-build-cache"
+            args = arguments + input_flags + common + [cache_flag, f"-Dorg.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 {flags}{compiler}"]
             request = {"workspace": str(workspace), "arguments": args, "environment": environment, "minimumFreePhysicalBytes": 4 * 1024**3,
                        "jobCommittedBytes": 3 * 1024**3, "workSeconds": 1800, "cleanupSeconds": 30}
             write_new(directory / "request.json", request)
