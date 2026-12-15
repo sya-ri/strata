@@ -162,6 +162,27 @@ def save_receipt(path, manifest, source_commit, state):
     temporary.replace(path)
 
 
+def upload_failure(result):
+    """Report known uploader failures without logging subprocess output, URLs or API response bodies."""
+    output = result.stdout + b"\n" + result.stderr
+    for marker, phase in ((b"Error uploading version", "version upload"), (b"Error requesting JWT", "authentication"),
+                          (b"Error using endpoint", "API request"), (b"Received status code", "dependency resolution")):
+        match = re.search(marker + rb"(?:[^\r\n]*?returned | )([45][0-9]{2})\b", output)
+        if match:
+            return f"{phase} returned HTTP {int(match[1])}"
+    if b"Could not resolve" in output or b"Could not download" in output:
+        return "dependency resolution failed"
+    if b"timed out" in output.lower():
+        return "request timed out"
+    if b"SSLHandshakeException" in output:
+        return "TLS handshake failed"
+    if b"UnknownHostException" in output:
+        return "host lookup failed"
+    if b"Execution failed for task ':publishStrataPublicationToHangar'" in output:
+        return "publisher task failed"
+    return "Gradle failed"
+
+
 def stage(manifest, token, source_commit, receipt):
     """Create at most one immutable version with the official uploader, then observe its current visibility."""
     state = preflight(manifest, token)
@@ -170,10 +191,12 @@ def stage(manifest, token, source_commit, receipt):
         controller = Path(os.environ["STRATA_RELEASE_CONTROLLER"])
         result = subprocess.run(
             ["bash", str(controller / "gradlew"), "-p", str(controller / "release/tools"),
-             "publishStrataPublicationToHangar", "-PpreparedRelease=" + os.environ["STRATA_PREPARED_RELEASE"]],
+             "publishStrataPublicationToHangar", "--stacktrace", "-PpreparedRelease=" + os.environ["STRATA_PREPARED_RELEASE"]],
             capture_output=True, check=False,
         )
-        require(result.returncode == 0, "Official Hangar upload did not complete; no upload was retried. Reconcile the exact version before rerunning.")
+        if result.returncode:
+            raise ValueError(f"Official Hangar upload did not complete ({upload_failure(result)}). "
+                             "The outcome is uncertain and no upload was retried. Reconcile the exact version before rerunning.")
     state = inspect(manifest, token, verify_public=True)
     require(state != "absent", "Hangar upload outcome is unknown; no upload was retried.")
     save_receipt(receipt, manifest, source_commit, state)

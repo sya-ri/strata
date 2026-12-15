@@ -140,6 +140,16 @@ class HangarReleaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "permission"):
                 release.preflight(self.manifest, "token")
 
+    def test_upload_errors_classify_only_known_diagnostics(self):
+        for message, expected in (
+            (b"Received status code 429 from server", "dependency resolution returned HTTP 429"),
+            (b"Error requesting JWT, returned 403: withheld", "authentication returned HTTP 403"),
+            (b"Error using endpoint 'private', returned 503: withheld", "API request returned HTTP 503"),
+            (b"private response 400", "Gradle failed"),
+        ):
+            result = release.subprocess.CompletedProcess([], 1, stdout=message, stderr=b"")
+            self.assertEqual(expected, release.upload_failure(result))
+
     def test_stage_skips_exact_versions_and_never_retries_uncertain_uploads(self):
         receipt = self.root / "receipt.json"
         commit = "a" * 40
@@ -154,8 +164,12 @@ class HangarReleaseTest(unittest.TestCase):
                     page_request.assert_not_called()
         with patch.object(release, "preflight", return_value="absent"), patch.object(release.subprocess, "run") as upload:
             upload.return_value.returncode = 1
-            with self.assertRaisesRegex(ValueError, "no upload was retried"):
+            upload.return_value.stdout = b"private-secret"
+            upload.return_value.stderr = b"Error uploading version, returned 400: confidential message"
+            with self.assertRaisesRegex(ValueError, "version upload returned HTTP 400.*no upload was retried") as error:
                 release.stage(self.manifest, "token", commit, receipt)
+            self.assertNotIn("private-secret", str(error.exception))
+            self.assertNotIn("confidential", str(error.exception))
             self.assertEqual(1, upload.call_count)
             self.assertEqual("attempting", json.loads(receipt.read_text())["state"])
             self.assertNotIn("token", receipt.read_text())
