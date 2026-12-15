@@ -219,7 +219,7 @@ class CurseForgeRelease:
         """Decode a response from the fixed read API."""
         return json.loads(self.request(self.API + path))
 
-    def catalog(self):
+    def catalog(self, *, resolve_tags=True):
         """Resolve numeric tags with the read API, or let the Upload API resolve exact names."""
         if not self.read_key:
             self.require(self.upload_token, "CURSEFORGE_TOKEN is required; no upload was attempted.")
@@ -232,6 +232,8 @@ class CurseForgeRelease:
             dependency = self.api(f"/v1/mods/{identifier}")["data"]
             self.require(dependency.get("id") == identifier and dependency.get("slug") == slug
                          and dependency.get("gameId") == 432, f"{slug} dependency identity differs.")
+        if not resolve_tags:
+            return None
         catalog = self.api("/v2/games/432/versions")["data"]
         minecraft = self.api("/v1/minecraft/version")["data"]
         tags = {}
@@ -351,7 +353,7 @@ class CurseForgeRelease:
                        "verification": "skipped", "reason": "CURSEFORGE_API_KEY is not configured"}
             print(json.dumps(summary))
             return summary
-        tags = self.catalog()
+        tags = self.catalog(resolve_tags=operation is not self.Operation.VERIFY)
         files = self.inventory() if self.read_key else []
         absent, pending, verified = [], [], []
         for artifact in self.artifacts:

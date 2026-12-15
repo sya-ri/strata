@@ -181,6 +181,13 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.run_phase(Release.Operation.VERIFY)
         self.assertEqual([], self.uploads)
 
+    def test_verify_checks_existing_files_without_upload_version_catalogs(self):
+        self.remotes = [self.remote(0), self.remote(1)]
+        self.catalog = []
+        self.minecraft = []
+        self.run_phase(Release.Operation.VERIFY)
+        self.assertEqual([], self.uploads)
+
     def test_conflicting_later_target_prevents_every_upload(self):
         remote = self.remote(1)
         remote["dependencies"] = []
