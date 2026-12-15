@@ -274,41 +274,18 @@ path_is_child_of() {
   [[ "$candidate" == "$parent/"* ]]
 }
 
-relative_path_from_parent() {
-  local candidate=$1
-  local parent=$2
-  printf '%s' "${candidate:$(( ${#parent} + 1 ))}"
-}
-
-canonical_repository_relative_path() {
-  local relative_path=$1
-  if $windows_paths; then
-    printf '%s' "${relative_path,,}"
-  else
-    printf '%s' "$relative_path"
-  fi
-}
-
 resolve_iml_posix_absolute_source_path() {
   local absolute_path=$1
   local source_url=$2
   local container_relative_path
-  local canonical_container_relative_path
-  local canonical_resolved_relative_path
-  local resolved_relative_path
 
   if [[ -n "$qodana_container_project_root" && "$absolute_path" == "$qodana_container_project_root" ]]; then
     resolved_path=$project_root
   elif [[ -n "$qodana_container_project_root" && "$absolute_path" == "$qodana_container_project_root/"* ]]; then
     container_relative_path=${absolute_path#"$qodana_container_project_root/"}
     resolved_path=$(realpath -m -- "$project_root/$container_relative_path")
-    if path_is_child_of "$resolved_path" "$project_root"; then
-      resolved_relative_path=$(relative_path_from_parent "$resolved_path" "$project_root")
-      canonical_container_relative_path=$(canonical_repository_relative_path "$container_relative_path")
-      canonical_resolved_relative_path=$(canonical_repository_relative_path "$resolved_relative_path")
-      if [[ "$canonical_container_relative_path" == "$canonical_resolved_relative_path" ]]; then
-        return
-      fi
+    if paths_equal "$project_root/$container_relative_path" "$resolved_path"; then
+      return
     fi
     echo "The generated IDEA module contains a non-canonical container source URL: $source_url" >&2
     exit 1
@@ -521,7 +498,6 @@ record_expected_compilation_source_roots() {
   local absolute_path
   local source_url
   local relative_path
-  local canonical_relative_path
   local repository_relative_path
   local canonical_source_url
   local module_directory="$project_root/$project_path"
@@ -708,8 +684,10 @@ PY
         repository_relative_path=${source_url#'file://$PROJECT_DIR$/'}
         resolved_path=$(realpath -m -- "$project_root/$repository_relative_path")
         if path_is_child_of "$resolved_path" "$project_root" && \
-          [[ "$(canonical_repository_relative_path "$repository_relative_path")" == "$(canonical_repository_relative_path "$(relative_path_from_parent "$resolved_path" "$project_root")")" ]]; then
-          relative_path=$(realpath --relative-to="$module_directory" -- "$resolved_path")
+          paths_equal "$project_root/$repository_relative_path" "$resolved_path"; then
+          if path_is_child_of "$resolved_path" "$module_directory"; then
+            relative_path=${resolved_path:$(( ${#module_directory} + 1 ))}
+          fi
         else
           echo "The generated IDEA module contains a non-canonical repository source URL: $iml: $source_url" >&2
           exit 1
@@ -745,10 +723,9 @@ PY
       echo "The generated IDEA module must not use the entire module directory as a source root: $iml: $source_url" >&2
       exit 1
     elif path_is_child_of "$resolved_path" "$module_directory"; then
-      owner_relative_path=$(relative_path_from_parent "$resolved_path" "$module_directory")
-      owner_relative_path=$(canonical_repository_relative_path "$owner_relative_path")
-      canonical_relative_path=$(canonical_repository_relative_path "$relative_path")
-      if [[ -n "$relative_path" && "$canonical_relative_path" == "$owner_relative_path" ]]; then
+      owner_relative_path=${resolved_path:$(( ${#module_directory} + 1 ))}
+      if $windows_paths; then owner_relative_path=${owner_relative_path,,}; fi
+      if [[ -n "$relative_path" ]] && paths_equal "$relative_path" "$owner_relative_path"; then
         :
       else
         echo "The generated IDEA module contains a non-canonical owned source URL: $iml: $source_url" >&2
@@ -758,8 +735,8 @@ PY
       echo "The generated IDEA module must not use the entire repository as a linked source root: $iml: $source_url" >&2
       exit 1
     elif path_is_child_of "$resolved_path" "$project_root"; then
-      repository_relative_path=$(relative_path_from_parent "$resolved_path" "$project_root")
-      repository_relative_path=$(canonical_repository_relative_path "$repository_relative_path")
+      repository_relative_path=${resolved_path:$(( ${#project_root} + 1 ))}
+      if $windows_paths; then repository_relative_path=${repository_relative_path,,}; fi
       if $canonical_compiler_ownership && [[ "$repository_relative_path" =~ ^qodana-analysis-sources/[0-9a-f]{12}/[0-9a-f]{16}$ ]]; then
         # The declaration verifier checks each generated view's exact module, origin, kind, membership and bytes.
         [[ -d "$resolved_path" ]] || { echo "Missing generated compiler source view: $source_url" >&2; exit 1; }
@@ -809,19 +786,27 @@ PY
   done < "$parsed_iml_sources"
 }
 
+# Read the complete declaration inventory once for all target versions.
+test_compilations="$inventory_directory/qodana-test-compilations.tsv"
+portable_jq -r '
+  .projects[] as $project
+  | $project.testCompilations[]?
+  | [$project.directory, .sourceSet + "-" + ($project.iml | split("/") | last)]
+  | @tsv
+' "$project_root/build/qodana/declarations.json" > "$test_compilations"
+
 record_expected_target_source_roots() {
   local owner=$1
   local version=$2
   local project_path=$3
   local iml_name=$4
-  local compilation_iml
+  local compilation_directory compilation_iml
   record_expected_compilation_source_roots "$owner" "$version" "$project_path" "$iml_name"
-  while IFS= read -r compilation_iml; do
-    record_expected_compilation_source_roots "$owner" "$version" "$project_path" "$compilation_iml"
-  done < <(portable_jq -r --arg directory "$project_path" '
-    .projects[] | select(.directory == $directory) as $project
-    | $project.testCompilations[]? | .sourceSet + "-" + ($project.iml | split("/") | last)
-  ' "$project_root/build/qodana/declarations.json")
+  while IFS=$'\t' read -r compilation_directory compilation_iml; do
+    if [[ "$compilation_directory" == "$project_path" ]]; then
+      record_expected_compilation_source_roots "$owner" "$version" "$project_path" "$compilation_iml"
+    fi
+  done < "$test_compilations"
 }
 
 for version in "${expected_versions[@]}"; do
@@ -1045,8 +1030,8 @@ while IFS=$'\t' read -r module_name source_type source_url; do
     echo "Qodana project modules contain the entire repository as a source root: $source_url" >&2
     exit 1
   elif path_is_child_of "$resolved_path" "$project_root"; then
-    repository_relative_path=$(relative_path_from_parent "$resolved_path" "$project_root")
-    repository_relative_path=$(canonical_repository_relative_path "$repository_relative_path")
+    repository_relative_path=${resolved_path:$(( ${#project_root} + 1 ))}
+    if $windows_paths; then repository_relative_path=${repository_relative_path,,}; fi
     canonical_source_url="file://\$PROJECT_DIR\$/$repository_relative_path"
   else
     echo "Qodana project modules contain a source URL outside the repository: $source_url" >&2

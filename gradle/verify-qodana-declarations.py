@@ -3,6 +3,7 @@
 
 import collections
 import csv
+import functools
 import hashlib
 import json
 import os
@@ -315,6 +316,7 @@ def verify_source_ownership(root, inventory, model, container_root=""):
         return membership[path]
 
     source_owners = collections.defaultdict(set)
+    tracked = set(inventory["tracked"])
     for owner in inventory["projects"]:
         if not owner.get("iml"):
             continue
@@ -331,7 +333,6 @@ def verify_source_ownership(root, inventory, model, container_root=""):
                 fail(f"compiler root membership or bytes changed: {name}: {path}")
             if not isinstance(inputs, list) or len(set(inputs)) != len(inputs) or not set(inputs).issubset(files) or not source["sourceSets"]:
                 fail(f"invalid actual compiler inputs: {name}: {path}")
-            tracked = set(inventory["tracked"])
             if (source["generated"] and set(files).intersection(tracked)) or (not source["generated"] and not set(files).issubset(tracked)):
                 fail(f"authored compiler input membership differs from the selected revision: {name}: {path}")
             if source["exists"] and not source["generated"]:
@@ -722,6 +723,43 @@ def verify_model(root, model_path, container_root, java_path):
             for compilation in compilations:
                 verify_dependencies(dict(compilation, module=name), manager, modules[name][0], directory, production=True)
 
+    # Project URLs do not depend on the owner under test. Keep module-relative URLs distinct.
+    module_relative = any("$MODULE_DIR$/" in entry.attrib["fileurl"] for entry in module_entries) or any(
+        "$MODULE_DIR$/" in folder["path"] for module in model["modules"]
+        for content in module.get("contentEntries", []) for folder in content.get("sourceFolders", [])
+    )
+
+    @functools.lru_cache(maxsize=None)
+    def foreign_roots(directory):
+        """Resolve each generated and imported source once per URL context in this verification."""
+        sources = []
+        for entry in module_entries:
+            path = url_path(root, directory, entry.attrib["fileurl"], container_root, False)
+            manager, folders = read_iml(path, multiple_contents=source_owners is not None)
+            contents = [{"path": url_path(root, path.parent, item.attrib["url"], container_root, False).as_posix()}
+                        for item in manager.findall("content")]
+            for folder in folders:
+                source = url_path(root, path.parent, folder.attrib["url"], container_root)
+                sources.append((path, path.stem, contents, iml_kind(folder), source))
+        for module in model["modules"]:
+            contents = module.get("contentEntries", [])
+            for content in contents:
+                for folder in content.get("sourceFolders", []):
+                    source = url_path(root, directory, folder["path"])
+                    sources.append((None, module["name"], contents, folder["type"], source))
+        return sources
+
+    def verify_foreign_roots(name, iml, directory, owned, label):
+        """Check equal, broader and narrower roots, allowing only explicitly shared declarations."""
+        ancestors = {parent for path in owned for parent in path.parents}
+        for generated, foreign, contents, kind, path in foreign_roots(directory if module_relative else root):
+            if (generated == iml if generated else foreign == name):
+                continue
+            if path in owned or path in ancestors or any(parent in owned for parent in path.parents):
+                if not declared_shared_root(foreign, contents, kind, path):
+                    origin = "generated" if generated else "imported"
+                    fail(f"{origin} {label} root attributed to a foreign owner: {name}: {foreign}: {path}")
+
     for owner in owners:
         name = owner["module"]
         if len(modules[name]) != 1:
@@ -785,35 +823,9 @@ def verify_model(root, model_path, container_root, java_path):
         if generated_sdks[0].attrib.get("jdkName", sdk) != owner_sdk:
             fail(f"wrong generated SDK: {name}")
         verify_dependencies(owner, manager, imported, directory)
-        # Explicitly shared declarations preserve native component and showcase inputs; undeclared attribution fails.
-        for foreign_name, foreign_modules in modules.items():
-            if foreign_name == name:
-                continue
-            for foreign in foreign_modules:
-                for content in foreign.get("contentEntries", []):
-                    for folder in content.get("sourceFolders", []):
-                        relative = url_path(root, directory, folder["path"]).relative_to(root).as_posix()
-                        owned_paths = {item["path"] for item in declarations if item["sourceSet"] == "jmh"}
-                        foreign_path = pathlib.PurePosixPath(relative)
-                        if not any(foreign_path == pathlib.PurePosixPath(path) or foreign_path in pathlib.PurePosixPath(path).parents or pathlib.PurePosixPath(path) in foreign_path.parents for path in owned_paths):
-                            continue
-                        if not declared_shared_root(foreign_name, foreign.get("contentEntries", []), folder["type"], root / relative):
-                            fail(f"JMH root attributed to a foreign owner: {name}: {foreign_name}: {relative}")
-        for entry in module_entries:
-            foreign_iml = url_path(root, directory, entry.attrib["fileurl"], container_root, False)
-            if foreign_iml == iml:
-                continue
-            foreign_manager, foreign_folders = read_iml(foreign_iml, multiple_contents=source_owners is not None)
-            foreign_directory = foreign_iml.parent
-            for folder in foreign_folders:
-                foreign_path = url_path(root, foreign_directory, folder.attrib["url"], container_root)
-                relative = foreign_path.relative_to(root).as_posix()
-                owned_paths = {repository_path(root, item["path"]) for item in declarations if item["sourceSet"] == "jmh"}
-                if not any(foreign_path == path or foreign_path in path.parents or path in foreign_path.parents for path in owned_paths):
-                    continue
-                foreign_contents = [{"path": url_path(root, foreign_directory, item.attrib["url"], container_root, False).as_posix()} for item in foreign_manager.findall("content")]
-                if not declared_shared_root(foreign_iml.stem, foreign_contents, iml_kind(folder), foreign_path):
-                    fail(f"generated JMH root attributed to a foreign owner: {name}: {foreign_iml.stem}: {relative}")
+        owned = {repository_path(root, item["path"]) for item in declarations if item["sourceSet"] == "jmh"}
+        verify_foreign_roots(name, iml, directory, owned, "JMH")
+
     auxiliary = inventory["auxiliary"]
     identities = [(entry["project"], entry["sourceSet"]) for entry in auxiliary]
     expected_identities = {(entry["project"], name) for entry in declared_projects for name in entry["auxiliarySourceSets"]}
@@ -893,25 +905,7 @@ def verify_model(root, model_path, container_root, java_path):
         owner_sdk = compiler_sdks.get(name, sdk)
         if len(sdks) != 1 or sdks[0].get("name") != owner_sdk or len(generated_sdks) != 1 or generated_sdks[0].attrib.get("jdkName", sdk) != owner_sdk:
             fail(f"wrong auxiliary SDK: {name}")
-        for entry in module_entries:
-            foreign_iml = url_path(root, directory, entry.attrib["fileurl"], container_root, False)
-            if foreign_iml == iml:
-                continue
-            foreign_manager, foreign_folders = read_iml(foreign_iml, multiple_contents=source_owners is not None)
-            foreign_contents = [{"path": url_path(root, foreign_iml.parent, item.attrib["url"], container_root, False).as_posix()} for item in foreign_manager.findall("content")]
-            for folder in foreign_folders:
-                path = url_path(root, foreign_iml.parent, folder.attrib["url"], container_root)
-                if any(pathlib.Path(os.path.commonpath((path, owned))) in (path, owned) for _, owned in expected) and not declared_shared_root(foreign_iml.stem, foreign_contents, iml_kind(folder), path):
-                    fail(f"generated auxiliary root attributed to a foreign owner: {name}: {path}")
-        for foreign_name, foreign_modules in modules.items():
-            if foreign_name == name:
-                continue
-            for foreign in foreign_modules:
-                for content in foreign.get("contentEntries", []):
-                    for folder in content.get("sourceFolders", []):
-                        path = url_path(root, directory, folder["path"])
-                        if any(pathlib.Path(os.path.commonpath((path, owned))) in (path, owned) for _, owned in expected) and not declared_shared_root(foreign_name, foreign.get("contentEntries", []), folder["type"], path):
-                            fail(f"imported auxiliary root attributed to a foreign owner: {name}: {path}")
+        verify_foreign_roots(name, iml, directory, {path for _, path in expected}, "auxiliary")
     print(f"Verified {len(owners)} declaration-derived JMH owners and {len(auxiliary)} working auxiliary compilations against IDEA and Qodana.")
     return model, report_directory
 
