@@ -309,7 +309,8 @@ def main():
     elif args.operation == "gate":
         gate(args.product, json.loads(os.environ["RESULTS"]))
     else:
-        commands = {"native": ["bash", "-c", 'set -euo pipefail; apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30); sudo apt-get "${apt_options[@]}" update; sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends libegl1 libegl-mesa0'],
+        native = Path(__file__).resolve().parents[1] / "gradle/install-client-libraries.sh"
+        commands = {"native": ["bash", os.path.relpath(native, args.product)],
                     "npm": ["bash", "./gradlew", "kotlinNpmInstall", "--stacktrace"],
                     "browsers": ["node", "build/js/node_modules/playwright/cli.js", "install", "--with-deps", "chromium", "firefox", "webkit"],
                     "check": check_command()}

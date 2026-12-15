@@ -630,7 +630,9 @@ jobs:
       with:
         ref: ${{ github.sha }}
         path: .client-controller
-        sparse-checkout: gradle/verify-selected-clients.init.gradle.kts
+        sparse-checkout: |
+          gradle/verify-selected-clients.init.gradle.kts
+          gradle/install-client-libraries.sh
         sparse-checkout-cone-mode: false
         persist-credentials: false
     - name: Set up Java
@@ -653,16 +655,12 @@ jobs:
       with:
         path: .gradle/loom-cache
         key: loom-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
-    - name: Install EGL libraries
+    - name: Install client graphics libraries
       timeout-minutes: 10
-      run: |
-        apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
-        sudo apt-get "${apt_options[@]}" update
-        sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends libegl1 libegl-mesa0
-    - name: Install software Vulkan support
-      if: needs.plan.outputs.client_backend == 'vulkan'
-      timeout-minutes: 10
-      run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install --yes --no-install-recommends mesa-vulkan-drivers libvulkan1 vulkan-tools
+      env:
+        CONTROLLER: ${{ needs.plan.outputs.subject_ref != '' && '.client-controller' || '.' }}
+        BACKEND: ${{ needs.plan.outputs.client_backend }}
+      run: bash "$CONTROLLER/gradle/install-client-libraries.sh" "$BACKEND"
     - name: Record actual Vulkan device and limits
       if: needs.plan.outputs.client_backend == 'vulkan'
       run: xvfb-run -a vulkaninfo > build/github-actions/vulkaninfo.txt
