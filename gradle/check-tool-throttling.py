@@ -24,7 +24,8 @@ def interrupted_download(problem):
 
 def dependency_problems(log):
     """Ignore repeated stack-trace reads but reject incomplete diagnostics and conflicting failures."""
-    if re.search(r"Received status code (?!429\b)|Could not find |Could not (?:POST|PUT|PATCH|DELETE) |(?:Assertion|Compilation)Error|checksum.*differ", log):
+    if re.search(r"Received status code (?!429\b)|Could not find |Could not (?:POST|PUT|PATCH|DELETE) "
+                 r"|(?:Assertion|Compilation)Error|Compilation error|Unresolved reference|checksum.*differ|signature.*invalid", log):
         return []
     problems = re.findall(r"^\* What went wrong:\n(.*?)(?=^\* Try:)", log, re.MULTILINE | re.DOTALL)
     if len(problems) != log.count("* What went wrong:"):
@@ -39,6 +40,21 @@ def retryable_resolution(log):
     problems = dependency_problems(log)
     return bool(problems) and (all(maven_reads_only(p) for p in problems)
                                or len(problems) == 1 and interrupted_download(problems[0]))
+
+
+def task_resolution(problem):
+    """Recognize a direct resolution failure or Kotlin's wrapped compiler classpath lookup."""
+    details = problem.partition("\n")[2]
+    if "\n> " in details:
+        return False
+    if re.match(r"> Could not resolve all (?:files|artifacts) for configuration ':[^']+'\.", details):
+        return True
+    # A snapshot transform resolves the compiler before the Kotlin task starts compiling.
+    return bool(re.match(
+        r"> Could not isolate parameters (\S+) of artifact transform ClasspathEntrySnapshotTransform\n"
+        r"   > Could not isolate value \1 of type ClasspathEntrySnapshotTransform\.Parameters\n"
+        r"      > Could not resolve all files for configuration ':[^']+:kotlinBuildToolsApiClasspath'\.",
+        details))
 
 
 def throttled(log):
@@ -68,7 +84,7 @@ def throttled(log):
         if not task or task[1] not in failed:
             return False
         failed.remove(task[1])
-        if not re.search(r"^> Could not resolve all (?:files|artifacts) for configuration ':[^']+'\.", problem, re.MULTILINE):
+        if not task_resolution(problem):
             return False
     return True
 

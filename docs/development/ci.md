@@ -179,6 +179,8 @@ Gradle may reuse cacheable Dokka module output while the staging checks still va
 The client and release jobs install EGL and any selected software Vulkan packages in one pass.
 On runners with Ubuntu's archive file they limit APT to that file for these requests, so an unrelated package source cannot block client setup.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
+For a failed task every failure must be a throttled dependency read, including reads from Kotlin's classpath snapshot transform.
+A compiler or test failure alongside a throttled request blocks the retry.
 Web, documentation, JVM, publication inventory, source discovery, Qodana model setup and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
 One product analysis job saves reusable Gradle state for the next analysis.

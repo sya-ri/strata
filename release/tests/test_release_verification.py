@@ -53,6 +53,22 @@ class ReleaseVerificationTest(unittest.TestCase):
         for other in (failure.replace("429", "404"), failure.replace("GET", "POST"), failure.replace("apache.org", "example.org")):
             self.assertFalse(verification.retryable_resolution(other))
 
+    def test_compile_task_throttling_changes_the_diagnostic_without_retrying_release_tasks(self):
+        failure = """> Task :quality:compileKotlin FAILED
+* What went wrong:
+Execution failed for task ':quality:compileKotlin'.
+> Could not resolve all files for configuration ':quality:compileClasspath'.
+   > Could not GET 'https://repo.maven.apache.org/maven2/dev/detekt/cli.pom'.
+      > Received status code 429 from server: Too Many Requests
+
+* Try:
+"""
+        self.assertIn("Maven Central rate limit", verification.classify(failure))
+        self.assertFalse(verification.retryable_resolution(failure))
+        for other in (failure + "AssertionError", failure.replace("429", "502"), failure + "e: Compilation error"):
+            with self.subTest(log=other):
+                self.assertEqual("deterministic verification failure", verification.classify(other))
+
     def test_multiline_maven_failure_keeps_stack_trace_repeats_out_of_the_read_count(self):
         read = "Could not GET 'https://repo.maven.apache.org/maven2/org/example/a.jar'."
         problem = f"""* What went wrong:

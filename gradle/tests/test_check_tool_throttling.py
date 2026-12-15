@@ -90,6 +90,31 @@ Could not determine the dependencies of task ':kotlinNpmInstall'.
             with self.subTest(log=other):
                 self.assertFalse(retryable_resolution(other))
 
+    def test_kotlin_transform_requires_only_a_throttled_compiler_classpath(self):
+        failure = """> Task :api:compileKotlinJvm FAILED
+* What went wrong:
+Execution failed for task ':api:compileKotlinJvm' (registered in build file 'build.gradle.kts').
+> Could not isolate parameters example.Snapshot$Parameters@abc of artifact transform ClasspathEntrySnapshotTransform
+   > Could not isolate value example.Snapshot$Parameters@abc of type ClasspathEntrySnapshotTransform.Parameters
+      > Could not resolve all files for configuration ':api:kotlinBuildToolsApiClasspath'.
+         > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/tools.pom'.
+            > Received status code 429 from server: Too Many Requests
+
+* Try:
+"""
+        self.assertTrue(throttled(failure))
+        self.assertTrue(throttled(FAILURE + failure))
+        self.assertFalse(retryable_resolution(failure))
+        for other in (failure.replace("429", "403"),
+                      failure.replace("kotlinBuildToolsApiClasspath", "other"),
+                      failure.replace("SnapshotTransform", "OtherTransform", 1),
+                      failure.replace("@abc", "@other", 1), failure.replace("GET", "POST"),
+                      failure.replace("* Try:", "> Another error\n* Try:"), failure + "Compilation error\n",
+                      failure + "e: Unresolved reference\n", failure + "AssertionError\n",
+                      failure + FAILURE.replace("429", "500")):
+            with self.subTest(log=other):
+                self.assertFalse(throttled(other))
+
     def test_all_failed_tasks_must_be_throttled_dependency_reads(self):
         self.assertTrue(throttled(FAILURE + FAILURE.replace("detekt", "ktlint").replace("GET", "HEAD")))
         self.assertTrue(throttled(FAILURE.replace("detekt", "koverJvmAgent")))

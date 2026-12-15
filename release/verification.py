@@ -19,6 +19,7 @@ from zipfile import ZipFile
 FULL_CHECK = ["check", "-x", ":integration:docs:check", "koverHtmlReport", "koverXmlReport", "-Pkover",
               "-Pstrata.webDemoInstallSystemDependencies=true"]
 EVIDENCE = Path("build/release-verification")
+RESOLUTION_POLICY = Path(__file__).resolve().parents[1] / "gradle/check-tool-throttling.py"
 
 
 def require(condition, message):
@@ -86,6 +87,8 @@ def runtime_profile(product):
 
 def classify(text):
     """Classify only evidenced failures; infrastructure-looking text never enables retries."""
+    if "Received status code 429" in text and runpy.run_path(str(RESOLUTION_POLICY))["throttled"](text):
+        return "Maven Central rate limit during dependency resolution; inspect the cause before retrying"
     if re.search(r"Compilation error|Unresolved reference|compile.*FAILED|AssertionError|tests completed.*failed|quality gate", text, re.IGNORECASE):
         return "deterministic verification failure"
     if re.search(r"checksum.*differ|signature.*invalid|conflict", text, re.IGNORECASE):
@@ -116,8 +119,7 @@ def phase(name, product, command, output=EVIDENCE):
 
 def retryable_resolution(text):
     """Use the controller checkout's shared pre-task retry rules for release verification."""
-    policy = Path(__file__).resolve().parents[1] / "gradle/check-tool-throttling.py"
-    return runpy.run_path(str(policy))["retryable_resolution"](text)
+    return runpy.run_path(str(RESOLUTION_POLICY))["retryable_resolution"](text)
 
 
 def run_phase(name, product, command, output):
