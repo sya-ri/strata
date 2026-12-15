@@ -138,6 +138,20 @@ check_classpath_failure pull_request throttled 2
 check_classpath_failure pull_request mixed 1
 check_classpath_failure workflow_dispatch throttled 1
 
+# The standalone analysis uses the controller policy while running the selected product's wrapper.
+(
+  mkdir -p "$fixture_root/analysis/build/qodana"
+  cd "$fixture_root/analysis"
+  cp ../gradlew .
+  args=(-p build-logic :wrapper :pluginUnderTestMetadata)
+  GITHUB_EVENT_NAME=pull_request BLOCK_READ=once bash "$project_root/gradle/ci-gradle.sh" "${args[@]}"
+  [[ $(wc -l < gradle-invocations.txt) -eq 2 ]]
+  diff -u <(printf '%s\n' "${args[@]}" "${args[@]}") gradle-arguments.txt
+  status=0
+  GITHUB_EVENT_NAME=pull_request FAIL_COMPILATION=true bash "$project_root/gradle/ci-gradle.sh" "${args[@]}" || status=$?
+  [[ $status == 23 && $(wc -l < gradle-invocations.txt) -eq 3 ]]
+)
+
 # Exercise Pages from a tagged checkout with no retry policy of its own.
 (
   mkdir -p "$fixture_root/product/build/qodana"

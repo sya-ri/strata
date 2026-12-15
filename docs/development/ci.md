@@ -213,7 +213,7 @@ Jobs with the standard Azure mirror list check the runner's existing Ubuntu HTTP
 The job prefers that archive if a 1 MiB sample from the local package index transfers within three seconds.
 The sample is discarded and APT still resolves, downloads and verifies all packages.
 The other mirrors remain available for fallback.
-PR Gradle checks and model generation before Qodana starts may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
+PR Gradle checks, including Qodana's standalone wrapper preparation and complete model generation, may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 For a failed task every failure must be a throttled dependency read, including reads from Kotlin's classpath snapshot transform.
 A compiler or test failure alongside a throttled request blocks the retry.
 Outside PRs, ordinary Gradle checks, model setup, Pages generation and release verification permit that retry only before product tasks start.
