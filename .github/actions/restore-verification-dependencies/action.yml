@@ -46,6 +46,7 @@ runs:
           format('{0}/runtime/core/build.gradle.kts', inputs.directory),
           format('{0}/runtime/minecraft/build.gradle.kts', inputs.directory),
           format('{0}/runtime/minecraft-fonts-lwjgl/*.gradle.kts', inputs.directory),
+          format('{0}/runtime/web/build.gradle.kts', inputs.directory),
           format('{0}/integration/docs/build.gradle.kts', inputs.directory),
           format('{0}/runtime/minecraft-fabric-*/build.gradle.kts', inputs.directory),
           format('{0}/integration/minecraft-fabric-*/build.gradle.kts', inputs.directory),

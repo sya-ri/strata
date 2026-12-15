@@ -15,6 +15,9 @@ gradle.projectsEvaluated {
         } else if (project.path == ':runtime:core') {
             // The TestKit multiplatform fixture consumes the common metadata behind coroutines.
             names = ['commonMainResolvableDependenciesMetadata']
+        } else if (project.path == ':runtime:web') {
+            // Documentation also resolves the JS test libraries when Gradle prepares the npm workspace.
+            names = ['jsTestRuntimeClasspath']
         } else if (project.path == ':runtime:minecraft-fonts-lwjgl') {
             // The wiring fixture runs the native font tasks in an isolated Gradle home.
             names = ['testRuntimeClasspath'] + project.configurations.names.findAll { it.startsWith('fontRuntimeMinecraft') }
