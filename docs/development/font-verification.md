@@ -56,6 +56,8 @@ At every differing pixel, the native float RGB output must match independently e
 Float captures preserve and hash all four raw channels, require each channel to be finite and normalized, and do not classify hidden alpha against the opaque screenshot.
 This exclusion applies only to final screenshot alpha; raw glyph alpha, source-alpha blending, alpha discard, and transparent-target rendering retain their existing checks.
 Arithmetic error is propagated separately for each color channel through the actual magnitudes of normalization, multiplication, subtraction, and addition; a fixed unit-magnitude tolerance cannot hide a small tint change.
+At a nearest-texel tie the two attachment formats may select different adjacent texels.
+Each capture must match a complete independently computed history, and any ambiguous geometric edge requires both captures to match the same history.
 The final native byte result must then remain within one 8-bit unit per visible color channel and effective blend, propagated through source alpha and rounded outward after every discrete blend conversion.
 Channels that remain exactly zero or one receive no conversion allowance, and a fully opaque fragment discards uncertainty from covered earlier fragments.
 These conservative bounds are checked against current captures; they are not a promise that every GPU falls within them.
