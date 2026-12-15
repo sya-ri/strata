@@ -118,6 +118,9 @@ The standalone CI jobs run up to two test classes at a time, each in its own wor
 The common Gradle invocation excludes only the included build's check entry point in addition to the separately owned browser and Node tests.
 The result gate requires both jobs for every common plan.
 The complete compiled fixture keeps every paired sample on one Windows host.
+After fixture preparation, only the single-use Gradle daemons in this qualification use first-tier compilation to limit startup work.
+Qualification checks the actual JVM arguments for every process, including the benchmark forks.
+Ordinary paired measurement manifests keep their original JVM profiles.
 Two other Windows jobs verify rejection of missing controls, altered inputs and controller failures.
 The shorter controller-failure job also checks resource refusal and terminal cleanup.
 `CI result` requires all three jobs.

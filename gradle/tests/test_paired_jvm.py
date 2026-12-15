@@ -1710,7 +1710,7 @@ class PairedJvmTest(unittest.TestCase):
         library_bytes = b"synthetic resolved Test dependency"
         pins = [{"path": f"modules/dependency-{index}.jar", "sha256": hashlib.sha256(library_bytes).hexdigest()} for index in range(13)]
 
-        for mode in ("complete", "invalid", "missing", "mutated", "no-gates"):
+        for mode in ("complete", "qualification", "invalid", "missing", "mutated", "no-gates"):
             with self.subTest(mode=mode):
                 data = copy.deepcopy(self.manifest)
                 data["sources"]["baseline"]["tree"] = "c" * 40
@@ -1765,6 +1765,13 @@ class PairedJvmTest(unittest.TestCase):
                     terminal_path = Path(arguments[arguments.index("-Report") + 1])
                     name, args = terminal_path.parent.name, request["arguments"]
                     events.append(("invoke", name))
+                    compiler = [arg for arg in args if "-XX:TieredStopAtLevel=" in arg]
+                    if mode == "qualification" and not name.startswith("prepare-"):
+                        self.assertEqual(len(compiler), 1)
+                        self.assertTrue(compiler[0].startswith("-Dorg.gradle.jvmargs="))
+                        self.assertIn("-XX:TieredStopAtLevel=1", compiler[0].split())
+                    else:
+                        self.assertEqual(compiler, [])
                     if name.startswith("prepare-"):
                         self.assertEqual([arg for arg in args if arg == ":strataPairedPrepareTestClasspaths" or arg.startswith("-Pstrata.paired.prepareTestClasspaths=")], preparation_arguments)
                         tasks = [PAIRED.archive_task(project) for project in data["runtime_projects"]]
@@ -1795,18 +1802,21 @@ class PairedJvmTest(unittest.TestCase):
                     PAIRED.write_new(terminal_path.parent / "child-admission.json", {"inOwnedJob": True, "jobName": name, "availablePhysicalBytes": 4 * 1024**3})
                     return 0
 
+                def verify_vms(directory, *args, qualification_daemon):
+                    self.assertEqual(qualification_daemon, mode == "qualification" and not directory.name.startswith("prepare-"))
+
                 original_pin = PAIRED.pin
                 with patch.multiple(PAIRED, git=lambda *args: "a" * 40, materialize=materialize, invoke=invoke, pin=checked_pin,
                                     verify_driver_source=lambda *args: None, preserve_driver_sources=lambda *args: {},
                                     verify_driver_sources=lambda *args: None, source_guard=lambda *args: None,
-                                    verify_vms=lambda *args: None, class_load_inventory=lambda *args: {}, preserve_class_loads=lambda *args: {}), \
+                                    verify_vms=verify_vms, class_load_inventory=lambda *args: {}, preserve_class_loads=lambda *args: {}), \
                      patch.object(PAIRED, "os", SimpleNamespace(name="nt", path=os.path, environ=os.environ)), \
                      patch.object(PAIRED, "sys", SimpleNamespace(executable=str(executable))), \
                      patch.dict(os.environ, {"JAVA_HOME": str(homes["launcher"]), "STRATA_PAIRED_TOOLCHAIN": str(homes["toolchain"]), "GRADLE_USER_HOME": str(cache)}), \
                      patch.object(PAIRED.shutil, "which", return_value=str(helper)), patch.object(PAIRED.subprocess, "check_output", return_value="{}"):
                     error = {"invalid": "Invalid dependency pin", "missing": "Missing or unsafe pinned file", "mutated": "Pinned bytes changed"}.get(mode, "Synthetic timing boundary")
                     with self.assertRaisesRegex(ValueError, error), redirect_stdout(io.StringIO()):
-                        PAIRED.run(self.root, manifest, output)
+                        PAIRED.run(self.root, manifest, output, qualify_fixture=mode == "qualification")
                 preparations = [("invoke", "prepare-baseline"), ("invoke", "prepare-candidate")]
                 self.assertEqual(events[:2], [] if mode == "invalid" else preparations)
                 dependency_checks = [name for kind, name in events if kind == "pin"]

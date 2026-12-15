@@ -921,7 +921,15 @@ def java_installation_home(executable, runtime_home, specification_versions=()):
     return home
 
 
-def verify_vms(directory, files, terminal, allowed, expected_forks=None, maximum_diagnostic_bytes=1024 * 1024, require_all_java_generations=False, daemon_metaspace_mib=1024, java_exec_heap_mib=768, java_exec_metaspace_mib=384, daemon_heap_mib=768):
+def verify_qualification_compiler(arguments, daemon):
+    """Require the startup-only compiler limit on Gradle and reject any leak into the measured JVMs."""
+    sections = re.findall(r"<args>\s*([^<]+?)\s*</args>", arguments)
+    require(len(sections) == 1, "Missing actual JVM arguments during compiled qualification")
+    limits = re.findall(r"(?:^|\s)-XX:TieredStopAtLevel=(\S+)", html.unescape(sections[0]))
+    require(limits == (["1"] if daemon else []), "Qualification compiler limit changed or escaped the Gradle daemon")
+
+
+def verify_vms(directory, files, terminal, allowed, expected_forks=None, maximum_diagnostic_bytes=1024 * 1024, require_all_java_generations=False, daemon_metaspace_mib=1024, java_exec_heap_mib=768, java_exec_metaspace_mib=384, daemon_heap_mib=768, qualification_daemon=False):
     """Bind actual last-effective JVM caps to closed diagnostics and captured OS fork generations."""
     require(type(maximum_diagnostic_bytes) is int and 0 < maximum_diagnostic_bytes <= 16 * 1024**2,
             "Invalid finite VM diagnostic byte bound")
@@ -984,6 +992,8 @@ def verify_vms(directory, files, terminal, allowed, expected_forks=None, maximum
             role = "fork"
         else:
             role = "java_exec"
+        if qualification_daemon:
+            verify_qualification_compiler(blocks[0], role == "daemon")
         caps = {}
         for name, cap in zip(("MaxHeapSize", "MaxMetaspaceSize"), profiles[role]):
             flags = re.findall(r"(?:^|\s)-XX:" + name + r"=([0-9]+)(?=\s|$)", value)
@@ -1599,7 +1609,7 @@ def verify_continuation_archives(data, runtime, collector):
     require(digest(collector) == continuation["collector_sha256"], "Continuation collector differs from original measured bytes")
 
 
-def run(root, manifest_path, output, input_root=None, input_producer="", execution_head=None, owner_report=None, explicit_manual=False, input_bundle=None, input_artifacts=None):
+def run(root, manifest_path, output, input_root=None, input_producer="", execution_head=None, owner_report=None, explicit_manual=False, input_bundle=None, input_artifacts=None, *, qualify_fixture=False):
     """Own a fresh whole attempt; an exception preserves failure and never adopts completed rows."""
     input_root = root if input_root is None else input_root
     require(os.name == "nt", "Paired CI requires the Windows owned-process boundary")
@@ -1636,7 +1646,7 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
 
         selected_input_files = {}
 
-        def phase(name, workspace, arguments, expected_forks=None, test_gate=None):
+        def phase(name, workspace, arguments, expected_forks=None, test_gate=None, *, preparing=False):
             """Admit a full bounded call with upload reserve, then require natural Job release."""
             nonlocal captured_class_loads
             require(git(root, "rev-parse", "HEAD") == record["driver_head"], "Paired execution head changed before invocation")
@@ -1663,7 +1673,10 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
             if matches:
                 selected = selected_input_files[matches[0]]
                 input_flags = [f"-Pstrata.paired.inputProperties={selected['path']}"]
-            args = arguments + input_flags + common + [f"-Dorg.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 {flags}"]
+            # Short-lived Gradle processes orchestrate the fixture. Compilation and benchmark VMs keep their normal JIT.
+            short_lived = qualify_fixture and not preparing
+            compiler = " -XX:TieredStopAtLevel=1" if short_lived else ""
+            args = arguments + input_flags + common + [f"-Dorg.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 {flags}{compiler}"]
             request = {"workspace": str(workspace), "arguments": args, "environment": environment, "minimumFreePhysicalBytes": 4 * 1024**3,
                        "jobCommittedBytes": 3 * 1024**3, "workSeconds": 1800, "cleanupSeconds": 30}
             write_new(directory / "request.json", request)
@@ -1694,7 +1707,8 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
             if record["phases"]:
                 first = record["phases"][0]["terminal"]
                 require(terminal["inheritedAffinityMask"] == first["inheritedAffinityMask"] and terminal["systemAffinityMask"] == first["systemAffinityMask"], "Host affinity changed between paired phases")
-            verify_vms(directory, sorted(set(vm_directory.glob("*.log"))-previous_vms), terminal, allowed_java, expected_forks)
+            verify_vms(directory, sorted(set(vm_directory.glob("*.log"))-previous_vms), terminal, allowed_java, expected_forks,
+                       qualification_daemon=short_lived)
             if matches:
                 verify_input_properties(directory, selected, sorted(set(vm_directory.glob("*.log"))-previous_vms))
             verify_input_property_files(selected_input_files)
@@ -1743,9 +1757,9 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
                 tasks += fixture_tasks
             else:
                 tasks += pinned_fixture_preparation(data, side, fixture_tasks)
-            phase(f"prepare-{side}", workspaces[side], tasks + test_classpaths)
+            phase(f"prepare-{side}", workspaces[side], tasks + test_classpaths, preparing=True)
         if fixture not in (workspaces["baseline"], workspaces["candidate"]):
-            phase("prepare-fixture", fixture, fixture_tasks)
+            phase("prepare-fixture", fixture, fixture_tasks, preparing=True)
         for item in data["dependency_pins"]:
             pin(gradle_cache, item)
         for side, values in data["compiled_pins"].items():

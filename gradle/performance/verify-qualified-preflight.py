@@ -141,7 +141,7 @@ def main():
             attempt = output / case.selector
             error = None
             try:
-                PAIRED.run(root, manifest_path, attempt)
+                PAIRED.run(root, manifest_path, attempt, qualify_fixture=True)
             except (ValueError, subprocess.CalledProcessError) as failure:
                 error = str(failure)
             record = PAIRED.read_json(attempt / "attempt.json")
