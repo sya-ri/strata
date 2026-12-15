@@ -22,13 +22,7 @@ inputs:
 runs:
   using: composite
   steps:
-  - uses: ./.github/actions/setup-strata-java
-    with:
-      directory: product
-  - uses: gradle/actions/setup-gradle@v6
-    with:
-      cache-read-only: true
-      gradle-home-cache-excludes: caches/fabric-loom
+  - uses: ./.github/actions/setup-release-build
   - name: Initialize isolated consumer repository
     shell: bash
     run: |-

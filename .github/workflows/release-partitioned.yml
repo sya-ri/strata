@@ -50,19 +50,7 @@ jobs:
         ref: ${{ inputs.source_commit }}
         path: product
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
-      with:
-        directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
-      with:
-        directory: product
-    - uses: ./.github/actions/cache-loom-jars
-      with:
-        directory: product
+    - uses: ./.github/actions/setup-release-build
     - name: Plan full product graph and owners
       id: plan
       run: python3 release/partition.py plan
@@ -101,21 +89,10 @@ jobs:
       run: python3 release/partition.py restore-plan
     - name: Record selected source
       run: python3 release/verification.py init
-    - uses: ./.github/actions/setup-strata-java
+    - uses: ./.github/actions/setup-release-build
       with:
-        directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
-      if: matrix.kind == 'inventory' || matrix.kind == 'common' || matrix.kind == 'minecraft'
-      with:
-        directory: product
-    - uses: ./.github/actions/cache-loom-jars
-      if: matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand'))
-      with:
-        directory: product
+        modules: ${{ matrix.kind == 'inventory' || matrix.kind == 'common' || matrix.kind == 'minecraft' }}
+        complete-loom: ${{ matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand')) }}
     - name: Record actual runner and toolchains
       run: python3 release/verification.py profile
     - name: Install native dependencies

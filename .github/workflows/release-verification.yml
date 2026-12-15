@@ -66,19 +66,7 @@ jobs:
         persist-credentials: false
     - name: Record selected source before provisioning
       run: python3 release/verification.py init
-    - uses: ./.github/actions/setup-strata-java
-      with:
-        directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
-      with:
-        directory: product
-    - uses: ./.github/actions/cache-loom-jars
-      with:
-        directory: product
+    - uses: ./.github/actions/setup-release-build
     - name: Record actual toolchain and runner profile
       run: python3 release/verification.py profile
     - name: Install native dependencies and resolve tagged npm packages in parallel

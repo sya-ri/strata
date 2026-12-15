@@ -1,0 +1,57 @@
+name: Set up release build inputs
+description: Restore reusable compiler and dependency inputs for the selected product without writing caches.
+inputs:
+  complete-loom:
+    description: Restore all paired adapters for full-model builds
+    default: 'true'
+  modules:
+    description: Restore shared verification modules
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-strata-java
+      with:
+        directory: product
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: true
+        gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: inputs.modules == 'true'
+      with:
+        directory: product
+    - uses: ./.github/actions/cache-loom-jars
+      if: inputs.complete-loom == 'true'
+      with:
+        directory: product
+    - name: Identify the complete Loom project
+      if: inputs.complete-loom == 'true'
+      id: loom
+      shell: bash
+      working-directory: product
+      run: |
+        # Older products may use a different cache layout or project inventory.
+        cmp -s gradle/plan-minecraft-ci.sh ../gradle/plan-minecraft-ci.sh || exit 0
+        cmp -s gradle/loom-cache-key.sh ../gradle/loom-cache-key.sh || exit 0
+        bash gradle/plan-minecraft-ci.sh "$PWD" "$RUNNER_TEMP/release-loom"
+        LOOM_PROJECTS="$(< "$RUNNER_TEMP/release-loom/minecraft-loom-projects.txt")"
+        export LOOM_PROJECTS
+        bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
+    - name: Restore matching remapped inputs
+      id: restore
+      if: steps.loom.outputs.hash != ''
+      uses: actions/cache/restore@v6
+      with:
+        path: .gradle/loom-cache
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('product/gradle/libs.versions.toml') }}-${{ steps.loom.outputs.hash }}
+    - name: Stage the project cache in the product checkout
+      if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        # The analysis producer and the cache archive use the workspace root.
+        [[ -d .gradle/loom-cache && ! -L .gradle && ! -L .gradle/loom-cache ]]
+        test ! -L product/.gradle
+        [[ ! -e product/.gradle/loom-cache && ! -L product/.gradle/loom-cache ]]
+        mkdir -p product/.gradle
+        mv -T -- .gradle/loom-cache product/.gradle/loom-cache

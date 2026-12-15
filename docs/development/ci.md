@@ -143,7 +143,9 @@ Ordinary Minecraft jobs can reuse this cache even when their Gradle user home ca
 The cache key follows the runner platform, catalog, wrapper and build configuration.
 The producer needs an exact dependency snapshot or seeds a new one.
 JVM, Minecraft, documentation and product analysis consumers can fall back to an older read-only snapshot on the same platform.
-Release verification can read snapshots visible to its ref, including during planning.
+Release verification and preparation can read snapshots visible to the selected workflow ref.
+The full planner, publication inventory, full fallback and preparation job also restore remapped Loom inputs when the complete model key matches.
+Signing still requires the gate and a fresh, empty Maven repository.
 The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Product analysis also excludes the Gradle dependency directory on an exact shared snapshot hit to avoid storing two copies of the same dependencies.
 Missing dependencies still resolve through the normal writable Gradle cache.
