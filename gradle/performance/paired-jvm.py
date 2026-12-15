@@ -1751,7 +1751,10 @@ def run(root, manifest_path, output, input_root=None, input_producer="", executi
         fixture_tasks = [archive_task(":performance-testkit")] + [project + ":jmhCompileGeneratedClasses" for project in owners]
         fixture_tasks += [report["project"] + ":testClasses" for report in data.get("owner_reports", []) if report["kind"] == "test"]
         test_classpaths = test_classpath_preparation(data)
-        for side in ("baseline", "candidate"):
+        # The CI control uses a single frozen checkout for all three roles. Both sides still
+        # preserve and validate their own runtime bindings before independent preflights.
+        shared_fixture = qualify_fixture and workspaces["baseline"] == fixture == workspaces["candidate"]
+        for side in (("fixture",) if shared_fixture else ("baseline", "candidate")):
             tasks = [archive_task(project) for project in data["runtime_projects"]]
             if workspaces[side] == fixture:
                 tasks += fixture_tasks

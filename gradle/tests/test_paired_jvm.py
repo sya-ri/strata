@@ -1710,10 +1710,13 @@ class PairedJvmTest(unittest.TestCase):
         library_bytes = b"synthetic resolved Test dependency"
         pins = [{"path": f"modules/dependency-{index}.jar", "sha256": hashlib.sha256(library_bytes).hexdigest()} for index in range(13)]
 
-        for mode in ("complete", "qualification", "invalid", "missing", "mutated", "no-gates"):
+        for mode in ("complete", "qualification", "shared-qualification", "shared", "invalid", "missing", "mutated", "no-gates"):
             with self.subTest(mode=mode):
                 data = copy.deepcopy(self.manifest)
-                data["sources"]["baseline"]["tree"] = "c" * 40
+                qualify = mode in ("qualification", "shared-qualification")
+                shared = mode in ("shared", "shared-qualification")
+                if not shared:
+                    data["sources"]["baseline"]["tree"] = "c" * 40
                 data["suites"][0]["test_gates"] = copy.deepcopy(gates)
                 data["suites"].append({**copy.deepcopy(data["suites"][0]), "name": "additional", "test_gates": [copy.deepcopy(gates[0])]})
                 if mode == "no-gates":
@@ -1766,7 +1769,7 @@ class PairedJvmTest(unittest.TestCase):
                     name, args = terminal_path.parent.name, request["arguments"]
                     events.append(("invoke", name))
                     compiler = [arg for arg in args if "-XX:TieredStopAtLevel=" in arg]
-                    if mode == "qualification" and not name.startswith("prepare-"):
+                    if qualify and not name.startswith("prepare-"):
                         self.assertEqual(len(compiler), 1)
                         self.assertTrue(compiler[0].startswith("-Dorg.gradle.jvmargs="))
                         self.assertIn("-XX:TieredStopAtLevel=1", compiler[0].split())
@@ -1775,7 +1778,7 @@ class PairedJvmTest(unittest.TestCase):
                     if name.startswith("prepare-"):
                         self.assertEqual([arg for arg in args if arg == ":strataPairedPrepareTestClasspaths" or arg.startswith("-Pstrata.paired.prepareTestClasspaths=")], preparation_arguments)
                         tasks = [PAIRED.archive_task(project) for project in data["runtime_projects"]]
-                        if name == "prepare-candidate":
+                        if shared or name == "prepare-candidate":
                             tasks += [":performance-testkit:jvmJar", ":quality:benchmarks:jmhCompileGeneratedClasses"]
                         self.assertEqual([arg for arg in args if arg.startswith(":")], tasks + preparation_tasks)
                         self.assertFalse(any(task in args for task in expected_tasks))
@@ -1803,7 +1806,7 @@ class PairedJvmTest(unittest.TestCase):
                     return 0
 
                 def verify_vms(directory, *args, qualification_daemon):
-                    self.assertEqual(qualification_daemon, mode == "qualification" and not directory.name.startswith("prepare-"))
+                    self.assertEqual(qualification_daemon, qualify and not directory.name.startswith("prepare-"))
 
                 original_pin = PAIRED.pin
                 with patch.multiple(PAIRED, git=lambda *args: "a" * 40, materialize=materialize, invoke=invoke, pin=checked_pin,
@@ -1816,9 +1819,14 @@ class PairedJvmTest(unittest.TestCase):
                      patch.object(PAIRED.shutil, "which", return_value=str(helper)), patch.object(PAIRED.subprocess, "check_output", return_value="{}"):
                     error = {"invalid": "Invalid dependency pin", "missing": "Missing or unsafe pinned file", "mutated": "Pinned bytes changed"}.get(mode, "Synthetic timing boundary")
                     with self.assertRaisesRegex(ValueError, error), redirect_stdout(io.StringIO()):
-                        PAIRED.run(self.root, manifest, output, qualify_fixture=mode == "qualification")
+                        PAIRED.run(self.root, manifest, output, qualify_fixture=qualify)
                 preparations = [("invoke", "prepare-baseline"), ("invoke", "prepare-candidate")]
-                self.assertEqual(events[:2], [] if mode == "invalid" else preparations)
+                if shared and qualify:
+                    preparations = [("invoke", "prepare-fixture")]
+                    for side in ("baseline", "candidate"):
+                        self.assertTrue((output / "prepared" / side / "target-0.jar").is_file())
+                self.assertEqual(events[:len(preparations)], [] if mode == "invalid" else preparations)
+                self.assertEqual([event for event in events if event[1].startswith("prepare-")], [] if mode == "invalid" else preparations)
                 dependency_checks = [name for kind, name in events if kind == "pin"]
                 expected_pins = [] if mode == "invalid" else pins[:1] if mode == "mutated" else pins
                 self.assertEqual(dependency_checks, [item["path"] for item in expected_pins])
