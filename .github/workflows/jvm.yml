@@ -421,10 +421,12 @@ jobs:
         tasks=(:integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES")
         if [[ "$RUNNER_OS" == Linux ]]; then
           tasks+=(:performance-testkit:jsTest :api:jsTest :runtime:core:jsTest :runtime:web:check :examples:web:check)
+          if [[ "$COMMON_CHECKS" == true ]]; then tasks+=(-x :runtime:web:checkKotlinAbi); fi
         fi
         bash gradle/ci-gradle.sh "${tasks[@]}"
       env:
         INSTALL_SYSTEM_DEPENDENCIES: ${{ runner.os == 'Linux' }}
+        COMMON_CHECKS: ${{ needs.plan.outputs.common }}
     - name: Upload core Web test results
       if: always() && runner.os == 'Linux'
       uses: actions/upload-artifact@v7
@@ -545,11 +547,22 @@ jobs:
       uses: ./.github/actions/restore-verification-dependencies
     # The inventory job verifies every published ABI and the Web runner owns all JS tests.
     - name: Check JVM modules and generate coverage once
-      run: bash gradle/ci-gradle.sh :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
-        :integration:api:check :integration:paper:check :integration:velocity:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
-        :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
-        -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
-        -x :performance-testkit:jsBrowserTest -x :performance-testkit:jsNodeTest --configure-on-demand -x checkKotlinAbi
+      shell: bash
+      run: |
+        tasks=(
+          :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check
+          :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
+          :integration:api:check :integration:paper:check :integration:velocity:check :quality:detekt-rules:check :detekt-rules:check
+          :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
+          :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
+          -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+          -x :performance-testkit:jsBrowserTest -x :performance-testkit:jsNodeTest --configure-on-demand -x checkKotlinAbi
+        )
+        mapfile -t projects < gradle/kover-jvm-projects.txt
+        for project in "${projects[@]}"; do
+          if [[ "$project" == :runtime:minecraft-fabric-* ]]; then tasks+=("$project:koverVerify"); fi
+        done
+        bash gradle/ci-gradle.sh "${tasks[@]}"
     - name: Upload core JVM test results
       if: always()
       uses: actions/upload-artifact@v7
@@ -684,7 +697,10 @@ jobs:
         fi
         if [[ "$COMMON_CHECKS" == true ]]; then
           project=":runtime:minecraft-fabric-$MINECRAFT_VERSION"
-          if grep -Fxq "$project" gradle/kover-jvm-projects.txt; then args+=(-x "$project:test"); fi
+          args+=(-x "$project:checkKotlinAbi")
+          if grep -Fxq "$project" gradle/kover-jvm-projects.txt; then
+            args+=(-x "$project:test" -x "$project:koverVerify")
+          fi
         fi
         mkdir -p build/github-actions
         run_check() {

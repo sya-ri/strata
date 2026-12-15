@@ -137,7 +137,9 @@ The common JVM job runs tests, Kover verification and both reports in one Gradle
 It configures projects on demand, including every runtime declared by the coverage inventory.
 A parallel job runs the root and component benchmark checks with all adapters configured.
 Its published host inventory requires every compiler ABI check and reads the actual registered verification tasks on all physical hosts.
-This job owns the ABI dumps, so the coverage runner omits the duplicate ABI checks.
+When both common jobs run, the coverage, Web and Minecraft runners leave the compiler ABI checks to this inventory.
+The coverage runner also verifies each covered Minecraft runtime alongside its fresh JVM tests.
+Web and Minecraft checks keep their own ABI and test tasks when a scoped plan omits the common jobs.
 The included build runs its own complete `check` in parallel with product checks, including TestKit functional tests, plugin validation, lint and ABI verification.
 The standalone CI jobs run up to two test classes at a time, each in its own worker so that the associated TestKit daemons terminate when the class finishes.
 The result gate requires the JVM and publication inventory jobs for every common plan.
