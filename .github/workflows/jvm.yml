@@ -60,7 +60,8 @@ jobs:
       minecraft: ${{ steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft }}
       subject_ref: ${{ steps.plan.outputs.subject_ref }}
       client_backend: ${{ steps.plan.outputs.client_backend }}
-      client_matrix: ${{ steps.plan.outputs.client_matrix }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      docs_version: ${{ steps.matrix.outputs.docs_version }}
       paired_manifest: ${{ steps.paired.outputs.paired_manifest }}
       paired_data_ref: ${{ steps.paired.outputs.paired_data_ref }}
       paired_manifest_sha256: ${{ steps.paired.outputs.paired_manifest_sha256 }}
@@ -165,6 +166,28 @@ jobs:
       env:
         BASE: ${{ github.event.pull_request.base.sha }}
         HEAD: ${{ github.event.pull_request.head.sha }}
+    - name: Generate Minecraft matrix
+      if: (steps.ownership.outputs.all_minecraft || steps.plan.outputs.all_minecraft) == 'true' || (steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft) != '[]' || (steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full) == 'true' || steps.plan.outputs.docs == 'true'
+      id: matrix
+      shell: bash
+      run: |-
+        if [[ -n "$CLIENT_MATRIX" ]]; then
+          mkdir -p build/github-actions
+          printf '%s\n' "$CLIENT_MATRIX" > build/github-actions/minecraft-matrix.json
+          echo "matrix=$CLIENT_MATRIX" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        export STRATA_MC_VERSIONS=all
+        if [[ "$ALL_MINECRAFT" != true && ( "$SELECTED_VERSIONS" != "[]" || "$STRATA_CI_DOCS" == true ) ]]; then
+          STRATA_MC_VERSIONS=$(jq -r 'join(",")' <<< "$SELECTED_VERSIONS")
+        fi
+        bash gradle/plan-minecraft-ci.sh
+        echo "matrix=$(cat build/github-actions/minecraft-matrix.json)" >> "$GITHUB_OUTPUT"
+      env:
+        SELECTED_VERSIONS: ${{ (steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft) }}
+        ALL_MINECRAFT: ${{ (steps.ownership.outputs.all_minecraft || steps.plan.outputs.all_minecraft) }}
+        STRATA_CI_DOCS: ${{ (steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full) }}
+        CLIENT_MATRIX: ${{ steps.plan.outputs.client_matrix }}
   paired-jvm:
     name: Complete paired runtime measurement
     needs: plan
@@ -435,52 +458,18 @@ jobs:
         retention-days: 7
     needs: plan
     if: needs.plan.outputs.common == 'true'
-  minecraft-matrix:
-    name: Plan Minecraft checks
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-      docs_version: ${{ steps.matrix.outputs.docs_version }}
-    steps:
-    - name: Check out source
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 1
-    - name: Generate Minecraft matrix
-      id: matrix
-      shell: bash
-      run: |-
-        if [[ -n "$CLIENT_MATRIX" ]]; then
-          mkdir -p build/github-actions
-          printf '%s\n' "$CLIENT_MATRIX" > build/github-actions/minecraft-matrix.json
-          echo "matrix=$CLIENT_MATRIX" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-        export STRATA_MC_VERSIONS=all
-        if [[ "$ALL_MINECRAFT" != true ]]; then
-          STRATA_MC_VERSIONS=$(jq -r 'join(",")' <<< "$SELECTED_VERSIONS")
-        fi
-        bash gradle/plan-minecraft-ci.sh
-        echo "matrix=$(cat build/github-actions/minecraft-matrix.json)" >> "$GITHUB_OUTPUT"
-      env:
-        SELECTED_VERSIONS: ${{ needs.plan.outputs.minecraft }}
-        ALL_MINECRAFT: ${{ needs.plan.outputs.all_minecraft }}
-        STRATA_CI_DOCS: ${{ needs.plan.outputs.docs_full }}
-        CLIENT_MATRIX: ${{ needs.plan.outputs.client_matrix }}
-    needs: plan
-    if: needs.plan.outputs.all_minecraft == 'true' || needs.plan.outputs.minecraft != '[]' || needs.plan.outputs.docs_full == 'true'
   minecraft:
+    if: needs.plan.outputs.all_minecraft == 'true' || needs.plan.outputs.minecraft != '[]' || needs.plan.outputs.docs_full == 'true'
     name: ${{ matrix.name }}
     needs:
     - plan
-    - minecraft-matrix
     runs-on: ubuntu-latest
     timeout-minutes: ${{ needs.plan.outputs.subject_ref != '' && 90 || 360 }}
     env:
       SDL_VIDEO_FORCE_EGL: '1'
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.minecraft-matrix.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
     - name: Check out source
       uses: actions/checkout@v7
@@ -626,10 +615,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - &documentation_assets
-      name: Select documentation asset owner
-      id: assets
-      run: bash gradle/plan-minecraft-ci.sh
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
@@ -645,7 +630,7 @@ jobs:
         export LOOM_PROJECTS
         bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
       env:
-        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
+        MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
     - &documentation_loom_restore
       name: Restore documentation Loom cache
       id: loom_cache
@@ -664,7 +649,7 @@ jobs:
           -Pstrata.minecraftVersions="$MINECRAFT_VERSION" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
       env:
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
-        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
+        MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
     - name: Upload checked documentation
       uses: actions/upload-artifact@v7
       with:
@@ -689,7 +674,6 @@ jobs:
       with:
         fetch-depth: 0
         persist-credentials: false
-    - *documentation_assets
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
@@ -699,7 +683,7 @@ jobs:
     - name: Check reader documentation
       run: bash ./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill -Pstrata.minecraftVersions="$MINECRAFT_VERSION"
       env:
-        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
+        MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
     - *documentation_loom_save
   rehearsal:
     if: github.event_name == 'workflow_dispatch' && inputs.rehearsal_source_commit != '' && inputs.paired_manifest == '' && inputs.paired_inputs == '' && inputs.subject_ref == '' && inputs.minecraft_versions == '' && (inputs.minecraft_backend == '' || inputs.minecraft_backend == 'default')
@@ -723,7 +707,6 @@ jobs:
     - workflow-checks
     - web
     - checks
-    - minecraft-matrix
     - minecraft
     - documentation
     - docs
