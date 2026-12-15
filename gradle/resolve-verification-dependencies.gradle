@@ -10,6 +10,9 @@ gradle.projectsEvaluated {
             names = ['compileClasspath', 'detekt', 'ktlint', 'kotlinBuildToolsApiClasspath',
                      'kotlinCompilerPluginClasspathMain', 'koverJvmAgent', 'koverJvmReporter',
                      'testCompileClasspath', 'testRuntimeClasspath']
+        } else if (project.path == ':quality:component-benchmarks') {
+            // The testkit compiles against JMH without exposing it to downstream game classpaths.
+            names = ['jmhRuntimeClasspath']
         } else if (project.path in [':paper-api', ':velocity-api']) {
             names = ['testCompileClasspath', 'testRuntimeClasspath']
         } else if (project.path == ':runtime:core') {

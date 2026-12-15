@@ -168,6 +168,7 @@ Both cache producers resolve the Dokka HTML and Javadoc tools separately because
 They also resolve the Playwright libraries needed by every complete IDE model.
 They resolve the test compile and runtime dependencies for the server APIs, internal Detekt rules and each game test, plus the common Minecraft test compilation.
 TestKit can reuse the common coroutine metadata and versioned font runtimes from the same snapshot in its isolated builds.
+The component benchmark runtime supplies the JMH tools, including the compile-only dependency of the performance testkit, and the Kotlin test adapters.
 The Web runtime's test classpath supplies the Kotlin/JS libraries for browser checks and the documentation build's npm workspace.
 Only the cache warm-up is lenient.
 Every compilation, check and test still resolves its complete classpath strictly.
