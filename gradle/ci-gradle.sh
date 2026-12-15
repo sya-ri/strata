@@ -17,7 +17,8 @@ interpreter=python3
 if [[ ${RUNNER_OS:-} == Windows ]]; then
   interpreter=python
 fi
-if ! "$interpreter" -B gradle/check-tool-throttling.py --check-event "${GITHUB_EVENT_NAME:-}" "$log"; then
+# A tagged Pages checkout may predate this controller and its retry policy.
+if ! "$interpreter" -B "$(dirname "$0")/check-tool-throttling.py" --check-event "${GITHUB_EVENT_NAME:-}" "$log"; then
   exit "$status"
 fi
 mv "$log" build/github-actions/gradle-first-attempt.log

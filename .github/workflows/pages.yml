@@ -111,7 +111,7 @@ jobs:
         if cmp -s settings.gradle.kts ../settings.gradle.kts && cmp -s integration/docs/build.gradle.kts ../integration/docs/build.gradle.kts; then
           args+=(-Pstrata.minecraftVersions="$MINECRAFT_VERSION")
         fi
-        bash ./gradlew :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision="$RELEASE_TAG" -Pstrata.sourceCommit="$RELEASE_COMMIT" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
+        bash ../gradle/ci-gradle.sh :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision="$RELEASE_TAG" -Pstrata.sourceCommit="$RELEASE_COMMIT" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
       if: steps.archive.outputs.release_commit != ''
       working-directory: product
       env:
@@ -124,7 +124,7 @@ jobs:
       env:
         RELEASE_TAG: ${{ inputs.release_tag }}
     - name: Generate and check development documentation
-      run: bash ./gradlew :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision=master -Pstrata.sourceCommit="$GITHUB_SHA" -Pstrata.olderDocs=build/pages-store/older
+      run: bash gradle/ci-gradle.sh :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision=master -Pstrata.sourceCommit="$GITHUB_SHA" -Pstrata.olderDocs=build/pages-store/older
         -Pstrata.minecraftVersions="$MINECRAFT_VERSION" -Pstrata.webDemoInstallSystemDependencies=true
       env:
         MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}

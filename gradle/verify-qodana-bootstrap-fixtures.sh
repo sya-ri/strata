@@ -114,7 +114,10 @@ STRATA_QODANA_BOOTSTRAP=true FAIL_COMPILATION=true bash "$fixture_root/gradle/pr
 
 # Exercise the real retry policy without sleeping or contacting a dependency service.
 mkdir -p "$fixture_root/bin"
-printf '%s\n' '#!/usr/bin/env bash' '[[ "$1" == 60 ]]' > "$fixture_root/bin/sleep"
+cat > "$fixture_root/bin/sleep" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == 60 ]]
+SH
 chmod +x "$fixture_root/bin/sleep"
 export PATH="$fixture_root/bin:$PATH" GITHUB_ACTIONS=true STRATA_QODANA_BOOTSTRAP=true
 before=$(wc -l < "$fixture_root/gradle-invocations.txt")
@@ -134,5 +137,19 @@ check_classpath_failure() {
 check_classpath_failure pull_request throttled 2
 check_classpath_failure pull_request mixed 1
 check_classpath_failure workflow_dispatch throttled 1
+
+# Exercise Pages from a tagged checkout with no retry policy of its own.
+(
+  mkdir -p "$fixture_root/product/build/qodana"
+  cd "$fixture_root/product"
+  cp ../gradlew .
+  export GITHUB_EVENT_NAME=workflow_dispatch
+  BLOCK_READ=once bash "$project_root/gradle/ci-gradle.sh" :integration:docs:checkDokkaPagesStaging
+  [[ $(wc -l < gradle-invocations.txt) -eq 2 ]]
+  grep -Fq 'Received status code 429' build/github-actions/gradle-first-attempt.log
+  status=0
+  BLOCK_CLASSPATH=throttled bash "$project_root/gradle/ci-gradle.sh" :integration:docs:checkDokkaPagesStaging || status=$?
+  [[ "$status" -eq 33 && $(wc -l < gradle-invocations.txt) -eq 3 ]]
+)
 
 echo 'Verified Qodana bootstrap invocation and bounded retries, structured module preparation, daemon lifetime, local IDEA protection, and failure propagation.'
