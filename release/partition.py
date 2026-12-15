@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Partition the selected product's full graph and retain independently attributable shard evidence."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -154,13 +155,23 @@ def aggregate(product):
         v.download_artifact(artifact, destination, expected, artifact["digest"].removeprefix("sha256:"))
         record = json.loads((destination / ("plan.json" if label == "plan" else "shard.json")).read_text())
         v.require(record["runAttempt"] == attempt, "Artifact name and sealed producer attempt differ.")
-        producers.append({k: artifact[k] for k in ("id", "name", "digest")})
+        return {k: artifact[k] for k in ("id", "name", "digest")}
+
+    def record_producer(producer):
+        """Only the coordinator writes provenance, preserving plan order and partial diagnostics."""
+        producers.append(producer)
         v.write_json(v.EVIDENCE / "artifact-producers.json", producers)
 
-    download("plan", v.EVIDENCE / "plan")
+    record_producer(download("plan", v.EVIDENCE / "plan"))
     value = json.loads((v.EVIDENCE / "plan/plan.json").read_text())
-    for shard in value["shards"]:
-        download(shard["id"], v.EVIDENCE / "shards" / shard["id"])
+    labels = [shard["id"] for shard in value["shards"]]
+    v.require(labels and len(labels) == len(set(labels)) and
+              all(re.fullmatch(r"common|web|minecraft-[0-9]+(?:-[0-9]+)*", label) for label in labels),
+              "Expected distinct release shard directories.")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pending = [pool.submit(download, label, v.EVIDENCE / "shards" / label) for label in labels]
+        for result in pending:
+            record_producer(result.result())
     tasks = validate_shards(v.EVIDENCE, expected, write_report=True)
     files = {p.relative_to(v.EVIDENCE).as_posix(): v.digest(p) for p in sorted(v.EVIDENCE.rglob("*"))
              if p.is_file() and p != v.EVIDENCE / "receipt.json"}

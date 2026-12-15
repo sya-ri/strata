@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -85,29 +86,61 @@ class PartitionTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 partition.validate_shards(root, self.identity, write_report=True)
 
-    def test_aggregate_retains_nested_receipts_in_its_digest_inventory(self):
+    @contextlib.contextmanager
+    def aggregation(self, before_download):
+        """Expose real aggregation with local immutable archives in place of the Actions API."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, output = root / "source", root / "aggregate"
             self.fixture(source)
-            nested = source / "shards/web/diagnostics/integration/web/build/parity/receipt.json"
-            v.write_json(nested, dict(fresh=True))
             labels = ["plan"] + [s["id"] for s in self.plan["shards"]]
-            artifacts = [dict(id=index, name="rehearsal-partition-" + label + "-1", digest="sha256:" + "d" * 64)
+            artifacts = [dict(id=index, name=f"rehearsal-partition-{label}-1", digest="sha256:" + "d" * 64)
                          for index, label in enumerate(labels, start=1)]
 
             def download(artifact, destination, *_):
                 label = labels[artifact["id"] - 1]
+                if label != "plan":
+                    before_download(label)
                 shutil.copytree(source / ("plan" if label == "plan" else "shards/" + label), destination)
 
             with patch.object(v, "identity", return_value=self.identity), patch.object(v, "EVIDENCE", output), \
                     patch.dict(os.environ, GITHUB_REPOSITORY="owner/repo"), \
                     patch.object(v.subprocess, "check_output", return_value=json.dumps([dict(artifacts=artifacts)])), \
                     patch.object(v, "download_artifact", side_effect=download):
-                partition.aggregate(Path("product"))
-                receipt = v.validate_receipt(output, self.identity)
+                yield source, output, artifacts
+
+    def test_aggregate_retains_nested_receipts_in_its_digest_inventory(self):
+        started = threading.Barrier(len(self.plan["shards"]), timeout=15)
+        with self.aggregation(lambda _: started.wait()) as (source, output, artifacts):
+            nested = source / "shards/web/diagnostics/integration/web/build/parity/receipt.json"
+            v.write_json(nested, dict(fresh=True))
+            partition.aggregate(Path("product"))
+            receipt = v.validate_receipt(output, self.identity)
             self.assertIn("shards/web/diagnostics/integration/web/build/parity/receipt.json", receipt["files"])
             self.assertIn("artifact-producers.json", receipt["files"])
+            self.assertEqual(json.loads((output / "artifact-producers.json").read_text()), artifacts)
+
+    def test_parallel_download_failure_cannot_seal_a_receipt(self):
+        def fail_browser(label):
+            if label == "web":
+                raise ValueError("Missing browser diagnostics")
+
+        with self.aggregation(fail_browser) as (_, output, artifacts):
+            with self.assertRaisesRegex(ValueError, "Missing browser diagnostics"):
+                partition.aggregate(Path("product"))
+            self.assertFalse((output / "receipt.json").exists())
+            self.assertEqual(json.loads((output / "artifact-producers.json").read_text()), artifacts[:2])
+
+    def test_overlapping_or_invalid_destinations_are_rejected_before_parallel_downloads(self):
+        for label in ("common", "../other", "web/nested"):
+            with self.subTest(label=label), self.aggregation(self.fail) as (source, output, _):
+                plan = source / "plan/plan.json"
+                changed = json.loads(plan.read_text())
+                changed["shards"][1]["id"] = label
+                v.write_json(plan, changed)
+                with self.assertRaisesRegex(ValueError, "distinct release shard directories"):
+                    partition.aggregate(Path("product"))
+                self.assertFalse((output / "shards").exists())
 
     def test_real_failed_shard_retains_its_console_and_cannot_be_sealed(self):
         with tempfile.TemporaryDirectory() as temporary:

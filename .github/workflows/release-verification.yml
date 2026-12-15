@@ -58,13 +58,11 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
         persist-credentials: false
     - uses: actions/checkout@v7
       with:
         ref: ${{ inputs.source_commit }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
     - name: Record selected source before provisioning
       run: python3 release/verification.py init
@@ -77,11 +75,15 @@ jobs:
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Record actual toolchain and runner profile
       run: python3 release/verification.py profile
-    - name: Install native dependencies
-      timeout-minutes: 10
-      run: python3 release/verification.py native
-    - name: Resolve tagged npm dependencies
-      run: python3 release/verification.py npm
+    - name: Install native dependencies and resolve tagged npm packages in parallel
+      shell: bash
+      run: |
+        timeout 10m python3 release/verification.py native &
+        native=$!
+        status=0
+        python3 release/verification.py npm || status=$?
+        wait "$native" || status=$?
+        exit "$status"
     - name: Install tagged browser dependencies
       run: python3 release/verification.py browsers
     - name: Check the complete tagged product once
