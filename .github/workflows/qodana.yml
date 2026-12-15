@@ -7,6 +7,9 @@ name: Qodana
       ref:
         type: string
         required: true
+      partitioned:
+        type: boolean
+        default: false
     outputs:
       source_commit:
         value: ${{ jobs.qodana.outputs.source_commit }}
@@ -17,7 +20,7 @@ name: Qodana
       producer_attempt:
         value: ${{ jobs.result.outputs.producer_attempt }}
       product_report_digest:
-        value: ${{ jobs.qodana.outputs.report_digest }}
+        value: ${{ jobs.result.outputs.product_report_digest }}
       build_logic_report_digest:
         value: ${{ jobs.build-logic.outputs.report_digest }}
       build_logic_source_commit:
@@ -34,6 +37,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
+      partitioned: ${{ steps.plan.outputs.partitioned }}
       qodana: ${{ steps.plan.outputs.qodana }}
       qodana_build_logic: ${{ steps.plan.outputs.qodana_build_logic }}
     steps:
@@ -43,13 +47,22 @@ jobs:
         persist-credentials: false
     - name: Select analysis inputs
       run: |-
+        partitioned=false
         if [[ "$EVENT" == pull_request && -z "$SOURCE_REF" ]]; then
           python3 gradle/plan-ci.py --base "$BASE" --head "$HEAD"
+          partitioned=true
         else
           python3 gradle/plan-ci.py --full
+          # Products predating scope receipts keep their original full analysis.
+          if [[ "$PARTITIONED" == true && "$SOURCE_REF" =~ ^[a-f0-9]{40}$ ]] &&
+             git diff --quiet "$SOURCE_REF" HEAD -- gradle/prepare-qodana-scope.py; then
+            partitioned=true
+          fi
         fi
+        echo "partitioned=$partitioned" >> "$GITHUB_OUTPUT"
       id: plan
       env:
+        PARTITIONED: ${{ inputs.partitioned }}
         SOURCE_REF: ${{ inputs.ref }}
         EVENT: ${{ github.event_name }}
         BASE: ${{ github.event.pull_request.base.sha }}
@@ -59,12 +72,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: ${{ fromJSON(github.event_name == 'pull_request' && inputs.ref == '' && '["project","views-0","views-1","views-2","views-3"]' || '["full"]') }}
+        scope: ${{ fromJSON(needs.plan.outputs.partitioned == 'true' && '["project","views-0","views-1","views-2","views-3"]' || '["full"]') }}
     env:
       SCOPE: ${{ matrix.scope }}
     outputs:
       source_commit: ${{ steps.identity.outputs.source_commit }}
-      report_digest: ${{ steps.report.outputs.artifact-digest }}
+      report_digest: ${{ matrix.scope == 'full' && steps.report.outputs.artifact-digest || '' }}
+      project: ${{ steps.receipt.outputs.project }}
+      views-0: ${{ steps.receipt.outputs.views-0 }}
+      views-1: ${{ steps.receipt.outputs.views-1 }}
+      views-2: ${{ steps.receipt.outputs.views-2 }}
+      views-3: ${{ steps.receipt.outputs.views-3 }}
     steps:
     - name: Check out source
       uses: actions/checkout@v7
@@ -145,7 +163,7 @@ jobs:
       with:
         path: ${{ runner.temp }}/qodana/caches
         key: qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ steps.analysis_inputs.outputs.qodana_hash }}
-    - name: Prepare complete model and select PR inspection paths
+    - name: Prepare complete model and select inspection paths
       if: matrix.scope != 'full'
       run: |
         STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh
@@ -199,14 +217,22 @@ jobs:
         path: ${{ runner.temp }}/qodana/results
         if-no-files-found: error
         include-hidden-files: true
+    - name: Check inspection activity for each assigned compiler root
+      if: matrix.scope != 'full'
+      id: receipt
+      run: python3 -B gradle/prepare-qodana-scope.py "$SCOPE" --report "$RUNNER_TEMP/qodana/results"
+      env:
+        SOURCE_COMMIT: ${{ steps.identity.outputs.source_commit }}
+        REPORT_ID: ${{ steps.report.outputs.artifact-id }}
+        REPORT_DIGEST: ${{ steps.report.outputs.artifact-digest }}
     - name: Save verified Qodana indexes
-      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.analysis_cache.outputs.cache-hit != 'true' }}
+      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.receipt.outcome != 'failure' && steps.analysis_cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
         key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
     - name: Save complete Minecraft Loom project cache
-      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.loom_cache.outputs.cache-hit != 'true' }}
+      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.receipt.outcome != 'failure' && steps.loom_cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@v6
       with:
         path: .gradle/loom-cache
@@ -223,6 +249,7 @@ jobs:
     name: Qodana result
     outputs:
       producer_attempt: ${{ github.run_attempt }}
+      product_report_digest: ${{ steps.index.outputs.artifact-digest || needs.qodana.outputs.report_digest }}
     needs:
     - plan
     - qodana
@@ -237,3 +264,17 @@ jobs:
       run: python3 gradle/plan-ci.py --check-analysis-results
       env:
         RESULTS: ${{ toJSON(needs) }}
+    - name: Require all scoped reports for the selected commit
+      if: needs.qodana.result == 'success' && needs.plan.outputs.partitioned == 'true'
+      run: python3 -B gradle/prepare-qodana-scope.py index
+      env:
+        SOURCE_COMMIT: ${{ inputs.ref || github.event.pull_request.head.sha }}
+        REPORTS: ${{ toJSON(needs.qodana.outputs) }}
+    - name: Record the digest and producer of every scoped report
+      if: needs.qodana.result == 'success' && needs.plan.outputs.partitioned == 'true'
+      id: index
+      uses: actions/upload-artifact@v7
+      with:
+        name: qodana-report
+        path: build/qodana/inspection-reports.json
+        if-no-files-found: error

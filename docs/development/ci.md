@@ -183,10 +183,12 @@ Superseded JVM and Qodana runs on the same ref are cancelled.
 
 Qodana runs for PRs changing analyzed code or analysis configuration, manual full runs, and first release preparation.
 It uses its recommended JVM profile without a baseline and receives every catalog-declared Java toolchain.
-PR analysis assigns ordinary project paths to one runner and distributes shared compiler views across four runners.
+PRs and partitioned releases assign ordinary project paths to one runner and distribute shared compiler views across four runners.
 It assigns whole compiler contexts in descending order of Kotlin and Java file count to the least loaded runner, using the module ID and runner order to break ties.
 Each runner imports and verifies the complete model and applies the same zero-problem threshold to its own inspection paths.
-Manual and release verification retain a single full report.
+Each scoped report must show inspection activity under exactly its assigned compiler roots, including paths where the IDE omits intermediate directories from its statistics.
+The result job requires one immutable report per scope, matching source revisions and assignments, and complete source-root counts.
+Manual analysis, full release verification and historical products with a different scope controller retain a single full report.
 PR differential mode stays disabled so analysis does not rebuild and reindex the base commit.
 The product scan lifts the recommended profile's default test-source exclusion so imported test roots receive the same configured inspections.
 The workflow explicitly selects `qodana-jvm-community` in native mode so analysis can use the installed toolchains and restored Gradle user home.
@@ -253,9 +255,10 @@ Private build-logic test sources and fixtures retain their standalone verificati
 Keeping matrix Gradle caches read-only limits storage pressure so these indexes and the complete Loom project cache can coexist.
 Every run recreates the project model and analysis reports and verifies every expected module.
 The `qodana-model-evidence` artifact retains the fresh declaration inventory, generated IML/project metadata, and bootstrap task log in their repository-relative paths.
-The `qodana-report` artifact retains the imported model, inspection logs, and SARIF.
-PR report and model artifact names include the corresponding inspection scope.
-Both uploads run after failed analysis so available evidence remains inspectable.
+Each product report retains the imported model, inspection logs and SARIF.
+Single-runner analysis uploads the report as `qodana-report`.
+Parallel analysis appends the scope to each report and model artifact name and uploads a `qodana-report` index binding their report IDs, digests and attempts to the verified assignment.
+Report and model uploads run after failed analysis so available evidence remains inspectable.
 Gradle task outcomes distinguish executed work from `NO-SOURCE`, `SKIPPED`, `UP-TO-DATE`, and `FROM-CACHE`; build-cache reuse does not establish current source membership or analysis.
 Cold and reused-index acceptance must retain equivalent revision-bound owner/root/dependency inventories and fresh reports; zero findings, compilation, or Detekt cannot establish analysis of an omitted JMH corpus.
 Disable an inspection only with an actionable rationale in the checked-in configuration.

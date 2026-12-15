@@ -24,6 +24,8 @@ class QodanaScopeTest(unittest.TestCase):
             groups = ["project", *SCOPE["GROUPS"]]
             workflow = (ROOT / ".github/workflows/qodana.yml").read_text(encoding="utf-8")
             self.assertIn(json.dumps(groups, separators=(",", ":")), workflow)
+            for name in groups:
+                self.assertIn(name + ": ${{ steps.receipt.outputs." + name + " }}", workflow)
             included = []
             for group in groups:
                 config = SCOPE["configuration"](root, group)
@@ -66,6 +68,76 @@ class QodanaScopeTest(unittest.TestCase):
             (folder / "Source.java").unlink()
             with self.assertRaisesRegex(ValueError, "Empty compiler inspection scope"):
                 SCOPE["assignments"](root)
+
+    def test_actual_inspections_include_every_root_even_when_qodana_collapses_directories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scope = SCOPE["GROUPS"][0]
+            paths = [f"qodana-analysis-sources/000000000001/{i:016x}" for i in (1, 2)]
+            allocation = dict.fromkeys(paths, scope)
+            log = root / "log/qodana_directories_inspection_groups.csv"
+            log.parent.mkdir()
+            verify = SCOPE["verify_activity"]
+
+            def statistics(*entries):
+                log.write_text("Directory;Times Inspection from Group 'all' was Performed\n"
+                               + "".join(f"{root / path};{count}\n" for path, count in entries), encoding="utf-8")
+
+            with self.assertRaises(ValueError):
+                verify(root, root, scope, allocation)
+            ready = [(paths[0], 12), (paths[1] + "/dev/package", 5)]
+            statistics(*ready, (paths[0] + "/dev", 12))
+            verify(root, root, scope, allocation)
+            with self.assertRaises(ValueError):
+                verify(root, root, "project", allocation)
+            for entries in (ready[:1], [ready[0], (paths[1], 0)], [*ready, ("runtime/core", 4)],
+                            [*ready, (paths[1] + "0", 8)], [*ready, ("../foreign", 3)], [*ready, (paths[0], -1)]):
+                with self.subTest(entries=entries), self.assertRaises(ValueError):
+                    statistics(*entries)
+                    verify(root, root, scope, allocation)
+            statistics(("runtime/core", 3))
+            verify(root, root, "project", allocation)
+
+    def test_scope_receipts_bind_the_revision_and_identical_allocation_in_each_job(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = "a" * 40
+            views = [f"qodana-analysis-sources/{i:012x}/0000000000000000" for i in range(len(SCOPE["GROUPS"]))]
+            for name in views:
+                (root / name).mkdir(parents=True)
+                (root / name / "Test.kt").touch()
+            verified = root / "build/qodana/source-views.json"
+            verified.parent.mkdir(parents=True)
+            verified.write_text(json.dumps(dict(revision=source, roots=[dict(view=x, files={"Test.kt": "digest"}) for x in views])), encoding="utf-8")
+            log = root / "log/qodana_directories_inspection_groups.csv"
+            log.parent.mkdir()
+            outputs = {}
+            for i, (scope, path) in enumerate(zip(SCOPE["SCOPES"], ["api/src", *views])):
+                log.write_text(f"Directory;Times Inspection from Group 'all' was Performed\n{root / path};11\n", encoding="utf-8")
+                receipt = SCOPE["scope_receipt"](root, root, scope, source, str(i + 1), str(i) * 64, 1)
+                outputs[scope] = json.dumps(receipt)
+            index = SCOPE["report_index"](outputs, source, 1)
+            self.assertEqual(len(views), sum(report["roots"] for report in index["reports"]))
+            with self.assertRaisesRegex(ValueError, "revision"):
+                SCOPE["scope_receipt"](root, root, scope, "b" * 40, "1", "d" * 64, 1)
+
+    def test_index_requires_a_single_source_model_and_every_distinct_report_across_attempts(self):
+        source = "f" * 40
+        outputs = {scope: json.dumps(dict(scope=scope, source=source, artifact_id=str(i + 1), digest=str(i) * 64,
+                                         attempt=2 if i == 1 else 1, allocation="a" * 64, roots=int(0 < i),
+                                         total=len(SCOPE["GROUPS"]))) for i, scope in enumerate(SCOPE["SCOPES"])}
+        index = SCOPE["report_index"]
+        reports = index(outputs, source, 2)["reports"]
+        self.assertEqual([r["scope"] for r in reports], list(SCOPE["SCOPES"]))
+        key = SCOPE["GROUPS"][1]
+        with self.assertRaisesRegex(ValueError, "Missing Qodana"):
+            index({k: v for k, v in outputs.items() if k != key}, source, 2)
+        for patch in (dict(scope="project"), dict(source="e" * 40), dict(attempt=0), dict(attempt=3),
+                      dict(artifact_id="1"), dict(digest="0" * 64), dict(artifact_id=""), dict(digest="bad"),
+                      dict(allocation="b" * 64), dict(roots=0), dict(roots=2), dict(total=5)):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                changed = dict(json.loads(outputs[key]), **patch)
+                index({**outputs, key: json.dumps(changed)}, source, 2)
 
     def test_missing_or_malformed_views_fail_closed(self):
         with tempfile.TemporaryDirectory() as directory:

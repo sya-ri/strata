@@ -55,6 +55,7 @@ jobs:
     uses: ./.github/workflows/qodana.yml
     with:
       ref: ${{ inputs.source_commit }}
+      partitioned: ${{ inputs.topology == 'partitioned' }}
     permissions:
       actions: read
       contents: read
