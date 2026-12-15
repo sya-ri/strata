@@ -123,6 +123,8 @@ jobs:
       id: verification_dependencies
       if: hashFiles('.github/actions/restore-verification-dependencies/action.yml') != ''
       uses: ./.github/actions/restore-verification-dependencies
+      with:
+        use-plan: ${{ inputs.ref != '' }}
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
@@ -130,7 +132,7 @@ jobs:
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: |
           caches/fabric-loom
-          ${{ steps.verification_dependencies.outputs.cache-hit == 'true' && 'caches/modules-2' || '' }}
+          ${{ (inputs.partitioned || steps.verification_dependencies.outputs.restored == 'true') && 'caches/modules-2' || '' }}
     - name: Generate Minecraft cache inventory
       run: bash gradle/plan-minecraft-ci.sh
     - name: Hash analysis cache inputs

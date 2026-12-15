@@ -165,7 +165,9 @@ Verification shards and preparation always use the Gradle cache in read-only mod
 The full planner, publication inventory, full fallback and preparation job also restore remapped Loom inputs when the complete model key matches.
 Signing still requires the gate and a fresh, empty Maven repository.
 The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
-Product analysis also excludes the Gradle dependency directory on an exact shared snapshot hit to avoid storing two copies of the same dependencies.
+Release analysis can read the same plan snapshot on subsequent runs.
+Product analysis excludes the Gradle dependency directory when a shared snapshot is restored or the parallel release planner owns it.
+This leaves room for compiled outputs, the Gradle wrapper and analysis indexes.
 Missing dependencies still resolve through the normal writable Gradle cache.
 Gradle may reuse cacheable Dokka module output while the staging checks still validate the staged layout, links and revision from this checkout.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.

@@ -10,7 +10,7 @@ inputs:
 outputs:
   missing-plan-key:
     description: Key the unsigned planner can populate when neither snapshot exists
-    value: ${{ steps.plan.outputs.cache-hit != 'true' && steps.plan.outputs.cache-primary-key || '' }}
+    value: ${{ steps.inventory.outputs.missing-plan-key }}
 runs:
   using: composite
   steps:
@@ -22,20 +22,10 @@ runs:
       with:
         directory: product
         exact: 'true'
-    - name: Restore modules resolved by the unsigned planner
-      if: steps.inventory.outputs.cache-hit != 'true' && steps.inventory.outputs.cache-primary-key != ''
-      id: plan
-      uses: actions/cache/restore@v6
-      with:
-        path: ${{ runner.temp }}/verification-dependencies
-        key: release-plan-${{ steps.inventory.outputs.cache-primary-key }}
-    - name: Read the planned dependencies
-      if: steps.plan.outputs.cache-hit == 'true'
-      shell: bash
-      run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
+        use-plan: 'true'
     - uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: ${{ inputs.planner != 'true' || steps.plan.outputs.cache-primary-key == '' || steps.plan.outputs.cache-hit == 'true' }}
+        cache-read-only: ${{ inputs.planner != 'true' || steps.inventory.outputs.missing-plan-key == '' }}
         gradle-home-cache-excludes: |
           caches/fabric-loom
           caches/modules-2
