@@ -51,6 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       common: ${{ steps.plan.outputs.common }}
+      full_loom_hash: ${{ steps.full_loom.outputs.hash }}
       web: ${{ steps.plan.outputs.web }}
       docs: ${{ steps.plan.outputs.docs }}
       docs_full: ${{ steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full }}
@@ -157,6 +158,20 @@ jobs:
       if: steps.plan.outputs.source_model == 'true'
       with:
         gradle-home-cache-excludes: caches/fabric-loom
+    - name: Hash complete Loom inputs for JVM and documentation consumers
+      if: steps.plan.outputs.source_model == 'true' || steps.plan.outputs.common == 'true' || steps.plan.outputs.docs == 'true' || steps.plan.outputs.docs_full == 'true'
+      id: full_loom
+      run: |
+        bash gradle/plan-minecraft-ci.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/full-loom"
+        LOOM_PROJECTS="$(< "$RUNNER_TEMP/full-loom/minecraft-loom-projects.txt")"
+        export LOOM_PROJECTS
+        bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
+    - name: Restore complete Loom inputs for source discovery
+      if: steps.plan.outputs.source_model == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: .gradle/loom-cache
+        key: loom-${{ runner.os }}-minecraft-all-${{ steps.full_loom.outputs.hash }}
     - name: Resolve native source ownership
       if: steps.plan.outputs.source_model == 'true'
       id: ownership
@@ -467,6 +482,11 @@ jobs:
       name: Use the read-only dependency cache
       if: steps.verification_dependencies.outputs.cache-hit == 'true'
       run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
+    - name: Restore complete Loom inputs for coverage
+      uses: actions/cache/restore@v6
+      with:
+        path: .gradle/loom-cache
+        key: loom-${{ runner.os }}-minecraft-all-${{ needs.plan.outputs.full_loom_hash }}
     - name: Check JVM modules and generate coverage once
       run: bash ./gradlew :check :quality:benchmarks:check :quality:component-benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
         :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
@@ -725,10 +745,9 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ needs.plan.outputs.full_loom_hash }}
         restore-keys: |
-          loom-${{ runner.os }}-documentation-
-          loom-${{ runner.os }}-minecraft-all-
+          loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
     - name: Generate and check documentation
       run: |-
         args=(-x :integration:docs:checkMinecraftShowcaseParity -x :integration:docs:checkComponentShowcase)
@@ -747,11 +766,11 @@ jobs:
         retention-days: 7
     - &documentation_loom_save
       name: Save documentation Loom cache
-      if: success() && steps.loom_cache.outputs.cache-hit != 'true'
+      if: success() && needs.plan.outputs.qodana != 'true' && steps.loom_cache.outputs.cache-matched-key == ''
       uses: actions/cache/save@v6
       with:
         path: .gradle/loom-cache
-        key: ${{ steps.loom_cache.outputs.cache-primary-key }}
+        key: loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
   docs:
     name: Documentation links
     needs: plan
