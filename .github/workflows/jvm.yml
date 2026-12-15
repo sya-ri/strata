@@ -769,8 +769,10 @@ jobs:
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
+        cache-read-only: false
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
     - *verification_dependencies
     - &documentation_loom_inputs
       name: Hash documentation Loom inputs

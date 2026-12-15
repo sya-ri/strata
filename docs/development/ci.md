@@ -140,14 +140,16 @@ The cache key follows the runner platform, catalog, wrapper and build configurat
 The producer needs an exact dependency snapshot or seeds a new one.
 JVM, Minecraft, documentation and product analysis consumers can fall back to an older read-only snapshot on the same platform.
 Release verification can read snapshots visible to its ref, including during planning.
-The inventory and coverage jobs refresh compiled build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
+The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
+Product analysis also excludes the Gradle dependency directory on an exact shared snapshot hit to avoid storing two copies of the same dependencies.
 Missing dependencies still resolve through the normal writable Gradle cache.
+Gradle may reuse cacheable Dokka module output while the staging checks still validate the staged layout, links and revision from this checkout.
 PR clients may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 Web, documentation, JVM, publication inventory, source discovery, Qodana model setup and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
-Product analysis retains a full Gradle user home writer.
+One product analysis job saves reusable Gradle state for the next analysis.
 The Linux browser runner saves its own Web build state and avoids restoring an unrelated analysis cache lacking Kotlin/JS dependencies.
-PR documentation, workflow fixtures, demo and Minecraft jobs avoid writing competing copies.
+Workflow fixtures, demo screenshots and individual Minecraft jobs keep the Gradle user home read-only in CI.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
 Only the main analysis runner, the published API inventory runner without product analysis or a development Pages build can save it.
