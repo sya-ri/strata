@@ -20,6 +20,33 @@ SPEC.loader.exec_module(DECLARATIONS)
 class QodanaProjectionTest(unittest.TestCase):
     """Keep forgery controls independent from the Gradle model projection implementation."""
 
+    def test_batched_module_parser_keeps_owners_and_rejects_a_later_invalid_file(self):
+        """A second module with the same name must use its own XML and its own source kind."""
+        parser = pathlib.Path(__file__).parents[1] / "verify-qodana-iml.py"
+        folders = [self.root / name for name in ("first", "second")]
+        for directory, kind in zip(folders, ("false", "true")):
+            directory.mkdir()
+            (directory / "module.iml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<module><component name="NewModuleRootManager"><content url="file://$MODULE_DIR$/">'
+                f'<sourceFolder url="file://$MODULE_DIR$/src" isTestSource="{kind}"/>'
+                '</content></component></module>', encoding="utf-8")
+        rows = [b"runtime\t1.20\tfirst\tmodule.iml", b"integration\t1.20\tsecond\tmodule.iml"]
+
+        def parse():
+            return subprocess.run([sys.executable, str(parser), str(self.root), "true"],
+                                  input=b"\n".join(rows) + b"\n", capture_output=True)
+
+        result = parse()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, rows[0] + b"\tSource\tfile://$MODULE_DIR$/src\n" +
+                         rows[1] + b"\tTestSource\tfile://$MODULE_DIR$/src\n")
+        (folders[1] / "module.iml").write_bytes(b"<module/>")
+        invalid = parse()
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn(b"XML declaration", invalid.stderr)
+        self.assertIn(b"second", invalid.stderr)
+
     def test_native_python_declared_target_rows_use_exact_lf_delimiters(self):
         script = (pathlib.Path(__file__).parents[1] / "verify-qodana-model.sh").read_text(encoding="utf-8")
         marker = '"$qodana_python" - "$project_root/build/qodana/declarations.json" > "$declared_target_source_roots" <<\'PY\'\n'

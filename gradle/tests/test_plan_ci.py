@@ -411,7 +411,7 @@ class PlanCiTest(unittest.TestCase):
     def test_product_analysis_does_not_select_unrelated_build_logic(self):
         paths = ["api/src/commonMain/kotlin/Element.kt", "runtime/core/src/main/kotlin/Node.kt",
                  "integration/web/src/commonMain/kotlin/Host.kt", "integration/docs/src/main/kotlin/Example.kt",
-                 "qodana.yaml", "gradle/prepare-qodana-project.py", "gradle/verify-qodana-declarations.py"]
+                 "qodana.yaml", "gradle/prepare-qodana-project.py", "gradle/verify-qodana-declarations.py", "gradle/verify-qodana-iml.py"]
         for path in paths:
             with self.subTest(path=path):
                 result = planner.plan([path])
