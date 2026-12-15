@@ -12,13 +12,19 @@ def throttled(log):
         return False
     for problem in problems:
         reads = re.findall(r"> Could not (?:GET|HEAD) '[^'\n]+'", problem)
-        limited = re.findall(r"> Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'\.\n +> Received status code 429 ", problem)
-        if not reads or len(reads) != len(limited) or re.search(r"Received status code (?!429 )|Could not find ", problem):
+        limited = re.findall(r"> Could not (?:GET|HEAD) 'https://repo\.maven\.apache\.org/maven2/[^'\n]+'\.(?: +|\n +> )Received status code 429\b", problem)
+        if not reads or len(reads) != len(limited) or re.search(r"Received status code (?!429\b)|Could not (?:find |(?:POST|PUT|PATCH|DELETE) )|checksum.*differ", problem):
             return False
     if not failed:
-        return (len(problems) == 1 and problems[0].startswith("Error resolving plugin [")
-                and "Could not resolve all artifacts for configuration 'classpath'." in problems[0]
-                and not re.search(r"^> Task |^.* FAILED$", log, re.MULTILINE))
+        if len(problems) != 1 or re.search(r"^> Task (?!:build-logic:)|^.* FAILED$", log, re.MULTILINE):
+            return False
+        problem = problems[0]
+        if problem.startswith("Error resolving plugin ["):
+            return "Could not resolve all artifacts for configuration 'classpath'." in problem
+        # Loom can resolve Kotlin metadata in a detached configuration before any product task starts.
+        return bool(re.match(
+            r"A problem occurred configuring project '(:runtime:minecraft-fabric-[0-9.]+)'\.\n"
+            r"> Could not resolve all files for configuration '\1:detachedConfiguration[0-9]+'\.", problem))
     if len(failed) != len(problems):
         return False
     for problem in problems:
