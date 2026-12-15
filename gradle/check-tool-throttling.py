@@ -44,7 +44,9 @@ def retryable_resolution(log):
 
 def task_resolution(problem):
     """Recognize a direct resolution failure or Kotlin's wrapped compiler classpath lookup."""
-    details = problem.partition("\n")[2]
+    details = problem.partition("\n")[2].rstrip()
+    # Gradle groups dependency failures with the same cause under a final summary line.
+    details = re.sub(r"\n> There (?:is 1 more failure with an identical cause|are [1-9]\d* more failures with identical causes)\.\Z", "", details)
     if "\n> " in details:
         return False
     if re.match(r"> Could not resolve all (?:files|artifacts) for configuration ':[^']+'\.", details):

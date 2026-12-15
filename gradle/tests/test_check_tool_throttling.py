@@ -135,6 +135,32 @@ Execution failed for task ':api:koverFindJar' (registered by plugin 'org.jetbrai
                       log + "Test > failed() FAILED\n", log + "> Task :api:test FAILED\n"):
             self.assertFalse(retryable_check(other, "pull_request"))
 
+    def test_only_a_trailing_identical_cause_summary_can_follow_a_throttled_task(self):
+        summary = "> There are 2 more failures with identical causes."
+        failure = """> Task :paper-api:qodanaDependencyInventory FAILED
+* What went wrong:
+Execution failed for task ':paper-api:qodanaDependencyInventory' (registered in build file 'build.gradle.kts').
+> Could not resolve all artifacts for configuration ':paper-api:testRuntimeClasspath'.
+   > Could not resolve org.ow2.asm:asm:9.4.
+      > Repository MavenRepo is disabled due to earlier error below:
+         > Could not determine artifacts for org.jetbrains.kotlin:kotlin-stdlib
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/stdlib-sources.jar'.
+               > Received status code 429 from server: Too Many Requests
+> There are 2 more failures with identical causes.
+
+* Try:
+"""
+        self.assertTrue(retryable_check(failure, "pull_request"))
+        self.assertTrue(throttled(failure.replace(summary, "> There is 1 more failure with an identical cause.")))
+        self.assertFalse(retryable_check(failure, "workflow_dispatch"))
+        for other in (failure.replace("429", "403"), failure.replace("HEAD", "PUT"),
+                      failure.replace("identical causes", "other causes"), failure.replace("2 more", "0 more"),
+                      failure.replace(summary, summary + "\n> Another failure."),
+                      failure.replace(summary, "> Another failure.\n" + summary),
+                      failure.replace(summary, summary + "\n" + summary), failure + "Test > failed() FAILED\n"):
+            with self.subTest(log=other):
+                self.assertFalse(throttled(other))
+
     def test_all_failed_tasks_must_be_throttled_dependency_reads(self):
         self.assertTrue(throttled(FAILURE + FAILURE.replace("detekt", "ktlint").replace("GET", "HEAD")))
         self.assertTrue(throttled(FAILURE.replace("detekt", "koverJvmAgent")))
