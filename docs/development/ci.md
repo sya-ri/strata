@@ -119,7 +119,11 @@ API/core JavaScript tests and Web unit tests run once on Linux; Windows retains 
 The browser matrix uses the Web project model from [build verification](build.md), avoiding unrelated versioned runtime configuration.
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
-Independent Minecraft jobs may restore Gradle dependency caches from other jobs, including the full-model writers on the default branch, but do not each save another large copy; the documentation and Qodana jobs retain full-model cache writers.
+JVM checks seed a read-only Gradle dependency cache after resolving the verification tools.
+Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
+The cache key follows the runner platform, catalog, wrapper and build configuration.
+Missing dependencies still resolve through the normal writable Gradle cache.
+The product analysis retains a full Gradle user home writer, while PR Web, documentation, workflow fixtures and Minecraft jobs avoid writing competing copies.
 Loom project caches use the OS, selected projects, and build-model hash; successful misses save their regenerated inputs.
 Full and reader-documentation jobs and development Pages builds use the same Loom ownership, input hash, and cache namespace.
 Documentation builds include every versioned runtime, so full Qodana preparation may use their Loom cache as a fallback.

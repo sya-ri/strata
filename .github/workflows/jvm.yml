@@ -297,7 +297,7 @@ jobs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Check browser runtime and production demos
       run: |-
@@ -346,7 +346,7 @@ jobs:
     - name: Set up Gradle for release fixtures
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: true
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Check shell syntax
@@ -399,7 +399,7 @@ jobs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Verify Web runtime and static build
       timeout-minutes: 30
@@ -428,13 +428,37 @@ jobs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - &verification_dependencies
+      name: Restore shared verification dependencies
+      id: verification_dependencies
+      if: needs.plan.outputs.subject_ref == ''
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/verification-dependencies
+        key: verification-dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'settings.gradle.kts', 'build.gradle.kts', 'build-logic/*.gradle.kts') }}
+    - &use_verification_dependencies
+      name: Use the read-only dependency cache
+      if: steps.verification_dependencies.outputs.cache-hit == 'true'
+      run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"
     - name: Check JVM modules and generate coverage once
       run: bash ./gradlew :check :quality:benchmarks:check :quality:component-benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
         :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
         :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
         -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+    - name: Snapshot resolved dependencies without Gradle locks or cleanup state
+      if: steps.verification_dependencies.outputs.cache-hit != 'true'
+      run: |
+        mkdir -p "$RUNNER_TEMP/verification-dependencies"
+        rsync -a --exclude='*.lock' --exclude='gc.properties' \
+          "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2" "$RUNNER_TEMP/verification-dependencies/"
+    - name: Save shared verification dependencies
+      if: steps.verification_dependencies.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
+        path: ${{ runner.temp }}/verification-dependencies
     - name: Upload core JVM test results
       if: always()
       uses: actions/upload-artifact@v7
@@ -533,6 +557,8 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - *verification_dependencies
+    - *use_verification_dependencies
     - name: Hash Loom cache inputs
       id: loom_inputs
       shell: bash
@@ -654,7 +680,7 @@ jobs:
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
     - &documentation_loom_inputs
       name: Hash documentation Loom inputs
