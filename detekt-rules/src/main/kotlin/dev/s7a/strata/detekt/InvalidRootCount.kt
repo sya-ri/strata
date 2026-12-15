@@ -5,11 +5,11 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import dev.s7a.strata.detekt.CompositionCalls.analyze
 import dev.s7a.strata.detekt.CompositionCalls.functionCall
 import dev.s7a.strata.detekt.CompositionCalls.isBuiltinComponent
 import dev.s7a.strata.detekt.CompositionCalls.isType
 import dev.s7a.strata.detekt.CompositionCalls.matchesIdentity
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name

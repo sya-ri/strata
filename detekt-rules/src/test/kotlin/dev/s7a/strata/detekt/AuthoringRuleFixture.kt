@@ -11,6 +11,11 @@ import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
  */
 internal object AuthoringRuleFixture {
     /**
+     * Detekt fixes snippet analysis to JVM 8. These snippets resolve JVM 17 inline handlers without emitting bytecode.
+     */
+    internal fun publicSnippet(source: String): String = "@file:Suppress(\"INLINE_FROM_HIGHER_PLATFORM\")\n$source"
+
+    /**
      * Analyzes application code against the compiled public API, rejecting invalid fixtures.
      */
     internal fun analyzePublic(

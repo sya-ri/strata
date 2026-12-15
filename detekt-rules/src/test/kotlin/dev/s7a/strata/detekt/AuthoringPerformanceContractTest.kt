@@ -36,7 +36,7 @@ internal class AuthoringPerformanceContractTest {
         KotlinAnalysisApiEngine().use { engine ->
             val file =
                 engine.compile(
-                    code = examples(invalid = true, count = factories.size),
+                    code = AuthoringRuleFixture.publicSnippet(examples(invalid = true, count = factories.size)),
                     javaSourceRoots = environment.javaSourceRoots,
                     jvmClasspathRoots = environment.jvmClasspathRoots,
                     allowCompilationErrors = false,

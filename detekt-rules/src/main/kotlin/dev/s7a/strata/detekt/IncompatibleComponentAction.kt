@@ -5,16 +5,16 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import dev.s7a.strata.detekt.CompositionCalls.analyze
 import dev.s7a.strata.detekt.CompositionCalls.functionCall
 import dev.s7a.strata.detekt.CompositionCalls.identity
 import dev.s7a.strata.detekt.CompositionCalls.matchesIdentity
 import dev.s7a.strata.detekt.CompositionCalls.modifiers
+import dev.s7a.strata.detekt.CompositionCalls.referenceSymbol
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
-import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -104,7 +104,7 @@ internal class IncompatibleComponentAction(
     private fun KaSession.isEmptyChain(expression: KtExpression): Boolean = (expression.expressionType as? KaClassType)?.classId?.asSingleFqName() == EMPTY_CHAIN
 
     private fun KaSession.localValue(reference: KtNameReferenceExpression): KtExpression? {
-        val alias = reference.mainReference.resolveToSymbol()?.psi as? KtProperty ?: return null
+        val alias = referenceSymbol(reference)?.psi as? KtProperty ?: return null
         return alias.initializer?.takeIf { alias.isLocal && alias.isVar.not() }
     }
 
@@ -141,7 +141,7 @@ internal class IncompatibleComponentAction(
     ): Boolean {
         val name = (key as? KtDotQualifiedExpression)?.selectorExpression ?: key
         val reference = name as? KtNameReferenceExpression ?: return true
-        val symbol = reference.mainReference.resolveToSymbol() as? KaCallableSymbol ?: return true
+        val symbol = referenceSymbol(reference) as? KaCallableSymbol ?: return true
         val id = symbol.callableId ?: return true
         return id.classId?.asSingleFqName() != COMPONENT_ACTIONS || id.callableName == ACTION_KEYS[action]
     }

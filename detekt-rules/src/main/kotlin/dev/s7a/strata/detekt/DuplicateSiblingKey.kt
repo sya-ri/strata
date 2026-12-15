@@ -5,12 +5,12 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import dev.s7a.strata.detekt.CompositionCalls.analyze
 import dev.s7a.strata.detekt.CompositionCalls.functionCall
 import dev.s7a.strata.detekt.CompositionCalls.identity
 import dev.s7a.strata.detekt.CompositionCalls.isBuiltinComponent
+import dev.s7a.strata.detekt.CompositionCalls.referenceSymbol
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -64,7 +64,7 @@ internal class DuplicateSiblingKey(
     private fun KaSession.constantKey(key: KtExpression): Any? {
         val literal =
             if (key is KtNameReferenceExpression) {
-                val alias = key.mainReference.resolveToSymbol()?.psi as? KtProperty ?: return null
+                val alias = referenceSymbol(key)?.psi as? KtProperty ?: return null
                 if (alias.isVar || alias.isLocal.not()) return null
                 alias.initializer
             } else {

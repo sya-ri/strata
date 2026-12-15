@@ -5,11 +5,11 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import dev.s7a.strata.detekt.CompositionCalls.analyze
 import dev.s7a.strata.detekt.CompositionCalls.identity
+import dev.s7a.strata.detekt.CompositionCalls.referenceSymbol
 import dev.s7a.strata.detekt.CompositionContext.isEvaluated
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
-import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -59,7 +59,7 @@ internal class StateMutationDuringComposition(
     ): Boolean {
         val reference = (if (target is KtQualifiedExpression) target.selectorExpression else target) as? KtNameReferenceExpression ?: return false
         return analyze(expression) {
-            val symbol = reference.mainReference.resolveToSymbol() as? KaCallableSymbol
+            val symbol = referenceSymbol(reference) as? KaCallableSymbol
             isEvaluated(expression) && symbol?.callableId?.asSingleFqName()?.asString() in WRITABLE_STATE
         }
     }
