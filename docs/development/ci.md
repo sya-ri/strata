@@ -76,7 +76,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Changed input | Selected work |
 | --- | --- |
 | Publication tools or workflows | Syntax, controller behavior fixtures, and isolated publication-tool compilation |
-| Build-logic tests/resources | JVM tests and coverage, workflow fixtures, and native build-logic Qodana |
+| Build-logic tests/resources | Included build checks, workflow fixtures and native build-logic Qodana |
 | Native build-logic analysis workflow or profile | Workflow fixtures and native build-logic Qodana |
 | Private JVM Kotlin test or JMH sources, or the Qodana IDEA model | JVM tests and coverage, workflow fixtures, and product Qodana |
 | Scoped JVM fixture collection verifier | JVM checks and coverage, workflow fixtures |
@@ -99,7 +99,9 @@ Resources and unrecognized source roots keep their broader plans, since fixtures
 Build-logic test-only changes and the IDEA analysis model do not select loaded clients, Web, documentation generation or compiled performance boundary qualification; production build logic and shared build settings still select full verification.
 Private build-logic tests and their analysis configuration retain the standalone native scan without importing the unrelated product model.
 Product-only changes select product analysis without repeating the independent build-logic import.
-Native and shared helpers retain both scans because the standalone build also imports shared pacing tests.
+The shared pacing test sources are compiled by both the standalone build and the product.
+They require both scans and the included build's tests.
+Other native source edits keep the complete product scan and select their configured Minecraft consumers.
 Product analysis workflow changes, build-wide inputs, unrecognized inputs, manual full runs, and explicit analysis source references retain both scans.
 Mixed changes retain every selected owner regardless of path order.
 The always-running Qodana result job requires each selected scan to succeed and each unselected scan to skip.
@@ -119,7 +121,9 @@ Its published host inventory requires every compiler ABI check and reads the act
 This job owns the ABI dumps, so the coverage runner omits the duplicate ABI checks.
 The included build runs its own complete `check` in parallel with product checks, including TestKit functional tests, plugin validation, lint and ABI verification.
 The standalone CI jobs run up to two test classes at a time, each in its own worker so that the associated TestKit daemons terminate when the class finishes.
-The result gate requires the JVM, publication inventory and included build jobs for every common plan.
+The result gate requires the JVM and publication inventory jobs for every common plan.
+It selects the included build independently for build logic, Gradle project scripts, external TestKit inputs and shared pacing tests.
+A full plan always requires all three jobs.
 The complete compiled fixture keeps every paired sample on one Windows host.
 After fixture preparation, only the single-use Gradle daemons in this qualification use first-tier compilation to limit startup work.
 Qualification checks the actual JVM arguments for every process, including the benchmark forks.

@@ -51,6 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       common: ${{ steps.plan.outputs.common }}
+      build_logic: ${{ steps.plan.outputs.build_logic }}
       full_loom_hash: ${{ steps.full_loom.outputs.hash }}
       web: ${{ steps.plan.outputs.web }}
       docs: ${{ steps.plan.outputs.docs }}
@@ -450,7 +451,7 @@ jobs:
   build-logic-checks:
     name: Build logic checks and functional tests
     needs: plan
-    if: needs.plan.outputs.common == 'true'
+    if: needs.plan.outputs.build_logic == 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7

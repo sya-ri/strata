@@ -52,7 +52,7 @@ class PlanCiTest(unittest.TestCase):
         planner.check_results(results)
 
     def test_explicit_manual_inputs_keep_complete_jvm_browser_and_source_contracts(self):
-        expected = {"common": False, "web": False, "docs": False, "docs_full": False, "workflow": False,
+        expected = {"common": False, "build_logic": False, "web": False, "docs": False, "docs_full": False, "workflow": False,
                     "qodana": False, "qodana_build_logic": False, "all_minecraft": False, "preflight": True, "minecraft": [], "source_model": False}
         for schema in ("jvm", "browser", "source"):
             with self.subTest(schema=schema):
@@ -150,7 +150,7 @@ class PlanCiTest(unittest.TestCase):
                     self.check_outcomes({**jobs, name: {"result": status}})
 
     def test_workflow_result_accepts_runner_omitted_empty_opt_in_output(self):
-        outputs = {key: "false" for key in ("common", "web", "docs", "docs_full", "workflow", "all_minecraft")}
+        outputs = {key: "false" for key in ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft")}
         outputs["minecraft"] = "[]"
         # The runner omits empty outputs before exposing needs.plan.outputs to the aggregation job.
         jobs = {key: {"result": "skipped"} for key in ("paired-jvm", "preflight-qualification", "checks", "inventory", "build-logic-checks", "jvm-fixture", "web-demos", "web", "workflow-checks", "model-guards", "minecraft", "documentation", "docs")}
@@ -282,7 +282,7 @@ class PlanCiTest(unittest.TestCase):
                      "quality/component-benchmarks/src/workload/kotlin/Shared.kt", "quality/remote-benchmarks/src/main/kotlin/Future.kt",
                      "quality/benchmarks/src/jmh/resources/fixture.ttf", "quality/future/src/jmh/kotlin/Workload.kt",
                      "quality/benchmarks/src/jmh/kotlin-fixtures/Workload.kt", "quality/benchmarks/src/jmh/kotlin/Workload.kt.disabled",
-                     "quality/benchmarks/build.gradle.kts"):
+                     "quality/benchmarks/src/jmh/Other.txt"):
             with self.subTest(path=path):
                 self.assertEqual(expected, planner.plan([path]))
 
@@ -303,7 +303,7 @@ class PlanCiTest(unittest.TestCase):
     def test_idea_analysis_model_keeps_real_compiler_and_inspection_checks(self):
         path = "gradle/qodana-idea-model.gradle.kts"
         expected = planner.plan([])
-        expected.update(common=True, workflow=True, qodana=True)
+        expected.update(common=True, build_logic=True, workflow=True, qodana=True)
         self.assertEqual(expected, planner.plan([path]))
         for other in ("build.gradle.kts", "settings.gradle.kts", "gradle/unknown-model.gradle.kts", "gradle/qodana-idea-model-other.gradle.kts",
                       "gradle/libs.versions.toml", "build-logic/src/main/kotlin/Plugin.kt"):
@@ -312,7 +312,7 @@ class PlanCiTest(unittest.TestCase):
                     self.assertEqual(planner.plan([other]), planner.plan(paths))
         self.assertEqual(planner.plan([], full=True), planner.plan([path], full=True))
         mixed = planner.plan(["api/src/main/kotlin/Element.kt"])
-        mixed["workflow"] = True
+        mixed.update(workflow=True, build_logic=True)
         self.assertEqual(mixed, planner.plan([path, "api/src/main/kotlin/Element.kt"]))
 
     def test_native_analysis_configuration_only_selects_its_own_scan(self):
@@ -345,10 +345,9 @@ class PlanCiTest(unittest.TestCase):
                 self.assertFalse(result["qodana_build_logic"])
         self.assertFalse(planner.plan(paths)["qodana_build_logic"])
 
-    def test_native_inputs_and_analysis_workflows_keep_both_scans(self):
+    def test_shared_pacing_and_analysis_workflows_keep_both_scans(self):
         paths = ["integration/shared/minecraft-fabric/canvas/pacing/common/src/gametest/kotlin/Pacing.kt",
-                 "runtime/shared/minecraft-fabric/input/Changed.kt", "runtime/minecraft-fabric-26.3/build.gradle.kts",
-                 "integration/minecraft-fabric-26.3/build.gradle.kts", ".github/workflows/qodana.yml"]
+                 ".github/workflows/qodana.yml"]
         for path in paths:
             for changed in ([path], [path, "runtime/web/src/jsMain/kotlin/Host.kt"],
                             ["runtime/web/src/jsMain/kotlin/Host.kt", path]):
@@ -411,7 +410,7 @@ class PlanCiTest(unittest.TestCase):
 
     def test_build_logic_tests_keep_jvm_analysis_without_unrelated_platform_acceptance(self):
         expected = planner.plan([])
-        expected.update(common=True, workflow=True, qodana_build_logic=True)
+        expected.update(build_logic=True, workflow=True, qodana_build_logic=True)
         tests = ["build-logic/src/test/kotlin/dev/s7a/strata/gradle/ProjectModelFunctionalTest.kt",
                  "build-logic/src/test/resources/model/settings.gradle.kts"]
         for path in tests:
@@ -428,12 +427,54 @@ class PlanCiTest(unittest.TestCase):
             for changed in ([tests[0], product], [product, tests[0]]):
                 with self.subTest(changed=changed):
                     mixed = planner.plan([product])
-                    mixed.update(workflow=True, qodana_build_logic=True)
+                    mixed.update(build_logic=True, workflow=True, qodana_build_logic=True)
                     self.assertEqual(mixed, planner.plan(changed))
 
         mixed = planner.plan(["api/src/main/kotlin/Element.kt"])
-        mixed.update(workflow=True, qodana_build_logic=True)
+        mixed.update(build_logic=True, workflow=True, qodana_build_logic=True)
         self.assertEqual(mixed, planner.plan(tests + ["api/src/main/kotlin/Element.kt"]))
+
+    def test_testkit_reads_and_actual_linked_sources_select_the_standalone_build(self):
+        build = (Path(__file__).parents[2] / "build-logic/build.gradle.kts").read_text(encoding="utf-8")
+        helpers = re.findall(r'"\.\./([^"]+)"', build)
+        roots = re.findall(r'kotlin\.srcDir\("\.\./([^"]+)"\)', build)
+        self.assertTrue(roots and helpers)
+        for path in sorted(set(helpers) - set(roots) | {"quality/benchmarks/build.gradle.kts", "integration/minecraft-fabric-26.4/build.gradle.kts"}):
+            with self.subTest(path=path):
+                self.assertTrue(planner.plan([path])["build_logic"])
+        broad = planner.plan(["api/src/main/kotlin/Component.kt"])
+        self.assertEqual(broad | {"build_logic": True}, planner.plan(["quality/benchmarks/build.gradle.kts"]))
+        self.assertEqual(planner.plan(["release/controller.py"]), planner.plan(["release/consumer/build.gradle.kts"]))
+        for root in roots:
+            change = f"{root}/Pacing.kt"
+            selected = planner.plan([change])
+            self.assertTrue(selected["build_logic"] and selected["qodana_build_logic"] and selected["qodana"])
+            self.assertFalse(selected["common"])
+
+    def test_unrelated_sources_do_not_start_testkit_or_reimport_build_logic(self):
+        for path in ("runtime/shared/minecraft-fabric/input/Changed.kt", "runtime/minecraft-fabric-26.3/src/main/kotlin/Host.kt",
+                     "integration/shared/minecraft-fabric/canvas/pacing/other/Helper.kt", "api/src/commonMain/kotlin/Element.kt",
+                     "runtime/core/src/jvmTest/kotlin/Contracts.kt"):
+            with self.subTest(path=path):
+                result = planner.plan([path])
+                self.assertFalse(result["build_logic"] or result["qodana_build_logic"])
+                self.assertTrue(result["qodana"])
+                for mixed in ([path, "build-logic/src/test/kotlin/Test.kt"], ["build-logic/src/test/kotlin/Test.kt", path]):
+                    self.assertEqual(result | {"build_logic": True, "qodana_build_logic": True, "workflow": True}, planner.plan(mixed))
+
+    def test_standalone_build_result_cannot_be_dropped_or_substituted_with_product_tests(self):
+        outputs = {key: json.dumps(value) for key, value in planner.plan(["build-logic/src/test/kotlin/Test.kt"]).items()}
+        jobs = {name: {"result": "skipped"} for name in ("checks", "inventory", "jvm-fixture", "minecraft", "documentation", "docs",
+                                                         "paired-jvm", "preflight-qualification", "web", "web-demos")}
+        jobs.update({name: {"result": "success"} for name in ("workflow-checks", "model-guards", "build-logic-checks")})
+        jobs["plan"] = {"result": "success", "outputs": outputs}
+        self.check_outcomes(jobs)
+        for status in ("skipped", "failure", "cancelled"):
+            with self.subTest(status=status), self.assertRaises(ValueError):
+                self.check_outcomes(jobs | {"build-logic-checks": {"result": status}})
+        for invalid in ("", "unexpected", None):
+            with self.subTest(flag=invalid), self.assertRaises(ValueError):
+                self.check_outcomes(jobs | {"plan": {"result": "success", "outputs": outputs | {"build_logic": invalid}}})
 
     def test_source_model_setup_is_limited_to_unresolved_native_changes(self):
         native = "runtime/shared/minecraft-fabric/input/Changed.kt"

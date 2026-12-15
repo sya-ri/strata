@@ -9,9 +9,15 @@ import re
 import subprocess
 
 
+# The standalone build imports this test source set and reads these non-Gradle fixture files directly.
+PACING_SOURCES = "integration/shared/minecraft-fabric/canvas/pacing/common/src/gametest/kotlin/"
+TESTKIT_HELPERS = {"gradle/verify-qodana-declarations.py", "gradle/prepare-qodana-project.py",
+                   "gradle/tests/fixtures/assert_qodana_compiler_model.py"}
+
+
 def plan(paths, model=None, full=False):
     """Unknown inputs deliberately select the complete suite instead of silently skipping it."""
-    result = {name: False for name in ("common", "web", "docs", "docs_full", "workflow", "qodana", "qodana_build_logic", "all_minecraft", "preflight")}
+    result = {name: False for name in ("common", "build_logic", "web", "docs", "docs_full", "workflow", "qodana", "qodana_build_logic", "all_minecraft", "preflight")}
     if model is not None and (not isinstance(model, dict) or set(model) != {"minecraft", "documentation"}
                               or not isinstance(model["minecraft"], dict) or not isinstance(model["documentation"], list)):
         full, model = True, None
@@ -26,8 +32,10 @@ def plan(paths, model=None, full=False):
             result.update(workflow=True, preflight=True)
             continue
         result["preflight"] |= path.startswith("gradle/performance/") or path in ("gradle/tests/test_paired_jvm.py", ".github/workflows/jvm.yml")
+        project_script = path.endswith(".gradle.kts") and not path.startswith(("docs/", "release/"))
+        result["build_logic"] |= project_script or path in TESTKIT_HELPERS or path.startswith(PACING_SOURCES)
         if path.startswith("build-logic/src/test/"):
-            result.update(common=True, workflow=True, qodana_build_logic=True)
+            result.update(build_logic=True, workflow=True, qodana_build_logic=True)
         elif path in ("build-logic/qodana.yaml", ".github/workflows/qodana-build-logic.yml"):
             result.update(workflow=True, qodana_build_logic=True)
         elif path == "gradle/verify-jvm-fixture-collection.py":
@@ -52,8 +60,8 @@ def plan(paths, model=None, full=False):
             else:
                 result["all_minecraft"] = True
             result["docs_full"] |= any(path == root or path.startswith(root.rstrip("/") + "/") for root in documentation_sources)
-            # The standalone build also imports shared game-independent pacing tests.
-            result.update(qodana=True, qodana_build_logic=True)
+            result["qodana"] = True
+            result["qodana_build_logic"] |= path.startswith(PACING_SOURCES)
         elif path.startswith(("runtime/web/", "integration/web/", "examples/web/", "tools/web/", "kotlin-js-store/")):
             result["web"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
@@ -119,9 +127,12 @@ def check_results(jobs):
     if jobs["plan"]["result"] != "success":
         raise ValueError("CI planning failed")
     outputs = jobs["plan"]["outputs"]
-    common, web, docs, full_docs, workflow = (outputs[key] == "true" for key in ("common", "web", "docs", "docs_full", "workflow"))
-    minecraft = outputs["all_minecraft"] == "true" or json.loads(outputs["minecraft"]) != [] or full_docs
-    expected = {"checks": common, "inventory": common, "build-logic-checks": common, "jvm-fixture": common, "web-demos": web and not full_docs, "web": web,
+    flags = ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft")
+    if any(outputs.get(key) not in ("true", "false") for key in flags):
+        raise ValueError("Missing or invalid CI selection")
+    common, build_logic, web, docs, full_docs, workflow, all_minecraft = (outputs[key] == "true" for key in flags)
+    minecraft = all_minecraft or json.loads(outputs["minecraft"]) != [] or full_docs
+    expected = {"checks": common, "inventory": common, "build-logic-checks": build_logic, "jvm-fixture": common, "web-demos": web and not full_docs, "web": web,
                 "workflow-checks": workflow or common, "model-guards": workflow or common,
                 "minecraft": minecraft, "documentation": full_docs, "docs": docs and not full_docs,
                 "paired-jvm": outputs.get("paired_manifest", "") != "", "preflight-qualification": outputs.get("preflight", "false") == "true"}
