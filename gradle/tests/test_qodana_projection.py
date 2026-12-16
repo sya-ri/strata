@@ -124,7 +124,7 @@ class QodanaProjectionTest(unittest.TestCase):
             file = self.root / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(text, encoding="utf-8")
-            self.inventory["tracked"][path] = DECLARATIONS.sha256(file)
+            self.inventory["tracked"][path] = hashlib.sha256(file.read_bytes()).hexdigest()
         project = ET.Element("project")
         modules = ET.SubElement(ET.SubElement(project, "component", name="ProjectModuleManager"), "modules")
         for name in ("alpha", "beta"):
@@ -144,7 +144,7 @@ class QodanaProjectionTest(unittest.TestCase):
                 file.write_bytes(b"deterministic identity; working compilation is covered by TestKit")
                 outputs.append(dict(path=path, sourceSet="main" if production else "test", production=production, classes=classes, exists=True, files=self.files(path)))
             main_output = self.root / outputs[0]["path"]
-            compiler = dict(moduleName="fixture-" + name, jvmTarget="17", explicitApi="strict" if name == "alpha" else None, friends=[dict(path=main_output.as_posix(), exists=True, sha256=DECLARATIONS.sha256(main_output))])
+            compiler = dict(moduleName="fixture-" + name, jvmTarget="17", explicitApi="strict" if name == "alpha" else None, friends=[dict(path=main_output.as_posix(), exists=True, sha256=DECLARATIONS.CompilerFiles(self.root).digest(main_output))])
             owner = dict(project=":" + name, module=name, directory=name, iml=f"{name}/{name}.iml", roots=roots, outputs=outputs, native=True, compiler=compiler)
             self.inventory["projects"].append(owner)
             document = ET.Element("module", type="JAVA_MODULE", version="4")
@@ -232,7 +232,7 @@ class QodanaProjectionTest(unittest.TestCase):
 
     def files(self, path):
         """Hash authored sources or synthetic output identity for a single fixture directory."""
-        return {file.relative_to(self.root).as_posix(): DECLARATIONS.sha256(file) for file in (self.root / path).rglob("*") if file.is_file()}
+        return {file.relative_to(self.root).as_posix(): hashlib.sha256(file.read_bytes()).hexdigest() for file in (self.root / path).rglob("*") if file.is_file()}
 
     def write_iml(self, name, document):
         """Write the production XML declaration without permitting parser-dependent encodings."""
@@ -304,9 +304,34 @@ class QodanaProjectionTest(unittest.TestCase):
         classes.parent.mkdir(parents=True)
         metadata.write_bytes(b"module metadata")
         classes.write_bytes(b"compiled class")
-        declared = {"META-INF/module.kotlin_module": DECLARATIONS.sha256(metadata), "fixture/Value.class": DECLARATIONS.sha256(classes)}
+        declared = {"META-INF/module.kotlin_module": hashlib.sha256(metadata.read_bytes()).hexdigest(), "fixture/Value.class": hashlib.sha256(classes.read_bytes()).hexdigest()}
         expected = hashlib.sha256(json.dumps(declared, separators=(",", ":")).encode("utf-8")).hexdigest()
-        self.assertEqual(expected, DECLARATIONS.sha256(path))
+        snapshot = DECLARATIONS.CompilerFiles(self.root)
+        with patch.object(DECLARATIONS, "file_digest", wraps=DECLARATIONS.file_digest) as digest:
+            self.assertEqual({"directory-hash/" + name: value for name, value in declared.items()}, snapshot.files_at(path))
+            self.assertEqual(expected, snapshot.digest(path))
+            self.assertEqual(declared["fixture/Value.class"], snapshot.digest(classes))
+            self.assertEqual(2, digest.call_count)
+        classes.write_bytes(b"changed class")
+        self.assertNotEqual(expected, DECLARATIONS.CompilerFiles(self.root).digest(path))
+
+    def test_binary_digest_includes_the_last_short_block_and_empty_files(self):
+        snapshot = DECLARATIONS.CompilerFiles(self.root)
+        for name, data in [("large.jar", b"raw" * 100000 + b"tail"), ("empty.bin", b"")]:
+            path = self.root / name
+            path.write_bytes(data)
+            self.assertEqual(hashlib.sha256(data).hexdigest(), snapshot.digest(path))
+
+    def test_inventory_paths_are_canonical_and_local_to_one_verification(self):
+        with patch.object(DECLARATIONS, "repository_path", wraps=DECLARATIONS.repository_path) as resolve:
+            snapshot = DECLARATIONS.CompilerFiles(self.root)
+            for _ in range(2):
+                self.assertEqual(self.root / "shared/kotlin", snapshot.path("shared/kotlin"))
+            self.assertEqual(1, resolve.call_count)
+            with self.assertRaises(ValueError):
+                snapshot.path("shared/../shared/kotlin")
+            DECLARATIONS.CompilerFiles(self.root).path("shared/kotlin")
+            self.assertEqual(3, resolve.call_count)
 
     def test_each_declared_compiler_retains_the_shared_source_and_resource_contexts(self):
         owners = self.validate()
@@ -342,7 +367,7 @@ class QodanaProjectionTest(unittest.TestCase):
     def test_source_views_preserve_filters_without_importing_unselected_code(self):
         relative = "shared/kotlin/Excluded.kt"
         (self.root / relative).write_text("this source must remain excluded\n", encoding="utf-8")
-        self.inventory["tracked"][relative] = DECLARATIONS.sha256(self.root / relative)
+        self.inventory["tracked"][relative] = hashlib.sha256((self.root / relative).read_bytes()).hexdigest()
         for owner in self.inventory["projects"]:
             owner["roots"][0]["files"][relative] = self.inventory["tracked"][relative]
         self.project_source_views()
@@ -386,7 +411,7 @@ class QodanaProjectionTest(unittest.TestCase):
 
     def test_generated_views_cannot_become_authored_tracked_source(self):
         relative = self.view_path("alpha", "shared/kotlin") + "/Value.kt"
-        self.inventory["tracked"][relative] = DECLARATIONS.sha256(self.root / relative)
+        self.inventory["tracked"][relative] = hashlib.sha256((self.root / relative).read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError, "must not become tracked"):
             self.validate()
 

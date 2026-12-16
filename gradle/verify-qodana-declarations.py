@@ -37,14 +37,53 @@ def read_json(path):
                       parse_constant=lambda value: fail(f"non-JSON constant: {value}"))
 
 
-def sha256(path):
-    """Hash current bytes for source and dependency identity."""
-    if path.is_dir():
-        files = {file.relative_to(path).as_posix(): sha256(file) for file in sorted(path.rglob("*"), key=lambda value: value.relative_to(path).as_posix()) if file.is_file()}
-        data = json.dumps(files, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
-    else:
-        data = path.read_bytes()
-    return hashlib.sha256(data).hexdigest()
+def file_digest(path):
+    """Hash regular file bytes without materializing large libraries in memory."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(128 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+class CompilerFiles:
+    """Read each compiler tree once within a single immutable verification, including Kotlin friends."""
+
+    def __init__(self, root):
+        self.root = root
+        self.hashes = {}
+        self.paths = {}
+        self.directories = {}
+
+    def path(self, name):
+        """Resolve each exact declaration path once within this checkout."""
+        if not isinstance(name, str) or name not in self.paths:
+            self.paths[name] = repository_path(self.root, name)
+        return self.paths[name]
+
+    def contents(self, path):
+        """Index regular files by the case-sensitive relative paths used in directory digests."""
+        if path not in self.directories:
+            self.directories[path] = {file.relative_to(path).as_posix(): self.digest(file)
+                                      for file in path.rglob("*") if file.is_file()}
+        return self.directories[path]
+
+    def files_at(self, path):
+        """Match the Gradle declaration's repository-relative filenames."""
+        if not path.is_dir():
+            return {}
+        prefix = path.relative_to(self.root).as_posix() + "/"
+        return {prefix + name: value for name, value in self.contents(path).items()}
+
+    def digest(self, path):
+        """Verify each file's bytes or the exact sorted membership of a directory."""
+        if path not in self.hashes:
+            if path.is_dir():
+                data = json.dumps(self.contents(path), sort_keys=True, separators=(",", ":")).encode("utf-8")
+                self.hashes[path] = hashlib.sha256(data).hexdigest()
+            else:
+                self.hashes[path] = file_digest(path)
+        return self.hashes[path]
 
 
 def repository_path(root, value):
@@ -294,7 +333,7 @@ def verify_source_views(root, inventory):
         paths = list(directory.rglob("*"))
         if any(path.is_symlink() or path.resolve() != path for path in paths):
             fail(f"aliased compiler source view: {entry['view']}")
-        files = {path.relative_to(directory).as_posix(): sha256(path) for path in paths if path.is_file()}
+        files = {path.relative_to(directory).as_posix(): file_digest(path) for path in paths if path.is_file()}
         if files != entry["files"]:
             fail(f"compiler source-view membership or bytes changed: {entry['view']}")
         views[identity] = directory
@@ -317,21 +356,15 @@ def verify_source_view_scope(root, paths):
         fail("cannot verify Git visibility of generated compiler inputs")
 
 
-def verify_source_ownership(root, inventory, model, container_root=""):
+def verify_source_ownership(root, inventory, model, container_root="", snapshot=None):
     """Verify exact source membership in every declared compiler context and its compiled bytes."""
     declarations = analysis_owners(inventory)
     projects = {owner["module"]: owner for owner in declarations}
     modules = {module["name"]: module for module in model["modules"]}
     if len(projects) != len(declarations) or len(modules) != len(model["modules"]) or set(projects) != set(modules):
         fail(f"imported modules differ from the complete configured Gradle model: missing={sorted(set(projects) - set(modules))}, extra={sorted(set(modules) - set(projects))}")
-    membership = {}
-
-    def files_at(path):
-        """Read each physical directory once during this verification, without reusing prior acceptance evidence."""
-        if path not in membership:
-            membership[path] = {file.relative_to(root).as_posix(): sha256(file) for file in path.rglob("*") if file.is_file()} if path.is_dir() else {}
-        return membership[path]
-
+    if snapshot is None:
+        snapshot = CompilerFiles(root)
     source_owners = collections.defaultdict(set)
     tracked = set(inventory["tracked"])
     for owner in inventory["projects"]:
@@ -342,9 +375,9 @@ def verify_source_ownership(root, inventory, model, container_root=""):
             fail(f"invalid platform ownership: {name}")
         paths = []
         for source in owner["roots"]:
-            path = repository_path(root, source["path"])
+            path = snapshot.path(source["path"])
             paths.append(path)
-            files = files_at(path)
+            files = snapshot.files_at(path)
             inputs = source["inputs"]
             if source["exists"] != path.is_dir() or source["files"] != files:
                 fail(f"compiler root membership or bytes changed: {name}: {path}")
@@ -361,16 +394,16 @@ def verify_source_ownership(root, inventory, model, container_root=""):
     for name, owner in projects.items():
         for source in owner["roots"]:
             if source["exists"] and not source["generated"]:
-                source_owners[repository_path(root, source["path"])].add((name, source["kind"]))
+                source_owners[snapshot.path(source["path"])].add((name, source["kind"]))
     views, paths_for_git = verify_source_views(root, inventory)
     entries = ET.parse(root / ".idea/modules.xml").getroot().findall("./component[@name='ProjectModuleManager']/modules/module")
     actual_imls = [url_path(root, root, entry.attrib["fileurl"], container_root, False) for entry in entries]
-    expected_imls = {repository_path(root, owner["iml"]) for owner in declarations}
+    expected_imls = {snapshot.path(owner["iml"]) for owner in declarations}
     if len(actual_imls) != len(set(actual_imls)) or set(actual_imls) != expected_imls:
         fail("IDEA modules differ from the complete configured Gradle model")
     for name, owner in projects.items():
-        directory = repository_path(root, owner["directory"]) if owner["directory"] else root
-        iml = repository_path(root, owner["iml"])
+        directory = snapshot.path(owner["directory"]) if owner["directory"] else root
+        iml = snapshot.path(owner["iml"])
         manager, folders = read_iml(iml, multiple_contents=True)
         expected = collections.Counter((kind, views.get((module, path.relative_to(root).as_posix()), path)) for path, owners in source_owners.items() for module, kind in owners if module == name)
         contents = manager.findall("content")
@@ -413,8 +446,8 @@ def verify_source_ownership(root, inventory, model, container_root=""):
         for output in outputs:
             if type(output["classes"]) is not bool or type(output["production"]) is not bool:
                 fail(f"invalid compiler output ownership: {name}")
-            path = repository_path(root, output["path"])
-            if output["exists"] != path.is_dir() or output["files"] != files_at(path):
+            path = snapshot.path(output["path"])
+            if output["exists"] != path.is_dir() or output["files"] != snapshot.files_at(path):
                 fail(f"owned compiler outputs are missing or changed: {name}: {path}")
 
         compiler = owner["compiler"]
@@ -463,7 +496,7 @@ def verify_source_ownership(root, inventory, model, container_root=""):
             friends = set()
             for friend in compiler["friends"]:
                 path = pathlib.Path(friend["path"])
-                if friend["exists"] != path.exists() or (path.exists() and friend["sha256"] != sha256(path)):
+                if friend["exists"] != path.exists() or (path.exists() and friend["sha256"] != snapshot.digest(path)):
                     fail(f"missing or changed actual Kotlin friend input: {name}: {path}")
                 if friend["exists"]:
                     friends.add(path.as_posix())
@@ -599,7 +632,8 @@ def verify_model(root, model_path, container_root, java_path):
     if inventory["revision"] != revision:
         fail("inventory belongs to another revision")
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8").split("\0")
-    current = {name: sha256(repository_path(root, name)) for name in tracked if name}
+    snapshot = CompilerFiles(root)
+    current = {name: snapshot.digest(snapshot.path(name)) for name in tracked if name}
     if inventory["tracked"] != current:
         fail("inventory source bytes or tracked membership changed")
     model = read_json(model_path)
@@ -633,7 +667,7 @@ def verify_model(root, model_path, container_root, java_path):
         fail("partial compiler ownership declaration schema")
     source_owners, source_views = None, {}
     if ownership_fields == {True}:
-        source_owners, source_views, paths_for_git = verify_source_ownership(root, inventory, model, container_root)
+        source_owners, source_views, paths_for_git = verify_source_ownership(root, inventory, model, container_root, snapshot)
         verify_source_view_scope(root, paths_for_git)
     compiler_sdks = verify_compiler_sdks(root, inventory, model, read_json(report_directory / "projectStructure/SDKs.json")) if source_owners is not None else {}
 
@@ -653,7 +687,6 @@ def verify_model(root, model_path, container_root, java_path):
     sdk = sdk_model[0].attrib["project-jdk-name"]
     project_java = int(sdk_model[0].attrib["languageLevel"][4:])
     dependency_indices = {}
-    library_hashes = {}
     library_path = library_lookup(root)
 
     def dependency_index(name, manager, imported, directory):
@@ -698,12 +731,9 @@ def verify_model(root, model_path, container_root, java_path):
                         fail(f"module dependency selects incorrect compilation outputs: {name}: {identity}")
                 elif dependency["kind"] == "Library":
                     library = pathlib.Path(dependency["path"])
-                    # Fresh hashes belong only to this immutable verification snapshot, never to a later acceptance run.
-                    if library not in library_hashes:
-                        if not library.exists():
-                            fail(f"unresolved or changed required library: {name}: {dependency['identity']}")
-                        library_hashes[library] = sha256(library)
-                    if library_hashes[library] != dependency["sha256"]:
+                    if library not in snapshot.hashes and not library.exists():
+                        fail(f"unresolved or changed required library: {name}: {dependency['identity']}")
+                    if snapshot.digest(library) != dependency["sha256"]:
                         fail(f"unresolved or changed required library: {name}: {dependency['identity']}")
                     generated_dependencies = generated_index["Library", library]
                     imported_dependencies = imported_index["Library", library]
@@ -734,7 +764,7 @@ def verify_model(root, model_path, container_root, java_path):
                 if declaration["project"] + ":qodanaDependencyInventory" not in inventory["taskGraph"]:
                     fail(f"missing project-owned dependency export task: {name}")
                 directory = root / declaration["directory"]
-                manager, _ = read_iml(repository_path(root, declaration["iml"]), multiple_contents=True)
+                manager, _ = read_iml(snapshot.path(declaration["iml"]), multiple_contents=True)
                 compilation = declaration["jvmCompilation"]
                 verify_dependencies(dict(compilation, module=name), manager, modules[name][0], directory, production=True)
                 generated_index, imported_index = dependency_index(name, manager, modules[name][0], directory)
@@ -754,10 +784,10 @@ def verify_model(root, model_path, container_root, java_path):
             if len({entry["sourceSet"] for entry in compilations}) != len(compilations) or {entry["sourceSet"] for entry in compilations} != expected:
                 fail(f"production compiler outputs and dependency declarations differ: {name}")
             directory = root / declaration["directory"] if declaration["directory"] else root
-            manager, _ = read_iml(repository_path(root, declaration["iml"]), multiple_contents=True)
+            manager, _ = read_iml(snapshot.path(declaration["iml"]), multiple_contents=True)
             generated_index, imported_index = dependency_index(name, manager, modules[name][0], directory)
             for output in declaration["outputs"]:
-                path = repository_path(root, output["path"])
+                path = snapshot.path(output["path"])
                 if generated_index["Library", path] or imported_index["Library", path]:
                     fail(f"module sources duplicated by their compiled outputs: {name}: {output['path']}")
             for compilation in compilations:
@@ -809,8 +839,8 @@ def verify_model(root, model_path, container_root, java_path):
         name = owner["module"]
         if len(modules[name]) != 1:
             fail(f"missing or duplicate imported JMH owner: {name}")
-        directory = repository_path(root, owner["directory"])
-        iml = repository_path(root, owner["iml"])
+        directory = snapshot.path(owner["directory"])
+        iml = snapshot.path(owner["iml"])
         if iml.stem != name:
             fail(f"generated module identity differs from declarations: {name}")
         entries = [entry for entry in module_entries if url_path(root, directory, entry.attrib["fileurl"], container_root, False) == iml]
@@ -829,10 +859,10 @@ def verify_model(root, model_path, container_root, java_path):
         if len({(item["sourceSet"], item["kind"], item["path"]) for item in declarations}) != len(declarations):
             fail(f"duplicate root declaration: {name}")
         for declaration in declarations:
-            path = repository_path(root, declaration["path"])
+            path = snapshot.path(declaration["path"])
             if declaration["exists"] != path.is_dir():
                 fail(f"declared root existence changed: {name}: {path}")
-            files = {file.relative_to(root).as_posix(): sha256(file) for file in path.rglob("*") if file.is_file()} if path.is_dir() else {}
+            files = snapshot.files_at(path)
             if files != declaration["files"]:
                 fail(f"declared root membership or bytes changed: {name}: {path}")
             if not set(files).issubset(current):
@@ -868,7 +898,7 @@ def verify_model(root, model_path, container_root, java_path):
         if generated_sdks[0].attrib.get("jdkName", sdk) != owner_sdk:
             fail(f"wrong generated SDK: {name}")
         verify_dependencies(owner, manager, imported, directory)
-        owned = {repository_path(root, item["path"]) for item in declarations if item["sourceSet"] == "jmh"}
+        owned = {snapshot.path(item["path"]) for item in declarations if item["sourceSet"] == "jmh"}
         verify_foreign_roots(name, iml, directory, owned, "JMH")
 
     auxiliary = inventory["auxiliary"]
@@ -889,8 +919,8 @@ def verify_model(root, model_path, container_root, java_path):
         if len(modules[name]) != 1:
             fail(f"missing or duplicate auxiliary owner: {name}")
         owner = compilations[0]
-        directory = repository_path(root, owner["directory"])
-        iml = repository_path(root, owner["iml"])
+        directory = snapshot.path(owner["directory"])
+        iml = snapshot.path(owner["iml"])
         if iml.stem != name or any(entry["iml"] != owner["iml"] for entry in compilations):
             fail(f"wrong generated auxiliary owner: {name}")
         if sum(url_path(root, directory, entry.attrib["fileurl"], container_root, False) == iml for entry in module_entries) != 1:
@@ -906,10 +936,10 @@ def verify_model(root, model_path, container_root, java_path):
             if len({(entry["kind"], entry["path"]) for entry in roots}) != len(roots):
                 fail(f"duplicate auxiliary root declaration: {name}")
             for entry in roots:
-                path = repository_path(root, entry["path"])
+                path = snapshot.path(entry["path"])
                 if entry["generated"] or entry["sourceSet"] != compilation["sourceSet"] or not declared_shared_root(name, contents, entry["kind"], path):
                     fail(f"auxiliary root is not an exact configured authored declaration: {name}: {path}")
-                files = {file.relative_to(root).as_posix(): sha256(file) for file in path.rglob("*") if file.is_file()} if path.is_dir() else {}
+                files = snapshot.files_at(path)
                 if entry["exists"] != path.is_dir() or entry["files"] != files or not set(files).issubset(current):
                     fail(f"auxiliary root membership, existence or bytes changed: {name}: {path}")
                 if entry["exists"]:
@@ -918,8 +948,8 @@ def verify_model(root, model_path, container_root, java_path):
             if len({entry["path"] for entry in outputs}) != len(outputs) or not any(entry["files"] for entry in outputs):
                 fail(f"working auxiliary compilation has no unique compiler outputs: {name}")
             for output in outputs:
-                path = repository_path(root, output["path"])
-                files = {file.relative_to(root).as_posix(): sha256(file) for file in path.rglob("*") if file.is_file()} if path.is_dir() else {}
+                path = snapshot.path(output["path"])
+                files = snapshot.files_at(path)
                 if output["exists"] != path.is_dir() or output["files"] != files:
                     fail(f"auxiliary compiler outputs are missing or changed: {name}: {path}")
                 generated_index, imported_index = dependency_index(name, manager, imported, directory)
