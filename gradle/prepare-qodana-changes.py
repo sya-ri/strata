@@ -6,7 +6,6 @@ import csv
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
-import re
 import runpy
 import subprocess
 
@@ -14,18 +13,7 @@ import subprocess
 BOOTSTRAP = "bootstrap: STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh"
 VIEWS = "qodana-analysis-sources"
 SOURCES = (".kt", ".java")
-
-
-def changes(root, base, head):
-    """Keep both sides of moves, including moves between compilations and changes on a diverged base."""
-    if not re.fullmatch("[0-9a-f]{40}", base) or not re.fullmatch("[0-9a-f]{40}", head):
-        raise ValueError("Expected immutable Git commits")
-    bases = subprocess.run(["git", "merge-base", "--all", base, head], cwd=root, stdout=subprocess.PIPE, check=False)
-    commits = bases.stdout.decode("ascii").splitlines()
-    if bases.returncode or len(commits) != 1:
-        return None, set()
-    data = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", commits[0], head, "--"], cwd=root)
-    return commits[0], set(data.decode("utf-8").split("\0")) - {""}
+changes = runpy.run_path(str(Path(__file__).with_name("plan-ci.py")))["changes"]
 
 
 def select(owners, views, tracked, changed):

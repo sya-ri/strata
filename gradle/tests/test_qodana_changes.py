@@ -180,6 +180,24 @@ class CheckoutTest(ReportFixture):
         with self.assertRaisesRegex(ValueError, "immutable"):
             SCAN["changes"](self.root, "--help", self.head)
 
+    def test_both_planners_keep_full_checks_without_a_unique_merge_base(self):
+        tree = self.git("rev-parse", "HEAD^{tree}")
+        # The two merges resolve the same parents independently. Any single-base diff looks empty.
+        sibling = self.git("commit-tree", tree, "-p", self.ancestor, "-m", "Same rename")
+        left = self.git("commit-tree", tree, "-p", self.head, "-p", sibling, "-m", "First merge")
+        right = self.git("commit-tree", tree, "-p", sibling, "-p", self.head, "-m", "Concurrent merge")
+        self.assertEqual({self.head, sibling}, set(self.git("merge-base", "--all", left, right).splitlines()))
+        unrelated = self.git("commit-tree", tree, "-m", "Separate history")
+        planner = [sys.executable, "-B", str(ROOT / "gradle/plan-ci.py")]
+        with patch.dict("os.environ", {"GITHUB_OUTPUT": ""}):
+            full = json.loads(subprocess.check_output([*planner, "--full"], cwd=self.root))
+            for base, head in ((left, right), (unrelated, self.head)):
+                with self.subTest(base=base):
+                    self.assertEqual((None, set()), SCAN["changes"](self.root, base, head))
+                    result = subprocess.run([*planner, "--base", base, "--head", head], cwd=self.root, capture_output=True)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual(full, json.loads(result.stdout))
+
     def test_full_run_uses_the_same_model_key_without_a_scope(self):
         output = self.root / "outputs"
         with chdir(self.root), redirect_stdout(io.StringIO()), patch.object(sys, "argv", ["planner", "--base", "", "--output", str(output)]):

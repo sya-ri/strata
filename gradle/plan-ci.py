@@ -18,6 +18,25 @@ CLIENT_CONTROLLERS = {"gradle/install-client-libraries.sh", "gradle/parallel-cli
 NATIVE_SOURCE_PREFIXES = ("runtime/minecraft-fabric-", "integration/minecraft-fabric-", "runtime/shared/", "integration/shared/")
 
 
+def commit_id(ref):
+    """Accept local revision names while using the immutable PR identities directly on CI."""
+    if re.fullmatch("[0-9a-f]{40}", ref):
+        return ref
+    return subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"], text=True).strip()
+
+
+def changes(root, base, head):
+    """Return both sides of moves since the unique merge base, or require full verification."""
+    if not re.fullmatch("[0-9a-f]{40}", base) or not re.fullmatch("[0-9a-f]{40}", head):
+        raise ValueError("Expected immutable Git commits")
+    bases = subprocess.run(["git", "merge-base", "--all", base, head], cwd=root, stdout=subprocess.PIPE, check=False)
+    commits = bases.stdout.decode("ascii").splitlines()
+    if bases.returncode or len(commits) != 1:
+        return None, set()
+    data = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", commits[0], head, "--"], cwd=root)
+    return commits[0], set(data.decode("utf-8").split("\0")) - {""}
+
+
 def owns_source(roots, path):
     """Match the configured input itself or a descendant, including a removed file."""
     return any(path == root or path.startswith(root.rstrip("/") + "/") for root in roots)
@@ -213,7 +232,8 @@ def main():
     selected_client = bool(args.minecraft_versions or args.subject_ref is not None or args.minecraft_backend != "default")
     if selected_client and (args.paired_manifest is not None or args.base is not None or args.full or args.head != "HEAD" or args.model is not None):
         parser.error("--subject-ref requires an isolated loaded-client request without PR, paired or model arguments")
-    paths = []
+    paths = set()
+    full = args.full
     if args.paired_manifest is not None:
         if os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or not args.paired_manifest or args.head != "HEAD" or args.model is not None:
             parser.error("--paired-manifest requires an explicit nonempty workflow_dispatch input without PR or model arguments")
@@ -222,12 +242,12 @@ def main():
         specification.loader.exec_module(controller)
         controller.select_manifest(Path.cwd(), explicit=args.paired_manifest)
     elif not args.full and not selected_client:
-        # No rename detection: both the old and new owners must be checked.
-        paths = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", args.base + "..." + args.head]).decode().strip("\0").split("\0")
+        revision, paths = changes(Path.cwd(), commit_id(args.base), commit_id(args.head))
+        full = revision is None
     model = json.loads(args.model.read_text()) if args.model else None
     try:
         result = (client_plan(args.subject_root, args.minecraft_versions, args.minecraft_backend, args.subject_ref)
-                  if selected_client else plan([p for p in paths if p], model, args.full))
+                  if selected_client else plan(paths, model, full))
     except ValueError as error:
         parser.error(str(error))
     if args.paired_manifest is not None:

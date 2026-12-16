@@ -73,6 +73,7 @@ Heavy checks run on pull requests, with a manual full run available through `wor
 An explicit `rehearsal_source_commit` instead selects the isolated non-publishing [release rehearsal](release.md#non-publishing-qualification), with its own strict result gate; ordinary PR/manual job selection is unchanged.
 Merging a PR does not repeat JVM or Qodana verification.
 Both PR planners fetch commit and tree history for the merge base and changed paths, with file contents only for the checkout.
+Job selection and Qodana use the same diff and select full verification when the two commits have no common ancestor or multiple best merge bases.
 Manual performance collection keeps full history, including historical file contents.
 The always-running planner and `CI result` job distinguish planned skips from failures, cancellation, and unexpected skipped checks.
 Planning prepares Java and Gradle only when native-only changes need the configured shared-source ownership model; other inputs are selected with Python alone.
@@ -120,7 +121,7 @@ Private build-logic tests and their analysis configuration retain the standalone
 Product-only changes select product analysis without repeating the independent build-logic import.
 The shared pacing test sources are compiled by both the standalone build and the product.
 They require both scans and the included build's tests.
-Other native source edits keep the complete product scan and select their configured Minecraft consumers.
+Other native source edits select their configured Minecraft consumers and [product analysis in every affected compiler view](#qodana-model).
 Product analysis workflow changes, build-wide inputs, unrecognized inputs, manual full runs, and explicit analysis source references retain both scans.
 Mixed changes retain every selected owner regardless of path order.
 The always-running Qodana result job requires each selected scan to succeed and each unselected scan to skip.

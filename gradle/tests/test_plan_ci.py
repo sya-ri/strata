@@ -597,7 +597,7 @@ class PlanCiTest(unittest.TestCase):
                         model_file.write_text(json.dumps(model))
                         arguments += ["--model", str(model_file)]
                     with patch.object(sys, "argv", arguments), patch.dict(os.environ, {"GITHUB_OUTPUT": ""}), \
-                            patch.object(planner.subprocess, "check_output", return_value="\0".join(paths).encode()), redirect_stdout(io.StringIO()):
+                            patch.object(planner, "changes", return_value=("a" * 40, set(paths))), redirect_stdout(io.StringIO()):
                         planner.main()
                     result = json.loads(output.read_text())
                     self.assertEqual(expected, tuple(result[key] for key in ("source_model", "all_minecraft", "common")))
