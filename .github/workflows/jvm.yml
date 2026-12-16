@@ -418,17 +418,16 @@ jobs:
       with:
         persist-credentials: false
     - uses: ./.github/actions/setup-strata-java
-    - uses: ./.github/actions/restore-verification-dependencies
-      id: verification_dependencies
-      if: runner.os == 'Linux'
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: ${{ runner.os != 'Linux' }}
         gradle-home-cache-strict-match: ${{ runner.os == 'Linux' }}
-        # Save Web-only dependencies on a hit. Only the inventory stores a complete snapshot on a miss.
+        # Keep a separate dependency cache only when the Linux Web job has no inventory producer.
         gradle-home-cache-excludes: |
           caches/fabric-loom
-          ${{ runner.os == 'Linux' && needs.plan.outputs.common == 'true' && steps.verification_dependencies.outputs.restored != 'true' && 'caches/modules-2' || '' }}
+          ${{ runner.os == 'Linux' && needs.plan.outputs.common == 'true' && 'caches/modules-2' || '' }}
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: runner.os == 'Linux'
     - *browser_mirror
     - name: Verify Web runtime and static build
       timeout-minutes: 30

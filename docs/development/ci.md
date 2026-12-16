@@ -196,8 +196,8 @@ Signing still requires the gate and a fresh, empty Maven repository.
 The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Release analysis can read the same plan snapshot on subsequent runs.
 Product analysis excludes Gradle's dependency directory when it restores a shared snapshot or expects the PR inventory or partitioned release planner to save one.
-On a cache miss with a publication inventory, the Linux Web job also leaves the initial dependency snapshot to that producer.
-It can still cache its compiled outputs and save additional JavaScript dependencies on subsequent hits or Web-only runs.
+The Linux Web job caches compiled outputs and lets the publication inventory store the shared dependencies.
+When the inventory is absent, the Web job also caches its own dependencies and runs its compiler ABI checks.
 This leaves room for compiled outputs, the Gradle wrapper and analysis indexes.
 Missing dependencies still resolve through the normal writable Gradle cache.
 Gradle may reuse cacheable Dokka module output while the staging checks still validate the staged layout, links and revision from this checkout.
