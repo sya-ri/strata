@@ -60,22 +60,18 @@ def pack(group, roots, archive):
     print(f"Packed {len(files)} {group} JARs into {archive.stat().st_size} bytes.")
 
 
-def restore(group, roots, archive, project_only=False):
+def restore(group, roots, archive):
     """Check names, types and the Zstandard checksum before installing any cached input."""
     with tempfile.TemporaryDirectory(dir=archive.parent) as staging:
         outputs = {}
-        seen = set()
         with subprocess.Popen(["zstd", "-q", "-dc", "--long=28", archive], stdout=subprocess.PIPE) as process:
             with tarfile.open(fileobj=process.stdout, mode="r|", bufsize=BUFFER) as bundle:
                 for member in bundle:
                     order(group, member.name)
                     owner, relative = member.name.split("/", 1)
                     target = roots[owner] / relative
-                    if not member.isfile() or target.resolve() != target or target in seen:
+                    if not member.isfile() or target.resolve() != target or target in outputs:
                         raise ValueError(f"Invalid cached JAR: {member.name}")
-                    seen.add(target)
-                    if project_only and owner != "project":
-                        continue
                     bundle.extract(member, staging, filter="data")
                     outputs[target] = Path(staging) / member.name
             # The end of the tar stream can precede the frame checksum.
@@ -95,16 +91,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("pack", "restore"))
     parser.add_argument("group", choices=("distribution", "mapped"))
-    parser.add_argument("--project-only", action="store_true", help="Install only project mappings for a read-only IDE import")
     args = parser.parse_args()
-    if args.project_only and (args.operation, args.group) != ("restore", "mapped"):
-        parser.error("--project-only requires restore mapped")
     home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
     roots = {"global": (home / "caches/fabric-loom").absolute(), "project": Path.cwd() / ".gradle/loom-cache"}
     archive = Path(os.environ["RUNNER_TEMP"]) / f"loom-{args.group}.tar.zst"
     try:
         if args.operation == "restore":
-            restore(args.group, roots, archive, args.project_only)
+            restore(args.group, roots, archive)
             archive.unlink()
         else:
             with tempfile.TemporaryDirectory(dir=archive.parent) as staging:

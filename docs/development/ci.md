@@ -281,13 +281,18 @@ Superseded JVM and Qodana runs on the same ref are cancelled.
 
 Qodana runs for PRs changing analyzed code or analysis configuration, manual full runs, and first release preparation.
 It uses its recommended JVM profile without a baseline and receives every catalog-declared Java toolchain.
-PRs and partitioned releases assign ordinary project paths to one runner and distribute shared compiler views across four runners.
-It assigns whole compiler contexts in descending order of Kotlin and Java file count to the least loaded runner, using the module ID and runner order to break ties.
-Each runner imports and verifies the complete model and applies the same zero-problem threshold to its own inspection paths.
-Each scoped report must show inspection activity under exactly its assigned compiler roots, including paths where the IDE omits intermediate directories from its statistics.
-The result job requires one immutable report per scope, matching source revisions and assignments, and complete source-root counts.
-Manual analysis, full release verification and historical products with a different scope or input-transfer controller retain a single full report.
-PR differential mode stays disabled so analysis does not rebuild and reindex the base commit.
+One runner prepares and verifies the complete product model and enforces a zero-problem threshold.
+For PRs, `gradle/prepare-qodana-changes.py` compares the head with its unique merge base and selects entire changed files, including every filtered copy that Gradle compiles in a shared source view.
+Changing a subproject build script selects its compiler inputs.
+A removal or move selects the surviving files in the old source root as well.
+The selector runs after the head model is ready and adds literal exclusions for unchanged paths to the repository profile.
+This keeps the full classpath and avoids a second checkout and bootstrap for the base revision.
+The workflow recomputes the selection after analysis, requires positive inspection counts in every selected source directory and checks the set of active compiler views.
+Directory counts establish activity at that granularity only.
+
+An ambiguous merge base, an unrepresentable path, a removed source with no surviving owner or a selection without Kotlin compiler inputs triggers a full product scan.
+A mixed PR that changes global configuration and Kotlin code still inspects the selected paths.
+Findings in unchanged consumers can surface during manual and release verification, which always inspect the full product.
 The product scan lifts the recommended profile's default test-source exclusion so imported test roots receive the same configured inspections.
 The workflow explicitly selects `qodana-jvm-community` in native mode so analysis can use the installed toolchains and restored Gradle user home.
 The included `build-logic` build also receives a standalone native Gradle import, covering its production and test sources, resources, and linked game-independent pacing tests with their actual dependencies.
@@ -298,19 +303,6 @@ The `native-build-logic-analysis` artifact retains the imported model, inspectio
 One `--no-daemon` Gradle invocation compiles the inventory's JVM source sets, `gametestClasses` and every discovered JMH owner's `jmhClasses`, assembles the five plain common jars required by Loom's nested-library model, and generates the IDEA model and declaration inventory.
 The inventory already depends on JVM outputs, so this invocation omits the unqualified `classes` task that also schedules JavaScript compilation.
 Its JVM exits before analysis.
-For parallel inspection a single job compiles the selected checkout and packages the IDEA metadata, declarations, SDK table, projected sources, output directories and Kotlin friend JARs.
-A single compressed stream lets repeated class files and source views share a dictionary.
-Workers download the artifact by ID from the same run, check its digest, revision and membership, and install it only into a clean checkout at the same paths.
-The transfer contains no Gradle home, external dependencies or inspection results.
-
-Each worker restores the producer's exact Maven and mapped Loom snapshots.
-When the declared classpaths use only the project mappings, workers verify the complete mapped archive and install just the processed project JARs without writable backup copies.
-A dependency on a user-home mapping retains the full restore.
-Only Maven JARs outside those snapshots need an additional cache, keyed by their sorted content digests.
-Every JAR is verified against the fresh compiler declarations before inspection, and the independent model verifier checks the imported dependencies again.
-A missing snapshot triggers the original local build on that worker.
-A digest mismatch fails the job.
-Each worker generates its own inspection configuration and report.
 The declaration export validates each JVM owner's configured toolchain against all of its Kotlin and Java compilation tasks, and the analysis module binds to that compiler SDK independently of the bytecode target or analysis JVM.
 The bootstrap registers the SDK's actual JRT modules in a disposable IDE configuration; verification checks the generated table, imported SDKs and each module binding against the fresh declarations.
 The root project and source-free modules reuse a registered compiler SDK matching the project Java version when available.
@@ -366,10 +358,8 @@ Native consumers retain their exact canonical component `TestSource` links.
 Other shared roots, including authored showcase inputs, are accepted only when the foreign owner independently declares the same exact root and kind in the configured project inventory.
 
 Before analysis, disk reclamation runs only when free space is below 40 GiB; free space is logged again afterward.
-For parallel analysis the compiler job can save reusable Loom inputs after successful model generation so the workers can restore them.
-The project worker saves IDE indexes only after the independent model checks and scope validation succeed.
-Single-runner analysis saves its indexes and complete Loom inputs after independent complete-model verification, including runs that fail solely on ordinary findings.
-Both routes store IDE indexes under the same key for identical generated project and module files, including the actual library paths and the dependency snapshot restored.
+The product job saves indexes and complete Loom inputs after the independent model and inspection activity checks, including runs that fail solely on ordinary findings.
+PR and full scans share an index key based on identical generated project and module files, including the actual library paths and the dependency snapshot restored.
 Full scans generate the model inside Qodana, so they start from a compatible index when available and compute the exact key after bootstrap.
 They skip a second upload when the restored index already matches that key.
 This lets the analysis job save refreshed indexes when a new snapshot changes file timestamps at the same library paths.
@@ -379,10 +369,8 @@ Private build-logic test sources and fixtures retain their standalone verificati
 Keeping matrix Gradle caches read-only limits storage pressure so these indexes and the complete Loom project cache can coexist.
 Every run recreates the project model and analysis reports and verifies every expected module.
 The `qodana-model-evidence` artifact retains the fresh declaration inventory, generated IML/project metadata and bootstrap task log in their repository-relative paths.
-Parallel analysis uploads this evidence once as `qodana-model-evidence-project`.
-Each product report retains the imported model, inspection logs and SARIF.
-Single-runner analysis uploads the report as `qodana-report`.
-Parallel analysis appends the scope to each report name and uploads a `qodana-report` index binding the report IDs, digests and attempts to the verified assignment.
+The file `build/qodana/inspection-paths.json` records the analyzed revision, the base and merge base for a PR, changed files, selected compiler inputs, exclusions and any reason for a full scan.
+The `qodana-report` artifact retains the imported model, inspection logs and SARIF.
 Report and model uploads run after failed analysis so available evidence remains inspectable.
 Gradle task outcomes distinguish executed work from `NO-SOURCE`, `SKIPPED`, `UP-TO-DATE`, and `FROM-CACHE`; build-cache reuse does not establish current source membership or analysis.
 Cold and reused-index acceptance must retain equivalent revision-bound owner/root/dependency inventories and fresh reports; zero findings, compilation, or Detekt cannot establish analysis of an omitted JMH corpus.

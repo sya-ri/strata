@@ -10,9 +10,6 @@ inputs:
   single-version:
     description: Store the selected client project without the complete mapped archive
     default: 'false'
-  analysis-only:
-    description: Restore only project mappings and skip writable backup copies for an IDE import
-    default: 'false'
   save:
     description: Only save the inputs prepared by this producer
     default: 'false'
@@ -65,9 +62,9 @@ runs:
     - name: Restore mapped JARs
       if: steps.restore.outputs.cache-matched-key != '' && inputs.single-version != 'true'
       shell: bash
-      run: python3 -B gradle/loom-jar-cache.py restore mapped ${{ inputs.analysis-only == 'true' && '--project-only' || '' }}
+      run: python3 -B gradle/loom-jar-cache.py restore mapped
     - name: Recreate separate backup copies
-      if: steps.restore.outputs.cache-matched-key != '' && inputs.analysis-only != 'true'
+      if: steps.restore.outputs.cache-matched-key != ''
       shell: bash
       run: bash "$GITHUB_ACTION_PATH/backups.sh" restore
     - name: Check that omitted backups are identical
