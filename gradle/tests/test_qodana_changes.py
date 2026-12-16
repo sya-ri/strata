@@ -67,22 +67,31 @@ class SelectionTest(unittest.TestCase):
             with self.subTest(views=invalid), self.assertRaisesRegex(ValueError, "view"):
                 SCAN["select"](self.owners, invalid, self.tracked, {SAMPLE})
 
-    def test_only_disjoint_subtrees_collapse_into_one_exclusion(self):
-        other = {"docs/README.md", "docs/guide/use.md", "main/pkg/Older.kt", "main/extra/No.kt"}
-        self.assertEqual(["docs", "main/extra", "main/pkg/Older.kt"],
-                         SCAN["exclusions"](other | {SAMPLE}, {SAMPLE}))
-
     def test_reuses_profile_and_zero_threshold_after_a_single_bootstrap(self):
         original = (ROOT / "qodana.yaml").read_text(encoding="utf-8")
-        full = SCAN["configuration"](original, [])
-        scoped = SCAN["configuration"](original, ["module", "example/Test.kt"])
-        self.assertIn("failThreshold: 0\n", scoped)
-        self.assertNotIn("bootstrap:", scoped)
-        self.assertEqual(original.replace(SCAN["BOOTSTRAP"], ""), full)
-        self.assertEqual(full, scoped.replace('  - name: All\n    paths: ["module", "example/Test.kt"]\n', "", 1))
-        for invalid in [original + "\nexclude:\n", full]:
+        prepared = SCAN["configuration"](original)
+        self.assertIn("failThreshold: 0\n", prepared)
+        self.assertNotIn("bootstrap:", prepared)
+        self.assertEqual(original.replace(SCAN["BOOTSTRAP"], ""), prepared)
+        for invalid in [original + "\n" + SCAN["BOOTSTRAP"], prepared]:
             with self.assertRaisesRegex(ValueError, "Unexpected"):
-                SCAN["configuration"](invalid, ["app"])
+                SCAN["configuration"](invalid)
+
+    def test_scoped_runner_receives_every_line_of_each_real_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            files = {"src/with spaces [a].kt": b"first\r\nsecond", FIRST + "/pkg/Old.kt": b"one\n",
+                     "empty.txt": b"", "icon.png": b"\x00\x01"}
+            for name, data in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            settings = dict(targets=list(files)[:2], additional=list(files)[2:])
+            expected = [dict(path=str(root / path), added=[dict(firstLine=1, count=count)] if count else [], deleted=[])
+                        for path, count in sorted(zip(files, [2, 1, 0, 0]))]
+            self.assertEqual(dict(files=expected), SCAN["scope"](root, settings))
+            with self.assertRaisesRegex(ValueError, "Invalid analysis input"):
+                SCAN["scope"](root, dict(targets=["src/../icon.png"], additional=[]))
 
 
 class ReportFixture(unittest.TestCase):
@@ -145,6 +154,9 @@ class CheckoutTest(ReportFixture):
         self.head = self.git("rev-parse", "HEAD")
         self.model = self.root / "build/qodana"
         self.model.mkdir(parents=True)
+        (self.root / ".idea").mkdir()
+        for path in ("app.iml", ".idea/misc.xml", ".idea/modules.xml", "strata.ipr"):
+            (self.root / path).write_text(path, encoding="utf-8")
         (self.root / "qodana.yaml").write_bytes((ROOT / "qodana.yaml").read_bytes())
         self.inputs = dict(revision=self.head, tracked=[SAMPLE, "main/Else.kt", "qodana.yaml"],
                            projects=[owner("app", "app", "main", SAMPLE, "main/Else.kt")])
@@ -161,29 +173,39 @@ class CheckoutTest(ReportFixture):
         self.assertEqual(["main/Else.kt", SAMPLE], selection["targets"])
         self.assertFalse(selection["full"])
 
-    def test_unknown_base_unsafe_path_or_manual_run_keeps_full_analysis(self):
+    def test_unknown_base_or_manual_run_keeps_full_analysis(self):
         self.assertEqual("full verification", SCAN["plan"](self.root, None)["full"])
         unrelated = self.git("commit-tree", self.git("rev-parse", "HEAD^{tree}"), "-m", "Other history")
         self.assertEqual("no unique merge base", SCAN["plan"](self.root, unrelated)["full"])
-        self.inputs["tracked"].append("other/a[0].kt")
-        self.inventory()
-        selection = SCAN["plan"](self.root, self.base)
-        self.assertTrue(selection["full"])
-        self.assertEqual([], selection["excluded"])
         with self.assertRaisesRegex(ValueError, "immutable"):
             SCAN["changes"](self.root, "--help", self.head)
+
+    def test_full_run_uses_the_same_model_key_without_a_scope(self):
+        output = self.root / "outputs"
+        with chdir(self.root), redirect_stdout(io.StringIO()), patch.object(sys, "argv", ["planner", "--base", "", "--output", str(output)]):
+            SCAN["main"]()
+        expected = SCAN["plan"](self.root, self.base)["model"]
+        self.assertEqual([f"model={expected}", "scoped=false"], output.read_text(encoding="utf-8").splitlines())
+        self.assertFalse((self.model / "changes.json").exists())
+        self.assertTrue((self.model / "ci.yaml").exists())
 
     def test_rejects_stale_models_and_modified_profiles(self):
         with chdir(self.root), redirect_stdout(io.StringIO()):
             args = ["planner", "--base", self.base]
-            with patch.object(sys, "argv", args):
+            output = self.root / "outputs"
+            with patch.object(sys, "argv", [*args, "--output", str(output)]):
                 SCAN["main"]()
+            self.assertIn("scoped=true", output.read_text(encoding="utf-8"))
             self.write_stats([("main", 1), ("main/pkg", 1)])
             with patch.object(sys, "argv", [*args, "--report", str(self.report)]):
                 SCAN["main"]()
-                (self.model / "pr.yaml").write_text("changed", encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "changed during"):
-                    SCAN["main"]()
+                for path in [self.model / "ci.yaml", self.model / "changes.json", self.model / "inspection-paths.json",
+                             self.root / ".idea/misc.xml", self.root / "app.iml"]:
+                    content = path.read_bytes()
+                    path.write_text("changed", encoding="utf-8")
+                    with self.subTest(path=path), self.assertRaisesRegex(ValueError, "changed during"):
+                        SCAN["main"]()
+                    path.write_bytes(content)
         self.inputs["revision"] = self.base
         self.inventory()
         with self.assertRaisesRegex(ValueError, "another revision"):

@@ -147,22 +147,21 @@ jobs:
     - uses: ./.github/actions/cache-loom-jars
       id: distribution
       if: hashFiles('.github/actions/cache-loom-jars/action.yml') != ''
-    - name: Prepare the compiler model and select pull request paths
-      if: env.PR_BASE != ''
+    - name: Prepare the compiler model and select inspection paths
+      id: prepare
+      if: env.PR_BASE != '' || hashFiles('gradle/prepare-qodana-changes.py') != ''
       run: |
         STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh
-        python3 -B gradle/prepare-qodana-changes.py --base "$PR_BASE"
+        python3 -B gradle/prepare-qodana-changes.py --base "$PR_BASE" --output "$GITHUB_OUTPUT"
     - name: Restore Qodana indexes
       id: analysis_cache
+      if: steps.prepare.outputs.model != ''
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        # Full scans create the model during bootstrap and start from a compatible index.
-        # Use the same generated model and restored Maven snapshot for both routes when saving.
-        key: &index_key ${{ steps.analysis_inputs.outputs.qodana_key }}-${{
-          hashFiles('**/*.iml', 'strata.ipr', '.idea/modules.xml', '.idea/misc.xml') || 'bootstrap' }}-${{
-          steps.verification_dependencies.outputs.cache-matched-key || 'local' }}
-        restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-
+        # A stale IDE snapshot can overwrite the generated project SDK during import.
+        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-${{ steps.verification_dependencies.outputs.cache-matched-key || 'local' }}
+        restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-
     - name: Run Qodana
       uses: JetBrains/qodana-action@v2026.3
       env:
@@ -174,7 +173,9 @@ jobs:
         pr-mode: false
         args: >-
           --linter=qodana-jvm-community --within-docker=false
-          ${{ env.PR_BASE != '' && '--config=build/qodana/pr.yaml' || '' }}
+          ${{ steps.prepare.outputs.model != '' && '--config=build/qodana/ci.yaml' || '' }}
+          ${{ steps.prepare.outputs.scoped == 'true' && format('--script=scoped:{0}/build/qodana/changes.json', github.workspace) || '' }}
+          ${{ steps.prepare.outputs.scoped == 'true' && '--property=qodana.incremental.coverage.issues.reporting=true' || '' }}
           --property=idea.config.path=${{ github.workspace }}/build/qodana/ide-config
     - name: Verify complete Gradle IDE model
       id: model
@@ -183,12 +184,8 @@ jobs:
         /data/project
     - name: Verify activity on selected source directories
       id: activity
-      if: ${{ !cancelled() && steps.model.outcome == 'success' && (env.PR_BASE != '' || hashFiles('gradle/prepare-qodana-changes.py') != '') }}
-      shell: bash
-      run: |
-        args=()
-        if [[ -n "$PR_BASE" ]]; then args+=(--base "$PR_BASE"); fi
-        python3 -B gradle/prepare-qodana-changes.py "${args[@]}" --report "$RUNNER_TEMP/qodana/results"
+      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.prepare.outcome == 'success' }}
+      run: python3 -B gradle/prepare-qodana-changes.py --base "$PR_BASE" --report "$RUNNER_TEMP/qodana/results"
     - name: Measure Qodana cache
       if: always()
       run: |
@@ -220,24 +217,14 @@ jobs:
         path: ${{ runner.temp }}/qodana/results
         if-no-files-found: error
         include-hidden-files: true
-    - name: Check the index key after the complete model is available
-      if: >-
-        !cancelled() && steps.model.outcome == 'success' && steps.activity.outcome == 'success' &&
-        steps.analysis_cache.outputs.cache-hit != 'true'
-      id: verified_index
-      env:
-        GENERATED: *index_key
-        RESTORED: ${{ steps.analysis_cache.outputs.cache-matched-key }}
-      run: |
-        if [[ "$GENERATED" != "$RESTORED" ]]; then
-          echo "key=$GENERATED" >> "$GITHUB_OUTPUT"
-        fi
     - name: Save verified Qodana indexes
-      if: ${{ !cancelled() && steps.verified_index.outputs.key != '' }}
+      if: >-
+        !cancelled() && steps.activity.outcome == 'success' &&
+        steps.analysis_cache.outputs.cache-primary-key != '' && steps.analysis_cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        key: ${{ steps.verified_index.outputs.key }}
+        key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
     - name: Save verified distribution JARs
       if: ${{ needs.plan.outputs.pr_inventory != 'true' && steps.distribution.outputs.missing-key != '' }}
       uses: ./.github/actions/cache-loom-jars

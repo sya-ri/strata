@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -67,29 +68,41 @@ def select(owners, views, tracked, changed):
     return complete, selected, ""
 
 
-def exclusions(paths, included):
-    """Collapse unchanged subtrees to a single literal path while retaining changed siblings."""
-    keep = set(included)
-    for path in included:
-        keep.update(parent.as_posix() for parent in PurePosixPath(path).parents)
-    excluded = set()
-    for path in paths - keep:
-        entry = PurePosixPath(path)
-        while entry.parent != entry and entry.parent.as_posix() not in keep:
-            entry = entry.parent
-        excluded.add(entry.as_posix())
-    return sorted(excluded)
+def configuration(profile):
+    """Leave the checked-in inspection profile intact after running its bootstrap once."""
+    if profile.splitlines().count(BOOTSTRAP) != 1:
+        raise ValueError("Unexpected Qodana bootstrap")
+    return profile.replace(BOOTSTRAP, "")
 
 
-def configuration(profile, excluded):
-    """Apply only literal exclusions to the checked-in profile after running its bootstrap once."""
-    if profile.splitlines().count(BOOTSTRAP) != 1 or profile.count("\nexclude:\n") != 1:
-        raise ValueError("Unexpected Qodana bootstrap or exclusions")
-    profile = profile.replace(BOOTSTRAP, "")
-    if not excluded:
-        return profile
-    rule = "exclude:\n  - name: All\n    paths: " + json.dumps(excluded)
-    return profile.replace("\nexclude:\n", "\n" + rule + "\n")
+def checked_file(root, name):
+    """Only inspect real files in this checkout, including untracked compiler views."""
+    path = root / name
+    if not path.is_relative_to(root) or path.resolve(strict=True) != path or not path.is_file():
+        raise ValueError(f"Invalid analysis input: {name}")
+    return path
+
+
+def model_digest(root, owners):
+    """Bind IDE indexes to the generated model, including the SDK selected for source-free modules."""
+    names = {owner["iml"] for owner in owners} | {".idea/modules.xml", ".idea/misc.xml", "strata.ipr"}
+    digest = hashlib.sha256()
+    for name in sorted(names):
+        digest.update(name.encode("utf-8") + b"\0")
+        digest.update(hashlib.sha256(checked_file(root, name).read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def scope(root, selection):
+    """Use Qodana's scoped runner with whole files, including untracked copies in each compiler context."""
+    files = []
+    for name in sorted(set(selection["targets"]) | set(selection["additional"])):
+        path = checked_file(root, name)
+        data = path.read_bytes()
+        count = len(data.splitlines()) if b"\0" not in data else 0
+        added = [dict(firstLine=1, count=count)] if count else []
+        files.append(dict(path=str(path), added=added, deleted=[]))
+    return dict(files=files)
 
 
 def plan(root, base):
@@ -102,21 +115,14 @@ def plan(root, base):
         raise ValueError("Inspection inputs belong to another revision")
     revision, changed = changes(root, base, head) if base else (None, set())
     tracked = set(declarations["tracked"])
-    owners = runpy.run_path(str(Path(__file__).with_name("verify-qodana-declarations.py")))["analysis_owners"]
-    complete, selected, reason = select(owners(declarations), views["roots"], tracked, changed)
+    owners = runpy.run_path(str(Path(__file__).with_name("verify-qodana-declarations.py")))["analysis_owners"](declarations)
+    complete, selected, reason = select(owners, views["roots"], tracked, changed)
     if not revision:
         selected = complete
         reason = "no unique merge base" if base else "full verification"
-    excluded = []
-    if not reason:
-        paths = tracked | {entry["view"] + "/" + name for entry in views["roots"] for name in entry["files"]}
-        if any(not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)*", path) or {".", ".."}.intersection(path.split("/")) for path in paths):
-            reason = "path cannot be expressed as a literal Qodana exclusion"
-            selected = complete
-        else:
-            excluded = exclusions(paths, selected | (changed & tracked))
+    additional = (changed & tracked) - selected if not reason else set()
     return dict(source=head, base=base, merge_base=revision, full=reason, changed=sorted(changed),
-                targets=sorted(selected), total=len(complete), excluded=excluded)
+                targets=sorted(selected), total=len(complete), additional=sorted(additional), model=model_digest(root, owners))
 
 
 def verify_activity(root, report, selection):
@@ -142,29 +148,37 @@ def verify_activity(root, report, selection):
 
 
 def main():
-    """Produce a PR profile or check the current run's report against a fresh selection."""
+    """Write the single-pass analysis inputs or check them against the completed run."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     root = Path.cwd()
     directory = root / "build/qodana"
-    selection = plan(root, args.base)
+    selection = plan(root, args.base or None)
     count = len(selection["targets"])
     print(f"Selected {count} of {selection['total']} compiler inputs for {selection['full'] or 'the pull request'}.")
-    receipt = directory / "inspection-paths.json"
-    profile = directory / "pr.yaml"
-    if args.base:
-        config = configuration((root / "qodana.yaml").read_text(encoding="utf-8"), selection["excluded"])
+    scoped = not selection["full"]
+    inputs = {
+        "inspection-paths.json": json.dumps(selection, indent=2) + "\n",
+        "ci.yaml": configuration((root / "qodana.yaml").read_text(encoding="utf-8")),
+    }
+    if scoped:
+        inputs["changes.json"] = json.dumps(scope(root, selection), indent=2) + "\n"
+    for name, data in inputs.items():
+        path = directory / name
         if args.report:
-            if json.loads(receipt.read_bytes()) != selection or profile.read_text(encoding="utf-8") != config:
-                raise ValueError("The selected inspection paths changed during analysis")
+            if path.read_text(encoding="utf-8") != data:
+                raise ValueError(f"Inspection inputs changed during analysis: {name}")
         else:
-            profile.write_text(config, encoding="utf-8")
+            path.write_text(data, encoding="utf-8")
     if args.report:
         verify_activity(root, args.report, selection)
-    if not args.report or not args.base:
-        receipt.write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
+    elif args.output:
+        with args.output.open("a", encoding="utf-8") as output:
+            print(f"model={selection['model']}", file=output)
+            print(f"scoped={str(scoped).lower()}", file=output)
 
 
 if __name__ == "__main__":

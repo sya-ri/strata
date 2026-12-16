@@ -285,12 +285,14 @@ One runner prepares and verifies the complete product model and enforces a zero-
 For PRs, `gradle/prepare-qodana-changes.py` compares the head with its unique merge base and selects entire changed files, including every filtered copy that Gradle compiles in a shared source view.
 Changing a subproject build script selects its compiler inputs.
 A removal or move selects the surviving files in the old source root as well.
-The selector runs after the head model is ready and adds literal exclusions for unchanged paths to the repository profile.
+The selector passes the head revision's [changed-file list](https://github.com/JetBrains/qodana-cli/blob/main/internal/platform/git/git_changes.go) directly to Qodana's [scoped analysis](https://github.com/JetBrains/qodana-cli/blob/main/internal/core/corescan/context_changes.go).
+Each entry covers the whole file so the zero-problem gate applies beyond the individual edited lines.
+The workflow supplies the incremental coverage mode used by Qodana's final analysis stage and keeps JVM coverage under Kover.
 This keeps the full classpath and avoids a second checkout and bootstrap for the base revision.
 The workflow recomputes the selection after analysis, requires positive inspection counts in every selected source directory and checks the set of active compiler views.
 Directory counts establish activity at that granularity only.
 
-An ambiguous merge base, an unrepresentable path, a removed source with no surviving owner or a selection without Kotlin compiler inputs triggers a full product scan.
+A missing or ambiguous merge base, a removed source with no surviving owner or a selection without Kotlin compiler inputs triggers a full product scan.
 A mixed PR that changes global configuration and Kotlin code still inspects the selected paths.
 Findings in unchanged consumers can surface during manual and release verification, which always inspect the full product.
 The product scan lifts the recommended profile's default test-source exclusion so imported test roots receive the same configured inspections.
@@ -360,16 +362,18 @@ Other shared roots, including authored showcase inputs, are accepted only when t
 Before analysis, disk reclamation runs only when free space is below 40 GiB; free space is logged again afterward.
 The product job saves indexes and complete Loom inputs after the independent model and inspection activity checks, including runs that fail solely on ordinary findings.
 PR and full scans share an index key based on identical generated project and module files, including the actual library paths and the dependency snapshot restored.
-Full scans generate the model inside Qodana, so they start from a compatible index when available and compute the exact key after bootstrap.
-They skip a second upload when the restored index already matches that key.
-This lets the analysis job save refreshed indexes when a new snapshot changes file timestamps at the same library paths.
-On a miss, both routes can refresh older indexes for the same runner platform, Gradle wrapper, catalog, Java setup and Qodana profile.
+Both generate the model before restoring indexes.
+A different dependency snapshot may reuse indexes only when the platform, wrapper, catalog, Java setup, Qodana profile and generated model match.
+The model digest includes every declared module file, the project file, the module table and the project SDK configuration.
+Recomputing it after the scan detects restored IDE settings that would change the import.
+Historical products without the selector use their own bootstrap and skip index reuse.
 Workflow scheduling, artifact uploads and Python regression tests do not invalidate compatible indexes.
 Private build-logic test sources and fixtures retain their standalone verification without invalidating product indexes.
 Keeping matrix Gradle caches read-only limits storage pressure so these indexes and the complete Loom project cache can coexist.
 Every run recreates the project model and analysis reports and verifies every expected module.
 The `qodana-model-evidence` artifact retains the fresh declaration inventory, generated IML/project metadata and bootstrap task log in their repository-relative paths.
-The file `build/qodana/inspection-paths.json` records the analyzed revision, the base and merge base for a PR, changed files, selected compiler inputs, exclusions and any reason for a full scan.
+The file `build/qodana/inspection-paths.json` records the analyzed revision, the base and merge base for a PR, changed files, selected compiler inputs, model digest and any reason for a full scan.
+For a scoped scan, `build/qodana/changes.json` contains the actual input to the runner.
 The `qodana-report` artifact retains the imported model, inspection logs and SARIF.
 Report and model uploads run after failed analysis so available evidence remains inspectable.
 Gradle task outcomes distinguish executed work from `NO-SOURCE`, `SKIPPED`, `UP-TO-DATE`, and `FROM-CACHE`; build-cache reuse does not establish current source membership or analysis.
