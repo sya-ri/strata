@@ -67,6 +67,13 @@ def prepare_project(root, project_inventory, java):
     print(f"Prepared Qodana IDEA metadata for {counts['runtime']} runtime and {counts['integration']} integration Minecraft modules, Java {java}, and the CPU font backend.")
 
 
+def project_sdk(root, java):
+    """Use a registered compiler JDK for source-free modules without downloading a second runtime."""
+    receipt = root / "build/qodana/compiler-sdks.json"
+    entries = json.loads(receipt.read_text(encoding="utf-8"))["sdks"] if receipt.is_file() else []
+    return min((sdk["name"] for sdk in entries if sdk["java"] == java), default=f"jbr-{java}")
+
+
 def write_project_metadata(root, project, java):
     """Write the validated module table and framework entrypoints, retaining the required SDK checks."""
     verify_project_sdk(project, java, "The generated IDEA project")
@@ -78,7 +85,7 @@ def write_project_metadata(root, project, java):
     module_project.append(copy.deepcopy(project.find("./component[@name='ProjectModuleManager']")))
     settings = ET.Element("project", version="4")
     ET.SubElement(settings, "component", {"name": "ProjectRootManager", "version": "2", "languageLevel": f"JDK_{java}",
-                                         "default": "true", "project-jdk-name": f"jbr-{java}", "project-jdk-type": "JavaSDK"})
+                                         "default": "true", "project-jdk-name": project_sdk(root, java), "project-jdk-type": "JavaSDK"})
     # Mixin invokes transformed entrypoints and writes shadow fields; retain framework ownership without source exclusions.
     entrypoints = ET.SubElement(settings, "component", name="EntryPointsManager")
     annotations = ET.SubElement(entrypoints, "list", size=str(len(ENTRY_ANNOTATIONS)))

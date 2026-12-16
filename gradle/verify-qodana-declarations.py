@@ -577,7 +577,7 @@ def verify_compiler_sdks(root, inventory, model, sdk_model):
         fail("compiler SDK receipt differs from the selected Gradle declarations")
     table = ET.parse(root / "build/qodana/ide-config/options/jdk.table.xml").getroot()
     generated = table.findall("./component[@name='ProjectJdkTable']/jdk")
-    # The running IDE also registers its own SDK for root or empty modules.
+    # The IDE may register additional SDKs independently of the declared compiler bindings.
     # Every declared compiler must retain exactly one original entry and its exact module bindings.
     names = collections.Counter(entry.find("name").attrib["value"] for entry in generated)
     if table.tag != "application" or any(names[name] != 1 for name in expected):
@@ -686,6 +686,10 @@ def verify_model(root, model_path, container_root, java_path):
         fail("missing project SDK")
     sdk = sdk_model[0].attrib["project-jdk-name"]
     project_java = int(sdk_model[0].attrib["languageLevel"][4:])
+    project_sdks = {name for module, name in compiler_sdks.items()
+                    if declarations_by_module[module]["compilerToolchain"]["java"] == project_java}
+    if project_sdks and sdk not in project_sdks:
+        fail("the project SDK does not reuse a registered compiler for its Java version")
     dependency_indices = {}
     library_path = library_lookup(root)
 
