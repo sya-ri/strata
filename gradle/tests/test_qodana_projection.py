@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock
 import xml.etree.ElementTree as ET
 
 
@@ -19,6 +20,33 @@ SPEC.loader.exec_module(DECLARATIONS)
 
 class QodanaProjectionTest(unittest.TestCase):
     """Keep forgery controls independent from the Gradle model projection implementation."""
+
+    def test_shared_root_lookup_keeps_split_modules_separate_from_project_fallbacks(self):
+        original = self.root / "shared/kotlin"
+        projected = self.root / "compiler-view"
+        resource = self.root / "shared/resources"
+        module = dict(module="alpha", project=":alpha", directory="alpha",
+                      roots=[dict(kind="Source", path="shared/kotlin")])
+        project = dict(module, roots=module["roots"] + [dict(kind="Resource", path="shared/resources")])
+        contents = [dict(path="file://$PROJECT_DIR$/alpha")]
+        analysis = Mock(side_effect=lambda name, path: projected if path == original else path)
+        matches = DECLARATIONS.shared_root_lookup(self.root, {"alpha": module}, [project], analysis)
+
+        self.assertTrue(matches("alpha", contents, "Source", original))
+        self.assertTrue(matches("alpha", contents, "Source", projected))
+        self.assertFalse(matches("alpha", contents, "TestSource", original))
+        self.assertFalse(matches("alpha", contents, "Source", original.parent))
+        self.assertFalse(matches("alpha", contents, "Source", original / "nested"))
+        analysis.assert_called_once_with("alpha", original)
+        self.assertTrue(matches("legacy", contents, "Resource", resource))
+        self.assertFalse(matches("alpha", contents, "Resource", resource))
+        self.assertFalse(matches("legacy", [], "Resource", resource))
+        other = dict(project, project=":other", module="other")
+        ambiguous = DECLARATIONS.shared_root_lookup(self.root, {}, [project, other], analysis)
+        self.assertFalse(ambiguous("legacy", contents, "Resource", resource))
+
+        updated = DECLARATIONS.shared_root_lookup(self.root, {"alpha": dict(module, roots=[])}, [], analysis)
+        self.assertFalse(updated("alpha", contents, "Source", projected))
 
     def test_batched_module_parser_keeps_owners_and_rejects_a_later_invalid_file(self):
         """A second module with the same name must use its own XML and its own source kind."""

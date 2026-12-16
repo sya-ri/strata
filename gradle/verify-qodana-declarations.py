@@ -545,6 +545,34 @@ def verify_compiler_sdks(root, inventory, model, sdk_model):
     return bindings
 
 
+def shared_root_lookup(root, declarations_by_module, declared_projects, analysis_path):
+    """Build a fresh lookup for the compiler declarations in one immutable verification snapshot."""
+    shared_roots = {}
+
+    def declared_shared_root(module_name, contents, kind, path):
+        """Index each owner's exact authored and projected roots once within the current verification."""
+        declaration = declarations_by_module.get(module_name)
+        key = ("module", module_name)
+        if declaration is None:
+            directories = {url_path(root, root, content["path"], source=False) for content in contents}
+            candidates = [entry for entry in declared_projects if entry.get("directory") and repository_path(root, entry["directory"]) in directories]
+            if len(candidates) != 1:
+                return False
+            declaration = candidates[0]
+            # The unsplit project and an individual compilation can have different source roots.
+            key = ("project", declaration["project"])
+        if key not in shared_roots:
+            declared = set()
+            for item in declaration["roots"]:
+                original = repository_path(root, item["path"])
+                declared.add((item["kind"], original))
+                declared.add((item["kind"], analysis_path(declaration["module"], original)))
+            shared_roots[key] = declared
+        return (kind, path) in shared_roots[key]
+
+    return declared_shared_root
+
+
 def verify_model(root, model_path, container_root, java_path):
     """Verify declaration provenance and both downstream models, returning the model and report directory."""
     inventory = read_json(root / "build/qodana/declarations.json")
@@ -594,15 +622,7 @@ def verify_model(root, model_path, container_root, java_path):
         """Preserve authored declarations while comparing their exact imported source views."""
         return source_views.get((module, path.relative_to(root).as_posix()), path)
 
-    def declared_shared_root(module_name, contents, kind, path):
-        """Permit exact roots shared by actual configured declarations, including native showcase inputs."""
-        declaration = declarations_by_module.get(module_name)
-        if declaration is None:
-            directories = {url_path(root, root, content["path"], source=False) for content in contents}
-            candidates = [entry for entry in declared_projects if entry.get("directory") and repository_path(root, entry["directory"]) in directories]
-            if len(candidates) == 1:
-                declaration = candidates[0]
-        return declaration is not None and any(item["kind"] == kind and (repository_path(root, item["path"]) == path or analysis_path(declaration["module"], repository_path(root, item["path"])) == path) for item in declaration["roots"])
+    declared_shared_root = shared_root_lookup(root, declarations_by_module, declared_projects, analysis_path)
 
     project_model = root / ".idea/modules.xml"
     if project_model.is_symlink():
@@ -749,13 +769,18 @@ def verify_model(root, model_path, container_root, java_path):
                     sources.append((None, module["name"], contents, folder["type"], source))
         return sources
 
+    @functools.lru_cache(maxsize=None)
+    def parents_of(path):
+        """Share the lexical ancestors of a foreign source across owner comparisons."""
+        return frozenset(path.parents)
+
     def verify_foreign_roots(name, iml, directory, owned, label):
         """Check equal, broader and narrower roots, allowing only explicitly shared declarations."""
         ancestors = {parent for path in owned for parent in path.parents}
         for generated, foreign, contents, kind, path in foreign_roots(directory if module_relative else root):
             if (generated == iml if generated else foreign == name):
                 continue
-            if path in owned or path in ancestors or any(parent in owned for parent in path.parents):
+            if path in owned or path in ancestors or not owned.isdisjoint(parents_of(path)):
                 if not declared_shared_root(foreign, contents, kind, path):
                     origin = "generated" if generated else "imported"
                     fail(f"{origin} {label} root attributed to a foreign owner: {name}: {foreign}: {path}")
@@ -889,7 +914,7 @@ def verify_model(root, model_path, container_root, java_path):
             if any(observed[pair] != 1 for pair in expected):
                 fail(f"missing, duplicate or wrong-kind auxiliary root: {name}")
             for pair in observed:
-                if any(pair[1] == path or pair[1] in path.parents or path in pair[1].parents for _, path in expected) and pair not in expected:
+                if pair not in expected and any(pair[1] == path or pair[1] in parents_of(path) or path in parents_of(pair[1]) for _, path in expected):
                     fail(f"broader or overlapping auxiliary root: {name}: {pair}")
         if contents[0].get("excludePatterns", []):
             fail(f"imported patterns may hide auxiliary inputs: {name}")
