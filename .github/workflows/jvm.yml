@@ -527,7 +527,7 @@ jobs:
       with:
         key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
     - name: Save verified distribution JARs
-      if: needs.plan.outputs.qodana != 'true' && steps.distribution.outputs.missing-key != ''
+      if: steps.distribution.outputs.missing-key != ''
       uses: ./.github/actions/cache-loom-jars
       with:
         save-key: ${{ steps.distribution.outputs.missing-key }}

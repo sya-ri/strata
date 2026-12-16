@@ -10,6 +10,9 @@ inputs:
   single-version:
     description: Store the selected client project without the complete mapped archive
     default: 'false'
+  analysis-only:
+    description: Read the mapped libraries without creating writable Loom backup copies
+    default: 'false'
   save:
     description: Only save the inputs prepared by this producer
     default: 'false'
@@ -64,7 +67,7 @@ runs:
       shell: bash
       run: python3 -B gradle/loom-jar-cache.py restore mapped
     - name: Recreate separate backup copies
-      if: steps.restore.outputs.cache-matched-key != ''
+      if: steps.restore.outputs.cache-matched-key != '' && inputs.analysis-only != 'true'
       shell: bash
       run: bash "$GITHUB_ACTION_PATH/backups.sh" restore
     - name: Check that omitted backups are identical

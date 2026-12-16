@@ -225,7 +225,9 @@ The Linux browser runner saves its own Web build state and avoids restoring an u
 Workflow fixtures, demo screenshots and individual Minecraft jobs keep the Gradle user home read-only in CI.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
-Only the main analysis runner, the published API inventory runner without product analysis or a development Pages build can save it.
+When a PR runs the published API inventory, that job saves a missing distribution archive in parallel with analysis.
+The product analysis build owns the save when the PR has no inventory.
+Standalone full analysis, release analysis and development Pages builds can also save a missing archive.
 Complete builds store distribution and mapped JARs in separate Zstandard archives with long-distance matching.
 The distribution archive groups server versions together and pairs each client with its merged JAR.
 The mapped archive groups the intermediary, named and processed JARs by game version.
@@ -240,7 +242,7 @@ Complete and documentation jobs restore the shared mappings and mapped Minecraft
 Only these jobs share the expanded archive, and any permitted fallback must use the same version catalog.
 Individual client jobs retain the selected project inputs without storing the shared mapped archive or duplicate backups.
 A producer skips saving if any named or processed JAR differs from its backup or lacks one.
-Restoration recreates an independent copy for each of these JARs, leaving intermediary JARs without backups.
+Restoration for Gradle builds recreates an independent copy for each of these JARs, leaving intermediary JARs without backups.
 Full documentation and development Pages builds use the same Loom ownership, input hash and cache namespace.
 Source discovery, the published API inventory and documentation reuse Qodana's complete Loom inputs for the same build model.
 Documentation builds include every versioned runtime.
@@ -301,6 +303,7 @@ Workers download the artifact by ID from the same run, check its digest, revisio
 The transfer contains no Gradle home, external dependencies or inspection results.
 
 Each worker restores the producer's exact Maven and mapped Loom snapshots.
+Inspection reads those JARs directly, so only workers running Gradle recreate Loom's separate writable backup copies.
 Only Maven JARs outside those snapshots need an additional cache, keyed by their sorted content digests.
 Every JAR is verified against the fresh compiler declarations before inspection, and the independent model verifier checks the imported dependencies again.
 A missing snapshot triggers the original local build on that worker.

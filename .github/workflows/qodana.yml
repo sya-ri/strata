@@ -251,6 +251,7 @@ jobs:
       uses: ./.github/actions/cache-loom-project
       with:
         key: ${{ needs.model.outputs.loom }}
+        analysis-only: 'true'
     - name: Restore additional Maven libraries
       id: libraries
       if: matrix.scope != 'full' && needs.model.outputs.libraries != ''
@@ -362,7 +363,7 @@ jobs:
         path: ${{ runner.temp }}/qodana/caches
         key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
     - name: Save verified distribution JARs
-      if: ${{ !startsWith(matrix.scope, 'views-') && steps.distribution.outputs.missing-key != '' }}
+      if: ${{ !startsWith(matrix.scope, 'views-') && needs.plan.outputs.pr_inventory != 'true' && steps.distribution.outputs.missing-key != '' }}
       uses: ./.github/actions/cache-loom-jars
       with:
         save-key: ${{ steps.distribution.outputs.missing-key }}
