@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource
  * Verifies independent text colors against literal pixel and command oracles in both font paths.
  */
 internal class MinecraftTextStyleTest {
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName} [resourceFonts={0}]")
     @ValueSource(booleans = [false, true])
     fun inactiveForegroundCanOmitEveryShadowPixelAndCommand(resourceFonts: Boolean) {
         renderer(resourceFonts).use { renderer ->
@@ -44,7 +44,7 @@ internal class MinecraftTextStyleTest {
         }
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName} [resourceFonts={0}]")
     @ValueSource(booleans = [false, true])
     fun automaticAndFixedShadowsPreserveAlphaAndUseTheEffectiveDisabledColor(resourceFonts: Boolean) {
         val foreground = ArgbColor(0x804080c0.toInt())
@@ -73,7 +73,7 @@ internal class MinecraftTextStyleTest {
         }
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName} [resourceFonts={0}]")
     @ValueSource(booleans = [false, true])
     fun presetsRetainTheirExactForegroundAndShadowPixelsInBothEnabledStates(resourceFonts: Boolean) {
         val cases =
