@@ -55,6 +55,16 @@ gradle.projectsEvaluated {
             // Each complete IDE model compiles the Playwright integration.
             names = ['compileClasspath']
         } else if (project.path.startsWith(':integration:minecraft-fabric-')) {
+            // A fresh or interrupted Loom setup must be able to recreate the extracted Intermediary mappings.
+            if (project.pluginManager.hasPlugin('net.fabricmc.fabric-loom-remap')) {
+                def game = project.configurations.findByName('minecraft')?.dependencies?.find {
+                    it.group == 'com.mojang' && it.name == 'minecraft'
+                }
+                if (game?.version) {
+                    def mappings = project.dependencies.create("net.fabricmc:intermediary:${game.version}:v2")
+                    resolveTool(project.configurations.detachedConfiguration(mappings), "Intermediary ${game.version}")
+                }
+            }
             // Remapping needs the game's own libraries even when the test classpaths select newer versions.
             names = ['minecraftRuntimeLibraries', 'gametestCompileClasspath', 'gametestRuntimeClasspath']
         }
