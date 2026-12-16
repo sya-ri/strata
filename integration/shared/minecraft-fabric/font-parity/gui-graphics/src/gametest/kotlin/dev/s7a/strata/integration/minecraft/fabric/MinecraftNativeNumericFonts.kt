@@ -105,7 +105,7 @@ internal class MinecraftNativeNumericFonts : AutoCloseable {
         if (closed) return
         closed = true
         val owned =
-            buildList<AutoCloseable> {
+            buildList {
                 addAll(sets.values)
                 addAll(providers.values)
                 add(textures)

@@ -35,7 +35,7 @@ internal class HeadlessNonpaintingRasterTest {
             val belowCenter = FloatRect(180f, 60f, 180f + 0.25f / scale, 60f + 0.25f / scale)
             val visible = primitives(bounds)
             val hidden =
-                buildList<List<DrawCommand>> {
+                buildList {
                     primitives(IntRect(197, 60, 202, 73)).mapTo(this) { listOf(it) }
                     visible.mapTo(this) { listOf(DrawCommand.PushClip(IntRect(180, 60, 180, 73)), it, DrawCommand.PopClip) }
                     visible.mapTo(this) { listOf(DrawCommand.PushClip(bounds), DrawCommand.PushFractionalClip(belowCenter), it, DrawCommand.PopClip, DrawCommand.PopClip) }

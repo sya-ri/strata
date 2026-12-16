@@ -227,7 +227,7 @@ internal class HeadlessTranslucentFillTest {
         val sources = List(16) { (listOf(1, 16, 128, 254)[it % 4] shl 24) or ((it * 73_471) and 0xFFFFFF) }
         val clip = FloatRect(0.25f, 0.1f, 127.65f, 63.8f)
         val commands =
-            buildList<DrawCommand> {
+            buildList {
                 add(DrawCommand.BlitImage(image, full, full))
                 add(DrawCommand.PushFractionalClip(clip))
                 sources.mapTo(this) { DrawCommand.FillRectangle(full, ArgbColor(it)) }

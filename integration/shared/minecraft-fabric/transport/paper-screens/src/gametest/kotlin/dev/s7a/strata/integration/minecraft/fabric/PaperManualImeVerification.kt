@@ -84,7 +84,7 @@ public class PaperManualImeVerification : ClientModInitializer {
             declaration.children.forEach { collectIdentities(it) }
         }
 
-        val current = buildList<Long> { collectIdentities(root) }
+        val current = buildList { collectIdentities(root) }
         if (nodes.isEmpty()) nodes = current
         check(current == nodes) { "A remote revision replaced retained editor nodes." }
         if (previousDeclaration !== root.element) {
