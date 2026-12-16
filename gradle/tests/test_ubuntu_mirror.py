@@ -26,6 +26,12 @@ class UbuntuMirrorTest(unittest.TestCase):
         self.mirrors = Path(directory) / "mirrors"
         self.mirrors.write_text(MIRRORS)
         self.enterContext(patch.object(mirror, "MIRRORS", self.mirrors))
+        self.sources = Path(directory) / "ubuntu.sources"
+        self.sources.touch()
+        self.enterContext(patch.object(mirror, "UBUNTU", self.sources))
+        self.cli = Path(directory) / "cli.js"
+        self.cli.touch()
+        self.missing = subprocess.CompletedProcess([], 1, "Missing system dependencies (2):\n  libflite1\n  libstdc++6:amd64\n")
         self.enterContext(patch.dict(os.environ, RUNNER_ENVIRONMENT="github-hosted", RUNNER_OS="Linux"))
         self.metadata = self.enterContext(patch.object(subprocess, "check_output", return_value="Filename: " + PACKAGE))
         self.run_command = self.enterContext(patch.object(subprocess, "run"))
@@ -85,6 +91,69 @@ class UbuntuMirrorTest(unittest.TestCase):
         mirror.main()
         self.assertEqual(self.run_command.call_count, 5)
         self.assertEqual(self.run_command.call_args.args[0][:4], ["sudo", "-n", "sed", "-i"])
+
+    def test_release_prefetch_replaces_samples_and_bounds_only_the_ubuntu_download(self):
+        self.run_command.side_effect = [self.missing, subprocess.CompletedProcess([], 0)]
+        mirror.main(playwright=self.cli)
+        self.metadata.assert_not_called()
+        probe, download = self.run_command.call_args_list
+        self.assertEqual(["node", str(self.cli), "install-deps", "--dry-run", "chromium", "firefox", "webkit"], probe.args[0])
+        self.assertEqual(15, probe.kwargs["timeout"])
+        self.assertEqual([
+            "sudo", "-n", "timeout", "--kill-after=5s", "40s", "apt-get", "-o", f"Dir::Etc::SourceList={self.sources}",
+            "-o", "Dir::Etc::SourceParts=-", "--download-only", "install", "--no-remove", "--yes",
+            "--no-install-recommends", "libflite1", "libstdc++6:amd64",
+        ], download.args[0])
+
+    def test_release_timeout_requires_both_archive_sections_before_switching(self):
+        self.metadata.return_value += "\nFilename: " + SPEECH
+        for slowest in (0.2, math.inf):
+            with self.subTest(slowest=slowest):
+                self.run_command.reset_mock()
+                self.run_command.side_effect = [self.missing, subprocess.CompletedProcess([], 124), subprocess.CompletedProcess([], 0)]
+                samples = {mirror.ARCHIVE + PACKAGE: 0.1, mirror.ARCHIVE + SPEECH: slowest}
+                with patch.object(mirror, "transfer_seconds", side_effect=samples.__getitem__) as transfer:
+                    mirror.main(playwright=self.cli)
+                self.assertCountEqual([call.args[0] for call in transfer.call_args_list], samples.keys())
+                if math.isfinite(slowest):
+                    self.assertEqual(self.run_command.call_args.args[0][:4], ["sudo", "-n", "sed", "-i"])
+                else:
+                    self.assertEqual(2, self.run_command.call_count)
+
+    def test_unknown_cli_output_never_reaches_the_privileged_download(self):
+        for code, result in [
+                (0, self.missing.stdout), (2, self.missing.stdout), (1, ""), (1, "apt-get failed"),
+                (1, "Missing system dependencies (0):"), (1, "Missing system dependencies (1):\n  foo\n  bar"),
+                *((1, "Missing system dependencies (1):\n  " + name)
+                  for name in ("--no-download", "-oDPkg::Options::", "foo bar", "foo-", "foo+", "lib=1", "../x.deb", "x;id"))]:
+            with self.subTest(code=code, result=result):
+                self.run_command.reset_mock()
+                self.run_command.return_value = subprocess.CompletedProcess([], code, result)
+                self.assertIsNone(mirror.prefetch_browsers(self.cli))
+                self.run_command.assert_called_once()
+                self.assertEqual("node", self.run_command.call_args.args[0][0])
+
+    def test_stale_package_lists_keep_the_normal_mirror_comparison(self):
+        self.metadata.return_value += "\nFilename: " + SPEECH
+        for commands in ([self.missing, subprocess.CompletedProcess([], 100)], [subprocess.TimeoutExpired("node", 15)]):
+            with self.subTest(commands=commands):
+                self.run_command.reset_mock()
+                self.run_command.side_effect = commands
+                with patch.object(mirror, "transfer_seconds", return_value=0.1) as transfer:
+                    mirror.main(playwright=self.cli)
+                self.assertEqual(4, transfer.call_count)
+                self.assertEqual(len(commands), self.run_command.call_count)
+
+    def test_release_does_not_preload_on_unrecognized_runners_or_missing_inputs(self):
+        with patch.dict(os.environ, RUNNER_ENVIRONMENT="self-hosted"):
+            mirror.main(playwright=self.cli)
+        self.mirrors.write_text(MIRRORS.replace("priority:1", "priority:4"))
+        mirror.main(playwright=self.cli)
+        self.mirrors.write_text(MIRRORS)
+        self.assertIsNone(mirror.prefetch_browsers(self.cli.with_suffix(".missing")))
+        with patch.object(mirror, "UBUNTU", self.sources.with_suffix(".missing")):
+            self.assertIsNone(mirror.prefetch_browsers(self.cli))
+        self.run_command.assert_not_called()
 
     def test_missing_or_untrusted_second_package_keeps_the_original_order(self):
         for sample in ("", "pool/universe/f/flite/libflite1_../other.deb", "https://example.invalid/" + SPEECH):

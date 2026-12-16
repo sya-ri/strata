@@ -217,7 +217,14 @@ On runners with Ubuntu's archive file they limit APT to that file for these requ
 Hosted Linux clients allow 40 seconds for APT to download the native packages before installation.
 Only a timeout during this download allows another transfer attempt during installation.
 Other download failures stop the job.
-Before installing Playwright's system dependencies, jobs with the standard Azure mirror list compare the Azure and Ubuntu archive mirrors.
+On hosted Linux runners with the standard Azure mirror list, release verification first asks the product's resolved Playwright CLI which system packages are missing for Chromium, Firefox and WebKit.
+APT gets 40 seconds to download those packages using its existing Ubuntu index.
+A successful preload replaces the mirror probes.
+After a timeout, only the alternate mirror is sampled and both archive sections must respond before switching.
+The mandatory Playwright installation still updates the index, resolves the current packages and installs all three browsers, even if the preload failed.
+The transfer limit never interrupts unpacking or configuration.
+
+When preloading is unavailable, including in jobs that resolve Playwright later, compare the Azure and Ubuntu archive mirrors before installation.
 Each mirror serves a 1 MiB sample from both `main` and `universe`, with all four requests running concurrently under a three-second timeout each.
 The Ubuntu HTTPS archive must complete both samples to qualify.
 It takes priority if its slower sample beats Azure's slower sample or either Azure request fails.

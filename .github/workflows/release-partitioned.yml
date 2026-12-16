@@ -121,9 +121,9 @@ jobs:
     - name: Resolve browser dependencies
       if: matrix.kind == 'web'
       run: python3 release/verification.py npm --web-only
-    - name: Check Ubuntu package mirror speed
+    - name: Preload Ubuntu browser packages
       if: matrix.kind == 'web'
-      run: python3 -B gradle/select-ubuntu-mirror.py
+      run: python3 -B gradle/select-ubuntu-mirror.py --playwright product/build/js/node_modules/playwright/cli.js
     - name: Install browsers
       if: matrix.kind == 'web'
       run: python3 release/verification.py browsers
