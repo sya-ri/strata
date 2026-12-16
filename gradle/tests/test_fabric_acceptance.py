@@ -37,23 +37,34 @@ class FabricAcceptanceTest(unittest.TestCase):
     def test_stages_only_the_original_distribution_and_keeps_each_server_independent(self):
         original, _ = self.server_inputs()
         for name in ("first", "second"):
-            server = self.root / name
-            self.assertTrue(ACCEPTANCE.stage_server_jar("1.21", server))
-            installed = server / ".fabric/server/1.21-server.jar"
+            settings = self.root / name / "settings"
+            self.assertTrue(ACCEPTANCE.stage_server_jar("1.21", settings))
+            installed = settings / ".fabric/1.21-server.jar"
             self.assertEqual(installed.read_bytes(), b"bundle")
             installed.write_bytes(b"modified")
             self.assertEqual(original.read_bytes(), b"bundle")
 
     def test_absent_distribution_or_metadata_leaves_download_to_the_installer(self):
         jar, metadata = self.server_inputs()
-        server = self.root / "server"
-        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21.1", server))
+        settings = self.root / "settings"
+        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21.1", settings))
         jar.unlink()
-        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21", server))
+        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21", settings))
         metadata.unlink()
         jar.write_bytes(b"bundle")
-        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21", server))
-        self.assertFalse(server.exists())
+        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21", settings))
+        self.assertFalse(settings.exists())
+
+    def test_launcher_receives_the_bundle_outside_its_disposable_output_directory(self):
+        self.server_inputs()
+        with patch.object(ACCEPTANCE, "ROOT", self.root), patch.object(sys, "argv", ["test", "1.21"]), \
+             patch.object(ACCEPTANCE.subprocess, "Popen", side_effect=OSError("stop before launch")) as launch:
+            with self.assertRaisesRegex(OSError, "stop before launch"):
+                ACCEPTANCE.main()
+        arguments = dict(value.split("=", 1) for value in launch.call_args.args[0] if value.startswith("-Pstrata.fabric."))
+        settings = Path(arguments["-Pstrata.fabric.serverSettings"])
+        self.assertEqual((settings / ".fabric/1.21-server.jar").read_bytes(), b"bundle")
+        self.assertFalse(Path(arguments["-Pstrata.fabric.serverDirectory"]).exists())
 
     def test_wrong_release_size_or_digest_never_reaches_the_launcher(self):
         jar, metadata = self.server_inputs()

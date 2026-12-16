@@ -2329,6 +2329,11 @@ subprojects {
                 jvmArgs.add(providers.gradleProperty("strata.fabric.serverStop").map { "-Dstrata.fabric.stop=$it" })
                 val settingsDirectory = providers.gradleProperty("strata.fabric.serverSettings").map(::File)
                 inputs.dir(settingsDirectory)
+                // Gradle can clean the task's output directory before launch. Keep the verified bundle with the inputs.
+                jvmArgs.addAll(settingsDirectory.map { directory ->
+                    val bundle = directory.resolve(".fabric/${target.version}-server.jar")
+                    if (bundle.isFile) listOf("-Dfabric.installer.server.gameJar=${bundle.absolutePath}") else emptyList()
+                })
                 outputs.upToDateWhen { false }
                 doFirst {
                     val destination = runDir.get().asFile

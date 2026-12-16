@@ -13,7 +13,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def stage_server_jar(version: str, server: Path) -> bool:
+def stage_server_jar(version: str, settings: Path) -> bool:
     """Give Fabric Installer an independent, verified copy of Loom's original bundled server when available."""
     home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
     cache = home / "caches/fabric-loom" / version
@@ -25,8 +25,8 @@ def stage_server_jar(version: str, server: Path) -> bool:
     download = manifest["downloads"]["server"]
     if manifest["id"] != version or original.stat().st_size != download["size"]:
         raise RuntimeError(f"Loom's server JAR does not match Minecraft {version}.")
-    # ServerLauncher trusts any existing file at this path. Verify the copied bytes before installing it.
-    destination = server / ".fabric/server" / f"{version}-server.jar"
+    # ServerLauncher trusts the configured game JAR. Verify the copied bytes before making it available.
+    destination = settings / ".fabric" / f"{version}-server.jar"
     destination.parent.mkdir(parents=True)
     staged = destination.with_suffix(".tmp")
     shutil.copyfile(original, staged)
@@ -99,7 +99,7 @@ def main() -> None:
                    f"-Pstrata.fabric.serverReceipt={receipt}", f"-Pstrata.fabric.serverStop={stop}"]
     log_path = output / "server.log"
     with log_path.open("w", encoding="utf-8") as log:
-        if stage_server_jar(args.version, server):
+        if stage_server_jar(args.version, settings):
             print(f"Verified and staged Minecraft {args.version} server from Loom.", file=log, flush=True)
         # The preceding client checks leave an idle Gradle daemon on the runner. The server occupies it during the exchange.
         reuse_daemon = args.transport_only and os.environ.get("GITHUB_ACTIONS") == "true"
