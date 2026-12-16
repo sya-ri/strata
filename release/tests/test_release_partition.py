@@ -102,6 +102,18 @@ class PartitionTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 partition.validate_shards(source, self.identity)
 
+    def test_only_full_and_web_checks_select_the_product_chrome(self):
+        with patch.object(v, "phase", return_value=0) as run:
+            with patch.object(sys, "argv", ["verification.py", "check"]), self.assertRaises(SystemExit):
+                v.main()
+            self.assertTrue(run.call_args.kwargs["use_product_chrome"])
+            for shard in self.plan["shards"] + [dict(id="common-web", kind="web", arguments=[]), partition.BUILD_LOGIC]:
+                with self.subTest(shard=shard["id"]), patch.object(sys, "argv", ["partition.py", "check"]), \
+                        patch.object(partition, "selected", return_value=(self.plan, shard)):
+                    with self.assertRaises(SystemExit):
+                        partition.main()
+                    self.assertEqual(shard["id"] in {"web", "common-web"}, run.call_args.kwargs["use_product_chrome"])
+
     def test_web_and_coverage_share_one_fresh_test_graph_and_require_browser_evidence(self):
         extra = partition.INVENTORY_TASKS | partition.WEB_COVERAGE_TASKS | {":api:checkKotlinAbi", ":integration:web:verifyWeb"}
         paths = {t["path"] for t in self.tasks}

@@ -31,6 +31,9 @@ When the product and controller commits match, explicit task paths configure the
 Preparation of a different revision retains the original full configuration.
 The authoring fixture loads `strata-detekt-rules` by its coordinate and verifies every [guide example](../guides/authoring-checks.md): corrected code has no findings, while incorrect code triggers exactly one finding per rule.
 Before browser verification, it installs Chromium, Firefox, WebKit, and their Linux system dependencies using the tagged product's pinned Playwright CLI.
+Both the full check and the browser shard run Karma with that installation's Chrome executable.
+This keeps the browser version in Kotlin/JS test names stable across runner image updates.
+A missing executable fails the check before Gradle runs.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.
 It applies the tagged runtime's declared Loom plugin before the root build configures that publication, so Maven and Gradle sources metadata refer to the same remapped JAR.
 It removes only that exact duplicate pair; an unexpected sources inventory fails preparation.

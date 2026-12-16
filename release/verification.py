@@ -98,9 +98,9 @@ def classify(text):
     return "unclassified failure; inspect retained diagnostics"
 
 
-def phase(name, product, command, output=EVIDENCE):
+def phase(name, product, command, output=EVIDENCE, *, use_product_chrome=False):
     """Allow one delayed retry for a transient dependency read before verification."""
-    code = run_phase(name, product, command, output)
+    code = run_phase(name, product, command, output, use_product_chrome=use_product_chrome)
     if code == 0 or name not in {"plan", "plan-build-logic", "check", "npm"} or command[:2] != ["bash", "./gradlew"]:
         return code
     log = output / f"{name}.log"
@@ -114,7 +114,7 @@ def phase(name, product, command, output=EVIDENCE):
         path.replace(previous / path.name)
     print("A transient dependency read failed before verification. Retrying once in 60 seconds.", flush=True)
     time.sleep(60)
-    return run_phase(name, product, command, output)
+    return run_phase(name, product, command, output, use_product_chrome=use_product_chrome)
 
 
 def retryable_resolution(text):
@@ -122,7 +122,19 @@ def retryable_resolution(text):
     return runpy.run_path(str(RESOLUTION_POLICY))["retryable_resolution"](text)
 
 
-def run_phase(name, product, command, output):
+def browser_environment(product):
+    """Use the tagged Playwright installation so a runner image update cannot rename Karma cases."""
+    path = subprocess.check_output(
+        ["node", "-p", "require('./build/js/node_modules/playwright').chromium.executablePath()"],
+        cwd=product, text=True, timeout=15,
+    ).removesuffix("\n")
+    chrome = Path(path)
+    if not chrome.is_absolute() or not chrome.is_file() or not os.access(chrome, os.X_OK):
+        raise FileNotFoundError("The selected product's Playwright Chrome executable is unavailable.")
+    return dict(os.environ, CHROME_BIN=path)
+
+
+def run_phase(name, product, command, output, *, use_product_chrome=False):
     """Run a single attempt, preserving its exit status and sanitized complete console."""
     require(re.fullmatch(r"[a-z][a-z-]*", name), "Unsafe phase name.")
     output.mkdir(parents=True, exist_ok=True)
@@ -131,14 +143,15 @@ def run_phase(name, product, command, output):
     started = time.monotonic()
     with (output / f"{name}.log").open("w", encoding="utf-8") as log:
         try:
-            with subprocess.Popen(command, cwd=product, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+            env = browser_environment(product) if use_product_chrome else None
+            with subprocess.Popen(command, cwd=product, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
                 for line in process.stdout:
                     text = redact(line.decode("utf-8", errors="replace"))
                     log.write(text)
                     log.flush()
                     print(text, end="", flush=True)
                 code = process.wait()
-        except OSError as error:
+        except (OSError, subprocess.SubprocessError) as error:
             code = 127
             log.write(redact(str(error)))
     text = (output / f"{name}.log").read_text(encoding="utf-8")
@@ -318,7 +331,7 @@ def main():
                     "check": check_command()}
         if args.web_only:
             commands["npm"].append("-Pstrata.webOnly=true")
-        sys.exit(phase(args.operation, args.product, commands[args.operation]))
+        sys.exit(phase(args.operation, args.product, commands[args.operation], use_product_chrome=args.operation == "check"))
 
 
 if __name__ == "__main__":
