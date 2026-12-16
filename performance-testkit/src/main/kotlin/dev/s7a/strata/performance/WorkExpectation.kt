@@ -17,7 +17,9 @@ public class WorkExpectation(
     private val minimum = minimum.toMap()
 
     init {
-        require((this.exact.entries + this.maximum.entries + this.minimum.entries).all { it.key.isNotBlank() && 0 <= it.value })
+        for (expectation in listOf(this.exact, this.maximum, this.minimum)) {
+            require(expectation.all { it.key.isNotBlank() && 0 <= it.value })
+        }
         require(this.exact.all { (name, value) -> this.maximum[name]?.let { value <= it } ?: true })
         require(this.exact.all { (name, value) -> this.minimum[name]?.let { it <= value } ?: true })
         require(this.minimum.all { (name, value) -> this.maximum[name]?.let { value <= it } ?: true })

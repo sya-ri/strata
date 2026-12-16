@@ -96,14 +96,21 @@ public open class NonpaintingRasterBenchmark {
             val clipped =
                 when (scenario.coverage) {
                     Coverage.EmptyClip -> {
-                        listOf(DrawCommand.PushClip(IntRect(12, 10, 12, bounds.bottom))) + selected + DrawCommand.PopClip
+                        buildList {
+                            add(DrawCommand.PushClip(IntRect(12, 10, 12, bounds.bottom)))
+                            addAll(selected)
+                            add(DrawCommand.PopClip)
+                        }
                     }
 
                     Coverage.FractionalClip -> {
-                        listOf(
-                            DrawCommand.PushClip(bounds),
-                            DrawCommand.PushFractionalClip(FloatRect(12f, 10f, 12f + 0.25f / scenario.scale, 10f + 0.25f / scenario.scale)),
-                        ) + selected + listOf(DrawCommand.PopClip, DrawCommand.PopClip)
+                        buildList {
+                            add(DrawCommand.PushClip(bounds))
+                            add(DrawCommand.PushFractionalClip(FloatRect(12f, 10f, 12f + 0.25f / scenario.scale, 10f + 0.25f / scenario.scale)))
+                            addAll(selected)
+                            add(DrawCommand.PopClip)
+                            add(DrawCommand.PopClip)
+                        }
                     }
 
                     else -> {

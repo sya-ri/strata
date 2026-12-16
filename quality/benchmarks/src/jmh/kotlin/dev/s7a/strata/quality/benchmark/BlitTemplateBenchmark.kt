@@ -326,7 +326,12 @@ public open class BlitTemplateBenchmark {
                 } else {
                     originals[generation]
                 }
-            return if (case == Case.Clipped) listOf(DrawCommand.PushClip(IntRect(1, 1, case.extent.width - 1, case.extent.height - 1))) + commands + DrawCommand.PopClip else commands
+            if (case != Case.Clipped) return commands
+            return buildList {
+                add(DrawCommand.PushClip(IntRect(1, 1, case.extent.width - 1, case.extent.height - 1)))
+                addAll(commands)
+                add(DrawCommand.PopClip)
+            }
         }
     }
 

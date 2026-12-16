@@ -39,9 +39,15 @@ public object TextAreaInputOperationReport : JvmOperationReportAdapter {
     }
 
     override val rows: List<JvmOperationReportRow> =
-        Workload.entries.map(::inputRow) +
-            LayoutOperation.entries.flatMap { operation -> Shape.entries.map { shape -> layoutRow(operation, shape) } } +
-            Shape.entries.flatMap { shape -> Point.entries.map { point -> lookupRow(shape, point) } }
+        buildList {
+            Workload.entries.mapTo(this, ::inputRow)
+            for (operation in LayoutOperation.entries) {
+                Shape.entries.mapTo(this) { shape -> layoutRow(operation, shape) }
+            }
+            for (shape in Shape.entries) {
+                Point.entries.mapTo(this) { point -> lookupRow(shape, point) }
+            }
+        }
 
     /**
      * Requires every original generated method/parameter combination in both modes and six unchanged clean-frame controls.

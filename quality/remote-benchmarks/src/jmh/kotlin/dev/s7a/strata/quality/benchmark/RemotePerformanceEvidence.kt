@@ -61,7 +61,7 @@ public object RemotePerformanceEvidence {
                         .toSet()
                 PerformanceSelection(methods, requested).ids.map { Regex.escape("${fixture.packageName}.$it") }
             }
-        val options = includes + args.drop(3) + parameters.flatMap { (name, values) -> listOf("-p", "$name=${values.sorted().joinToString(",")}") }
+        val options = listOf(includes, args.drop(3), parameters.flatMap { (name, values) -> listOf("-p", "$name=${values.sorted().joinToString(",")}") }).flatten()
         JmhFixtureSelection.verifyWork(fixtures)
         val expected = JmhWorkloadInventory.capture(fixtures, setOf(mode.shortLabel()), parameters, includes)
         JmhFixtureSelection.verifyIncludes(expected, includes)

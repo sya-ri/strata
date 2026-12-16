@@ -213,11 +213,11 @@ public object EmptyChildControls {
             check(probe.count(Stage.ModifierValidate) == 1 && probe.count(Stage.ModifierUpdate) == 1)
             check(probe.nodes.single() === node && probe.events.isEmpty())
         }
-        val version = mutableStateOf(false)
-        createRuntimeUiSession { if (version.value) probe.element(2) else probe.element(2) }.use { session ->
+        val leaf = mutableStateOf(probe.element(2))
+        createRuntimeUiSession { leaf.value }.use { session ->
             session.attach()
             val previous = session.projectDeclarations { it.identity to it.element }
-            version.value = true
+            leaf.value = probe.element(2)
             val current = session.projectDeclarations { it.identity to it.element }
             check(previous.first == current.first && previous.second !== current.second)
         }

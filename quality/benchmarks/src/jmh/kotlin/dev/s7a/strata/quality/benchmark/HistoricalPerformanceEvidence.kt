@@ -45,7 +45,7 @@ public object HistoricalPerformanceEvidence {
         val fixtureInputs = JmhFixtureSelection.inputs()
         require(inputs.keys.intersect(fixtureInputs.keys).isEmpty()) { "Duplicate external fixture input labels" }
         JmhPerformanceRunner.run(
-            (includes + args.drop(3) + parameters.flatMap { (name, values) -> listOf("-p", "$name=${values.sorted().joinToString(",")}") }).toTypedArray(),
+            listOf(includes, args.drop(3), parameters.flatMap { (name, values) -> listOf("-p", "$name=${values.sorted().joinToString(",")}") }).flatten().toTypedArray(),
             fixtures,
             mapOf(
                 "api" to "dev.s7a.strata.component.UiScope",
