@@ -56,7 +56,7 @@ internal object ShowcaseSynchronizer {
         val staged = ShowcasePaths.contained(output.stagingRoot, output.stagingRoot.resolve("components"), "component staging")
         validateDirectoryTree(target, "component documentation", required = false)
         validateDirectoryTree(staged, "component staging", required = true)
-        require(fileSet(staged) == expectedFiles(output)) { "Staged component file set is not exact." }
+        require(fileSet(staged) == output.expectedFileNames().toSortedSet()) { "Staged component file set is not exact." }
 
         val markdown = ShowcasePaths.contained(docs, docs.resolve("reference/components.md"), "component Markdown")
         val stagedMarkdown = ShowcasePaths.contained(output.stagingRoot, output.stagingRoot.resolve("reference/components.md"), "component Markdown staging")
@@ -342,13 +342,6 @@ internal object ShowcaseSynchronizer {
     }
 
     private fun exists(path: Path): Boolean = Files.exists(path, LinkOption.NOFOLLOW_LINKS)
-
-    private fun expectedFiles(output: ShowcaseOutput): Set<String> =
-        (
-            output.sections.map { section -> "${section.slug}.png" } +
-                output.screens.map { screen -> "${screen.slug}.png" } +
-                listOf("overview.png", "headless-render.properties")
-        ).toSortedSet()
 
     private fun fileSet(root: Path): Set<String> =
         Files.walk(root).use { stream ->

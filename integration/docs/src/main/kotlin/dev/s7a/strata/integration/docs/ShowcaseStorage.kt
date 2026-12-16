@@ -64,10 +64,6 @@ internal object ShowcaseStorage {
         require(Files.exists(components).not() || Files.isDirectory(components, LinkOption.NOFOLLOW_LINKS)) {
             "Showcase component root is not a directory: $components"
         }
-        val expected =
-            generated.sections.map { section -> "${section.slug}.png" } +
-                generated.screens.map { screen -> "${screen.slug}.png" } +
-                listOf("overview.png", "headless-render.properties")
         val actual =
             if (Files.exists(components)) {
                 Files.walk(components).use { stream ->
@@ -87,7 +83,7 @@ internal object ShowcaseStorage {
             } else {
                 emptyList()
             }
-        val sortedExpected = expected.sorted()
+        val sortedExpected = generated.expectedFileNames().sorted()
         val failures = ArrayList<String>()
         failures += fileFailures(components, sortedExpected, actual, generated)
         failures += markdownFailures(componentsMarkdown, generated.stagingRoot.resolve("reference/components.md"), "reference/components.md")

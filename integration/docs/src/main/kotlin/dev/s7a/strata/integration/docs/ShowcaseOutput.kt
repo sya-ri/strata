@@ -26,6 +26,17 @@ internal class ShowcaseOutput internal constructor(
     internal fun receipt(): ByteArray = receiptSnapshot.copyOf()
 
     /**
+     * Lists the component directory entries in generation order, retaining duplicate names for validation.
+     */
+    internal fun expectedFileNames(): List<String> =
+        buildList {
+            sections.mapTo(this) { section -> "${section.slug}.png" }
+            screens.mapTo(this) { screen -> "${screen.slug}.png" }
+            add("overview.png")
+            add("headless-render.properties")
+        }
+
+    /**
      * Markdown comparing components and containing every generated component example.
      */
     internal val componentsMarkdown: String = ShowcaseMarkdown.components(this.sections)

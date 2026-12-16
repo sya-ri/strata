@@ -65,7 +65,13 @@ internal class SkillRecheckTest {
             host.dispatchPointer(PointerEvent.Scroll(IntOffset(12, 130), 0.0, 8.0))
             val before = host.frame(viewport).semantics.filter { it.bounds.top in 108 until 176 }
             assertTrue(before.isNotEmpty())
-            history.publish(listOf(HistoryEntry(-1, "New")) + initial + HistoryEntry(10_000, "Last"))
+            history.publish(
+                buildList {
+                    add(HistoryEntry(-1, "New"))
+                    addAll(initial)
+                    add(HistoryEntry(10_000, "Last"))
+                },
+            )
             val after = host.frame(viewport).semantics.filter { it.bounds.top in 108 until 176 }
             assertEquals(before, after)
             // A fractional row offset adds a partially visible row before the two overscan rows.
@@ -103,7 +109,13 @@ internal class SkillRecheckTest {
             host.dispatchPointer(PointerEvent.Scroll(IntOffset(12, 120), 0.0, 8.0))
             val before = host.frame(viewport).semantics.filter { it.bounds.top in 84 until 176 }
             assertTrue(before.isNotEmpty())
-            results.publish(listOf(PlayerEntry("new", "New")) + initial + PlayerEntry("last", "Last"))
+            results.publish(
+                buildList {
+                    add(PlayerEntry("new", "New"))
+                    addAll(initial)
+                    add(PlayerEntry("last", "Last"))
+                },
+            )
             val after = host.frame(viewport).semantics.filter { it.bounds.top in 84 until 176 }
             assertEquals(before, after)
             results.publish(emptyList())
