@@ -4,6 +4,14 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 // Resolve shared tools once through their owning projects before the workers start.
 gradle.projectsEvaluated {
     if (gradle.parent != null) return
+    // The release tools apply Hangar alone. The combined plugin classpath selects newer Gson and SLF4J.
+    def script = gradle.rootProject.buildscript
+    def marker = script.configurations.classpath.dependencies.find { it.group == 'io.papermc.hangar-publish-plugin' }
+    if (marker != null) {
+        def standalone = script.configurations.detachedConfiguration(marker.copy())
+        def libraries = standalone.incoming.artifactView { lenient(true) }.files
+        gradle.rootProject.logger.info("Resolved ${libraries.files.size()} external libraries for the standalone Hangar plugin")
+    }
     gradle.rootProject.subprojects { project ->
         def names = []
         if (project.path == ':quality:detekt-rules') {
