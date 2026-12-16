@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 
 
@@ -20,6 +20,24 @@ SPEC.loader.exec_module(DECLARATIONS)
 
 class QodanaProjectionTest(unittest.TestCase):
     """Keep forgery controls independent from the Gradle model projection implementation."""
+
+    def test_library_lookup_keeps_module_and_container_paths_distinct_for_one_verification(self):
+        lookup = DECLARATIONS.library_lookup(self.root)
+        alpha, beta = self.root / "alpha", self.root / "beta"
+        shared = "jar://$PROJECT_DIR$/shared.jar!/"
+        local = "jar://$MODULE_DIR$/local.jar!/"
+        with patch.object(DECLARATIONS, "url_path", wraps=DECLARATIONS.url_path) as resolve:
+            for owner in (alpha, beta):
+                self.assertEqual(lookup(owner, shared), self.root / "shared.jar")
+                self.assertEqual(lookup(owner, local), owner / "local.jar")
+            self.assertEqual(lookup(alpha, local), alpha / "local.jar")
+            self.assertEqual(resolve.call_count, 3)
+            self.assertEqual(lookup(alpha, "/data/project/a.jar", "/data/project"), self.root / "a.jar")
+            self.assertEqual(lookup(beta, "/data/project/a.jar", "/data"), self.root / "project/a.jar")
+            self.assertEqual(DECLARATIONS.library_lookup(self.root)(alpha, shared), self.root / "shared.jar")
+            self.assertEqual(resolve.call_count, 6)
+        with self.assertRaisesRegex(ValueError, "library URL"):
+            lookup(alpha, None)
 
     def test_shared_root_lookup_keeps_split_modules_separate_from_project_fallbacks(self):
         original = self.root / "shared/kotlin"
@@ -374,13 +392,16 @@ class QodanaProjectionTest(unittest.TestCase):
 
     def test_untracked_views_remain_visible_but_git_ignored_compiler_inputs_fail(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        views = DECLARATIONS.verify_source_views(self.root, self.inventory)
-        DECLARATIONS.verify_source_view_scope(self.root, views)
+        views, paths = DECLARATIONS.verify_source_views(self.root, self.inventory)
+        expected = sorted(path.relative_to(self.root).as_posix() for directory in views.values()
+                          for path in directory.rglob("*") if path.is_file())
+        self.assertEqual(paths, expected)
+        DECLARATIONS.verify_source_view_scope(self.root, paths)
         for pattern in ("qodana-analysis-sources/", "*.kt"):
             with self.subTest(pattern=pattern):
                 (self.root / ".gitignore").write_text(pattern + "\n", encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "Git exclusions hide generated compiler inputs"):
-                    DECLARATIONS.verify_source_view_scope(self.root, views)
+                    DECLARATIONS.verify_source_view_scope(self.root, paths)
 
     def test_imported_forgeries_are_rejected(self):
         for mutation in ("missing-source", "missing-shared-context", "duplicate-source", "wrong-kind", "outside-content", "missing-content", "duplicate-content", "broader-content", "pattern", "exclusion", "missing-module", "duplicate-module", "bare-source"):

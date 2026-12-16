@@ -352,6 +352,9 @@ Each JVM project resolves its compiler and runtime configurations in its own exp
 The same inventory depends on working auxiliary compiler outputs, records their actual bytes, and rejects missing or changed outputs before accepting their generated/imported model roots.
 Nonexistent directories remain explicit declarations without becoming model roots; compiler and harness outputs are build intermediates, and authored JMH roots inside excluded build directories fail verification.
 The verifier compares the declaration inventory with both generated IML and imported Qodana roots, SDKs, language levels, and dependency closures.
+Within each verification, library URLs share a resolved path only for the same container mapping and, for module-relative links, the same module directory.
+Every dependency edge keeps its own identity, scope and multiplicity checks.
+Git visibility checks consume the same file list as the compiler-view membership check.
 Production JVM compilations retain separate compile/runtime closures; a dependency present only in the TEST scope cannot satisfy either production closure.
 The selected Git revision, clean tracked bytes, authored membership, and SARIF revision must agree before declaration completeness can pass.
 Missing owners or roots, paired omission from both models, wrong kinds or owners, duplicate roots or dependencies, broader paths, changed source membership, and unresolved required libraries fail verification.

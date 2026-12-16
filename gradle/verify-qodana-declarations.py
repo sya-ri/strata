@@ -97,6 +97,22 @@ def url_path(root, module_dir, value, container_root="", source=True):
     return result
 
 
+def library_lookup(root):
+    """Share URL decoding within one verification while keeping module-relative paths distinct."""
+    paths = {}
+
+    def lookup(directory, value, container=""):
+        """Only MODULE_DIR references depend on the declaring module's directory."""
+        if not isinstance(value, str):
+            fail(f"invalid library URL: {value!r}")
+        key = value, container, directory if "$MODULE_DIR$/" in value else None
+        if key not in paths:
+            paths[key] = url_path(root, directory, value, container, source=False)
+        return paths[key]
+
+    return lookup
+
+
 def read_iml(path, multiple_contents=False):
     """Read only the exact module/root-manager/content source chain and direct dependency entries."""
     if path.is_symlink() or not path.is_file():
@@ -270,6 +286,7 @@ def verify_source_views(root, inventory):
     if len(actual) != len(receipt["roots"]) or actual != expected or len({entry["view"] for entry in actual.values()}) != len(actual):
         fail("source-view ownership or selected inputs differ from the compiler declarations")
     views = {}
+    paths_for_git = []
     for identity, entry in expected.items():
         directory = repository_path(root, entry["view"])
         if not directory.is_dir():
@@ -281,14 +298,14 @@ def verify_source_views(root, inventory):
         if files != entry["files"]:
             fail(f"compiler source-view membership or bytes changed: {entry['view']}")
         views[identity] = directory
+        paths_for_git.extend(entry["view"] + "/" + name for name in files)
     if any(name.startswith("qodana-analysis-sources/") for name in inventory["tracked"]):
         fail("generated analysis source views must not become tracked source")
-    return views
+    return views, sorted(paths_for_git)
 
 
-def verify_source_view_scope(root, views):
-    """Reject generated compiler inputs hidden by Git rules used by Qodana's recommended profile."""
-    paths = sorted(path.relative_to(root).as_posix() for directory in views.values() for path in directory.rglob("*") if path.is_file())
+def verify_source_view_scope(root, paths):
+    """Check Git visibility for the exact filenames already verified on disk."""
     if not paths:
         return
     result = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"], cwd=root,
@@ -345,7 +362,7 @@ def verify_source_ownership(root, inventory, model, container_root=""):
         for source in owner["roots"]:
             if source["exists"] and not source["generated"]:
                 source_owners[repository_path(root, source["path"])].add((name, source["kind"]))
-    views = verify_source_views(root, inventory)
+    views, paths_for_git = verify_source_views(root, inventory)
     entries = ET.parse(root / ".idea/modules.xml").getroot().findall("./component[@name='ProjectModuleManager']/modules/module")
     actual_imls = [url_path(root, root, entry.attrib["fileurl"], container_root, False) for entry in entries]
     expected_imls = {repository_path(root, owner["iml"]) for owner in declarations}
@@ -453,7 +470,7 @@ def verify_source_ownership(root, inventory, model, container_root=""):
             observed = arguments.findall("./option[@name='friendPaths']/array/option")
             if len(observed) != len(friends) or {item.attrib["value"] for item in observed} != friends:
                 fail(f"Kotlin friends differ from actual compiler inputs: {name}")
-    return source_owners, views
+    return source_owners, views, paths_for_git
 
 
 def verify_report(sarif, revision):
@@ -614,8 +631,10 @@ def verify_model(root, model_path, container_root, java_path):
     ownership_fields = {"native" in entry for entry in declared_projects}
     if ownership_fields == {False, True}:
         fail("partial compiler ownership declaration schema")
-    source_owners, source_views = verify_source_ownership(root, inventory, model, container_root) if ownership_fields == {True} else (None, {})
-    verify_source_view_scope(root, source_views)
+    source_owners, source_views = None, {}
+    if ownership_fields == {True}:
+        source_owners, source_views, paths_for_git = verify_source_ownership(root, inventory, model, container_root)
+        verify_source_view_scope(root, paths_for_git)
     compiler_sdks = verify_compiler_sdks(root, inventory, model, read_json(report_directory / "projectStructure/SDKs.json")) if source_owners is not None else {}
 
     def analysis_path(module, path):
@@ -635,6 +654,7 @@ def verify_model(root, model_path, container_root, java_path):
     project_java = int(sdk_model[0].attrib["languageLevel"][4:])
     dependency_indices = {}
     library_hashes = {}
+    library_path = library_lookup(root)
 
     def dependency_index(name, manager, imported, directory):
         """Resolve each physical edge once, retaining separate entries for duplicate and scope checks."""
@@ -645,14 +665,14 @@ def verify_model(root, model_path, container_root, java_path):
                 if entry.attrib.get("type") == "module":
                     generated_index["Module", entry.attrib.get("module-name")].append(entry)
                 elif entry.attrib.get("type") == "module-library":
-                    paths = {url_path(root, directory, item.attrib["url"], container_root, False) for item in entry.findall("./library/CLASSES/root")}
+                    paths = {library_path(directory, item.attrib["url"], container_root) for item in entry.findall("./library/CLASSES/root")}
                     for path in paths:
                         generated_index["Library", path].append(entry)
             for entry in imported["orderEntries"]:
                 if entry.get("type") == "Module":
                     imported_index["Module", entry.get("name")].append(entry)
                 elif entry.get("type") == "Library":
-                    imported_index["Library", url_path(root, directory, entry.get("name"), source=False)].append(entry)
+                    imported_index["Library", library_path(directory, entry.get("name"))].append(entry)
             dependency_indices[name] = generated_index, imported_index
         return dependency_indices[name]
 
@@ -678,10 +698,10 @@ def verify_model(root, model_path, container_root, java_path):
                         fail(f"module dependency selects incorrect compilation outputs: {name}: {identity}")
                 elif dependency["kind"] == "Library":
                     library = pathlib.Path(dependency["path"])
-                    if not library.exists():
-                        fail(f"unresolved or changed required library: {name}: {dependency['identity']}")
                     # Fresh hashes belong only to this immutable verification snapshot, never to a later acceptance run.
                     if library not in library_hashes:
+                        if not library.exists():
+                            fail(f"unresolved or changed required library: {name}: {dependency['identity']}")
                         library_hashes[library] = sha256(library)
                     if library_hashes[library] != dependency["sha256"]:
                         fail(f"unresolved or changed required library: {name}: {dependency['identity']}")
