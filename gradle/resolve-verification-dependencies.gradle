@@ -1,20 +1,33 @@
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 // A dry run loads the build plugins without running the compiler, lint or tests.
 // Resolve shared tools once through their owning projects before the workers start.
 gradle.projectsEvaluated {
     if (gradle.parent != null) return
+    def root = gradle.rootProject
+    def resolveTool = { classpath, tool ->
+        def libraries = classpath.incoming.artifactView { lenient(true) }.files
+        root.logger.info("Resolved ${libraries.files.size()} external libraries for $tool")
+    }
     // The release tools apply Hangar alone. The combined plugin classpath selects newer Gson and SLF4J.
-    def script = gradle.rootProject.buildscript
+    def script = root.buildscript
     def marker = script.configurations.classpath.dependencies.find { it.group == 'io.papermc.hangar-publish-plugin' }
     if (marker != null) {
-        def standalone = script.configurations.detachedConfiguration(marker.copy())
-        def libraries = standalone.incoming.artifactView { lenient(true) }.files
-        gradle.rootProject.logger.info("Resolved ${libraries.files.size()} external libraries for the standalone Hangar plugin")
+        resolveTool(script.configurations.detachedConfiguration(marker.copy()), 'the standalone Hangar plugin')
     }
-    gradle.rootProject.allprojects { project ->
+    root.allprojects { project ->
         def names = []
-        if (project == gradle.rootProject) {
+        if (project == root) {
+            // Restored remapped mods let the planner skip Loom's detached Kotlin classpath, but fresh clients still need it.
+            def catalog = root.extensions.findByType(VersionCatalogsExtension)?.find('libs')?.orElse(null)
+            def kotlin = catalog?.findVersion('kotlin')?.orElse(null)?.requiredVersion
+            if (kotlin) {
+                def remapper = root.configurations.detachedConfiguration(
+                    root.dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:$kotlin"),
+                    root.dependencies.create("org.jetbrains.kotlin:kotlin-metadata-jvm:$kotlin"))
+                resolveTool(remapper, 'Loom Kotlin remapping')
+            }
             // The aggregate site also needs the versioning and all-modules plugins.
             names = project.configurations.names.findAll { it.startsWith('dokkaHtml') }
         } else if (project.path == ':quality:detekt-rules') {
