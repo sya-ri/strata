@@ -111,6 +111,14 @@ class QodanaInputsTest(unittest.TestCase):
         self.assertEqual(key(jars), key(extra(jars, self.local)))
         self.assertNotEqual(key(jars), key({self.library: "1" * 64}))
 
+    def test_only_the_compiler_can_authorize_omitting_user_home_mappings(self):
+        loom = self.directory / "fabric-loom"
+        project = self.root / ".gradle/loom-cache/minecraftMaven/minecraft-merged-a.jar"
+        libraries = [project, loom / "1.21/mappings.jar", self.library]
+        only_project = INPUTS["project_mappings_only"]
+        self.assertTrue(only_project(libraries, loom))
+        self.assertFalse(only_project(libraries + [loom / "minecraftMaven/minecraft-merged.jar"], loom))
+
     def test_conflicting_or_unowned_library_is_rejected(self):
         for patch in (dict(sha256="1" * 64), dict(sha256="../bad"), dict(path=str(self.directory / "outside.jar")),
                       dict(path=str(self.local / "../outside.jar"))):

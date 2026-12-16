@@ -75,6 +75,17 @@ class LoomJarCacheTest(unittest.TestCase):
                 for name in expected:
                     self.assertEqual(expected[name].read_bytes(), restored[name].read_bytes())
 
+        analysis = {name: self.base / "analysis" / name for name in self.roots}
+        with self.assertRaises((ValueError, tarfile.TarError)):
+            CACHE["restore"]("mapped", analysis, self.base / "mapped.tar.truncated", project_only=True)
+        self.assertFalse((self.base / "analysis").exists())
+        CACHE["restore"]("mapped", analysis, self.base / "mapped.tar.zst", project_only=True)
+        mapped = CACHE["inventory"]("mapped", analysis)
+        self.assertFalse(analysis["global"].exists())
+        self.assertEqual(1, len(mapped))
+        name, restored = next(iter(mapped.items()))
+        self.assertEqual((self.base / name).read_bytes(), restored.read_bytes())
+
     @unittest.skipUnless(shutil.which("zstd"), "The Linux cache action requires the Zstandard CLI")
     def test_only_a_complete_new_archive_reports_ready_to_actions(self):
         output = self.base / "outputs"

@@ -88,6 +88,11 @@ def libraries(inventory, roots):
     return declared
 
 
+def project_mappings_only(declared, loom):
+    """Exclude intermediate mappings only when the IDE uses no mapped JAR from Gradle's user home."""
+    return not any(path.is_relative_to(loom / "minecraftMaven") for path in declared)
+
+
 def supplement(declared, local):
     """Loom and read-only Maven inputs already have their own snapshots."""
     return {path: digest for path, digest in declared.items() if path.is_relative_to(local)}
@@ -167,7 +172,8 @@ def main():
     temp = Path(os.environ["RUNNER_TEMP"])
     home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
     local = home / "caches/modules-2/files-2.1"
-    roots = [local, home / "caches/fabric-loom", root / ".gradle/loom-cache",
+    loom = home / "caches/fabric-loom"
+    roots = [local, loom, root / ".gradle/loom-cache",
              temp / "verification-dependencies/modules-2/files-2.1"]
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     archive = temp / "qodana-inputs.zip.zst"
@@ -182,6 +188,7 @@ def main():
     if args.operation == "prepare":
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             print("libraries=" + library_key(extra), file=output)
+            print("project_only=" + str(project_mappings_only(declared, loom)).lower(), file=output)
     else:
         if args.operation == "restore":
             for path, digest in declared.items():

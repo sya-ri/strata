@@ -77,6 +77,7 @@ jobs:
       SCOPE: model
     outputs:
       artifact: ${{ steps.inputs.outputs.artifact-id }}
+      project_only: ${{ steps.prepare.outputs.project_only }}
       libraries: ${{ steps.lookup.outputs.cache-primary-key }}
       loom: ${{ steps.loom_cache.outputs.cache-primary-key }}
       snapshot: ${{ steps.verification_dependencies.outputs.cache-matched-key }}
@@ -251,7 +252,7 @@ jobs:
       uses: ./.github/actions/cache-loom-project
       with:
         key: ${{ needs.model.outputs.loom }}
-        analysis-only: 'true'
+        analysis-only: ${{ needs.model.outputs.project_only }}
     - name: Restore additional Maven libraries
       id: libraries
       if: matrix.scope != 'full' && needs.model.outputs.libraries != ''

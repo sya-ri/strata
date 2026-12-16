@@ -303,7 +303,8 @@ Workers download the artifact by ID from the same run, check its digest, revisio
 The transfer contains no Gradle home, external dependencies or inspection results.
 
 Each worker restores the producer's exact Maven and mapped Loom snapshots.
-Inspection reads those JARs directly, so only workers running Gradle recreate Loom's separate writable backup copies.
+When the declared classpaths use only the project mappings, workers verify the complete mapped archive and install just the processed project JARs without writable backup copies.
+A dependency on a user-home mapping retains the full restore.
 Only Maven JARs outside those snapshots need an additional cache, keyed by their sorted content digests.
 Every JAR is verified against the fresh compiler declarations before inspection, and the independent model verifier checks the imported dependencies again.
 A missing snapshot triggers the original local build on that worker.
