@@ -5,6 +5,8 @@ set -euo pipefail
 project_root=$(cd "$(dirname "$0")/.." && pwd)
 fixture_root=$(mktemp -d)
 trap 'rm -rf -- "$fixture_root"' EXIT
+# Never stage an outer workflow's real dependency cache in a fixture.
+unset RUNNER_ENVIRONMENT
 
 mkdir -p "$fixture_root/gradle" "$fixture_root/runtime/minecraft-fabric-1.21" \
   "$fixture_root/integration/minecraft-fabric-1.21" "$fixture_root/integration/docs"
@@ -24,6 +26,10 @@ cat > "$fixture_root/gradlew" <<'SH'
 set -euo pipefail
 printf '%s\n' "$@" >> gradle-arguments.txt
 echo invocation >> gradle-invocations.txt
+case "${EXPECT_CACHE:-}" in
+  local) [[ -z "${GRADLE_RO_DEP_CACHE:-}" && -f "$GRADLE_USER_HOME/caches/modules-2/library.jar" ]] ;;
+  shared) [[ -f "$GRADLE_RO_DEP_CACHE/modules-2/library.jar" ]] ;;
+esac
 [[ "${FAIL_COMPILATION:-false}" != true ]] || exit 23
 if [[ "${BLOCK_READ:-}" == always || ( "${BLOCK_READ:-}" == once && ! -e blocked ) ]]; then
   touch blocked
@@ -137,6 +143,25 @@ check_classpath_failure() {
 check_classpath_failure pull_request throttled 2
 check_classpath_failure pull_request mixed 1
 check_classpath_failure workflow_dispatch throttled 1
+
+# A warm snapshot and a cold resolution must put the same library paths into the model.
+(
+  export RUNNER_TEMP="$fixture_root/runner" GRADLE_USER_HOME="$fixture_root/gradle home"
+  export GRADLE_RO_DEP_CACHE="$RUNNER_TEMP/verification-dependencies" RUNNER_ENVIRONMENT=github-hosted
+  shared="$GRADLE_RO_DEP_CACHE/modules-2"
+  local_modules="$GRADLE_USER_HOME/caches/modules-2"
+  mkdir -p "$shared"
+  echo shared > "$shared/library.jar"
+  EXPECT_CACHE=local bash "$fixture_root/gradle/prepare-qodana-idea-model.sh"
+  cmp "$shared/library.jar" "$local_modules/library.jar"
+  echo existing > "$local_modules/library.jar"
+  EXPECT_CACHE=shared bash "$fixture_root/gradle/prepare-qodana-idea-model.sh"
+  grep -Fxq existing "$local_modules/library.jar"
+  grep -Fxq shared "$shared/library.jar"
+  GRADLE_USER_HOME="$fixture_root/custom" RUNNER_ENVIRONMENT=self-hosted EXPECT_CACHE=shared \
+    bash "$fixture_root/gradle/prepare-qodana-idea-model.sh"
+  [[ ! -e "$fixture_root/custom/caches/modules-2" ]]
+)
 
 # The standalone analysis uses the controller policy while running the selected product's wrapper.
 (

@@ -26,6 +26,18 @@ done
 
 project_jdk=$("$qodana_python" -B gradle/java-toolchains.py | tail -n 1)
 
+# Gradle records absolute library paths in the IDEA model. Keep them stable on a cache hit.
+if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted && -n "${RUNNER_TEMP:-}" &&
+      "${GRADLE_RO_DEP_CACHE:-}" == "$RUNNER_TEMP/verification-dependencies" ]]; then
+  shared="$GRADLE_RO_DEP_CACHE/modules-2"
+  modules="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2"
+  if [[ -d "$shared" && ! -L "$shared" && ! -e "$modules" && ! -L "$modules" ]]; then
+    mkdir -p "${modules%/*}"
+    cp -a -- "$shared" "$modules"
+    unset GRADLE_RO_DEP_CACHE
+  fi
+fi
+
 # Recreate the selected revision's source roots even when the IDE reuses indexes from an earlier scan.
 mkdir -p build/qodana
 rm -f -- build/qodana/declarations.json build/qodana/gradle.log build/qodana/gradle-first-attempt.log

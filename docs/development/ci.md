@@ -385,9 +385,13 @@ Other shared roots, including authored showcase inputs, are accepted only when t
 
 Before analysis, disk reclamation runs only when free space is below 40 GiB; free space is logged again afterward.
 The product job saves indexes and complete Loom inputs after the independent model and inspection activity checks, including runs that fail solely on ordinary findings.
-PR and full scans share an index key based on identical generated project and module files, including the actual library paths and the dependency snapshot restored.
-Both generate the model before restoring indexes.
-A different dependency snapshot may reuse indexes only when the platform, wrapper, catalog, Java setup, Qodana profile and generated model match.
+PR and full scans generate the model before restoring indexes.
+On a hosted runner with no local module cache, the model builder copies the restored dependency snapshot into the job's Gradle home.
+This gives a library the same absolute path in the IDEA model whether Gradle downloaded it or found it in the snapshot.
+The original snapshot stays read-only, and an existing local cache keeps the usual two locations.
+The exact index key identifies the dependency snapshot.
+A different snapshot may reuse those indexes only when the platform, wrapper, catalog, Java setup, Qodana profile and generated model match.
+A matching fallback avoids saving a duplicate copy under the new key.
 The model digest includes every declared module file, the project file, the module table and the project SDK configuration.
 Recomputing it after the scan detects restored IDE settings that would change the import.
 Historical products without the selector use their own bootstrap and skip index reuse.

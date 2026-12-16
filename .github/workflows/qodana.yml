@@ -220,7 +220,7 @@ jobs:
     - name: Save verified Qodana indexes
       if: >-
         !cancelled() && steps.activity.outcome == 'success' &&
-        steps.analysis_cache.outputs.cache-primary-key != '' && steps.analysis_cache.outputs.cache-hit != 'true'
+        steps.analysis_cache.outputs.cache-primary-key != '' && steps.analysis_cache.outputs.cache-matched-key == ''
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
