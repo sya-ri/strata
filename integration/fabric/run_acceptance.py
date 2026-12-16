@@ -1,6 +1,8 @@
 """Run a real production Fabric server and exact-version clients with fresh paired acceptance receipts."""
 
 import argparse
+import hashlib
+import json
 import os
 import shutil
 from pathlib import Path
@@ -9,6 +11,30 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def stage_server_jar(version: str, server: Path) -> bool:
+    """Give Fabric Installer an independent, verified copy of Loom's original bundled server when available."""
+    home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
+    cache = home / "caches/fabric-loom" / version
+    original = cache / "minecraft-server.jar"
+    metadata = cache / "mojang_minecraft_info.json"
+    if not original.is_file() or not metadata.is_file():
+        return False
+    manifest = json.loads(metadata.read_text(encoding="utf-8"))
+    download = manifest["downloads"]["server"]
+    if manifest["id"] != version or original.stat().st_size != download["size"]:
+        raise RuntimeError(f"Loom's server JAR does not match Minecraft {version}.")
+    # ServerLauncher trusts any existing file at this path. Verify the copied bytes before installing it.
+    destination = server / ".fabric/server" / f"{version}-server.jar"
+    destination.parent.mkdir(parents=True)
+    staged = destination.with_suffix(".tmp")
+    shutil.copyfile(original, staged)
+    with staged.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha1").hexdigest() != download["sha1"]:
+            raise RuntimeError(f"Invalid Minecraft {version} server JAR checksum.")
+    staged.rename(destination)
+    return True
 
 
 def properties(path: Path) -> dict[str, str]:
@@ -73,6 +99,8 @@ def main() -> None:
                    f"-Pstrata.fabric.serverReceipt={receipt}", f"-Pstrata.fabric.serverStop={stop}"]
     log_path = output / "server.log"
     with log_path.open("w", encoding="utf-8") as log:
+        if stage_server_jar(args.version, server):
+            print(f"Verified and staged Minecraft {args.version} server from Loom.", file=log, flush=True)
         # The preceding client checks leave an idle Gradle daemon on the runner. The server occupies it during the exchange.
         reuse_daemon = args.transport_only and os.environ.get("GITHUB_ACTIONS") == "true"
         process = subprocess.Popen(command(server_args, reuse_daemon=reuse_daemon), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,

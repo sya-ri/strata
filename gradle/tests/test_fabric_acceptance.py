@@ -1,5 +1,7 @@
 """Exercise the dedicated client selector and require matching fresh evidence at both ends."""
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -18,6 +20,53 @@ class FabricAcceptanceTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+        self.home = self.root / "gradle home"
+        self.enterContext(patch.dict(ACCEPTANCE.os.environ, GRADLE_USER_HOME=str(self.home)))
+
+    def server_inputs(self):
+        cache = self.home / "caches/fabric-loom/1.21"
+        cache.mkdir(parents=True)
+        jar = cache / "minecraft-server.jar"
+        jar.write_bytes(b"bundle")
+        (cache / "minecraft-extracted_server.jar").write_bytes(b"wrong")
+        download = {"sha1": hashlib.sha1(jar.read_bytes()).hexdigest(), "size": jar.stat().st_size}
+        metadata = cache / "mojang_minecraft_info.json"
+        metadata.write_text(json.dumps({"id": "1.21", "downloads": {"server": download}}), encoding="utf-8")
+        return jar, metadata
+
+    def test_stages_only_the_original_distribution_and_keeps_each_server_independent(self):
+        original, _ = self.server_inputs()
+        for name in ("first", "second"):
+            server = self.root / name
+            self.assertTrue(ACCEPTANCE.stage_server_jar("1.21", server))
+            installed = server / ".fabric/server/1.21-server.jar"
+            self.assertEqual(installed.read_bytes(), b"bundle")
+            installed.write_bytes(b"modified")
+            self.assertEqual(original.read_bytes(), b"bundle")
+
+    def test_absent_distribution_or_metadata_leaves_download_to_the_installer(self):
+        jar, metadata = self.server_inputs()
+        server = self.root / "server"
+        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21.1", server))
+        jar.unlink()
+        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21", server))
+        metadata.unlink()
+        jar.write_bytes(b"bundle")
+        self.assertFalse(ACCEPTANCE.stage_server_jar("1.21", server))
+        self.assertFalse(server.exists())
+
+    def test_wrong_release_size_or_digest_never_reaches_the_launcher(self):
+        jar, metadata = self.server_inputs()
+        valid = metadata.read_text(encoding="utf-8")
+        for version, payload in (("1.20", b"bundle"), ("1.21", b"short"), ("1.21", b"broken")):
+            with self.subTest(version=version, payload=payload), patch.object(ACCEPTANCE.subprocess, "Popen") as launch, \
+                 patch.object(ACCEPTANCE, "ROOT", self.root), patch.object(sys, "argv", ["test", "1.21", "--transport-only"]):
+                jar.write_bytes(payload)
+                metadata.write_text(valid.replace("1.21", version), encoding="utf-8")
+                with self.assertRaises(RuntimeError):
+                    ACCEPTANCE.main()
+                launch.assert_not_called()
+                self.assertFalse(list((self.root / "build").rglob("1.21-server.jar")))
 
     def test_only_the_additional_transport_run_uses_the_bounded_client(self):
         for arguments, ci, expected in (([], True, ["runClientGameTest", "runProductionClientGameTest"]),
