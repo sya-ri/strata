@@ -170,7 +170,8 @@ If neither an exact match nor a compatible fallback is available, the inventory 
 With a usable snapshot, clients start alongside the inventory.
 Both routes run the same inventory steps exactly once, and the result gate requires the other route to skip.
 The cold release plan resolves shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
-Both cache producers resolve the Dokka HTML and Javadoc tools separately because their Kotlin runtime dependencies differ.
+Both cache producers resolve the aggregate site's Dokka HTML configuration, including the versioning and all-modules plugins.
+They resolve the Javadoc tools separately because those workers need a different Kotlin runtime.
 They also resolve the Playwright libraries needed by every complete IDE model.
 They resolve the test compile and runtime dependencies for the server APIs, internal Detekt rules and each game test, plus the common Minecraft test compilation.
 Loom remapping also needs the original game libraries, so both producers resolve them separately from the game tests that can select newer versions.

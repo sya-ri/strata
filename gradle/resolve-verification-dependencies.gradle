@@ -12,9 +12,12 @@ gradle.projectsEvaluated {
         def libraries = standalone.incoming.artifactView { lenient(true) }.files
         gradle.rootProject.logger.info("Resolved ${libraries.files.size()} external libraries for the standalone Hangar plugin")
     }
-    gradle.rootProject.subprojects { project ->
+    gradle.rootProject.allprojects { project ->
         def names = []
-        if (project.path == ':quality:detekt-rules') {
+        if (project == gradle.rootProject) {
+            // The aggregate site also needs the versioning and all-modules plugins.
+            names = project.configurations.names.findAll { it.startsWith('dokkaHtml') }
+        } else if (project.path == ':quality:detekt-rules') {
             names = ['compileClasspath', 'detekt', 'ktlint', 'kotlinBuildToolsApiClasspath',
                      'kotlinCompilerPluginClasspathMain', 'koverJvmAgent', 'koverJvmReporter',
                      'testCompileClasspath', 'testRuntimeClasspath']
@@ -25,8 +28,7 @@ gradle.projectsEvaluated {
             names = ['testCompileClasspath', 'testRuntimeClasspath']
         } else if (project.path == ':runtime:core') {
             // The TestKit multiplatform fixture consumes the common metadata behind coroutines.
-            // HTML uses a different Kotlin runtime than the Javadoc workers.
-            names = ['commonMainResolvableDependenciesMetadata'] + project.configurations.names.findAll { it.startsWith('dokkaHtml') }
+            names = ['commonMainResolvableDependenciesMetadata']
         } else if (project.path == ':runtime:web') {
             // Documentation also resolves the JS test libraries when Gradle prepares the npm workspace.
             names = ['jsTestRuntimeClasspath']
