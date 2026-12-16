@@ -703,6 +703,7 @@ jobs:
         single-version: 'true'
         key: loom-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
     - uses: ./.github/actions/cache-loom-assets
+      id: client_assets
       if: needs.plan.outputs.subject_ref == ''
       with:
         version: ${{ matrix.version }}
@@ -750,6 +751,9 @@ jobs:
       run: python3 integration/fabric/run_acceptance.py "$MINECRAFT_VERSION" --transport-only
       env:
         MINECRAFT_VERSION: ${{ matrix.version }}
+    - name: Stage additional client assets
+      if: steps.client_assets.outputs.stage == 'true'
+      run: python3 -B .github/actions/cache-loom-assets/objects.py stage
     - name: Upload dedicated Fabric server evidence
       if: always() && needs.plan.outputs.subject_ref == ''
       uses: actions/upload-artifact@v7

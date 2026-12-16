@@ -68,6 +68,7 @@ jobs:
       run: python3 release/verification.py init
     - uses: ./.github/actions/setup-release-build
     - uses: ./.github/actions/cache-loom-assets
+      id: client_assets
       with:
         directory: product
     - name: Record actual toolchain and runner profile
@@ -87,6 +88,9 @@ jobs:
       run: python3 release/verification.py browsers
     - name: Check the complete tagged product once
       run: python3 release/verification.py check
+    - name: Stage additional client assets
+      if: steps.client_assets.outputs.stage == 'true'
+      run: python3 -B .github/actions/cache-loom-assets/objects.py stage
     - name: Retain available product diagnostics
       if: always()
       run: python3 release/verification.py collect

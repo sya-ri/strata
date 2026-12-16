@@ -237,7 +237,9 @@ Restoration stages regular JARs with validated names and checks the full compres
 Version-specific checks avoid downloading archives for unrelated targets.
 Client jobs share only the content-addressed files under `assets/objects`.
 The asset indexes on either side of Minecraft 1.21.2 have little overlap, so the newest client on each side seeds a separate cache after a successful check.
-A selected client restores one set and full release verification can read both.
+A selected client restores one shared set and full release verification can read both.
+Only after a complete shared cache hit, a successful job saves the additional objects downloaded for its version or the full check.
+Subsequent jobs verify the object hashes before applying this smaller cache and never overwrite existing files.
 Loom still retrieves the selected client's index, verifies every object's hash and downloads absent or invalid files.
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs restore the shared mappings and mapped Minecraft JARs with the project inputs so that Loom can reuse both stages of the remap.
