@@ -136,6 +136,16 @@ def url_path(root, module_dir, value, container_root="", source=True):
     return result
 
 
+def imported_library_url(name):
+    """Convert native Windows library names from Modules.json without accepting aliases in IDE URLs."""
+    if os.name == "nt" and isinstance(name, str) and re.match(r"^[A-Za-z]:\\", name):
+        path = pathlib.PureWindowsPath(name)
+        if str(path) != name or ".." in path.parts or ":" in name[2:]:
+            fail(f"non-canonical imported library path: {name}")
+        return path.as_posix()
+    return name
+
+
 def library_lookup(root):
     """Share URL decoding within one verification while keeping module-relative paths distinct."""
     paths = {}
@@ -532,6 +542,15 @@ def compiler_sdk_name(toolchain):
     return f"strata-compiler-{toolchain['java']}-{hashlib.sha256(identity.encode('utf-8')).hexdigest()[:12]}"
 
 
+def compiler_sdk_path(value):
+    """Expand the IDE's home macro only at a JDK path boundary, keeping the rest of the path exact."""
+    if not isinstance(value, str):
+        fail("invalid compiler SDK path")
+    if value.startswith(("$USER_HOME$/", "jrt://$USER_HOME$/")):
+        return value.replace("$USER_HOME$", pathlib.Path.home().as_posix().rstrip("/"), 1)
+    return value
+
+
 def verify_compiler_sdks(root, inventory, model, sdk_model):
     """Require each generated and imported JVM owner to use its independently declared compiler SDK."""
     bindings = {}
@@ -586,11 +605,15 @@ def verify_compiler_sdks(root, inventory, model, sdk_model):
         generated_sdk = next(entry for entry in generated if entry.find("name").attrib["value"] == name)
         imported = [entry for entry in sdk_model["sdks"] if entry["name"] == name]
         version = f'java version "{sdk["runtimeVersion"]}"'
-        if generated_sdk.find("type").attrib["value"] != "JavaSDK" or generated_sdk.find("version").attrib["value"] != version or generated_sdk.find("homePath").attrib["value"] != sdk["installation"]:
+        installation = compiler_sdk_path(generated_sdk.find("homePath").attrib["value"])
+        if generated_sdk.find("type").attrib["value"] != "JavaSDK" or generated_sdk.find("version").attrib["value"] != version or installation != sdk["installation"]:
             fail(f"wrong generated compiler SDK identity: {name}")
-        if collections.Counter(entry.attrib["url"] for entry in generated_sdk.findall("./roots/classPath/root/root")) != collections.Counter(sdk["roots"]):
+        roots = collections.Counter(sdk["roots"])
+        generated_roots = generated_sdk.findall("./roots/classPath/root/root")
+        if collections.Counter(compiler_sdk_path(entry.attrib["url"]) for entry in generated_roots) != roots:
             fail(f"wrong generated compiler SDK modules: {name}")
-        if len(imported) != 1 or imported[0]["sdkType"] != "JavaSDK" or imported[0]["sdkVersion"] != version or collections.Counter(imported[0]["roots"]) != collections.Counter(sdk["roots"]):
+        if (len(imported) != 1 or imported[0]["sdkType"] != "JavaSDK" or imported[0]["sdkVersion"] != version
+                or collections.Counter(compiler_sdk_path(url) for url in imported[0]["roots"]) != roots):
             fail(f"wrong imported compiler SDK identity or modules: {name}")
     return bindings
 
@@ -709,7 +732,7 @@ def verify_model(root, model_path, container_root, java_path):
                 if entry.get("type") == "Module":
                     imported_index["Module", entry.get("name")].append(entry)
                 elif entry.get("type") == "Library":
-                    imported_index["Library", library_path(directory, entry.get("name"))].append(entry)
+                    imported_index["Library", library_path(directory, imported_library_url(entry.get("name")))].append(entry)
             dependency_indices[name] = generated_index, imported_index
         return dependency_indices[name]
 

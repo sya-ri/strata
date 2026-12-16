@@ -315,6 +315,8 @@ The bootstrap registers the SDK's actual JRT modules in a disposable IDE configu
 The root project and source-free modules reuse a registered compiler SDK matching the project Java version when available.
 This avoids downloading and indexing an additional runtime during import.
 Every declared compiler SDK still requires one unchanged table entry and its original module bindings.
+The verifier expands the IDE’s `$USER_HOME$` prefix for SDK installations and JRT roots before comparing them with Gradle.
+On Windows it accepts native drive paths for binary libraries in `Modules.json` and keeps the generated IDEA URLs and source paths subject to their original checks.
 API/core use their `jvmJar` tasks, and multiplatform JVM modules expose common and JVM production/test roots with their real JVM classpaths.
 Production common source sets retain separate analysis modules and their configured `dependsOn` relationships; JVM main and test compilations each retain their own module.
 Each common source-set fragment uses the owning JVM main compilation's platform, binary libraries and project dependencies, with the original compile/runtime scopes and no test dependencies.

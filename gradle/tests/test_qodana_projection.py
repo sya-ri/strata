@@ -21,6 +21,33 @@ SPEC.loader.exec_module(DECLARATIONS)
 class QodanaProjectionTest(unittest.TestCase):
     """Keep forgery controls independent from the Gradle model projection implementation."""
 
+    def test_only_native_imported_library_names_use_windows_separators(self):
+        name = r"C:\Dependency Store\library.jar"
+        with patch.object(DECLARATIONS, "os") as host:
+            host.name = "nt"
+            self.assertEqual(DECLARATIONS.imported_library_url(name), "C:/Dependency Store/library.jar")
+            self.assertEqual(DECLARATIONS.imported_library_url(r"D:\build\classes"), "D:/build/classes")
+            for alias in (r"C:\dir\..\a.jar", r"C:\.\a.jar", r"C:\\a.jar", r"C:\dir/a.jar", r"C:\a.jar:stream"):
+                with self.subTest(alias=alias), self.assertRaisesRegex(ValueError, "non-canonical"):
+                    DECLARATIONS.imported_library_url(alias)
+            host.name = "posix"
+            self.assertEqual(DECLARATIONS.imported_library_url(name), name)
+        for value in (name, r"jar://C:\dir\a.jar!/", r"file://$PROJECT_DIR$\dir", r"\\server\share\a.jar", r"C:dir\a.jar"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "invalid model URL"):
+                DECLARATIONS.url_path(self.root, self.root, value, source=False)
+
+    def test_compiler_sdk_home_macro_preserves_exact_installation_and_jrt_module(self):
+        home = self.root.as_posix()
+        expand = DECLARATIONS.compiler_sdk_path
+        with patch.object(pathlib.Path, "home", return_value=self.root):
+            self.assertEqual(expand("$USER_HOME$/.jdks/17"), f"{home}/.jdks/17")
+            self.assertEqual(expand("jrt://$USER_HOME$/.jdks/17!/java.base"), f"jrt://{home}/.jdks/17!/java.base")
+            self.assertEqual(expand("$USER_HOME$/other/../jdk"), f"{home}/other/../jdk")
+            for value in (f"{home}/jdk", "$USER_HOME$other/jdk", "/other/$USER_HOME$/jdk", "jar://$USER_HOME$/jdk"):
+                self.assertEqual(expand(value), value)
+            with self.assertRaisesRegex(ValueError, "invalid compiler SDK path"):
+                expand(None)
+
     def test_library_lookup_keeps_module_and_container_paths_distinct_for_one_verification(self):
         lookup = DECLARATIONS.library_lookup(self.root)
         alpha, beta = self.root / "alpha", self.root / "beta"
