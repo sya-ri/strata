@@ -29,6 +29,7 @@ project_jdk=$("$qodana_python" -B gradle/java-toolchains.py | tail -n 1)
 # Recreate the selected revision's source roots even when the IDE reuses indexes from an earlier scan.
 mkdir -p build/qodana
 rm -f -- build/qodana/declarations.json build/qodana/gradle.log build/qodana/gradle-first-attempt.log
+# The declaration task already builds every JVM source set. The unqualified classes task also builds JS.
 prepare_model() {
   bash ./gradlew \
     --console=plain \
@@ -38,7 +39,7 @@ prepare_model() {
     --system-prop=fabric.loom.ci=true \
     cleanIdea \
     :api:jvmJar :runtime:core:jvmJar :runtime:headless:jar :runtime:minecraft:jar :runtime:minecraft-fonts-lwjgl:jar \
-    classes gametestClasses \
+    gametestClasses \
     idea qodanaDeclarationInventory qodanaKotlinModel 2>&1 | tee build/qodana/gradle.log
 }
 

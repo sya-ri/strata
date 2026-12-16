@@ -295,7 +295,8 @@ This scan lifts the recommended profile's default test-source exclusion while pr
 Its wrapper is generated with the selected source's checked-in root wrapper, so the analysis uses the build's Gradle distribution without another version pin.
 The analysis controller supplies the inspection profile even when a selected historical revision predates that configuration; Java toolchains and imported sources still come from the selected product checkout.
 The `native-build-logic-analysis` artifact retains the imported model, inspection logs, and SARIF from this independent zero-problem scan.
-One `--no-daemon` Gradle invocation compiles `classes`, `gametestClasses`, and every discovered JMH owner's `jmhClasses`, assembles the five plain common jars required by Loom's nested-library model, and generates the IDEA model and declaration inventory.
+One `--no-daemon` Gradle invocation compiles the inventory's JVM source sets, `gametestClasses` and every discovered JMH owner's `jmhClasses`, assembles the five plain common jars required by Loom's nested-library model, and generates the IDEA model and declaration inventory.
+The inventory already depends on JVM outputs, so this invocation omits the unqualified `classes` task that also schedules JavaScript compilation.
 Its JVM exits before analysis.
 For parallel inspection a single job compiles the selected checkout and packages the IDEA metadata, declarations, SDK table, projected sources, output directories and Kotlin friend JARs.
 A single compressed stream lets repeated class files and source views share a dictionary.
