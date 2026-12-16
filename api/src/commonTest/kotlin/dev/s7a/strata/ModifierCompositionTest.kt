@@ -37,7 +37,13 @@ internal class ModifierCompositionTest {
             assertEquals(texts[index], prefix.toString())
             assertEquals(descriptions.take(index + 1) + descriptions, prefix.then(current).elements())
         }
-        assertEquals(descriptions + descriptions + descriptions.first(), extended.elements())
+        val expected =
+            buildList {
+                addAll(descriptions)
+                addAll(descriptions)
+                add(descriptions.first())
+            }
+        assertEquals(expected, extended.elements())
         assertEquals(descriptions, current.elements())
         assertSame(current.elements(), current.elements())
     }

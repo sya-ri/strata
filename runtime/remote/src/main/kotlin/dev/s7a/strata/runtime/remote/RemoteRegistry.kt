@@ -23,7 +23,11 @@ public class RemoteRegistry {
     public val types: Set<ProjectionType>
         get() {
             frozen = true
-            return elements.keys + modifiers.keys + roles.keys
+            return buildSet {
+                addAll(elements.keys)
+                addAll(modifiers.keys)
+                addAll(roles.keys)
+            }
         }
 
     /**
