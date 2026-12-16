@@ -95,7 +95,7 @@ All topologies share production's verification, analysis, signed packaging, stan
 Every topology uses a separate signing runner, so comparisons include its setup cost.
 
 `partitioned` overlaps analysis with complete verification on isolated common, publication inventory, build logic, browser and versioned Minecraft runners, with at most 28 verification shards running concurrently.
-When the selected product has the same [inspection scope controller](ci.md#qodana-model), the partitioned route also runs product analysis in parallel.
+When the selected product has the same [inspection scope and input-transfer controllers](ci.md#qodana-model), the partitioned route also runs product analysis in parallel.
 The signing gate receives the digest of the complete report index, which binds the individual report digests and producer attempts.
 The full fallback and products with a different scope controller retain one complete product scan.
 The verification planner exports the selected product's original full-command graph and derives check owners and all supported Minecraft versions from that product.
