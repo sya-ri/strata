@@ -35,15 +35,15 @@ internal class HeadlessNonpaintingRasterTest {
             val belowCenter = FloatRect(180f, 60f, 180f + 0.25f / scale, 60f + 0.25f / scale)
             val visible = primitives(bounds)
             val hidden =
-                primitives(IntRect(197, 60, 202, 73)).map { listOf(it) } +
-                    visible.map { listOf(DrawCommand.PushClip(IntRect(180, 60, 180, 73)), it, DrawCommand.PopClip) } +
-                    visible.map { listOf(DrawCommand.PushClip(bounds), DrawCommand.PushFractionalClip(belowCenter), it, DrawCommand.PopClip, DrawCommand.PopClip) } +
-                    listOf(
-                        listOf(DrawCommand.FillRectangle(IntRect(180, 60, 180, 73), ArgbColor(-1))),
-                        listOf(DrawCommand.SampledImage(image, fractionalSource, belowCenter)),
-                        listOf(DrawCommand.SampledImage(image, fractionalSource, FloatRect(180f, 60f, 197f, 73f), ArgbColor(0x001337AA), 0f)),
-                        emptyList(),
-                    )
+                buildList<List<DrawCommand>> {
+                    primitives(IntRect(197, 60, 202, 73)).mapTo(this) { listOf(it) }
+                    visible.mapTo(this) { listOf(DrawCommand.PushClip(IntRect(180, 60, 180, 73)), it, DrawCommand.PopClip) }
+                    visible.mapTo(this) { listOf(DrawCommand.PushClip(bounds), DrawCommand.PushFractionalClip(belowCenter), it, DrawCommand.PopClip, DrawCommand.PopClip) }
+                    add(listOf(DrawCommand.FillRectangle(IntRect(180, 60, 180, 73), ArgbColor(-1))))
+                    add(listOf(DrawCommand.SampledImage(image, fractionalSource, belowCenter)))
+                    add(listOf(DrawCommand.SampledImage(image, fractionalSource, FloatRect(180f, 60f, 197f, 73f), ArgbColor(0x001337AA), 0f)))
+                    add(emptyList())
+                }
             val before = listOf(emptyList(), listOf(DrawCommand.BlitImage(image, source, bounds)))
             val after =
                 listOf(
@@ -54,7 +54,7 @@ internal class HeadlessNonpaintingRasterTest {
                 )
             for (prefix in before) {
                 for (commands in hidden + listOf(hidden.flatten(), visible)) {
-                    for (suffix in after) verify(prefix + commands + suffix, bounds, scale)
+                    for (suffix in after) verify(listOf(prefix, commands, suffix).flatten(), bounds, scale)
                 }
             }
         }

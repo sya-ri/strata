@@ -328,10 +328,9 @@ internal class MinecraftTextAreaEditor(
             if (layoutChanged.not() && frameChanged.not()) {
                 DirtyMask.None
             } else {
-                var phases = DirtyMask.of(DirtyPhase.Paint)
-                if (layoutChanged) phases += DirtyMask.of(DirtyPhase.Measure)
-                if (stateChanged || previous.enabled != next.enabled) phases += DirtyMask.of(DirtyPhase.Semantics)
-                phases
+                val measurement = if (layoutChanged) DirtyMask.of(DirtyPhase.Measure) else DirtyMask.None
+                val semantics = if (stateChanged || previous.enabled != next.enabled) DirtyMask.of(DirtyPhase.Semantics) else DirtyMask.None
+                DirtyMask.of(DirtyPhase.Paint) + measurement + semantics
             }
     }
 

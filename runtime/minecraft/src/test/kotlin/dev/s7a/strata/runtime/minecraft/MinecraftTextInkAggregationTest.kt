@@ -253,8 +253,8 @@ internal class MinecraftTextInkAggregationTest {
             val actual = commands(run, 2, 2)
             assertEquals(expected, actual)
             val clip = IntRect(2, 2, 5, 5)
-            val expectedClipped = listOf(DrawCommand.PushClip(clip)) + expected + DrawCommand.PopClip
-            val actualClipped = listOf(DrawCommand.PushClip(clip)) + actual + DrawCommand.PopClip
+            val expectedClipped = expected.clippedTo(clip)
+            val actualClipped = actual.clippedTo(clip)
             for (density in 1..3) {
                 assertArrayEquals(rasterizeHeadless(expected, IntSize(8, 8), density).copyArgb(), rasterizeHeadless(actual, IntSize(8, 8), density).copyArgb())
                 assertArrayEquals(rasterizeHeadless(expectedClipped, IntSize(8, 8), density).copyArgb(), rasterizeHeadless(actualClipped, IntSize(8, 8), density).copyArgb())

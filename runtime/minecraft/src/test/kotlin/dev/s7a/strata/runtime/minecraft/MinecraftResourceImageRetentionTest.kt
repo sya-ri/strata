@@ -116,7 +116,9 @@ internal class MinecraftResourceImageRetentionTest {
             assertTrue(firstImages.isNotEmpty())
             assertTrue(middleImages.isNotEmpty())
             assertTrue(finalImages.isNotEmpty())
-            (firstImages + middleImages + finalImages).forEach { image -> assertSame(resolved, image) }
+            for (images in listOf(firstImages, middleImages, finalImages)) {
+                images.forEach { image -> assertSame(resolved, image) }
+            }
         }
     }
 

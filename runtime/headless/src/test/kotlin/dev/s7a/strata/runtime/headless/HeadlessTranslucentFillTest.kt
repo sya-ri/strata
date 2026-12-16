@@ -80,7 +80,12 @@ internal class HeadlessTranslucentFillTest {
                     over(0x80112233.toInt(), color)
                 }
             assertArrayEquals(expected, rasterizeHeadless(commands, viewport, scale).copyArgb())
-            val replacement = commands + DrawCommand.FillRectangle(full, ArgbColor(-1)) + DrawCommand.FillRectangle(full, ArgbColor(0x80224466.toInt()))
+            val replacement =
+                buildList {
+                    addAll(commands)
+                    add(DrawCommand.FillRectangle(full, ArgbColor(-1)))
+                    add(DrawCommand.FillRectangle(full, ArgbColor(0x80224466.toInt())))
+                }
             assertArrayEquals(IntArray(expected.size) { over(0x80224466.toInt(), -1) }, rasterizeHeadless(replacement, viewport, scale).copyArgb())
         }
     }
@@ -152,13 +157,14 @@ internal class HeadlessTranslucentFillTest {
         val expected = IntArray(512 * 512) { index -> logical[(index / 512 / 2) * 256 + index % 512 / 2] }
         assertArrayEquals(expected, rasterizeHeadless(commands, size, 2).copyArgb())
         val interrupted =
-            commands +
-                listOf(
-                    DrawCommand.PushFractionalClip(FloatRect(0.1f, 0.1f, 255.9f, 255.9f)),
-                    DrawCommand.FillRectangle(full, ArgbColor(0x10224466)),
-                    DrawCommand.PopClip,
-                    DrawCommand.BlitImage(image, full, full),
-                ) + sources.take(2).map { DrawCommand.FillRectangle(full, ArgbColor(it)) }
+            buildList {
+                addAll(commands)
+                add(DrawCommand.PushFractionalClip(FloatRect(0.1f, 0.1f, 255.9f, 255.9f)))
+                add(DrawCommand.FillRectangle(full, ArgbColor(0x10224466)))
+                add(DrawCommand.PopClip)
+                add(DrawCommand.BlitImage(image, full, full))
+                sources.take(2).mapTo(this) { DrawCommand.FillRectangle(full, ArgbColor(it)) }
+            }
         val baseline = rasterizeHeadless(interrupted, size, 1).copyArgb()
         val repeated = IntArray(512 * 512) { index -> baseline[(index / 512 / 2) * 256 + index % 512 / 2] }
         // At scale two, the fractional clip covers all physical centers, as it does at scale one.
@@ -221,8 +227,12 @@ internal class HeadlessTranslucentFillTest {
         val sources = List(16) { (listOf(1, 16, 128, 254)[it % 4] shl 24) or ((it * 73_471) and 0xFFFFFF) }
         val clip = FloatRect(0.25f, 0.1f, 127.65f, 63.8f)
         val commands =
-            listOf(DrawCommand.BlitImage(image, full, full), DrawCommand.PushFractionalClip(clip)) +
-                sources.map { DrawCommand.FillRectangle(full, ArgbColor(it)) } + DrawCommand.PopClip
+            buildList<DrawCommand> {
+                add(DrawCommand.BlitImage(image, full, full))
+                add(DrawCommand.PushFractionalClip(clip))
+                sources.mapTo(this) { DrawCommand.FillRectangle(full, ArgbColor(it)) }
+                add(DrawCommand.PopClip)
+            }
         for (scale in 1..4) {
             val expected =
                 IntArray(size.width * size.height * scale * scale) { index ->

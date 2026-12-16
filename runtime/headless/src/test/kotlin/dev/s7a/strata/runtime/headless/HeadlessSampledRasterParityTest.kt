@@ -200,9 +200,11 @@ internal class HeadlessSampledRasterParityTest {
                 }
             val image = createDrawImage(size, input)
             val backgrounds =
-                listOf(0, 0x001337AA, 0x804A6789.toInt(), 0xFF234567.toInt()).map { color -> IntArray(area) { color } } +
-                    listOf(IntArray(area) { index -> ((index * 37 and 255) shl 24) or (index * 1973 and 0xFFFFFF) }) +
-                    listOf(1, 16, 31, 32, 33, 64).map { prefix -> IntArray(area) { if (it < prefix) 0xFF234567.toInt() else 0x80123456.toInt() } }
+                buildList {
+                    listOf(0, 0x001337AA, 0x804A6789.toInt(), 0xFF234567.toInt()).mapTo(this) { color -> IntArray(area) { color } }
+                    add(IntArray(area) { index -> ((index * 37 and 255) shl 24) or (index * 1973 and 0xFFFFFF) })
+                    listOf(1, 16, 31, 32, 33, 64).mapTo(this) { prefix -> IntArray(area) { if (it < prefix) 0xFF234567.toInt() else 0x80123456.toInt() } }
+                }
             for (tint in listOf(-1, 0xFFBFD7EF.toInt(), 0x80A4C6E8.toInt(), 0x01020406)) {
                 val boundary = 128f / 255f * ((tint ushr 24).toFloat() / 255f)
                 for (cutoff in listOf(0f, boundary.nextDown(), boundary, boundary.nextUp(), 1f)) {

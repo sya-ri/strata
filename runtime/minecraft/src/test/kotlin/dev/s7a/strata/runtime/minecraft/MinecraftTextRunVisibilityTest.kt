@@ -208,8 +208,8 @@ internal class MinecraftTextRunVisibilityTest {
         val full = capture(run, origin)
         val visible = capture(run, origin, viewport)
         assertEquals(full.commands.filter { intersects(it, viewport) }, visible.commands)
-        val fullClipped = listOf(DrawCommand.PushClip(viewport)) + full.commands + DrawCommand.PopClip
-        val visibleClipped = listOf(DrawCommand.PushClip(viewport)) + visible.commands + DrawCommand.PopClip
+        val fullClipped = full.commands.clippedTo(viewport)
+        val visibleClipped = visible.commands.clippedTo(viewport)
         for (scale in 1..3) {
             assertArrayEquals(rasterizeHeadless(fullClipped, IntSize(64, 32), scale).copyArgb(), rasterizeHeadless(visibleClipped, IntSize(64, 32), scale).copyArgb())
         }

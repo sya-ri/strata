@@ -44,7 +44,7 @@ internal class NativeCanvasDeviceTest {
             assertEquals(2, fixture.producers.size)
             assertEquals(listOf(0, 0), fixture.producers.map { it.captureCalls })
 
-            val commands = firstFrame + secondFrame + firstFrame
+            val commands = listOf(firstFrame, secondFrame, firstFrame).flatten()
             val presentation = fixture.device.prepare(commands, FrameTime(321L), scale = 3)
             assertEquals(listOf(1, 1), fixture.producers.map { it.captureCalls })
             assertEquals(listOf(IntSize(6, 9), IntSize(6, 9)), fixture.driver.targets.map { it.size })
