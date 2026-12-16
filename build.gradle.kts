@@ -2,6 +2,7 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import io.papermc.hangarpublishplugin.model.Platforms
 import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.UUID
 import com.vanniktech.maven.publish.Checksum
 import com.vanniktech.maven.publish.JavadocJar
@@ -1466,21 +1467,17 @@ if (completeIdeaModelActive) {
             commandLine("git", *arguments)
         }.standardOutput.asText.get()
 
-    val repositoryRoot = rootDir.canonicalFile.toPath()
-
-    /** Returns a canonical repository path, rejecting linked roots outside the selected checkout. */
-    fun File.repositoryPath(): String {
-        val root = repositoryRoot
-        val path = canonicalFile.toPath()
-        require(path.startsWith(root) && path != root) { "Declaration path must be inside the repository: $this" }
-        return root.relativize(path).toString().replace(File.separatorChar, '/')
+    /** Creates a path lookup owned by one task action, never shared between parallel projects or builds. */
+    fun canonicalFiles(): (File) -> File {
+        val files = mutableMapOf<File, File>()
+        return { file -> files.getOrPut(file) { file.canonicalFile } }
     }
 
     /** Identifies absent declared output directories whose producing tasks actually reported NO_SOURCE. */
     fun unproducedSourceOutputs(): Set<File> =
-        rootProject.allprojects.flatMap { dependency ->
+        gradle.taskGraph.allTasks.filter { it.state.noSource }.groupBy { it.project }.flatMap { (dependency, tasks) ->
             val declared = dependency.extensions.findByType<SourceSetContainer>()?.flatMap { it.output.files }.orEmpty().map { it.canonicalFile }.toSet()
-            dependency.tasks.filter { it.state.noSource }.flatMap { it.outputs.files.files }.map { it.canonicalFile }
+            tasks.flatMap { it.outputs.files.files }.map { it.canonicalFile }
                 .filter { it in declared && it.exists().not() }
         }.toSet()
 
@@ -1513,6 +1510,7 @@ if (completeIdeaModelActive) {
                     val multiplatform = owner.extensions.findByType<KotlinMultiplatformExtension>()
                     val compilations = kotlin?.target?.compilations.orEmpty() + multiplatform?.targets
                         ?.filter { it.platformType == KotlinPlatformType.jvm }?.flatMap { it.compilations }.orEmpty()
+                    val canonical = canonicalFiles()
                     val declarations = sourceSets.associate { sourceSet ->
                         val matching = compilations.filter { it.defaultSourceSet.name == sourceSet.name }
                         require(matching.size <= 1) { "Ambiguous JVM compiler dependencies: ${owner.path}:${sourceSet.name}" }
@@ -1525,23 +1523,23 @@ if (completeIdeaModelActive) {
                         )
                         // Resolve only while executing a task owned by this project, including parallel builds.
                         val artifacts = classpaths.flatMap { (_, name, _) -> owner.configurations.getByName(name).incoming.artifacts.artifacts }
-                            .distinctBy { it.file.canonicalFile }.sortedBy { it.id.displayName }.map { artifact ->
+                            .distinctBy { canonical(it.file) }.sortedBy { it.id.displayName }.map { artifact ->
                                 val identity = when (val component = artifact.id.componentIdentifier) {
                                     is ProjectComponentIdentifier -> mapOf("project" to component.projectPath)
                                     is ModuleComponentIdentifier -> mapOf("identity" to "${component.group}:${component.module}:${component.version}:${artifact.file.name}")
                                     else -> mapOf("identity" to component.displayName)
                                 }
-                                identity + mapOf("path" to artifact.file.canonicalFile.invariantSeparatorsPath)
+                                identity + mapOf("path" to canonical(artifact.file).invariantSeparatorsPath)
                             }
                         sourceSet.name to mapOf(
                             "classpaths" to classpaths.associate { (role, name, _) -> role to name },
-                            "files" to classpaths.associate { (_, name, files) -> name to files.files.map { it.canonicalFile.invariantSeparatorsPath }.distinct() },
+                            "files" to classpaths.associate { (_, name, files) -> name to files.files.map { canonical(it).invariantSeparatorsPath }.distinct() },
                             "artifacts" to artifacts,
                         )
                     }
                     output.get().asFile.apply {
                         parentFile.mkdirs()
-                        writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf("revision" to revision, "project" to owner.path, "compilations" to declarations))) + "\n")
+                        writeText(JsonOutput.toJson(mapOf("revision" to revision, "project" to owner.path, "compilations" to declarations)) + "\n")
                     }
                 }
             }
@@ -1558,7 +1556,7 @@ if (completeIdeaModelActive) {
             allprojects.filter { it.plugins.hasPlugin("me.champeau.jmh") }.map { it.tasks.named("jmhClasses") } +
                 allprojects.flatMap { owner -> owner.extensions.findByType<SourceSetContainer>()?.map { it.output }.orEmpty() } + dependencyInventories.values
         })
-        mustRunAfter(provider { allprojects.flatMap { it.tasks.matching { task -> task.name == "ideaModule" }.toList() } })
+        mustRunAfter(provider { allprojects.mapNotNull { it.tasks.findByName("ideaModule") } })
         doLast {
             val changedTrackedSources = gitOutput("diff", "--name-status", "--no-renames", "HEAD")
             require(changedTrackedSources.isBlank()) {
@@ -1571,22 +1569,39 @@ if (completeIdeaModelActive) {
                 input["compilations"] as Map<*, *>
             }
             // All producers have completed; these maps live only for this action's immutable filesystem snapshot.
+            val canonical = canonicalFiles()
+            val repositoryRoot = rootDir.canonicalFile.toPath()
             val fileHashes = mutableMapOf<File, String>()
             val directoryFiles = mutableMapOf<File, Map<String, String>>()
+            val buffer = ByteArray(128 * 1024)
 
-            /** Hashes current bytes once per physical file or directory; no result survives this task action. */
-            fun File.sha256(): String = fileHashes.getOrPut(canonicalFile) {
-                val bytes = if (isDirectory) {
-                    val files = walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(this).invariantSeparatorsPath }.associate { it.relativeTo(this).invariantSeparatorsPath to it.sha256() }
-                    JsonOutput.toJson(files).toByteArray(Charsets.UTF_8)
+            /** Returns a canonical repository path, rejecting linked roots outside the selected checkout. */
+            fun File.repositoryPath(): String {
+                val path = canonical(this).toPath()
+                require(path.startsWith(repositoryRoot) && path != repositoryRoot) { "Declaration path must be inside the repository: $this" }
+                return repositoryRoot.relativize(path).toString().replace(File.separatorChar, '/')
+            }
+
+            /** Hashes current bytes once per physical file or directory, bounding memory even for large game libraries. */
+            fun File.sha256(): String = fileHashes.getOrPut(canonical(this)) {
+                val digest = MessageDigest.getInstance("SHA-256")
+                if (isDirectory) {
+                    val files = walkTopDown().filter { it.isFile }.associate { it.relativeTo(this).invariantSeparatorsPath to it.sha256() }
+                    digest.update(JsonOutput.toJson(files.toSortedMap()).toByteArray(Charsets.UTF_8))
                 } else {
-                    readBytes()
+                    inputStream().use { stream ->
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            digest.update(buffer, 0, count)
+                        }
+                    }
                 }
-                MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                HexFormat.of().formatHex(digest.digest())
             }
 
             /** Captures each current directory's membership once, preserving canonical repository paths. */
-            fun File.declarationFiles(): Map<String, String> = directoryFiles.getOrPut(canonicalFile) {
+            fun File.declarationFiles(): Map<String, String> = directoryFiles.getOrPut(canonical(this)) {
                 if (isDirectory) walkTopDown().filter { it.isFile }.map { it.repositoryPath() to it.sha256() }.sortedBy { it.first }.toMap() else emptyMap()
             }
 
@@ -1604,7 +1619,7 @@ if (completeIdeaModelActive) {
                 val classpaths = (input["classpaths"] as Map<*, *>).entries.associate { (role, name) -> role as String to name as String }
                 val artifacts = (input["artifacts"] as List<*>).map { it as Map<*, *> }
                 val dependencies = (input["files"] as Map<*, *>).entries.associate { (name, paths) ->
-                    val files = (paths as List<*>).map { File(it as String).canonicalFile }.toSet() - absentOutputs
+                    val files = (paths as List<*>).map { canonical(File(it as String)) }.toSet() - absentOutputs
                     val requiredFiles = files - ownOutputs.keys
                     val ownDependencies = (files.intersect(ownOutputs.keys).map { ownOutputs.getValue(it) }.toSet() - sourceSet.name).map { source ->
                         val primary = source == "main" || extensions.findByType<KotlinMultiplatformExtension>()?.targets
@@ -1625,7 +1640,7 @@ if (completeIdeaModelActive) {
                             mapOf("kind" to "Module", "identity" to dependency.extensions.getByType<IdeaModel>().module.name, "project" to dependencyProject)
                         }
                     }.distinct() + (requiredFiles - resolvedFiles).sortedBy { it.path }.map { file ->
-                        mapOf("kind" to "Library", "identity" to "file:${file.canonicalPath}", "path" to file.canonicalPath.replace(File.separatorChar, '/'), "sha256" to file.sha256())
+                        mapOf("kind" to "Library", "identity" to "file:${file.path}", "path" to file.invariantSeparatorsPath, "sha256" to file.sha256())
                     }
                     name as String to (identities + ownDependencies)
                 }
@@ -1646,7 +1661,7 @@ if (completeIdeaModelActive) {
                         Triple(if (test) "TestSource" else "Source", sourceSet.java.srcDirs + inputs.flatMap { it.kotlin.srcDirs }, sourceSet.java.files + inputs.flatMap { it.kotlin.files }),
                         Triple(if (test) "TestResource" else "Resource", sourceSet.resources.srcDirs + inputs.flatMap { it.resources.srcDirs }, sourceSet.resources.files + inputs.flatMap { it.resources.files }),
                     ).flatMap { (kind, directories, compilerInputs) ->
-                        val selectedInputs = compilerInputs.map { it.canonicalFile.toPath() }.distinct()
+                        val selectedInputs = compilerInputs.map { canonical(it).toPath() }.distinct()
                         directories.map { directory ->
                             val directoryPath = directory.canonicalFile.toPath()
                             val generated = directoryPath.startsWith(owner.layout.buildDirectory.get().asFile.canonicalFile.toPath())

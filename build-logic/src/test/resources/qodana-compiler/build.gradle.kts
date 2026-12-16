@@ -10,6 +10,7 @@ import org.w3c.dom.Element
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import java.io.File
 import java.security.MessageDigest
+import java.util.HexFormat
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.plugins.JavaPluginExtension
@@ -43,6 +44,9 @@ subprojects {
         extensions.configure<JavaPluginExtension> { toolchain.languageVersion.set(JavaLanguageVersion.of(17)) }
     }
     apply(plugin = "idea")
+    tasks.register("unrelatedToInspection") {
+        error("Qodana must not configure tasks outside the compiler and IDEA model.")
+    }
     if (name in setOf("shared-kmp", "common-support")) {
 __MULTIPLATFORM_CALLBACK__
     }

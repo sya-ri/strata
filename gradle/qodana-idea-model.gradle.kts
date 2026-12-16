@@ -2,6 +2,7 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.io.StringWriter
 import java.security.MessageDigest
+import java.util.HexFormat
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.OutputKeys
 import javax.xml.transform.TransformerFactory
@@ -33,9 +34,12 @@ fun Element.element(name: String, attributes: Map<String, String> = emptyMap()):
         appendChild(child)
     }
 
+/** Hashes the exact declaration or source bytes before projecting them into the IDE model. */
+fun analysisDigest(bytes: ByteArray): String =
+    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+
 /** Derives a stable analysis identity from immutable declaration text. */
-fun analysisIdentity(value: String): String =
-    MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+fun analysisIdentity(value: String): String = analysisDigest(value.toByteArray(Charsets.UTF_8))
 
 /** Identifies a resolved compiler installation independently of the requested bytecode target. */
 fun compilerSdkName(toolchain: Map<*, *>): String {
@@ -209,13 +213,22 @@ tasks.register("qodanaKotlinModel") {
                 require(input.startsWith("${source.path}/")) { "Compiler input is outside its declared source root: $input" }
                 val relative = input.removePrefix("${source.path}/")
                 val bytes = rootProject.file(input).readBytes()
-                require(MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } == expected) { "Compiler source changed before analysis projection: $input" }
+                require(analysisDigest(bytes) == expected) { "Compiler source changed before analysis projection: $input" }
                 directory.resolve(relative).apply { parentFile.mkdirs(); writeBytes(bytes) }
                 relative to expected
             }.toMap()
             mapOf("module" to source.module, "path" to source.path, "view" to path, "kind" to if (source.test) "TestSource" else "Source", "files" to files)
         }
         rootProject.file("build/qodana/source-views.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf("revision" to inventory["revision"], "roots" to viewRecords))) + "\n")
+        val libraryUrls = mutableMapOf<String, String>()
+
+        /** Resolve shared binary paths once while keeping each module's dependency scopes independent. */
+        fun libraryUrl(path: String): String = libraryUrls.getOrPut(path) {
+            val file = File(path).canonicalFile
+            require(file.exists()) { "Common compiler library is unavailable: $file" }
+            if (file.isDirectory) "file://${file.invariantSeparatorsPath}" else "jar://${file.invariantSeparatorsPath}!/"
+        }
+
         projects.forEach { owner ->
             val module = owner["module"] as String
             val output = rootProject.file(owner["iml"] as String)
@@ -241,9 +254,9 @@ tasks.register("qodanaKotlinModel") {
                 val compilation = owner["jvmCompilation"] as Map<*, *>
                 val classpaths = compilation["classpaths"] as Map<*, *>
                 val dependencies = compilation["dependencies"] as Map<*, *>
-                val compile = (dependencies[classpaths["compile"]] as List<*>).map { it as Map<*, *> }
-                val runtime = (dependencies[classpaths["runtime"]] as List<*>).map { it as Map<*, *> }
-                (compile + runtime).distinct().forEach { dependency ->
+                val compile = (dependencies[classpaths["compile"]] as List<*>).map { it as Map<*, *> }.toSet()
+                val runtime = (dependencies[classpaths["runtime"]] as List<*>).map { it as Map<*, *> }.toSet()
+                (compile + runtime).forEach { dependency ->
                     val scope = when {
                         dependency in compile && dependency in runtime -> emptyMap()
                         dependency in compile -> mapOf("scope" to "PROVIDED")
@@ -256,10 +269,8 @@ tasks.register("qodanaKotlinModel") {
                             manager.element("orderEntry", mapOf("type" to "module", "module-name" to dependency["identity"] as String) + scope + outputs)
                         }
                         "Library" -> {
-                            val file = File(dependency["path"] as String).canonicalFile
-                            require(file.exists()) { "Common compiler library is unavailable: $file" }
+                            val url = libraryUrl(dependency["path"] as String)
                             val library = manager.element("orderEntry", mapOf("type" to "module-library") + scope).element("library")
-                            val url = if (file.isDirectory) "file://${file.invariantSeparatorsPath}" else "jar://${file.invariantSeparatorsPath}!/"
                             library.element("CLASSES").element("root", mapOf("url" to url))
                             library.element("JAVADOC")
                             library.element("SOURCES")
