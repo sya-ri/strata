@@ -19,6 +19,7 @@ from zipfile import ZipFile
 FULL_CHECK = ["check", "-x", ":integration:docs:check", "koverHtmlReport", "koverXmlReport", "-Pkover",
               "-Pstrata.webDemoInstallSystemDependencies=true"]
 EVIDENCE = Path("build/release-verification")
+LINUX_CHROME_SANDBOX = Path("/opt/google/chrome/chrome-sandbox")
 RESOLUTION_POLICY = Path(__file__).resolve().parents[1] / "gradle/check-tool-throttling.py"
 
 
@@ -131,7 +132,11 @@ def browser_environment(product):
     chrome = Path(path)
     if not chrome.is_absolute() or not chrome.is_file() or not os.access(chrome, os.X_OK):
         raise FileNotFoundError("The selected product's Playwright Chrome executable is unavailable.")
-    return dict(os.environ, CHROME_BIN=path)
+    env = dict(os.environ, CHROME_BIN=path)
+    # Ubuntu can restrict user namespaces for Chrome binaries outside the system installation.
+    if sys.platform == "linux" and LINUX_CHROME_SANDBOX.is_file():
+        env.setdefault("CHROME_DEVEL_SANDBOX", str(LINUX_CHROME_SANDBOX))
+    return env
 
 
 def run_phase(name, product, command, output, *, use_product_chrome=False):

@@ -34,6 +34,8 @@ Before browser verification, it installs Chromium, Firefox, WebKit, and their Li
 Both the full check and the browser shard run Karma with that installation's Chrome executable.
 This keeps the browser version in Kotlin/JS test names stable across runner image updates.
 A missing executable fails the check before Gradle runs.
+On Linux the browser check can use the system Chrome sandbox helper when the host restricts user namespaces for downloaded browsers.
+The override applies only to the check process and preserves a configured helper.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.
 It applies the tagged runtime's declared Loom plugin before the root build configures that publication, so Maven and Gradle sources metadata refer to the same remapped JAR.
 It removes only that exact duplicate pair; an unexpected sources inventory fails preparation.

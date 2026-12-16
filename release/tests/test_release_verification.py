@@ -217,6 +217,21 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
                 self.assertEqual(sys.executable, (root / "check.log").read_text().strip())
                 self.assertEqual("runner-chrome", os.environ["CHROME_BIN"])
 
+    def test_product_chrome_can_use_the_installed_linux_sandbox_without_changing_the_host(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ), \
+                patch.object(verification.subprocess, "check_output", return_value=sys.executable + "\n"), \
+                patch.object(sys, "platform", "linux"):
+            root = Path(temporary)
+            helper = root / "chrome-sandbox"
+            os.environ.pop("CHROME_DEVEL_SANDBOX", None)
+            with patch.object(verification, "LINUX_CHROME_SANDBOX", helper):
+                self.assertNotIn("CHROME_DEVEL_SANDBOX", verification.browser_environment(root))
+                helper.touch()
+                self.assertEqual(str(helper), verification.browser_environment(root)["CHROME_DEVEL_SANDBOX"])
+                self.assertNotIn("CHROME_DEVEL_SANDBOX", os.environ)
+                os.environ["CHROME_DEVEL_SANDBOX"] = "configured-helper"
+                self.assertEqual("configured-helper", verification.browser_environment(root)["CHROME_DEVEL_SANDBOX"])
+
     def test_missing_product_chrome_fails_before_gradle_and_retains_evidence(self):
         with tempfile.TemporaryDirectory() as temporary, patch.object(verification, "identity", return_value=self.identity), \
                 patch.object(verification.subprocess, "Popen") as launch:
