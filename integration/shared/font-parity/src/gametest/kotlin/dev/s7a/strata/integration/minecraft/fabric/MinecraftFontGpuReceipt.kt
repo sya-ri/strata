@@ -35,12 +35,14 @@ internal object MinecraftFontGpuReceipt {
                 evidence.forEach { path ->
                     check(values["evidence.${path.fileName}.sha256"] == MinecraftFontParityFixture.sha256(Files.readAllBytes(path))) { "Native font proof input changed: $path" }
                 }
-                val calibration =
+                buildList {
+                    addAll(evidence)
+                    add(report)
                     when (target) {
-                        Target.LegacyStb, Target.LegacyFreeType -> emptyList()
-                        Target.CurrentFreeType, Target.RenderPearlFreeType, Target.RenderPearl264 -> listOf(verifyCalibration(output, scale))
+                        Target.LegacyStb, Target.LegacyFreeType -> Unit
+                        Target.CurrentFreeType, Target.RenderPearlFreeType, Target.RenderPearl264 -> add(verifyCalibration(output, scale))
                     }
-                evidence + listOf(report) + calibration
+                }
             }.distinct()
 
     /**

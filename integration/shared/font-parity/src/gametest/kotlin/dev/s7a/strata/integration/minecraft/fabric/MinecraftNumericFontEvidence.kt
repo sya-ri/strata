@@ -111,7 +111,6 @@ internal object MinecraftNumericFontEvidence {
         verify(read(output.resolve("numeric-native.properties")), read(output.resolve("numeric-portable.properties")))
         verifyFabric(output)
         val proof = MinecraftFontGpuReceipt.verify(output, MinecraftFontParityFixture.target)
-        val files = proof + listOf("numeric-native.properties", "numeric-portable.properties").map(output::resolve) + (1..3).map { output.resolve("font-fabric-$it.png") }
         val values =
             linkedMapOf(
                 "minecraft.version" to MinecraftFontParityFixture.target.version,
@@ -122,7 +121,7 @@ internal object MinecraftNumericFontEvidence {
                 "numeric.guiScales" to "1,2,3",
                 "numeric.gpuDifferences" to MinecraftFontGpuReceipt.differences(output).toString(),
             )
-        files.distinct().forEach { path -> values["evidence.${path.fileName}.sha256"] = hash(path) }
+        evidenceFiles(output, proof).forEach { path -> values["evidence.${path.fileName}.sha256"] = hash(path) }
         write(output.resolve("numeric-parity.properties"), values)
     }
 
@@ -139,11 +138,21 @@ internal object MinecraftNumericFontEvidence {
         check(values["numeric.guiScales"]?.split(',')?.map(String::toIntOrNull) == (1..3).toList())
         val proof = MinecraftFontGpuReceipt.verify(output, MinecraftFontParityFixture.target)
         check(values["numeric.gpuDifferences"] == MinecraftFontGpuReceipt.differences(output).toString())
-        val files = proof + listOf("numeric-native.properties", "numeric-portable.properties").map(output::resolve) + (1..3).map { output.resolve("font-fabric-$it.png") }
-        files.distinct().forEach { path -> check(values["evidence.${path.fileName}.sha256"] == hash(path)) { "Numeric font proof artifact changed: $path" } }
+        evidenceFiles(output, proof).forEach { path -> check(values["evidence.${path.fileName}.sha256"] == hash(path)) { "Numeric font proof artifact changed: $path" } }
         verify(read(output.resolve("numeric-native.properties")), read(output.resolve("numeric-portable.properties")))
         verifyFabric(output)
     }
+
+    private fun evidenceFiles(
+        output: Path,
+        proof: List<Path>,
+    ): Set<Path> =
+        buildSet {
+            addAll(proof)
+            add(output.resolve("numeric-native.properties"))
+            add(output.resolve("numeric-portable.properties"))
+            (1..3).mapTo(this) { output.resolve("font-fabric-$it.png") }
+        }
 
     /**
      * Hashes a required current artifact without following a missing-file fallback.

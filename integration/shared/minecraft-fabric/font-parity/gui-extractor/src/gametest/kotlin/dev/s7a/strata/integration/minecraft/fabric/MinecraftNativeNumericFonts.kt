@@ -138,7 +138,12 @@ internal class MinecraftNativeNumericFonts : AutoCloseable {
         RenderSystem.assertOnRenderThread()
         if (closed) return
         closed = true
-        val owned: List<AutoCloseable> = sets.values.toList() + providers.values.toList() + listOf(textures)
+        val owned =
+            buildList<AutoCloseable> {
+                addAll(sets.values)
+                addAll(providers.values)
+                add(textures)
+            }
         MinecraftNumericFontCleanup.preserving({ MinecraftNumericFontCleanup.closeAll(owned) }) {
             sets.clear()
             providers.clear()
