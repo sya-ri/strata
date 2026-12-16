@@ -366,9 +366,9 @@ Before analysis, disk reclamation runs only when free space is below 40 GiB; fre
 For parallel analysis the compiler job can save reusable Loom inputs after successful model generation so the workers can restore them.
 The project worker saves IDE indexes only after the independent model checks and scope validation succeed.
 Single-runner analysis saves its indexes and complete Loom inputs after independent complete-model verification, including runs that fail solely on ordinary findings.
-Partitioned scans key IDE indexes to the generated project and module files, including the actual library paths.
-Full scans generate the model inside Qodana and instead key their indexes to the Gradle configuration and model-generation inputs.
-Both keys include the dependency snapshot actually restored, including a fallback.
+Both routes store IDE indexes under the same key for identical generated project and module files, including the actual library paths and the dependency snapshot restored.
+Full scans generate the model inside Qodana, so they start from a compatible index when available and compute the exact key after bootstrap.
+They skip a second upload when the restored index already matches that key.
 This lets the analysis job save refreshed indexes when a new snapshot changes file timestamps at the same library paths.
 On a miss, both routes can refresh older indexes for the same runner platform, Gradle wrapper, catalog, Java setup and Qodana profile.
 Workflow scheduling, artifact uploads and Python regression tests do not invalidate compatible indexes.

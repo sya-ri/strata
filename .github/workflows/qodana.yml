@@ -151,13 +151,6 @@ jobs:
           echo "qodana_key=qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
             'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle/java-toolchains.py', 'qodana.yaml'
             ) }}"
-          # Full scans generate the model inside Qodana, so only their build inputs are available here.
-          echo "full_model=${{ env.SCOPE == 'full' && hashFiles(
-            '**/*.gradle.kts', 'gradle.properties', 'gradle/kover-jvm-projects.txt',
-            'gradle/performance-modules.tsv', 'gradle/plan-minecraft-ci.sh',
-            'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
-            'build-logic/src/main/**', '!build-logic/src/test/**'
-            ) || '' }}"
         } >> "$GITHUB_OUTPUT"
     - &loom
       name: Restore Minecraft Loom project cache
@@ -294,10 +287,10 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        # A replacement Maven snapshot can change thousands of file stamps at unchanged library paths.
-        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{
-          matrix.scope == 'full' && format('full-{0}', steps.analysis_inputs.outputs.full_model) ||
-          hashFiles('**/*.iml', 'strata.ipr', '.idea/modules.xml', '.idea/misc.xml') }}-${{
+        # Full scans create the model during bootstrap and start from a compatible index.
+        # Use the same generated model and restored Maven snapshot for both routes when saving.
+        key: &index_key ${{ steps.analysis_inputs.outputs.qodana_key }}-${{
+          hashFiles('**/*.iml', 'strata.ipr', '.idea/modules.xml', '.idea/misc.xml') || 'bootstrap' }}-${{
           steps.verification_dependencies.outputs.cache-matched-key || needs.model.outputs.snapshot || 'local' }}
         restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-
     - name: Run Qodana
@@ -350,26 +343,38 @@ jobs:
         if-no-files-found: error
         include-hidden-files: true
     - name: Check inspection activity for each assigned compiler root
-      if: matrix.scope != 'full'
+      if: ${{ !cancelled() && matrix.scope != 'full' && steps.model.outcome == 'success' && steps.report.outcome == 'success' }}
       id: receipt
       run: python3 -B gradle/prepare-qodana-scope.py "$SCOPE" --report "$RUNNER_TEMP/qodana/results"
       env:
         SOURCE_COMMIT: ${{ steps.identity.outputs.source_commit }}
         REPORT_ID: ${{ steps.report.outputs.artifact-id }}
         REPORT_DIGEST: ${{ steps.report.outputs.artifact-digest }}
+    - name: Check the index key after the complete model is available
+      if: >-
+        !cancelled() && steps.model.outcome == 'success' && steps.analysis_cache.outputs.cache-hit != 'true' &&
+        (matrix.scope == 'full' || (matrix.scope == 'project' && steps.receipt.outcome == 'success'))
+      id: verified_index
+      env:
+        GENERATED: *index_key
+        RESTORED: ${{ steps.analysis_cache.outputs.cache-matched-key }}
+      run: |
+        if [[ "$GENERATED" != "$RESTORED" ]]; then
+          echo "key=$GENERATED" >> "$GITHUB_OUTPUT"
+        fi
     - name: Save verified Qodana indexes
-      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.receipt.outcome != 'failure' && steps.analysis_cache.outputs.cache-hit != 'true' }}
+      if: ${{ !cancelled() && steps.verified_index.outputs.key != '' }}
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
+        key: ${{ steps.verified_index.outputs.key }}
     - name: Save verified distribution JARs
       if: ${{ !startsWith(matrix.scope, 'views-') && needs.plan.outputs.pr_inventory != 'true' && steps.distribution.outputs.missing-key != '' }}
       uses: ./.github/actions/cache-loom-jars
       with:
         save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Save complete Minecraft Loom project cache
-      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && steps.receipt.outcome != 'failure' && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' }}
+      if: ${{ !cancelled() && !startsWith(matrix.scope, 'views-') && steps.model.outcome == 'success' && (matrix.scope == 'full' || steps.receipt.outcome == 'success') && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' }}
       uses: ./.github/actions/cache-loom-project
       with:
         save: 'true'
