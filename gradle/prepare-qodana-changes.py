@@ -81,6 +81,18 @@ def model_digest(root, owners):
     return digest.hexdigest()
 
 
+def library_digest(declarations):
+    """Distinguish remapped JARs rebuilt in place using hashes already collected by Gradle."""
+    compilations = [*declarations.get("owners", []), *declarations.get("auxiliary", [])]
+    for project in declarations["projects"]:
+        compilations.extend(project.get("productionCompilations", []))
+        compilations.extend(project.get("testCompilations", []))
+    libraries = {(item["path"], item["sha256"]) for compilation in compilations
+                 for closure in compilation["dependencies"].values() for item in closure
+                 if item["kind"] == "Library" and item["path"].endswith(".jar")}
+    return hashlib.sha256(json.dumps(sorted(libraries)).encode("utf-8")).hexdigest()
+
+
 def scope(root, selection):
     """Use Qodana's scoped runner with whole files, including untracked copies in each compiler context."""
     files = []
@@ -110,7 +122,8 @@ def plan(root, base):
         reason = "no unique merge base" if base else "full verification"
     additional = (changed & tracked) - selected if not reason else set()
     return dict(source=head, base=base, merge_base=revision, full=reason, changed=sorted(changed),
-                targets=sorted(selected), total=len(complete), additional=sorted(additional), model=model_digest(root, owners))
+                targets=sorted(selected), total=len(complete), additional=sorted(additional),
+                model=model_digest(root, owners), libraries=library_digest(declarations))
 
 
 def verify_activity(root, report, selection):
@@ -166,6 +179,7 @@ def main():
     elif args.output:
         with args.output.open("a", encoding="utf-8") as output:
             print(f"model={selection['model']}", file=output)
+            print(f"libraries={selection['libraries']}", file=output)
             print(f"scoped={str(scoped).lower()}", file=output)
 
 

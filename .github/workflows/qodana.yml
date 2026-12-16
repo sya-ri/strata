@@ -160,7 +160,7 @@ jobs:
       with:
         path: ${{ runner.temp }}/qodana/caches
         # A stale IDE snapshot can overwrite the generated project SDK during import.
-        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-${{ steps.verification_dependencies.outputs.cache-matched-key || 'local' }}
+        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-${{ steps.prepare.outputs.libraries || steps.verification_dependencies.outputs.cache-matched-key || 'local' }}
         restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-
     - name: Run Qodana
       uses: JetBrains/qodana-action@v2026.3
@@ -220,7 +220,7 @@ jobs:
     - name: Save verified Qodana indexes
       if: >-
         !cancelled() && steps.activity.outcome == 'success' &&
-        steps.analysis_cache.outputs.cache-primary-key != '' && steps.analysis_cache.outputs.cache-matched-key == ''
+        steps.analysis_cache.outputs.cache-primary-key != '' && steps.analysis_cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches

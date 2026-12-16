@@ -390,9 +390,11 @@ PR and full scans generate the model before restoring indexes.
 On a hosted runner with no local module cache, the model builder copies the restored dependency snapshot into the job's Gradle home.
 This gives a library the same absolute path in the IDEA model whether Gradle downloaded it or found it in the snapshot.
 The original snapshot stays read-only, and an existing local cache keeps the usual two locations.
-The exact index key identifies the dependency snapshot.
-A different snapshot may reuse those indexes only when the platform, wrapper, catalog, Java setup, Qodana profile and generated model match.
-A matching fallback avoids saving a duplicate copy under the new key.
+The exact index key uses the paths and SHA-256 hashes that Gradle already recorded for library JARs on production, test, benchmark and auxiliary classpaths.
+The library digest ignores repeated references and project output directories.
+A different dependency snapshot with the same libraries can reuse the exact index.
+If Loom rebuilds JARs at the same paths, the previous index can still seed the scan when the platform, wrapper, catalog, Java setup, Qodana profile and generated model match.
+After verification, the job saves the refreshed index under the new library digest so later runs can avoid indexing the replaced JARs again.
 The model digest includes every declared module file, the project file, the module table and the project SDK configuration.
 Recomputing it after the scan detects restored IDE settings that would change the import.
 Historical products without the selector use their own bootstrap and skip index reuse.

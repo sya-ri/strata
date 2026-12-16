@@ -110,6 +110,32 @@ class ReportFixture(unittest.TestCase):
                               "".join(f"{self.root / path};{count}\n" for path, count in rows), encoding="utf-8-sig")
 
 
+class LibraryDigestTest(unittest.TestCase):
+    def test_index_key_tracks_jar_contents_in_every_compiler_classpath(self):
+        for name in ("productionCompilations", "testCompilations", "owners", "auxiliary"):
+            with self.subTest(owner=name):
+                jar = dict(kind="Library", path="/cache/game.jar", sha256="a" * 64)
+                inventory = dict(projects=[{}])
+                owner = inventory["projects"][0] if name.endswith("Compilations") else inventory
+                owner[name] = [dict(dependencies={"compile": [jar]})]
+                original = SCAN["library_digest"](inventory)
+                jar["sha256"] = "b" * 64
+                self.assertNotEqual(original, SCAN["library_digest"](inventory))
+
+    def test_repeated_libraries_and_changed_project_outputs_reuse_the_same_indexes(self):
+        jars = [dict(kind="Library", path=f"/cache/{name}.jar", sha256=name * 64) for name in ("a", "b")]
+        compilation = dict(dependencies={"compile": jars})
+        inventory = dict(projects=[dict(productionCompilations=[compilation])])
+        key = SCAN["library_digest"](inventory)
+        compilation["dependencies"]["runtime"] = [
+            *reversed(jars), dict(kind="Module", identity="other"), dict(kind="Library", path="/build/classes", sha256="c" * 64)
+        ]
+        jars.reverse()
+        self.assertEqual(key, SCAN["library_digest"](inventory))
+        jars[0]["path"] = "/cache/renamed.jar"
+        self.assertNotEqual(key, SCAN["library_digest"](inventory))
+
+
 class ActivityTest(ReportFixture):
     def test_requires_each_selected_directory_and_rejects_unrelated_views(self):
         rows = [("main/pkg", 1), (FIRST + "/pkg", 55)]
@@ -202,8 +228,9 @@ class CheckoutTest(ReportFixture):
         output = self.root / "outputs"
         with chdir(self.root), redirect_stdout(io.StringIO()), patch.object(sys, "argv", ["planner", "--base", "", "--output", str(output)]):
             SCAN["main"]()
-        expected = SCAN["plan"](self.root, self.base)["model"]
-        self.assertEqual([f"model={expected}", "scoped=false"], output.read_text(encoding="utf-8").splitlines())
+        expected = SCAN["plan"](self.root, self.base)
+        self.assertEqual([f"model={expected['model']}", f"libraries={expected['libraries']}", "scoped=false"],
+                         output.read_text(encoding="utf-8").splitlines())
         self.assertFalse((self.model / "changes.json").exists())
         self.assertTrue((self.model / "ci.yaml").exists())
 
@@ -224,6 +251,11 @@ class CheckoutTest(ReportFixture):
                     with self.subTest(path=path), self.assertRaisesRegex(ValueError, "changed during"):
                         SCAN["main"]()
                     path.write_bytes(content)
+                replacement = dict(kind="Library", path="/cache/game.jar", sha256="a" * 64)
+                self.inputs["auxiliary"] = [dict(dependencies={"compile": [replacement]})]
+                self.inventory()
+                with self.assertRaisesRegex(ValueError, "changed during"):
+                    SCAN["main"]()
         self.inputs["revision"] = self.base
         self.inventory()
         with self.assertRaisesRegex(ValueError, "another revision"):
