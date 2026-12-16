@@ -695,13 +695,13 @@ jobs:
       env:
         LOOM_PROJECTS: ${{ matrix.loom_projects }}
       run: bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
-    - name: Restore Loom project cache
+    - name: Restore Loom remapped mods
       id: loom_cache
-      if: hashFiles('.github/actions/cache-loom-project/action.yml') != ''
-      uses: ./.github/actions/cache-loom-project
+      if: steps.loom_inputs.outputs.hash != ''
+      uses: actions/cache/restore@v6
       with:
-        single-version: 'true'
-        key: loom-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
+        path: .gradle/loom-cache/remapped_mods
+        key: loom-mods-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
     - uses: ./.github/actions/cache-loom-assets
       id: client_assets
       if: needs.plan.outputs.subject_ref == ''
@@ -801,12 +801,13 @@ jobs:
           integration/*/build/run/*/logs/latest.log
         if-no-files-found: ignore
         retention-days: 7
-    - name: Save Loom project cache
-      if: success() && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true'
-      uses: ./.github/actions/cache-loom-project
+    - name: Save Loom remapped mods
+      if: >-
+        success() && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' &&
+        hashFiles('.gradle/loom-cache/remapped_mods/**/*.jar') != ''
+      uses: actions/cache/save@v6
       with:
-        single-version: 'true'
-        save: 'true'
+        path: .gradle/loom-cache/remapped_mods
         key: ${{ steps.loom_cache.outputs.cache-primary-key }}
   documentation:
     name: Documentation and Dokka

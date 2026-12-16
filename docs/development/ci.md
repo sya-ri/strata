@@ -260,8 +260,9 @@ Loom still retrieves the selected client's index, verifies every object's hash a
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs restore the shared mappings and mapped Minecraft JARs with the project inputs so that Loom can reuse both stages of the remap.
 Only these jobs share the expanded archive, and any permitted fallback must use the same version catalog.
-Individual client jobs retain the selected project inputs without storing the shared mapped archive or duplicate backups.
-A producer skips saving if any named or processed JAR differs from its backup or lacks one.
+Individual client jobs cache only the remapped mods for the selected version and skip saving when the build produced none.
+Loom rebuilds the processed game JARs for that client, leaving more cache space for compiler outputs, the complete model and IDE indexes.
+A producer of the complete archive skips saving if any named or processed JAR differs from its backup or lacks one.
 Restoration for Gradle builds recreates an independent copy for each of these JARs, leaving intermediary JARs without backups.
 Full documentation and development Pages builds use the same Loom ownership, input hash and cache namespace.
 Source discovery, the published API inventory and documentation reuse Qodana's complete Loom inputs for the same build model.
