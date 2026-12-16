@@ -74,6 +74,30 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
                     self.assertFalse(check(other))
         self.assertFalse(retryable_resolution(FAILURE))
 
+    def test_only_a_single_interrupted_client_asset_task_can_restart_a_pr(self):
+        task = ":integration:minecraft-fabric-1.21.3:downloadAssets"
+        digest = "666999116c467f10622db1527a06ddc0a6efad2a"
+        failure = f"""> Task :api:classes
+> Task {task} FAILED
+* What went wrong:
+Execution failed for task '{task}' (registered by plugin 'fabric-loom').
+> net.fabricmc.loom.util.download.DownloadException: Failed to download https://resources.download.minecraft.net/66/{digest} after 3 attempts: java.lang.IllegalStateException: This operation (Download Assets - Download Assets) has not been started.
+
+* Try:
+"""
+        self.assertTrue(throttled(failure))
+        self.assertTrue(retryable_check(failure, "pull_request"))
+        self.assertFalse(retryable_resolution(failure))
+        self.assertFalse(retryable_check(failure, "workflow_dispatch"))
+        for other in (failure + FAILURE, failure + failure, failure + "> Task :api:test FAILED\n",
+                      failure + "checksum differs", failure + "e: compilation failed",
+                      failure.replace("1.21.3", "1.21.2", 1), failure.replace("downloadAssets", "test"),
+                      failure.replace("fabric-loom", "other"), failure.replace("/66/", "/99/"),
+                      failure.replace(digest, digest[:-1]), failure.replace("download.minecraft.net", "example.org"),
+                      failure.replace("not been started", "failed"), failure.replace("> Task " + task + " FAILED", "")):
+            with self.subTest(other=other):
+                self.assertFalse(throttled(other))
+
     def test_js_package_resolution_can_retry_only_before_execution(self):
         failure = """> Task :build-logic:jar
 * What went wrong:

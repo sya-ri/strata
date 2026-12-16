@@ -22,6 +22,18 @@ def interrupted_download(problem):
         problem.strip()))
 
 
+def interrupted_asset(task, problem):
+    """Accept only Loom's progress failure for one content-addressed object in the matching client task."""
+    match = re.fullmatch(
+        r"Execution failed for task '(:integration:minecraft-fabric-[0-9]+(?:\.[0-9]+)+:downloadAssets)' "
+        r"\(registered by plugin 'fabric-loom'\)\.\n"
+        r"> net\.fabricmc\.loom\.util\.download\.DownloadException: Failed to download "
+        r"https://resources\.download\.minecraft\.net/([a-f0-9]{2})/\2[a-f0-9]{38} after 3 attempts: "
+        r"java\.lang\.IllegalStateException: This operation \(Download Assets - Download Assets\) has not been started\.",
+        problem.strip())
+    return match is not None and match[1] == task
+
+
 def dependency_problems(log):
     """Ignore repeated stack-trace reads but reject incomplete diagnostics and conflicting failures."""
     if re.search(r"Received status code (?!429\b)|Could not find |Could not (?:POST|PUT|PATCH|DELETE) "
@@ -60,13 +72,15 @@ def task_resolution(problem):
 
 
 def throttled(log):
-    """Require an explicit dependency failure for every failed Gradle task."""
+    """Require a matching dependency failure for every failed Gradle task."""
     failed = re.findall(r"^> Task (:\S+) FAILED$", log, re.MULTILINE)
     problems = dependency_problems(log)
     if not problems or re.search(r"^e: |^.* > .* FAILED$|^.*Lint error >|^BUILD SUCCESSFUL", log, re.MULTILINE):
         return False
     if len(problems) == 1 and interrupted_download(problems[0]):
         return retryable_resolution(log)
+    if len(problems) == len(failed) == 1 and interrupted_asset(failed[0], problems[0]):
+        return True
     if not all(maven_reads_only(problem) for problem in problems):
         return False
     if not failed:
@@ -92,7 +106,7 @@ def throttled(log):
 
 
 def retryable_check(log, event):
-    """Only PR checks can repeat started tasks after an exclusively throttled dependency failure."""
+    """Only PR checks can repeat started tasks after a recognized transient dependency failure."""
     return retryable_resolution(log) or (event == "pull_request" and throttled(log))
 
 
