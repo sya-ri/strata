@@ -167,10 +167,12 @@ Otherwise a Web change runs a separate screenshot job that configures the comple
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
 When a plan includes publication checks and multiple clients, the planner checks for an available dependency snapshot without downloading it.
-On a miss, one runner configures the publication inventory with a Gradle dry run and resolves shared tools before starting the clients.
-This avoids resolving the same plugins on every runner at once.
-The client matrix and the real publication checks start together after this setup, or immediately when an exact or compatible snapshot is available.
-Clients can use a compatible fallback while the inventory job seeds a missing exact snapshot.
+If the inventory cache misses, JVM jobs can read an exact dependency snapshot from the unsigned release plan.
+An exact plan avoids storing the same modules again under the inventory key.
+When neither snapshot is available, one runner configures the publication inventory with a Gradle dry run and resolves shared tools.
+The client matrix, publication checks and workflow checks start together after this setup, or immediately with a usable snapshot.
+This keeps the standalone release tool compilation from fetching the Kotlin DSL and Hangar plugins while the producer is still resolving them.
+Clients can use an older compatible inventory while the publication checks prepare a missing exact snapshot.
 The result gate requires publication checks for every common plan and separately verifies whether dependency setup ran as planned.
 The publication inventory and release planner resolve shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
 Both cache producers resolve the aggregate site's Dokka HTML configuration, including the versioning and all-modules plugins.

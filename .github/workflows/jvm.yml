@@ -404,8 +404,12 @@ jobs:
           fi
         done
         exit "$status"
-    needs: plan
-    if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
+    # The standalone release tools need the Kotlin DSL and Hangar plugins from the shared snapshot.
+    needs: [plan, client-dependencies]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+          needs.client-dependencies.result == (needs.plan.outputs.seed_clients == 'true' && 'success' || 'skipped') &&
+          (needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true') }}
   web:
     name: Web build and browser parity (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -520,14 +524,14 @@ jobs:
     - name: Run publication checks or prepare client dependencies
       env:
         PREPARE_ONLY: ${{ github.job == 'client-dependencies' }}
-        SEED_MODULES: ${{ steps.verification_dependencies.outputs.cache-hit != 'true' }}
+        SEED_MODULES: ${{ steps.verification_dependencies.outputs.restored != 'true' }}
       run: |
         args=()
         if [[ "$PREPARE_ONLY" == true ]]; then args+=(--dry-run); fi
         if [[ "$SEED_MODULES" == true ]]; then args+=(--init-script gradle/resolve-verification-dependencies.gradle); fi
         bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify "${args[@]}"
     - uses: ./.github/actions/save-verification-dependencies
-      if: steps.verification_dependencies.outputs.cache-hit != 'true'
+      if: steps.verification_dependencies.outputs.restored != 'true'
       with:
         key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
     - name: Save verified distribution JARs

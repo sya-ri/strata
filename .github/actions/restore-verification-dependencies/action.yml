@@ -8,8 +8,8 @@ inputs:
     description: Restrict restoration to the current build inputs
     default: 'false'
   use-plan:
-    description: Look for the unsigned release plan if no inventory snapshot is available
-    default: 'false'
+    description: Allow an exact unsigned release plan when the requested inventory snapshot is unavailable
+    default: 'true'
   directory:
     description: Product checkout owning the dependency inputs
     default: .
