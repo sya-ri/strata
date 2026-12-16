@@ -166,12 +166,13 @@ The documentation job owns demo screenshots when selected.
 Otherwise a Web change runs a separate screenshot job that configures the complete JavaScript workspace and demo tasks on demand.
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
-The publication inventory job seeds a read-only Gradle dependency cache after resolving the verification tools.
-When a plan includes this job and multiple clients, the planner checks for an available dependency snapshot without downloading it.
-If neither an exact match nor a compatible fallback is available, the inventory runs before the client matrix to avoid resolving the same plugins on every runner at once.
-With a usable snapshot, clients start alongside the inventory.
-Both routes run the same inventory steps exactly once, and the result gate requires the other route to skip.
-The cold release plan resolves shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
+When a plan includes publication checks and multiple clients, the planner checks for an available dependency snapshot without downloading it.
+On a miss, one runner configures the publication inventory with a Gradle dry run and resolves shared tools before starting the clients.
+This avoids resolving the same plugins on every runner at once.
+The client matrix and the real publication checks start together after this setup, or immediately when an exact or compatible snapshot is available.
+Clients can use a compatible fallback while the inventory job seeds a missing exact snapshot.
+The result gate requires publication checks for every common plan and separately verifies whether dependency setup ran as planned.
+The publication inventory and release planner resolve shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
 Both cache producers resolve the aggregate site's Dokka HTML configuration, including the versioning and all-modules plugins.
 They resolve the Javadoc tools separately because those workers need a different Kotlin runtime.
 They also resolve the Playwright libraries needed by every complete IDE model.

@@ -176,14 +176,14 @@ def check_results(jobs):
     if jobs["plan"]["result"] != "success":
         raise ValueError("CI planning failed")
     outputs = jobs["plan"]["outputs"]
-    flags = ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft", "inventory_first")
+    flags = ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft", "seed_clients")
     if any(outputs.get(key) not in ("true", "false") for key in flags):
         raise ValueError("Missing or invalid CI selection")
-    common, build_logic, web, docs, full_docs, workflow, all_minecraft, inventory_first = (outputs[key] == "true" for key in flags)
+    common, build_logic, web, docs, full_docs, workflow, all_minecraft, seed_clients = (outputs[key] == "true" for key in flags)
     minecraft = all_minecraft or json.loads(outputs["minecraft"]) != [] or full_docs
-    if inventory_first and not (common and minecraft):
-        raise ValueError("Early inventory requires both publication checks and clients")
-    expected = {"checks": common, "inventory": common and not inventory_first, "inventory-first": inventory_first,
+    if seed_clients and not (common and minecraft):
+        raise ValueError("Dependency setup requires both publication checks and clients")
+    expected = {"checks": common, "inventory": common, "client-dependencies": seed_clients,
                 "build-logic-checks": build_logic, "jvm-fixture": common, "web-demos": web and not full_docs, "web": web,
                 "workflow-checks": workflow or common,
                 "minecraft": minecraft, "documentation": full_docs, "docs": docs and not full_docs,

@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       common: ${{ steps.plan.outputs.common }}
-      inventory_first: ${{ steps.client_cache.outcome == 'success' && steps.client_cache.outputs.cache-matched-key == '' }}
+      seed_clients: ${{ steps.client_cache.outcome == 'success' && steps.client_cache.outputs.cache-matched-key == '' }}
       build_logic: ${{ steps.plan.outputs.build_logic }}
       full_loom_hash: ${{ steps.full_loom.outputs.hash }}
       web: ${{ steps.ownership.outputs.web || steps.plan.outputs.web }}
@@ -486,8 +486,10 @@ jobs:
         retention-days: 7
   inventory:
     name: Published API and component checks
-    needs: plan
-    if: needs.plan.outputs.common == 'true' && needs.plan.outputs.inventory_first == 'false'
+    needs: [plan, client-dependencies]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.common == 'true' &&
+          needs.client-dependencies.result == (needs.plan.outputs.seed_clients == 'true' && 'success' || 'skipped') }}
     runs-on: ubuntu-latest
     steps: &inventory_steps
     - name: Check out source
@@ -515,11 +517,13 @@ jobs:
     - uses: ./.github/actions/cache-loom-jars
       id: distribution
     # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
-    - name: Verify publication and benchmark inventories with every adapter configured
+    - name: Run publication checks or prepare client dependencies
       env:
+        PREPARE_ONLY: ${{ github.job == 'client-dependencies' }}
         SEED_MODULES: ${{ steps.verification_dependencies.outputs.cache-hit != 'true' }}
       run: |
         args=()
+        if [[ "$PREPARE_ONLY" == true ]]; then args+=(--dry-run); fi
         if [[ "$SEED_MODULES" == true ]]; then args+=(--init-script gradle/resolve-verification-dependencies.gradle); fi
         bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify "${args[@]}"
     - uses: ./.github/actions/save-verification-dependencies
@@ -532,17 +536,17 @@ jobs:
       with:
         save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Upload compiler ABI dumps
-      if: always()
+      if: always() && github.job == 'inventory'
       uses: actions/upload-artifact@v7
       with:
         name: compiler-abi-dumps
         path: '**/build/kotlin/abi/'
         if-no-files-found: ignore
         retention-days: 7
-  inventory-first:
-    name: Published API and component checks before clients
+  client-dependencies:
+    name: Resolve shared dependencies before client checks
     needs: plan
-    if: needs.plan.outputs.common == 'true' && needs.plan.outputs.inventory_first == 'true'
+    if: needs.plan.outputs.common == 'true' && needs.plan.outputs.seed_clients == 'true'
     runs-on: ubuntu-latest
     steps: *inventory_steps
   checks:
@@ -628,10 +632,10 @@ jobs:
     # A skipped cold producer must not delay or suppress clients on a warm or scoped plan.
     if: >-
       ${{ !cancelled() && needs.plan.result == 'success' &&
-          needs.inventory-first.result == (needs.plan.outputs.inventory_first == 'true' && 'success' || 'skipped') &&
+          needs.client-dependencies.result == (needs.plan.outputs.seed_clients == 'true' && 'success' || 'skipped') &&
           (needs.plan.outputs.all_minecraft == 'true' || needs.plan.outputs.minecraft != '[]' || needs.plan.outputs.docs_full == 'true') }}
     name: ${{ matrix.name }}
-    needs: [plan, inventory-first]
+    needs: [plan, client-dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ needs.plan.outputs.subject_ref != '' && 90 || 360 }}
     env:
@@ -906,7 +910,7 @@ jobs:
     - web
     - checks
     - inventory
-    - inventory-first
+    - client-dependencies
     - build-logic-checks
     - minecraft
     - documentation
