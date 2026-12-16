@@ -41,7 +41,8 @@ class PartitionTest(unittest.TestCase):
             tasks = [t for t in self.tasks if (t["path"].startswith(":integration:minecraft-fabric-")
                                              or t["path"].startswith(":runtime:minecraft-fabric-")) == (shard["kind"] == "minecraft")
                      and (t["root"] == "." and t["path"] in inventory) == (shard["kind"] == "inventory")
-                     and (t["path"] in partition.WEB_CHECKS | {":performance-testkit:check"}) == (shard["kind"] == "web")
+                     and (shard["id"] == "common-web" or
+                          (t["path"] in partition.WEB_CHECKS | {":performance-testkit:check"}) == (shard["kind"] == "web"))
                      and (t["root"] == "build-logic") == (shard["kind"] == "build-logic")]
             directory = root / "shards" / shard["id"]
             v.write_json(directory / "shard.json", dict(self.identity, shard=shard,
@@ -100,6 +101,45 @@ class PartitionTest(unittest.TestCase):
             path.unlink()
             with self.assertRaises(FileNotFoundError):
                 partition.validate_shards(source, self.identity)
+
+    def test_web_and_coverage_share_one_fresh_test_graph_and_require_browser_evidence(self):
+        extra = partition.INVENTORY_TASKS | partition.WEB_COVERAGE_TASKS | {":api:checkKotlinAbi", ":integration:web:verifyWeb"}
+        paths = {t["path"] for t in self.tasks}
+        self.tasks.extend(dict(root=".", build="strata", path=p) for p in sorted(extra - paths))
+        self.tasks.append(dict(root="build-logic", build="strata-build-logic", path=":check"))
+        self.plan = dict(self.identity, **partition.make_plan(self.tasks, ["1.20"]))
+        combined = self.plan["shards"][0]
+        self.assertEqual(["common-web", "inventory", "build-logic", "minecraft-1-20"], [s["id"] for s in self.plan["shards"]])
+        self.assertEqual(["check", "npm", "browsers"], partition.phases(combined))
+        args = combined["arguments"]
+        self.assertTrue(partition.WEB_CHECKS | {":performance-testkit:check", ":new-module:check", "-Pkover",
+                                                "--configure-on-demand", ":koverVerify"} <= set(args))
+        self.assertNotIn("-Pstrata.webOnly=true", args)
+        self.assertEqual(["checkKotlinAbi"], [task for flag, task in zip(args, args[1:]) if flag == "-x"])
+        self.assertTrue(partition.INVENTORY_CHECKS.isdisjoint(args))
+        for path in extra:
+            if path.endswith(("koverHtmlReport", "koverXmlReport")):
+                self.assertEqual(1, args.count(path))
+        with self.aggregation(lambda _: None) as (source, output, _):
+            partition.aggregate(Path("product"))
+            v.validate_receipt(output, self.identity)
+            (source / "shards/common-web/browsers.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                partition.validate_shards(source, self.identity)
+
+    def test_incomplete_coverage_or_inventory_keeps_separate_web_checks(self):
+        paths = {t["path"] for t in self.tasks} | partition.INVENTORY_TASKS | {":api:checkKotlinAbi", ":koverJvmTests"}
+        for module in ("api", "runtime:core", "performance-testkit", "integration:web"):
+            paths.update(f":{module}:{task}" for task in ("check", "jvmTest", "allTests", "koverHtmlReport", "koverXmlReport"))
+        for absent in sorted(paths - {t["path"] for t in self.tasks} | {":koverHtmlReport", ":koverXmlReport"}):
+            with self.subTest(absent=absent):
+                tasks = [dict(root=".", build="strata", path=p) for p in sorted(paths - {absent})]
+                common, web = partition.make_plan(tasks, ["1.20"])["shards"][:2]
+                self.assertEqual(("common", "web"), (common["id"], web["id"]))
+                self.assertIn("-Pstrata.webOnly=true", web["arguments"])
+                self.assertIn(":api:check", web["arguments"])
+                self.assertIn(":api:jsNodeTest", common["arguments"])
+                self.assertNotIn(":api:check", common["arguments"])
 
     def test_only_move_runtime_tests_and_abi_checks_with_a_complete_owner(self):
         runtime = ":runtime:minecraft-fabric-1.20"

@@ -16,7 +16,8 @@ The typed Minecraft target matrix owns versions, toolchains, distributions, pair
 It derives task selection, artifact coordinates, sequencing, and runtime Java compatibility.
 `verifyMinecraftFabricTargetMatrix` rejects missing owners.
 
-Configuration on demand is disabled because the Kotlin/JS workspace and dependency lock require a complete project model.
+Configuration on demand is off by default because the Kotlin/JS workspace and dependency lock require all JavaScript projects.
+The [combined release checks](release.md#non-publishing-qualification) explicitly select every JavaScript project when using configuration on demand.
 Web-only checks use `-Pstrata.webOnly=true` to include the complete JavaScript workspace and its JVM parity dependencies without loading Minecraft adapters.
 This scope accepts only fully qualified module `check` and `jsTest` tasks; publication and coverage aggregation use the complete build.
 An invocation containing only `:ciMinecraftCheck` includes the Minecraft versions selected by `strata.minecraftVersions` and omits the documentation project.
