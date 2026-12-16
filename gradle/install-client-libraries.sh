@@ -29,7 +29,7 @@ if [[ "$hosted" == true ]]; then
   sudo timeout --kill-after=5s 40s apt-get "${options[@]}" --download-only "${install[@]}" || status=$?
   case "$status" in
     0) ;;
-    124) python3 -B "$(dirname "$0")/select-ubuntu-mirror.py" ;;
+    124) python3 -B "$(dirname "$0")/select-ubuntu-mirror.py" --after-timeout ;;
     *) exit "$status" ;;
   esac
 fi

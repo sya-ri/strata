@@ -213,9 +213,13 @@ On runners with Ubuntu's archive file they limit APT to that file for these requ
 Hosted Linux clients allow 40 seconds for APT to download the native packages before installation.
 Only a timeout during this download allows another transfer attempt during installation.
 Other download failures stop the job.
-Jobs with the standard Azure mirror list check the runner's existing Ubuntu HTTPS archive before installing Playwright's system dependencies or after a native package download times out.
-The job prefers that archive if a 1 MiB sample from the local package index transfers within three seconds.
-The sample is discarded and APT still resolves, downloads and verifies all packages.
+Before installing Playwright's system dependencies, jobs with the standard Azure mirror list compare the Azure and Ubuntu archive mirrors.
+Each mirror serves a 1 MiB sample from both `main` and `universe`, with all four requests running concurrently under a three-second timeout each.
+The Ubuntu HTTPS archive must complete both samples to qualify.
+It takes priority if its slower sample beats Azure's slower sample or either Azure request fails.
+A missing local package path, a tie or two incomplete results leave the runner defaults in place.
+After a native download timeout, only the alternate graphics package source is tested.
+All samples are discarded and APT still resolves, downloads and verifies the packages.
 The other mirrors remain available for fallback.
 PR Gradle checks, including Qodana's standalone wrapper preparation and complete model generation, may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 A retry after task execution requires only throttled dependency reads, including Kotlin classpath snapshot transforms, or a single interrupted Loom progress operation in the matching client asset task.

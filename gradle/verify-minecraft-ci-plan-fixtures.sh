@@ -201,7 +201,7 @@ grep -F 'Invalid versioned Minecraft project directory' "$malformed_root/stderr.
         esac
       }
       python3() {
-        [[ "$*" == "-B "*/select-ubuntu-mirror.py ]] || exit 1
+        [[ "$*" == "-B "*/select-ubuntu-mirror.py" --after-timeout" ]] || exit 1
         echo fallback
       }
       source "$0" vulkan
