@@ -755,78 +755,7 @@ if [[ "$docs_target_source_count" -ne "${#docs_showcase_source_paths[@]}" ]]; th
   exit 1
 fi
 
-for version in "${expected_versions[@]}"; do
-  runtime_font_source_count=0
-  integration_test_source_count=0
-  integration_component_source_count=0
-  integration_component_root_count=0
-  while IFS=$'\t' read -r expected_owner expected_version expected_type expected_path; do
-    if [[ "$expected_owner" == 'runtime' && \
-      "$expected_version" == "$version" && \
-      "$expected_type" == 'Source' && \
-      "$expected_path" == 'file://$PROJECT_DIR$/runtime/shared/minecraft-fabric/resources/font-'*'/src/main/kotlin' ]]; then
-      ((runtime_font_source_count += 1))
-    elif [[ "$expected_owner" == 'integration' && \
-      "$expected_version" == "$version" && \
-      "$expected_type" == 'TestSource' ]]; then
-      ((integration_test_source_count += 1))
-    fi
-    if [[ "$expected_owner" == 'integration' && \
-      "$expected_version" == "$version" && \
-      "$expected_path" == 'file://$PROJECT_DIR$/quality/component-benchmarks/src/workload/kotlin' ]]; then
-      ((integration_component_root_count += 1))
-      if [[ "$expected_type" == 'TestSource' ]]; then
-        ((integration_component_source_count += 1))
-      fi
-    fi
-  done < "$declared_target_source_roots"
-  if [[ "$runtime_font_source_count" -ne 1 ]]; then
-    echo "The generated runtime IDEA module must contain exactly one selected font Source: version=$version count=$runtime_font_source_count" >&2
-    exit 1
-  elif [[ "$integration_test_source_count" -eq 0 ]]; then
-    echo "The generated integration IDEA module must contain at least one TestSource: version=$version" >&2
-    exit 1
-  elif [[ "$integration_component_source_count" -ne 1 || "$integration_component_root_count" -ne 1 ]]; then
-    echo "The generated integration IDEA module must link exactly one canonical component TestSource: version=$version source=$integration_component_source_count total=$integration_component_root_count" >&2
-    exit 1
-  fi
-done
-
-font_backend_source_count=0
-font_backend_test_source_count=0
-while IFS=$'\t' read -r expected_owner expected_version expected_type expected_path; do
-  if [[ "$expected_owner" == 'font-backend' && "$expected_type" == 'Source' ]]; then
-    ((font_backend_source_count += 1))
-  elif [[ "$expected_owner" == 'font-backend' && "$expected_type" == 'TestSource' ]]; then
-    ((font_backend_test_source_count += 1))
-  fi
-done < "$declared_target_source_roots"
-if [[ "$font_backend_source_count" -eq 0 || "$font_backend_test_source_count" -eq 0 ]]; then
-  echo "The generated CPU font backend IDEA module must contain at least one Source and TestSource: source=$font_backend_source_count testSource=$font_backend_test_source_count" >&2
-  exit 1
-fi
-
-font_backend_parity_source_path='file://$PROJECT_DIR$/integration/shared/font-parity/src/gametest/kotlin'
-font_backend_parity_resource_path='file://$PROJECT_DIR$/integration/shared/font-parity/src/gametest/resources'
-required_font_backend_parity_source=$'font-backend\t-\tTestSource\t'"$font_backend_parity_source_path"
-required_font_backend_parity_resource=$'font-backend\t-\tTestResource\t'"$font_backend_parity_resource_path"
-required_font_backend_parity_source_count=$(grep -Fxc "$required_font_backend_parity_source" "$declared_target_source_roots" || true)
-required_font_backend_parity_resource_count=$(grep -Fxc "$required_font_backend_parity_resource" "$declared_target_source_roots" || true)
-font_backend_parity_root_count=0
-while IFS=$'\t' read -r expected_owner expected_version expected_type expected_path; do
-  if [[ "$expected_owner" == 'font-backend' && \
-    ( "$expected_path" == "$font_backend_parity_source_path" || "$expected_path" == "$font_backend_parity_resource_path" ) ]]; then
-    ((font_backend_parity_root_count += 1))
-  fi
-done < "$declared_target_source_roots"
-if [[ "$required_font_backend_parity_source_count" -eq 1 && \
-  "$required_font_backend_parity_resource_count" -eq 1 && \
-  "$font_backend_parity_root_count" -eq 2 ]]; then
-  :
-else
-  echo "The generated CPU font backend module must link exactly one parity TestSource and TestResource: source=$required_font_backend_parity_source_count resource=$required_font_backend_parity_resource_count total=$font_backend_parity_root_count" >&2
-  exit 1
-fi
+"$qodana_python" "$script_root/verify-qodana-targets.py" "$declared_target_source_roots" "${expected_versions[@]}"
 
 model_source_roots="$inventory_directory/qodana-model-source-roots.tsv"
 : > "$model_source_roots"
