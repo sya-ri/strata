@@ -253,7 +253,7 @@ def main():
         restore_plan(args.product)
     elif args.operation == "check":
         _, shard = selected(args.product)
-        sys.exit(v.phase("check", args.product, command(shard), use_product_chrome="browsers" in phases(shard)))
+        sys.exit(v.phase("check", args.product, command(shard)))
     elif args.operation == "seal":
         seal(args.product)
     else:

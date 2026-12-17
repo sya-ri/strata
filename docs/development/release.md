@@ -31,11 +31,8 @@ When the product and controller commits match, explicit task paths configure the
 Preparation of a different revision retains the original full configuration.
 The authoring fixture loads `strata-detekt-rules` by its coordinate and verifies every [guide example](../guides/authoring-checks.md): corrected code has no findings, while incorrect code triggers exactly one finding per rule.
 Before browser verification, it installs Chromium, Firefox, WebKit, and their Linux system dependencies using the tagged product's pinned Playwright CLI.
-Both the full check and the browser shard run Karma with that installation's Chrome executable.
-This keeps the browser version in Kotlin/JS test names stable across runner image updates.
-A missing executable fails the check before Gradle runs.
-On Linux the browser check can use the system Chrome sandbox helper when the host restricts user namespaces for downloaded browsers.
-The override applies only to the check process and preserves a configured helper.
+Kotlin/JS tests use the runner's Chrome through Karma, as they do in PR checks.
+This keeps the host's browser sandbox in effect.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.
 It applies the tagged runtime's declared Loom plugin before the root build configures that publication, so Maven and Gradle sources metadata refer to the same remapped JAR.
 It removes only that exact duplicate pair; an unexpected sources inventory fails preparation.
@@ -152,6 +149,8 @@ Compare preparation-to-ready time, medians and ranges over at least three matche
 No elapsed-time saving, full-matrix equivalence or Central-read speedup is established by controller fixtures alone.
 After independently checking the producer and ZIP digests, extract each successful verification artifact and run `python3 release/compare-verification.py <baseline-directory> <candidate-directory>`.
 The retained comparison requires the unchanged product and full-command contract, validates each receipt inventory, and checks transitive tasks, diagnostic paths, JUnit case identities and multiplicities, failures, toolchains and runner classes.
+Karma includes the Chrome version in Kotlin/JS case names.
+If a runner image update changes those names, exclude the pair and repeat the measurement with matching browsers.
 Shared prerequisites may run in multiple shards, so extra fresh evidence is allowed; missing baseline evidence is an error.
 Requalify ownership changes against the complete command before adopting them; read concurrency still requires its own measurements.
 

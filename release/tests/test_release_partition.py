@@ -102,18 +102,6 @@ class PartitionTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 partition.validate_shards(source, self.identity)
 
-    def test_only_full_and_web_checks_select_the_product_chrome(self):
-        with patch.object(v, "phase", return_value=0) as run:
-            with patch.object(sys, "argv", ["verification.py", "check"]), self.assertRaises(SystemExit):
-                v.main()
-            self.assertTrue(run.call_args.kwargs["use_product_chrome"])
-            for shard in self.plan["shards"] + [dict(id="common-web", kind="web", arguments=[]), partition.BUILD_LOGIC]:
-                with self.subTest(shard=shard["id"]), patch.object(sys, "argv", ["partition.py", "check"]), \
-                        patch.object(partition, "selected", return_value=(self.plan, shard)):
-                    with self.assertRaises(SystemExit):
-                        partition.main()
-                    self.assertEqual(shard["id"] in {"web", "common-web"}, run.call_args.kwargs["use_product_chrome"])
-
     def test_web_and_coverage_share_one_fresh_test_graph_and_require_browser_evidence(self):
         extra = partition.INVENTORY_TASKS | partition.WEB_COVERAGE_TASKS | {":api:checkKotlinAbi", ":integration:web:verifyWeb"}
         paths = {t["path"] for t in self.tasks}
@@ -411,6 +399,21 @@ class PartitionTest(unittest.TestCase):
             receipt["files"][result.relative_to(candidate).as_posix()] = v.digest(result)
             v.write_json(path, receipt)
             self.assertEqual(1, len(comparison.compare(baseline, candidate)["missingTests"]))
+
+    def test_different_karma_browsers_cannot_substitute_for_matching_test_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            baseline, candidate = Path(temporary) / "baseline", Path(temporary) / "candidate"
+            report = "diagnostics/api/build/test-results/jsBrowserTest/TEST-fixture.xml"
+            for root, major in ((baseline, 158), (candidate, 159)):
+                result = root / report
+                result.parent.mkdir(parents=True)
+                case = f"required case[js, browser, ChromeHeadless{major}.0.0.0, Linux0.0.0]"
+                result.write_text(f'<testsuite><testcase classname="Fixture" name="{case}"/></testsuite>', encoding="utf-8")
+                v.write_json(root / "receipt.json", dict(self.identity, command=v.FULL_CHECK, tasks=self.tasks,
+                                                         files={report: v.digest(result)}))
+            missing = comparison.compare(baseline, candidate)["missingTests"]
+            self.assertEqual(1, len(missing))
+            self.assertIn("ChromeHeadless158.", missing[0][2])
 
     def test_diagnostic_inventory_keeps_duplicate_test_runs_and_reports_failures(self):
         with tempfile.TemporaryDirectory() as temporary:

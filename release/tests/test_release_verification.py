@@ -115,8 +115,8 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
             (root / "check.log").write_text(message)
             (root / "check.json").write_text("{}")
             with patch.object(verification, "run_phase", side_effect=[1, 0]) as attempt:
-                self.assertEqual(0, verification.phase("check", root, verification.check_command(), root, use_product_chrome=True))
-            self.assertEqual([True, True], [call.kwargs["use_product_chrome"] for call in attempt.call_args_list])
+                self.assertEqual(0, verification.phase("check", root, verification.check_command(), root))
+            self.assertEqual(2, attempt.call_count)
             delay.assert_called_once_with(60)
             self.assertEqual(message, (root / "interrupted-download/check.log").read_text())
             self.assertFalse(verification.retryable_resolution("> Task :api:check\n" + message))
@@ -202,47 +202,6 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
                             self.assertEqual(789, gate["verificationArtifactId"])
                 finally:
                     os.chdir(previous)
-
-    def test_product_chrome_is_used_only_for_browser_checks(self):
-        with tempfile.TemporaryDirectory() as temporary, patch.object(verification, "identity", return_value=self.identity), \
-                patch.dict(os.environ, CHROME_BIN="runner-chrome"), contextlib.redirect_stdout(io.StringIO()):
-            root = Path(temporary)
-            command = [sys.executable, "-c", "import os; print(os.environ['CHROME_BIN'])"]
-            with patch.object(verification.subprocess, "check_output", return_value=sys.executable + "\n") as lookup:
-                self.assertEqual(0, verification.phase("check", root, command, root))
-                lookup.assert_not_called()
-                self.assertEqual("runner-chrome", (root / "check.log").read_text().strip())
-                self.assertEqual(0, verification.phase("check", root, command, root, use_product_chrome=True))
-                self.assertEqual(root, lookup.call_args.kwargs["cwd"])
-                self.assertEqual(sys.executable, (root / "check.log").read_text().strip())
-                self.assertEqual("runner-chrome", os.environ["CHROME_BIN"])
-
-    def test_product_chrome_can_use_the_installed_linux_sandbox_without_changing_the_host(self):
-        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ), \
-                patch.object(verification.subprocess, "check_output", return_value=sys.executable + "\n"), \
-                patch.object(sys, "platform", "linux"):
-            root = Path(temporary)
-            helper = root / "chrome-sandbox"
-            os.environ.pop("CHROME_DEVEL_SANDBOX", None)
-            with patch.object(verification, "LINUX_CHROME_SANDBOX", helper):
-                self.assertNotIn("CHROME_DEVEL_SANDBOX", verification.browser_environment(root))
-                helper.touch()
-                self.assertEqual(str(helper), verification.browser_environment(root)["CHROME_DEVEL_SANDBOX"])
-                self.assertNotIn("CHROME_DEVEL_SANDBOX", os.environ)
-                os.environ["CHROME_DEVEL_SANDBOX"] = "configured-helper"
-                self.assertEqual("configured-helper", verification.browser_environment(root)["CHROME_DEVEL_SANDBOX"])
-
-    def test_missing_product_chrome_fails_before_gradle_and_retains_evidence(self):
-        with tempfile.TemporaryDirectory() as temporary, patch.object(verification, "identity", return_value=self.identity), \
-                patch.object(verification.subprocess, "Popen") as launch:
-            root = Path(temporary)
-            for invalid in ("chrome", str(root), str(root / "absent")):
-                with self.subTest(path=invalid), patch.object(verification.subprocess, "check_output", return_value=invalid):
-                    self.assertNotEqual(0, verification.phase("check", root, verification.check_command(), root,
-                                                            use_product_chrome=True))
-                    launch.assert_not_called()
-                    self.assertEqual("check", verification.summarize_phases(root)["phase"])
-                    self.assertIn("Playwright", (root / "check.log").read_text())
 
     def test_full_receipt_requires_real_full_command_graph_and_every_phase(self):
         with tempfile.TemporaryDirectory() as temporary:
