@@ -115,6 +115,11 @@ dev.s7a.strata.runtime.minecraft.fabric
 dev.s7a.strata.runtime.minecraft.fabric.mixin.canvas
 dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle
 dev.s7a.strata.runtime.minecraft.fabric.mixin.vulkan
+module:minecraft-fabric-26.4
+dev.s7a.strata.runtime.minecraft.fabric
+dev.s7a.strata.runtime.minecraft.fabric.mixin.canvas
+dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle
+dev.s7a.strata.runtime.minecraft.fabric.mixin.vulkan
 module:minecraft-fonts-lwjgl
 dev.s7a.strata.runtime.minecraft.font.lwjgl
 module:paper

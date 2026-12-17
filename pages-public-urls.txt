@@ -82,6 +82,7 @@
 /runtime/minecraft-fabric-26.1/index.html
 /runtime/minecraft-fabric-26.2/index.html
 /runtime/minecraft-fabric-26.3/index.html
+/runtime/minecraft-fabric-26.4/index.html
 /runtime/minecraft-fonts-lwjgl/dev.s7a.strata.runtime.minecraft.font.lwjgl/-lwjgl-minecraft-font-backend-factory/index.html
 /runtime/minecraft-fonts-lwjgl/index.html
 /runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-asset-source/index.html
