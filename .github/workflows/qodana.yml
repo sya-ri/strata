@@ -7,6 +7,9 @@ name: Qodana
       ref:
         type: string
         required: true
+      partitioned:
+        type: boolean
+        default: false
     outputs:
       source_commit:
         value: ${{ jobs.qodana.outputs.source_commit }}
@@ -17,7 +20,7 @@ name: Qodana
       producer_attempt:
         value: ${{ jobs.result.outputs.producer_attempt }}
       product_report_digest:
-        value: ${{ jobs.qodana.outputs.report_digest }}
+        value: ${{ jobs.result.outputs.product_report_digest }}
       build_logic_report_digest:
         value: ${{ jobs.build-logic.outputs.report_digest }}
       build_logic_source_commit:
@@ -34,12 +37,14 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
+      pr_inventory: ${{ github.event_name == 'pull_request' && inputs.ref == '' && steps.plan.outputs.common == 'true' }}
       qodana: ${{ steps.plan.outputs.qodana }}
       qodana_build_logic: ${{ steps.plan.outputs.qodana_build_logic }}
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+        filter: ${{ github.event_name == 'pull_request' && 'blob:none' || '' }}
         persist-credentials: false
     - name: Select analysis inputs
       run: |-
@@ -55,7 +60,11 @@ jobs:
         BASE: ${{ github.event.pull_request.base.sha }}
         HEAD: ${{ github.event.pull_request.head.sha }}
   qodana:
+    needs: plan
+    if: needs.plan.outputs.qodana == 'true'
     runs-on: ubuntu-latest
+    env:
+      PR_BASE: ${{ github.event_name == 'pull_request' && inputs.ref == '' && github.event.pull_request.base.sha || '' }}
     outputs:
       source_commit: ${{ steps.identity.outputs.source_commit }}
       report_digest: ${{ steps.report.outputs.artifact-digest }}
@@ -64,7 +73,9 @@ jobs:
       uses: actions/checkout@v7
       with:
         ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
-        fetch-depth: 0
+        fetch-depth: ${{ env.PR_BASE != '' && '0' || '1' }}
+        filter: ${{ env.PR_BASE != '' && 'blob:none' || '' }}
+        persist-credentials: false
     - name: Record analyzed product identity
       id: identity
       run: echo "source_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -94,48 +105,65 @@ jobs:
         large-packages: true
         docker-images: true
         swap-storage: false
+    - name: Generate Minecraft cache inventory
+      run: bash gradle/plan-minecraft-ci.sh
+    - name: Restore shared verification dependencies
+      id: verification_dependencies
+      if: hashFiles('.github/actions/restore-verification-dependencies/action.yml') != ''
+      uses: ./.github/actions/restore-verification-dependencies
+      with:
+        use-plan: ${{ inputs.ref != '' }}
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: false
         gradle-home-cache-strict-match: false
-        gradle-home-cache-excludes: caches/fabric-loom
-    - name: Generate Minecraft cache inventory
-      run: bash gradle/plan-minecraft-ci.sh
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          ${{ (inputs.partitioned || needs.plan.outputs.pr_inventory == 'true' || steps.verification_dependencies.outputs.restored == 'true') && 'caches/modules-2' || '' }}
     - name: Hash analysis cache inputs
       id: analysis_inputs
       shell: bash
       run: |
-        LOOM_PROJECTS="$(< build/github-actions/minecraft-loom-projects.txt)"
-        export LOOM_PROJECTS
-        bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
-        echo "qodana_hash=${{ hashFiles(
-          '**/*.gradle.kts', 'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle.properties',
-          'gradle/kover-jvm-projects.txt', 'gradle/performance-modules.tsv',
-          'gradle/java-toolchains.py', 'gradle/plan-minecraft-ci.sh',
-          'gradle/prepare-qodana-idea-model.sh', 'gradle/prepare-qodana-project.py',
-          'build-logic/src/main/**', 'qodana.yaml', '.github/workflows/qodana.yml',
-          '!build-logic/src/test/**'
-          ) }}" >> "$GITHUB_OUTPUT"
+        {
+          if [[ -f build/github-actions/minecraft-loom-projects.txt ]]; then
+            export LOOM_PROJECTS
+            LOOM_PROJECTS="$(< build/github-actions/minecraft-loom-projects.txt)"
+            bash gradle/loom-cache-key.sh
+          fi
+          echo "qodana_key=qodana-index-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
+            'gradle/wrapper/**', 'gradle/libs.versions.toml', 'gradle/java-toolchains.py', 'qodana.yaml'
+            ) }}"
+        } >> "$GITHUB_OUTPUT"
     - name: Restore Minecraft Loom project cache
       id: loom_cache
-      uses: actions/cache/restore@v6
+      if: hashFiles('.github/actions/cache-loom-project/action.yml') != ''
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-minecraft-all-${{ steps.analysis_inputs.outputs.hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.analysis_inputs.outputs.hash }}
         restore-keys: |
-          loom-${{ runner.os }}-minecraft-
-          loom-${{ runner.os }}-documentation-
+          loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-
+          loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-
+    - uses: ./.github/actions/cache-loom-jars
+      id: distribution
+      if: hashFiles('.github/actions/cache-loom-jars/action.yml') != ''
+    - name: Prepare the compiler model and select inspection paths
+      id: prepare
+      if: env.PR_BASE != '' || hashFiles('gradle/prepare-qodana-changes.py') != ''
+      run: |
+        STRATA_QODANA_BOOTSTRAP=true bash gradle/prepare-qodana-idea-model.sh
+        python3 -B gradle/prepare-qodana-changes.py --base "$PR_BASE" --output "$GITHUB_OUTPUT"
     - name: Restore Qodana indexes
       id: analysis_cache
+      if: steps.prepare.outputs.model != ''
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
-        key: qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}-${{ github.sha }}
-        restore-keys: |
-          qodana-index-${{ runner.os }}-${{ steps.analysis_inputs.outputs.qodana_hash }}-
+        # A stale IDE snapshot can overwrite the generated project SDK during import.
+        key: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-${{ steps.prepare.outputs.libraries || steps.verification_dependencies.outputs.cache-matched-key || 'local' }}
+        restore-keys: ${{ steps.analysis_inputs.outputs.qodana_key }}-${{ steps.prepare.outputs.model }}-
     - name: Run Qodana
-      uses: JetBrains/qodana-action@v2026.2
+      uses: JetBrains/qodana-action@v2026.3
       env:
         QODANA_REVISION: ${{ steps.identity.outputs.source_commit }}
       with:
@@ -145,12 +173,19 @@ jobs:
         pr-mode: false
         args: >-
           --linter=qodana-jvm-community --within-docker=false
+          ${{ steps.prepare.outputs.model != '' && '--config=build/qodana/ci.yaml' || '' }}
+          ${{ steps.prepare.outputs.scoped == 'true' && format('--script=scoped:{0}/build/qodana/changes.json', github.workspace) || '' }}
+          ${{ steps.prepare.outputs.scoped == 'true' && '--property=qodana.incremental.coverage.issues.reporting=true' || '' }}
           --property=idea.config.path=${{ github.workspace }}/build/qodana/ide-config
     - name: Verify complete Gradle IDE model
       id: model
       if: always()
       run: bash gradle/verify-qodana-model.sh "${{ runner.temp }}/qodana/results/projectStructure/Modules.json" "$GITHUB_WORKSPACE"
         /data/project
+    - name: Verify activity on selected source directories
+      id: activity
+      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.prepare.outcome == 'success' }}
+      run: python3 -B gradle/prepare-qodana-changes.py --base "$PR_BASE" --report "$RUNNER_TEMP/qodana/results"
     - name: Measure Qodana cache
       if: always()
       run: |
@@ -183,19 +218,24 @@ jobs:
         if-no-files-found: error
         include-hidden-files: true
     - name: Save verified Qodana indexes
-      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.analysis_cache.outputs.cache-hit != 'true' }}
+      if: >-
+        !cancelled() && steps.activity.outcome == 'success' &&
+        steps.analysis_cache.outputs.cache-primary-key != '' && steps.analysis_cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/qodana/caches
         key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
-    - name: Save complete Minecraft Loom project cache
-      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.loom_cache.outputs.cache-hit != 'true' }}
-      uses: actions/cache/save@v6
+    - name: Save verified distribution JARs
+      if: ${{ needs.plan.outputs.pr_inventory != 'true' && steps.distribution.outputs.missing-key != '' }}
+      uses: ./.github/actions/cache-loom-jars
       with:
-        path: .gradle/loom-cache
+        save-key: ${{ steps.distribution.outputs.missing-key }}
+    - name: Save complete Minecraft Loom project cache
+      if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.activity.outcome == 'success' && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' }}
+      uses: ./.github/actions/cache-loom-project
+      with:
+        save: 'true'
         key: ${{ steps.loom_cache.outputs.cache-primary-key }}
-    needs: plan
-    if: needs.plan.outputs.qodana == 'true'
   build-logic:
     needs: plan
     if: needs.plan.outputs.qodana_build_logic == 'true'
@@ -206,6 +246,7 @@ jobs:
     name: Qodana result
     outputs:
       producer_attempt: ${{ github.run_attempt }}
+      product_report_digest: ${{ needs.qodana.outputs.report_digest }}
     needs:
     - plan
     - qodana

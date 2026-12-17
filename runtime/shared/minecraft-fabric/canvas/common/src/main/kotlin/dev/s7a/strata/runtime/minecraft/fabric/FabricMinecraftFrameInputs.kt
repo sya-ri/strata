@@ -50,7 +50,9 @@ internal class FabricMinecraftFrameInputs(
      * Source identities requested for direct drawing and complete ordered composition, retaining no native storage.
      */
     @get:JvmSynthetic
-    internal val sampled: List<DrawImage> =
+    internal val sampled: List<DrawImage> = prepareSampled()
+
+    private fun prepareSampled(): List<DrawImage> =
         buildList {
             var index = 0
             layers.forEach { layer ->

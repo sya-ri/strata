@@ -65,7 +65,14 @@ else
 fi
 
 inventory_directory=$(mktemp -d)
-trap 'rm -rf -- "$inventory_directory"' EXIT
+declarations_pid=''
+cleanup() {
+  if [[ -n "$declarations_pid" ]]; then
+    wait "$declarations_pid" || true
+  fi
+  rm -rf -- "$inventory_directory"
+}
+trap cleanup EXIT
 model="$inventory_directory/qodana-modules.json"
 readonly model
 
@@ -274,18 +281,19 @@ path_is_child_of() {
   [[ "$candidate" == "$parent/"* ]]
 }
 
-relative_path_from_parent() {
-  local candidate=$1
-  local parent=$2
-  printf '%s' "${candidate:$(( ${#parent} + 1 ))}"
+is_compiler_view() {
+  [[ "$1" =~ ^qodana-analysis-sources/[0-9a-f]{12}/[0-9a-f]{16}$ ]]
 }
 
-canonical_repository_relative_path() {
-  local relative_path=$1
-  if $windows_paths; then
-    printf '%s' "${relative_path,,}"
+resolve_source_path() {
+  local path=$1
+  # The physical checkout root and three plain directories form a canonical compiler view.
+  # Keep realpath's full resolution for aliases, missing directories and all other paths.
+  if [[ "$path" == "$project_root/"* ]] && is_compiler_view "${path#"$project_root/"}" &&
+    [[ -d "$path" && ! -L "$project_root/qodana-analysis-sources" && ! -L "${path%/*}" && ! -L "$path" ]]; then
+    resolved_path=$path
   else
-    printf '%s' "$relative_path"
+    resolved_path=$(realpath -m -- "$path")
   fi
 }
 
@@ -293,27 +301,19 @@ resolve_iml_posix_absolute_source_path() {
   local absolute_path=$1
   local source_url=$2
   local container_relative_path
-  local canonical_container_relative_path
-  local canonical_resolved_relative_path
-  local resolved_relative_path
 
   if [[ -n "$qodana_container_project_root" && "$absolute_path" == "$qodana_container_project_root" ]]; then
     resolved_path=$project_root
   elif [[ -n "$qodana_container_project_root" && "$absolute_path" == "$qodana_container_project_root/"* ]]; then
     container_relative_path=${absolute_path#"$qodana_container_project_root/"}
-    resolved_path=$(realpath -m -- "$project_root/$container_relative_path")
-    if path_is_child_of "$resolved_path" "$project_root"; then
-      resolved_relative_path=$(relative_path_from_parent "$resolved_path" "$project_root")
-      canonical_container_relative_path=$(canonical_repository_relative_path "$container_relative_path")
-      canonical_resolved_relative_path=$(canonical_repository_relative_path "$resolved_relative_path")
-      if [[ "$canonical_container_relative_path" == "$canonical_resolved_relative_path" ]]; then
-        return
-      fi
+    resolve_source_path "$project_root/$container_relative_path"
+    if paths_equal "$project_root/$container_relative_path" "$resolved_path"; then
+      return
     fi
     echo "The generated IDEA module contains a non-canonical container source URL: $source_url" >&2
     exit 1
   else
-    resolved_path=$(realpath -m -- "$absolute_path")
+    resolve_source_path "$absolute_path"
     if paths_equal "$absolute_path" "$resolved_path"; then
       :
     else
@@ -447,6 +447,10 @@ else
   exit 1
 fi
 
+# Both checks read the same validated model. Join the reader before removing it even on a shell failure.
+"$qodana_python" "$script_root/verify-qodana-declarations.py" "$project_root" "$model" "$qodana_container_project_root" "$(dirname "$input_model")/Java.json" &
+declarations_pid=$!
+
 canonical_compiler_ownership=false
 if portable_jq -e '.projects | all(.[]; has("native"))' "$project_root/build/qodana/declarations.json" >/dev/null; then
   canonical_compiler_ownership=true
@@ -512,204 +516,92 @@ target_source_path_allows_owner() {
   [[ ",$target_source_allowed_owners," == *",$owner,"* ]]
 }
 
-record_expected_compilation_source_roots() {
+target_modules="$inventory_directory/qodana-target-modules.tsv"
+: > "$target_modules"
+
+add_compilation_module() {
+  local owner=$1 version=$2 project_path=$3 iml_name=$4
+  local iml="$project_root/$project_path/$iml_name"
+  if [[ "$iml_name" == */* || "$iml_name" == *\\* || ! -f "$iml" || -L "$iml" ]]; then
+    echo "The generated IDEA module must be a regular non-symlink file with the expected name: $iml" >&2
+    exit 1
+  fi
+  printf '%s\t%s\t%s\t%s\n' "$owner" "$version" "$project_path" "$iml_name" >> "$target_modules"
+}
+
+# Read the complete declaration inventory once for all target versions.
+test_compilations="$inventory_directory/qodana-test-compilations.tsv"
+portable_jq -r '
+  .projects[] as $project
+  | $project.testCompilations[]?
+  | [$project.directory, .sourceSet + "-" + ($project.iml | split("/") | last)]
+  | @tsv
+' "$project_root/build/qodana/declarations.json" > "$test_compilations"
+
+add_target_modules() {
   local owner=$1
   local version=$2
   local project_path=$3
   local iml_name=$4
-  local iml="$project_root/$project_path/$iml_name"
-  local absolute_path
-  local source_url
-  local relative_path
-  local canonical_relative_path
-  local repository_relative_path
-  local canonical_source_url
-  local module_directory="$project_root/$project_path"
-  local resolved_path
-  local owner_relative_path
-  local source_type
-  local parsed_iml_sources
-
-  if [[ -f "$iml" && ! -L "$iml" ]]; then
-    :
-  else
-    echo "The generated IDEA module must be a regular non-symlink file with the expected name: $iml" >&2
-    exit 1
-  fi
-
-  parsed_iml_sources=$(mktemp "$inventory_directory/qodana-iml-sources.XXXXXX")
-  if "$qodana_python" - "$iml" "$canonical_compiler_ownership" > "$parsed_iml_sources" <<'PY'
-import pathlib
-import sys
-import xml.etree.ElementTree as ET
-
-iml = pathlib.Path(sys.argv[1])
-canonical_ownership = sys.argv[2] == "true"
-
-
-def fail(message):
-    print(f"The generated IDEA module is invalid: {iml}: {message}", file=sys.stderr)
-    raise SystemExit(1)
-
-
-try:
-    xml_bytes = iml.read_bytes()
-except OSError as error:
-    fail(f"unable to read UTF-8 XML: {error}")
-try:
-    xml_text = xml_bytes.decode("utf-8-sig")
-except UnicodeDecodeError as error:
-    fail(f"not valid UTF-8: {error}")
-if "\x00" in xml_text:
-    fail("not valid UTF-8 XML: contains a NUL byte")
-expected_declaration = '<?xml version="1.0" encoding="UTF-8"?>'
-if not xml_text.startswith(expected_declaration):
-    fail("XML declaration must be exactly version 1.0 with UTF-8 encoding")
-if "<!DOCTYPE" in xml_text:
-    fail("DOCTYPE declarations are not allowed")
-try:
-    root = ET.fromstring(xml_text)
-except ET.ParseError as error:
-    fail(f"not well-formed XML: {error}")
-
-
-def element_identity(tag):
-    if not isinstance(tag, str):
-        return False, None
-    if tag.startswith("{") and "}" in tag:
-        return True, tag.split("}", 1)[1]
-    return False, tag
-
-
-qualified_root, root_name = element_identity(root.tag)
-if qualified_root or root_name != "module":
-    fail("the root element must be an exact unqualified module")
-
-relevant_elements = []
-for element in root.iter():
-    qualified, element_name = element_identity(element.tag)
-    if element_name not in ("content", "sourceFolder"):
-        continue
-    if qualified:
-        fail(f"qualified {element_name} elements are not allowed")
-    relevant_elements.append((element_name, element))
-
-manager_components = [
-    child
-    for child in root
-    if child.tag == "component"
-    and child.attrib.get("name") == "NewModuleRootManager"
-]
-if len(manager_components) != 1:
-    fail(
-        "expected exactly one direct unqualified "
-        f"NewModuleRootManager component but found {len(manager_components)}"
-    )
-
-content_elements = [
-    child for child in manager_components[0] if child.tag == "content"
-]
-
-if not content_elements or (not canonical_ownership and len(content_elements) != 1):
-    fail(
-        "expected exactly one direct unqualified content element under "
-        f"NewModuleRootManager but found {len(content_elements)}"
-    )
-
-source_folders = [
-    child for content in content_elements for child in content if child.tag == "sourceFolder"
-]
-allowed_relevant_elements = {
-    *(id(content) for content in content_elements),
-    *(id(source_folder) for source_folder in source_folders),
+  local compilation_directory compilation_iml
+  add_compilation_module "$owner" "$version" "$project_path" "$iml_name"
+  while IFS=$'\t' read -r compilation_directory compilation_iml; do
+    if [[ "$compilation_directory" == "$project_path" ]]; then
+      add_compilation_module "$owner" "$version" "$project_path" "$compilation_iml"
+    fi
+  done < "$test_compilations"
 }
-for element_name, element in relevant_elements:
-    if id(element) not in allowed_relevant_elements:
-        fail(
-            f"{element_name} must be in the exact direct "
-            "module/NewModuleRootManager/content/sourceFolder chain"
-        )
 
+for version in "${expected_versions[@]}"; do
+  add_target_modules \
+    'runtime' \
+    "$version" \
+    "runtime/minecraft-fabric-$version" \
+    "runtime-minecraft-fabric-$version.iml"
+  add_target_modules \
+    'integration' \
+    "$version" \
+    "integration/minecraft-fabric-$version" \
+    "integration-minecraft-fabric-$version.iml"
+done
+add_target_modules \
+  'docs' \
+  '-' \
+  'integration/docs' \
+  'docs.iml'
+add_target_modules \
+  'font-backend' \
+  '-' \
+  'runtime/minecraft-fonts-lwjgl' \
+  'minecraft-fonts-lwjgl.iml'
+add_target_modules \
+  'paper-example' \
+  '-' \
+  'examples/paper' \
+  'examples-paper.iml'
 
-def validated_url(element_name, element):
-    url = element.attrib.get("url")
-    if url is None:
-        fail(f"{element_name} is missing its exact url attribute")
-    if "\\" in url:
-        fail(f"{element_name} contains an unsupported backslash URL")
-    if "%" in url:
-        fail(f"{element_name} contains an unsupported percent-encoded URL")
-    if any(ord(character) < 32 or 127 <= ord(character) <= 159 for character in url):
-        fail(f"{element_name} URL contains a control character")
-    return url
+# Parse the complete list in one process. Never consume partial rows after a parser failure.
+parsed_iml_sources="$inventory_directory/qodana-iml-sources.tsv"
+"$qodana_python" "$script_root/verify-qodana-iml.py" "$project_root" "$canonical_compiler_ownership" \
+  < "$target_modules" > "$parsed_iml_sources"
 
-
-content_attribute_names = set(content_elements[0].attrib)
-if content_attribute_names != {"url"}:
-    fail(f"content must contain only its exact url attribute: {sorted(content_attribute_names)}")
-content_url = validated_url("content", content_elements[0])
-if content_url != "file://$MODULE_DIR$/":
-    fail(f"content URL must be file://$MODULE_DIR$/: {content_url}")
-
-content_urls = []
-for content in content_elements:
-    if set(content.attrib) != {"url"}:
-        fail("content must contain only its exact url attribute")
-    url = validated_url("content", content)
-    content_urls.append(url)
-    if content is not content_elements[0]:
-        folders = list(content)
-        if len(folders) != 1 or folders[0].tag != "sourceFolder" or validated_url("sourceFolder", folders[0]) != url:
-            fail("additional content must own exactly its canonical compiler root")
-if len(content_urls) != len(set(content_urls)):
-    fail("duplicate content roots are not allowed")
-
-for source_folder in source_folders:
-    source_attribute_names = set(source_folder.attrib)
-    if source_attribute_names not in ({"url", "type"}, {"url", "isTestSource"}):
-        fail(
-            "sourceFolder must contain only its exact url plus exactly one exact "
-            f"type or isTestSource attribute: {sorted(source_attribute_names)}"
-        )
-    source_url = validated_url("sourceFolder", source_folder)
-    has_type = "type" in source_folder.attrib
-    has_is_test_source = "isTestSource" in source_folder.attrib
-    if has_type == has_is_test_source:
-        fail("sourceFolder must contain exactly one exact type or isTestSource attribute")
-    if has_type:
-        source_kind = source_folder.attrib["type"]
-        if source_kind == "java-test-resource":
-            source_type = "TestResource"
-        elif source_kind == "java-resource":
-            source_type = "Resource"
-        else:
-            fail(f"sourceFolder contains an unsupported type value: {source_kind}")
-    else:
-        test_source = source_folder.attrib["isTestSource"]
-        if test_source == "true":
-            source_type = "TestSource"
-        elif test_source == "false":
-            source_type = "Source"
-        else:
-            fail(f"sourceFolder contains an unsupported isTestSource value: {test_source}")
-    sys.stdout.buffer.write(f"{source_type}\t{source_url}\n".encode("utf-8"))
-PY
-  then
-    :
-  else
-    exit 1
-  fi
-
-  while IFS=$'\t' read -r source_type source_url; do
-
+record_expected_source_roots() {
+  local owner version project_path iml_name iml module_directory
+  local absolute_path relative_path repository_relative_path canonical_source_url
+  local resolved_path owner_relative_path source_type source_url
+  while IFS=$'\t' read -r owner version project_path iml_name source_type source_url; do
+    module_directory="$project_root/$project_path"
+    iml="$module_directory/$iml_name"
     relative_path=''
     case "$source_url" in
       'file://$PROJECT_DIR$/'*)
         repository_relative_path=${source_url#'file://$PROJECT_DIR$/'}
-        resolved_path=$(realpath -m -- "$project_root/$repository_relative_path")
+        resolve_source_path "$project_root/$repository_relative_path"
         if path_is_child_of "$resolved_path" "$project_root" && \
-          [[ "$(canonical_repository_relative_path "$repository_relative_path")" == "$(canonical_repository_relative_path "$(relative_path_from_parent "$resolved_path" "$project_root")")" ]]; then
-          relative_path=$(realpath --relative-to="$module_directory" -- "$resolved_path")
+          paths_equal "$project_root/$repository_relative_path" "$resolved_path"; then
+          if path_is_child_of "$resolved_path" "$module_directory"; then
+            relative_path=${resolved_path:$(( ${#module_directory} + 1 ))}
+          fi
         else
           echo "The generated IDEA module contains a non-canonical repository source URL: $iml: $source_url" >&2
           exit 1
@@ -724,16 +616,13 @@ PY
         ;;
       file:///[A-Za-z]:/*)
         resolve_iml_windows_absolute_source_path "${source_url#file:///}" "$source_url"
-        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
         ;;
       file://[A-Za-z]:/*)
         resolve_iml_windows_absolute_source_path "${source_url#file://}" "$source_url"
-        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
         ;;
       file:///*)
         absolute_path=${source_url#file://}
         resolve_iml_posix_absolute_source_path "$absolute_path" "$source_url"
-        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
         ;;
       *)
         echo "The generated IDEA module contains an unsupported source URL: $iml: $source_url" >&2
@@ -745,10 +634,13 @@ PY
       echo "The generated IDEA module must not use the entire module directory as a source root: $iml: $source_url" >&2
       exit 1
     elif path_is_child_of "$resolved_path" "$module_directory"; then
-      owner_relative_path=$(relative_path_from_parent "$resolved_path" "$module_directory")
-      owner_relative_path=$(canonical_repository_relative_path "$owner_relative_path")
-      canonical_relative_path=$(canonical_repository_relative_path "$relative_path")
-      if [[ -n "$relative_path" && "$canonical_relative_path" == "$owner_relative_path" ]]; then
+      # Linked roots outside the module never use a module-relative path.
+      if [[ -z "$relative_path" ]]; then
+        relative_path=$(realpath -m --relative-to="$module_directory" -- "$resolved_path")
+      fi
+      owner_relative_path=${resolved_path:$(( ${#module_directory} + 1 ))}
+      if $windows_paths; then owner_relative_path=${owner_relative_path,,}; fi
+      if [[ -n "$relative_path" ]] && paths_equal "$relative_path" "$owner_relative_path"; then
         :
       else
         echo "The generated IDEA module contains a non-canonical owned source URL: $iml: $source_url" >&2
@@ -758,9 +650,9 @@ PY
       echo "The generated IDEA module must not use the entire repository as a linked source root: $iml: $source_url" >&2
       exit 1
     elif path_is_child_of "$resolved_path" "$project_root"; then
-      repository_relative_path=$(relative_path_from_parent "$resolved_path" "$project_root")
-      repository_relative_path=$(canonical_repository_relative_path "$repository_relative_path")
-      if $canonical_compiler_ownership && [[ "$repository_relative_path" =~ ^qodana-analysis-sources/[0-9a-f]{12}/[0-9a-f]{16}$ ]]; then
+      repository_relative_path=${resolved_path:$(( ${#project_root} + 1 ))}
+      if $windows_paths; then repository_relative_path=${repository_relative_path,,}; fi
+      if $canonical_compiler_ownership && is_compiler_view "$repository_relative_path"; then
         # The declaration verifier checks each generated view's exact module, origin, kind, membership and bytes.
         [[ -d "$resolved_path" ]] || { echo "Missing generated compiler source view: $source_url" >&2; exit 1; }
         printf '%s\t%s\t%s\tfile://$PROJECT_DIR$/%s\n' \
@@ -808,49 +700,7 @@ PY
       "$owner_relative_path" >> "$expected_target_source_roots"
   done < "$parsed_iml_sources"
 }
-
-record_expected_target_source_roots() {
-  local owner=$1
-  local version=$2
-  local project_path=$3
-  local iml_name=$4
-  local compilation_iml
-  record_expected_compilation_source_roots "$owner" "$version" "$project_path" "$iml_name"
-  while IFS= read -r compilation_iml; do
-    record_expected_compilation_source_roots "$owner" "$version" "$project_path" "$compilation_iml"
-  done < <(portable_jq -r --arg directory "$project_path" '
-    .projects[] | select(.directory == $directory) as $project
-    | $project.testCompilations[]? | .sourceSet + "-" + ($project.iml | split("/") | last)
-  ' "$project_root/build/qodana/declarations.json")
-}
-
-for version in "${expected_versions[@]}"; do
-  record_expected_target_source_roots \
-    'runtime' \
-    "$version" \
-    "runtime/minecraft-fabric-$version" \
-    "runtime-minecraft-fabric-$version.iml"
-  record_expected_target_source_roots \
-    'integration' \
-    "$version" \
-    "integration/minecraft-fabric-$version" \
-    "integration-minecraft-fabric-$version.iml"
-done
-record_expected_target_source_roots \
-  'docs' \
-  '-' \
-  'integration/docs' \
-  'docs.iml'
-record_expected_target_source_roots \
-  'font-backend' \
-  '-' \
-  'runtime/minecraft-fonts-lwjgl' \
-  'minecraft-fonts-lwjgl.iml'
-record_expected_target_source_roots \
-  'paper-example' \
-  '-' \
-  'examples/paper' \
-  'examples-paper.iml'
+record_expected_source_roots
 
 # Required compiler declarations remain checked for every variant even when IDEA indexes a shared root once.
 declared_target_source_roots=$expected_target_source_roots
@@ -905,78 +755,7 @@ if [[ "$docs_target_source_count" -ne "${#docs_showcase_source_paths[@]}" ]]; th
   exit 1
 fi
 
-for version in "${expected_versions[@]}"; do
-  runtime_font_source_count=0
-  integration_test_source_count=0
-  integration_component_source_count=0
-  integration_component_root_count=0
-  while IFS=$'\t' read -r expected_owner expected_version expected_type expected_path; do
-    if [[ "$expected_owner" == 'runtime' && \
-      "$expected_version" == "$version" && \
-      "$expected_type" == 'Source' && \
-      "$expected_path" == 'file://$PROJECT_DIR$/runtime/shared/minecraft-fabric/resources/font-'*'/src/main/kotlin' ]]; then
-      ((runtime_font_source_count += 1))
-    elif [[ "$expected_owner" == 'integration' && \
-      "$expected_version" == "$version" && \
-      "$expected_type" == 'TestSource' ]]; then
-      ((integration_test_source_count += 1))
-    fi
-    if [[ "$expected_owner" == 'integration' && \
-      "$expected_version" == "$version" && \
-      "$expected_path" == 'file://$PROJECT_DIR$/quality/component-benchmarks/src/workload/kotlin' ]]; then
-      ((integration_component_root_count += 1))
-      if [[ "$expected_type" == 'TestSource' ]]; then
-        ((integration_component_source_count += 1))
-      fi
-    fi
-  done < "$declared_target_source_roots"
-  if [[ "$runtime_font_source_count" -ne 1 ]]; then
-    echo "The generated runtime IDEA module must contain exactly one selected font Source: version=$version count=$runtime_font_source_count" >&2
-    exit 1
-  elif [[ "$integration_test_source_count" -eq 0 ]]; then
-    echo "The generated integration IDEA module must contain at least one TestSource: version=$version" >&2
-    exit 1
-  elif [[ "$integration_component_source_count" -ne 1 || "$integration_component_root_count" -ne 1 ]]; then
-    echo "The generated integration IDEA module must link exactly one canonical component TestSource: version=$version source=$integration_component_source_count total=$integration_component_root_count" >&2
-    exit 1
-  fi
-done
-
-font_backend_source_count=0
-font_backend_test_source_count=0
-while IFS=$'\t' read -r expected_owner expected_version expected_type expected_path; do
-  if [[ "$expected_owner" == 'font-backend' && "$expected_type" == 'Source' ]]; then
-    ((font_backend_source_count += 1))
-  elif [[ "$expected_owner" == 'font-backend' && "$expected_type" == 'TestSource' ]]; then
-    ((font_backend_test_source_count += 1))
-  fi
-done < "$declared_target_source_roots"
-if [[ "$font_backend_source_count" -eq 0 || "$font_backend_test_source_count" -eq 0 ]]; then
-  echo "The generated CPU font backend IDEA module must contain at least one Source and TestSource: source=$font_backend_source_count testSource=$font_backend_test_source_count" >&2
-  exit 1
-fi
-
-font_backend_parity_source_path='file://$PROJECT_DIR$/integration/shared/font-parity/src/gametest/kotlin'
-font_backend_parity_resource_path='file://$PROJECT_DIR$/integration/shared/font-parity/src/gametest/resources'
-required_font_backend_parity_source=$'font-backend\t-\tTestSource\t'"$font_backend_parity_source_path"
-required_font_backend_parity_resource=$'font-backend\t-\tTestResource\t'"$font_backend_parity_resource_path"
-required_font_backend_parity_source_count=$(grep -Fxc "$required_font_backend_parity_source" "$declared_target_source_roots" || true)
-required_font_backend_parity_resource_count=$(grep -Fxc "$required_font_backend_parity_resource" "$declared_target_source_roots" || true)
-font_backend_parity_root_count=0
-while IFS=$'\t' read -r expected_owner expected_version expected_type expected_path; do
-  if [[ "$expected_owner" == 'font-backend' && \
-    ( "$expected_path" == "$font_backend_parity_source_path" || "$expected_path" == "$font_backend_parity_resource_path" ) ]]; then
-    ((font_backend_parity_root_count += 1))
-  fi
-done < "$declared_target_source_roots"
-if [[ "$required_font_backend_parity_source_count" -eq 1 && \
-  "$required_font_backend_parity_resource_count" -eq 1 && \
-  "$font_backend_parity_root_count" -eq 2 ]]; then
-  :
-else
-  echo "The generated CPU font backend module must link exactly one parity TestSource and TestResource: source=$required_font_backend_parity_source_count resource=$required_font_backend_parity_resource_count total=$font_backend_parity_root_count" >&2
-  exit 1
-fi
+"$qodana_python" "$script_root/verify-qodana-targets.py" "$declared_target_source_roots" "${expected_versions[@]}"
 
 model_source_roots="$inventory_directory/qodana-model-source-roots.tsv"
 : > "$model_source_roots"
@@ -1009,7 +788,7 @@ while IFS=$'\t' read -r module_name source_type source_url; do
       ;;
     'file://$PROJECT_DIR$/'*)
       relative_path=${source_url#'file://$PROJECT_DIR$/'}
-      resolved_path=$(realpath -m -- "$project_root/$relative_path")
+      resolve_source_path "$project_root/$relative_path"
       ;;
     file:///[A-Za-z]:/*)
       absolute_path=${source_url#file:///}
@@ -1019,7 +798,7 @@ while IFS=$'\t' read -r module_name source_type source_url; do
         echo "Qodana project modules contain a platform-incompatible source URL: $source_url" >&2
         exit 1
       fi
-      resolved_path=$(realpath -m -- "$absolute_path")
+      resolve_source_path "$absolute_path"
       ;;
     file://[A-Za-z]:/*)
       absolute_path=${source_url#file://}
@@ -1029,11 +808,11 @@ while IFS=$'\t' read -r module_name source_type source_url; do
         echo "Qodana project modules contain a platform-incompatible source URL: $source_url" >&2
         exit 1
       fi
-      resolved_path=$(realpath -m -- "$absolute_path")
+      resolve_source_path "$absolute_path"
       ;;
     file:///*)
       absolute_path=${source_url#file://}
-      resolved_path=$(realpath -m -- "$absolute_path")
+      resolve_source_path "$absolute_path"
       ;;
     *)
       echo "Qodana project modules contain an unsupported source URL: $source_url" >&2
@@ -1045,8 +824,8 @@ while IFS=$'\t' read -r module_name source_type source_url; do
     echo "Qodana project modules contain the entire repository as a source root: $source_url" >&2
     exit 1
   elif path_is_child_of "$resolved_path" "$project_root"; then
-    repository_relative_path=$(relative_path_from_parent "$resolved_path" "$project_root")
-    repository_relative_path=$(canonical_repository_relative_path "$repository_relative_path")
+    repository_relative_path=${resolved_path:$(( ${#project_root} + 1 ))}
+    if $windows_paths; then repository_relative_path=${repository_relative_path,,}; fi
     canonical_source_url="file://\$PROJECT_DIR\$/$repository_relative_path"
   else
     echo "Qodana project modules contain a source URL outside the repository: $source_url" >&2
@@ -1150,9 +929,10 @@ target_source_mismatches=$(
       ) as $expected
       | (
           [
-            actualSources[]
-            | . as $source
-            | ({name: $source.module} | targetIdentity($runtimePattern; $integrationPattern; $docsPattern; $fontPattern)) as $identity
+            actualSources
+            | group_by(.module)[]
+            | ({name: .[0].module} | targetIdentity($runtimePattern; $integrationPattern; $docsPattern; $fontPattern)) as $identity
+            | .[] as $source
             # Keep native consumers exact; the final declaration verifier checks every JMH owner.
             | select(
                 $identity.owner != "unexpected-module"
@@ -1184,4 +964,7 @@ else
   exit 1
 fi
 
-"$qodana_python" "$script_root/verify-qodana-declarations.py" "$project_root" "$model" "$qodana_container_project_root" "$(dirname "$input_model")/Java.json"
+status=0
+wait "$declarations_pid" || status=$?
+declarations_pid=''
+exit "$status"

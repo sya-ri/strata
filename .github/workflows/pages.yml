@@ -50,6 +50,8 @@ jobs:
     - uses: actions/checkout@v7
       with:
         fetch-depth: 0
+    - name: Check Ubuntu package mirror speed
+      run: python3 -B gradle/select-ubuntu-mirror.py
     - name: Select documentation asset owner
       id: assets
       run: bash gradle/plan-minecraft-ci.sh
@@ -69,13 +71,14 @@ jobs:
         MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
     - name: Restore documentation Loom cache
       id: loom_cache
-      uses: actions/cache/restore@v6
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
+        key: loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
         restore-keys: |
-          loom-${{ runner.os }}-documentation-
-          loom-${{ runner.os }}-minecraft-all-
+          loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-
+          loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-
+    - uses: ./.github/actions/cache-loom-jars
+      id: distribution
     - name: Restore rendered versions
       run: |-
         if git ls-remote --exit-code --heads origin gh-pages; then
@@ -88,45 +91,51 @@ jobs:
         fi
         if [[ -n "$RELEASE_TAG" ]]; then
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          commit=$(git rev-parse "$RELEASE_TAG^{commit}")
+          commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
           bash release/verify-release-tag.sh "$RELEASE_TAG" "$commit"
-          if [[ ! -d "build/pages-store/older/${RELEASE_TAG#v}" ]]; then echo 'build_release=true' >> "$GITHUB_OUTPUT"; fi
+          if [[ ! -d "build/pages-store/older/${RELEASE_TAG#v}" ]]; then echo "release_commit=$commit" >> "$GITHUB_OUTPUT"; fi
         fi
       id: archive
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.release_tag }}
     - uses: actions/checkout@v7
-      if: steps.archive.outputs.build_release == 'true'
+      if: steps.archive.outputs.release_commit != ''
       with:
-        ref: ${{ inputs.release_tag }}
+        ref: ${{ steps.archive.outputs.release_commit }}
         path: product
         persist-credentials: false
     - name: Generate the new release documentation once
       run: |-
-        commit=$(git rev-parse HEAD)
-        bash ./gradlew :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision="$RELEASE_TAG" -Pstrata.sourceCommit="$commit" -Pstrata.webDemoInstallSystemDependencies=true
-      if: steps.archive.outputs.build_release == 'true'
+        [[ "$(git rev-parse HEAD)" == "$RELEASE_COMMIT" ]]
+        args=()
+        # Older tags may select their documentation sources differently.
+        if cmp -s settings.gradle.kts ../settings.gradle.kts && cmp -s integration/docs/build.gradle.kts ../integration/docs/build.gradle.kts; then
+          args+=(-Pstrata.minecraftVersions="$MINECRAFT_VERSION")
+        fi
+        bash ../gradle/ci-gradle.sh :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision="$RELEASE_TAG" -Pstrata.sourceCommit="$RELEASE_COMMIT" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
+      if: steps.archive.outputs.release_commit != ''
       working-directory: product
       env:
+        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
+        RELEASE_COMMIT: ${{ steps.archive.outputs.release_commit }}
         RELEASE_TAG: ${{ inputs.release_tag }}
     - name: Archive the new release
       run: python3 release/pages-archive.py snapshot --store build/pages-store --source product/build/dokka/html --tag "$RELEASE_TAG"
-      if: steps.archive.outputs.build_release == 'true'
+      if: steps.archive.outputs.release_commit != ''
       env:
         RELEASE_TAG: ${{ inputs.release_tag }}
     - name: Generate and check development documentation
-      run: bash ./gradlew :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision=master -Pstrata.sourceCommit="$GITHUB_SHA" -Pstrata.olderDocs=build/pages-store/older
+      run: bash gradle/ci-gradle.sh :integration:docs:checkDokkaPagesStaging -Pstrata.sourceRevision=master -Pstrata.sourceCommit="$GITHUB_SHA" -Pstrata.olderDocs=build/pages-store/older
         -Pstrata.minecraftVersions="$MINECRAFT_VERSION" -Pstrata.webDemoInstallSystemDependencies=true
       env:
         MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
     - name: Save rendered documentation
       run: |-
         python3 release/pages-archive.py check --store build/dokka/html
-        python3 release/pages-archive.py save --store build/pages-store --source build/dokka/html
+        python3 release/pages-archive.py stage --store build/pages-store --source build/dokka/html
         git -C build/pages-store config user.name 'github-actions[bot]'
         git -C build/pages-store config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-        git -C build/pages-store add --all
         if ! git -C build/pages-store diff --cached --quiet; then
           git -C build/pages-store commit -m 'Update rendered documentation'
           git -C build/pages-store push origin HEAD:gh-pages
@@ -136,11 +145,16 @@ jobs:
         name: ${{ env.PAGES_ARTIFACT_NAME }}
         path: build/dokka/html
         retention-days: 30
+    - name: Save distribution JARs
+      if: steps.distribution.outputs.missing-key != ''
+      uses: ./.github/actions/cache-loom-jars
+      with:
+        save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Save documentation Loom cache
       if: success() && steps.loom_cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
+        save: 'true'
         key: ${{ steps.loom_cache.outputs.cache-primary-key }}
   deploy:
     needs: build

@@ -73,7 +73,7 @@ internal class FabricMinecraftPortableNativeTexture : FabricMinecraftPortableTex
         check(
             device
                 .precompilePipeline(fabricMinecraftSamplingPipeline()) { _, stage ->
-                    when (stage) {
+                    when (requireNotNull(stage)) {
                         ShaderType.VERTEX -> FabricNativeCanvasShaders.vertex
                         ShaderType.FRAGMENT -> FabricMinecraftSamplingShaders.fragment
                     }
@@ -116,7 +116,7 @@ internal class FabricMinecraftPortableNativeTexture : FabricMinecraftPortableTex
         check(
             device
                 .precompilePipeline(fabricMinecraftCompositionPipeline()) { _, stage ->
-                    when (stage) {
+                    when (requireNotNull(stage)) {
                         ShaderType.VERTEX -> FabricMinecraftCompositionShaders.vertex
                         ShaderType.FRAGMENT -> FabricMinecraftCompositionShaders.fragment
                     }

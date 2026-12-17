@@ -5,7 +5,6 @@ import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.runtime.headless.HeadlessRasterScratch
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Owns one immutable portable-layer upload independently of its extracting screen.
@@ -19,7 +18,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture
 @Suppress("TooGenericExceptionCaught")
 internal class FabricMinecraftPortableTexture private constructor() : NativeGuiResource {
     private val uploadPixels = FabricMinecraftUploadPixels()
-    private var borrowed: AbstractTexture? = null
+    private var borrowed: FabricTexture? = null
     private var storage: NativeGuiResource? = null
     private var nativeClosed = false
     private var closed = false
@@ -31,7 +30,7 @@ internal class FabricMinecraftPortableTexture private constructor() : NativeGuiR
      * Access before successful initialization or after close fails explicitly.
      */
     @get:JvmSynthetic
-    internal val texture: AbstractTexture
+    internal val texture: FabricTexture
         get() {
             RenderSystem.assertOnRenderThread()
             check(closed.not()) { "A retired portable texture cannot be borrowed." }
@@ -95,7 +94,7 @@ internal class FabricMinecraftPortableTexture private constructor() : NativeGuiR
      */
     @JvmSynthetic
     internal fun retainStorage(
-        view: AbstractTexture,
+        view: FabricTexture,
         resource: NativeGuiResource,
     ) {
         check(storage == null) { "A portable texture already owns native storage." }
@@ -110,7 +109,7 @@ internal class FabricMinecraftPortableTexture private constructor() : NativeGuiR
     @JvmSynthetic
     internal fun initialize(
         composition: FabricMinecraftCompositionMap,
-        sources: List<AbstractTexture?>,
+        sources: List<FabricTexture?>,
     ) {
         RenderSystem.assertOnRenderThread()
         check(uploadPixels.isEmpty && storage == null && closed.not()) { "A portable texture can initialize only once." }
@@ -170,7 +169,7 @@ internal class FabricMinecraftPortableTexture private constructor() : NativeGuiR
         @JvmSynthetic
         internal fun create(
             composition: FabricMinecraftCompositionMap,
-            sources: List<AbstractTexture?>,
+            sources: List<FabricTexture?>,
             retain: (NativeGuiResource) -> Unit,
         ): FabricMinecraftPortableTexture {
             val owner = FabricMinecraftPortableTexture()

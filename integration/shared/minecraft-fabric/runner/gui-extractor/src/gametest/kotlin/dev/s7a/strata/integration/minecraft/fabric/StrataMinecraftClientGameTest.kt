@@ -24,12 +24,8 @@ import it.unimi.dsi.fastutil.booleans.BooleanConsumer
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.ObjectSelectionList
-import net.minecraft.client.gui.screens.ConfirmScreen
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
@@ -143,6 +139,8 @@ internal class StrataMinecraftClientGameTest {
 
         context.setScreen { DeterministicScrollScreen() }
         context.waitForScreen(DeterministicScrollScreen::class.java)
+        // The headless fixture has no hovered row. Screen transitions can reposition the native pointer.
+        context.movePointerRaw(1.0, 1.0)
         context.waitTicks(2)
         val scrollNativePath =
             context.takeScreenshot(
@@ -160,6 +158,7 @@ internal class StrataMinecraftClientGameTest {
 
             context.setScreen { createMinecraftScreen(createScrollScreenDefinition(), profile, parent = null) }
             context.waitForScreen(FabricMinecraftScreen::class.java)
+            context.movePointerRaw(1.0, 1.0)
             context.waitTicks(2)
             context.assertScreenshotEquals(
                 native,
@@ -619,49 +618,34 @@ internal class StrataMinecraftClientGameTest {
     }
 
     private class DeterministicConfirmScreen :
-        ConfirmScreen(
+        ReferenceConfirmScreen(
             BooleanConsumer { _ -> },
             Component.literal(confirmTitle),
             Component.literal(confirmMessage),
         ) {
-        override fun extractBackground(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
+        override fun drawBackground(graphics: GuiGraphicsExtractor) {
             extractMenuBackground(graphics)
         }
     }
 
-    private class DeterministicScrollScreen : Screen(Component.literal("Strata Scroll parity")) {
+    private class DeterministicScrollScreen : ReferenceScreen(Component.literal("Strata Scroll parity")) {
         override fun init() {
             addRenderableWidget(DeterministicSelectionList(minecraft))
         }
 
-        override fun extractBackground(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
+        override fun drawBackground(graphics: GuiGraphicsExtractor) {
             extractMenuBackground(graphics)
         }
     }
 
     private class DeterministicContainerScreen(
         inventory: Inventory,
-    ) : ContainerScreen(
+    ) : ReferenceContainerScreen(
             ChestMenu.threeRows(1, inventory),
             inventory,
             Component.literal("Chest"),
         ) {
-        override fun extractBackground(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
+        override fun drawBackground(graphics: GuiGraphicsExtractor) {
             graphics.fill(0, 0, width, height, OPAQUE_BLACK)
             extractMenuBackgroundTexture(
                 graphics,
@@ -679,7 +663,7 @@ internal class StrataMinecraftClientGameTest {
             val top = (height - panelHeight) / 2
             val upperHeight = 71
             graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                testGuiPipeline,
                 containerBackgroundIdentifier,
                 left,
                 top,
@@ -691,7 +675,7 @@ internal class StrataMinecraftClientGameTest {
                 256,
             )
             graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                testGuiPipeline,
                 containerBackgroundIdentifier,
                 left,
                 top + upperHeight,
@@ -717,14 +701,8 @@ internal class StrataMinecraftClientGameTest {
 
     private class DeterministicEntry(
         private val label: String,
-    ) : ObjectSelectionList.Entry<DeterministicEntry>() {
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            hovered: Boolean,
-            partialTick: Float,
-        ) {
+    ) : ReferenceEntry<DeterministicEntry>() {
+        override fun drawContent(graphics: GuiGraphicsExtractor) {
             graphics.centeredText(Minecraft.getInstance().font, Component.literal(label), 160, contentYMiddle - 4, -1)
         }
 

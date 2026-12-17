@@ -106,10 +106,28 @@ def bootstrap(destination):
     raise ValueError("No saved Pages artifact is available. Supply the existing rendered site; historical tags will not be rebuilt.")
 
 
+def stage(source, store):
+    """Use the Pages worktree's index for the checked output and keep the rendered inputs intact."""
+    build = Path("build").resolve()
+    source, store = source.resolve(), store.resolve()
+    if not store.is_relative_to(build) or not (store / ".git").is_file():
+        raise ValueError("The generated documentation store must be a worktree inside build/.")
+    if (not source.is_relative_to(build) or source.is_relative_to(store) or store.is_relative_to(source)
+            or not (source / "index.html").is_file()):
+        raise ValueError("Expected a separate generated documentation site inside build/.")
+    for version in (store / "older").glob("*"):
+        if not version.is_dir():
+            continue
+        receipt = source / "older" / version.name / "source-receipt.json"
+        if not receipt.is_file() or json.loads(receipt.read_text()) != json.loads((version / receipt.name).read_text()):
+            raise ValueError(f"Missing or changed documentation source for {version.name}.")
+    subprocess.run(["git", "-C", str(store), f"--work-tree={source}", "add", "--all"], check=True)
+
+
 def main():
     """Bootstrap the persistent store or insert one newly generated release."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["bootstrap", "snapshot", "save", "check"])
+    parser.add_argument("operation", choices=["bootstrap", "snapshot", "stage", "check"])
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--tag")
@@ -123,18 +141,9 @@ def main():
             raise ValueError("Expected a stable release tag.")
         snapshot(args.source, args.store / "older" / args.tag[1:], args.tag[1:])
     else:
-        store = args.store.resolve()
-        if not store.is_relative_to(Path("build").resolve()) or not (store / ".git").is_file():
-            raise ValueError("The generated documentation store must be a worktree inside build/.")
-        if not (args.source / "index.html").is_file():
-            raise ValueError("The generated documentation is missing.")
-        for path in store.iterdir():
-            if path.name != ".git":
-                if path.is_dir():
-                    shutil.rmtree(path)
-                else:
-                    path.unlink()
-        shutil.copytree(args.source, store, dirs_exist_ok=True)
+        if args.source is None:
+            parser.error("Staging requires a generated --source.")
+        stage(args.source, args.store)
 
 
 if __name__ == "__main__":

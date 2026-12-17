@@ -21,7 +21,8 @@ internal class MinecraftTextAreaCompositionTest {
     @Test
     fun exactBudgetAcceptsSupplementaryTextAndOneExtraUnitIsRejected() {
         val exact = TextInputEvent.Preedit("🙂A", 2, listOf("🙂", "A"), 1)
-        assertEquals(MinecraftTextAreaPreedit("🙂A", 2, 2..2), MinecraftTextAreaComposition.normalize(exact, 3))
+        val expected = MinecraftTextAreaPreedit("🙂A", 2, 2..2)
+        assertEquals(expected, MinecraftTextAreaComposition.normalize(exact, 3))
         assertNull(MinecraftTextAreaComposition.normalize(TextInputEvent.Preedit("🙂AA", 2, emptyList(), -1), 3))
         assertNull(MinecraftTextAreaComposition.normalize(exact, 2))
         assertEquals(

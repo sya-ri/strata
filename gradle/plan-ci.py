@@ -9,29 +9,70 @@ import re
 import subprocess
 
 
+# The standalone build imports this test source set and reads these non-Gradle fixture files directly.
+PACING_SOURCES = "integration/shared/minecraft-fabric/canvas/pacing/common/src/gametest/kotlin/"
+TESTKIT_HELPERS = {"gradle/verify-qodana-declarations.py", "gradle/prepare-qodana-project.py",
+                   "gradle/tests/fixtures/assert_qodana_compiler_model.py"}
+CLIENT_CONTROLLERS = {"gradle/install-client-libraries.sh", "gradle/parallel-client-setup.sh",
+                      "integration/fabric/run_acceptance.py"}
+NATIVE_SOURCE_PREFIXES = ("runtime/minecraft-fabric-", "integration/minecraft-fabric-", "runtime/shared/", "integration/shared/")
+
+
+def commit_id(ref):
+    """Accept local revision names while using the immutable PR identities directly on CI."""
+    if re.fullmatch("[0-9a-f]{40}", ref):
+        return ref
+    return subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"], text=True).strip()
+
+
+def changes(root, base, head):
+    """Return both sides of moves since the unique merge base, or require full verification."""
+    if not re.fullmatch("[0-9a-f]{40}", base) or not re.fullmatch("[0-9a-f]{40}", head):
+        raise ValueError("Expected immutable Git commits")
+    bases = subprocess.run(["git", "merge-base", "--all", base, head], cwd=root, stdout=subprocess.PIPE, check=False)
+    commits = bases.stdout.decode("ascii").splitlines()
+    if bases.returncode or len(commits) != 1:
+        return None, set()
+    data = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", commits[0], head, "--"], cwd=root)
+    return commits[0], set(data.decode("utf-8").split("\0")) - {""}
+
+
+def owns_source(roots, path):
+    """Match the configured input itself or a descendant, including a removed file."""
+    return any(path == root or path.startswith(root.rstrip("/") + "/") for root in roots)
+
+
 def plan(paths, model=None, full=False):
     """Unknown inputs deliberately select the complete suite instead of silently skipping it."""
-    result = {name: False for name in ("common", "web", "docs", "docs_full", "workflow", "qodana", "qodana_build_logic", "all_minecraft", "preflight")}
-    if model is not None and (not isinstance(model, dict) or set(model) != {"minecraft", "documentation"}
-                              or not isinstance(model["minecraft"], dict) or not isinstance(model["documentation"], list)):
+    result = {name: False for name in ("common", "build_logic", "web", "docs", "docs_full", "workflow", "qodana", "qodana_build_logic", "all_minecraft", "preflight")}
+    if model is not None and (not isinstance(model, dict) or set(model) != {"minecraft", "documentation", "web"}
+                              or not isinstance(model["minecraft"], dict) or not isinstance(model["documentation"], list)
+                              or not isinstance(model["web"], list)):
         full, model = True, None
     native_sources = (model or {}).get("minecraft", {})
     documentation_sources = (model or {}).get("documentation", [])
+    web_sources = (model or {}).get("web", [])
     versions = set()
     for path in paths:
-        if path in (".github/mise.toml", ".github/mise.lock") or path.startswith(".github/.mise/locks/"):
+        if path in (".github/check-workflows.sh", ".github/mise.toml", ".github/mise.lock") or path.startswith(".github/.mise/locks/"):
             result["workflow"] = True
             continue
         if path.startswith(".github/performance/") or path == ".github/performance" or path == "gradle/performance/paired-jvm.example.json":
             result.update(workflow=True, preflight=True)
             continue
         result["preflight"] |= path.startswith("gradle/performance/") or path in ("gradle/tests/test_paired_jvm.py", ".github/workflows/jvm.yml")
+        project_script = path.endswith(".gradle.kts") and not path.startswith(("docs/", "release/"))
+        result["build_logic"] |= project_script or path in TESTKIT_HELPERS or path.startswith(PACING_SOURCES)
         if path.startswith("build-logic/src/test/"):
-            result.update(common=True, workflow=True, qodana_build_logic=True)
+            result.update(build_logic=True, workflow=True, qodana_build_logic=True)
         elif path in ("build-logic/qodana.yaml", ".github/workflows/qodana-build-logic.yml"):
             result.update(workflow=True, qodana_build_logic=True)
         elif path == "gradle/verify-jvm-fixture-collection.py":
             result.update(common=True, workflow=True)
+        elif path == "gradle/select-ubuntu-mirror.py":
+            result.update(workflow=True, all_minecraft=True, web=True, docs_full=True)
+        elif path in CLIENT_CONTROLLERS:
+            result.update(workflow=True, all_minecraft=True)
         elif path == "gradle/qodana-idea-model.gradle.kts":
             result.update(common=True, workflow=True, qodana=True)
         elif path.startswith("gradle/tests/") or (path.startswith("gradle/") and path.endswith("-fixtures.sh")) or (path.startswith("gradle/performance/") and path.endswith(".py")):
@@ -44,29 +85,45 @@ def plan(paths, model=None, full=False):
         elif path.startswith((".github/workflows/", ".github/actions/", "gradle/plan-", "gradle/verify-minecraft-ci")):
             result["workflow"] = True
             result["docs_full"] |= path.startswith(".github/workflows/pages")
-        elif path.startswith(("runtime/minecraft-fabric-", "integration/minecraft-fabric-", "runtime/shared/", "integration/shared/")):
-            consumers = {version for version, roots in native_sources.items()
-                         if any(path == root or path.startswith(root.rstrip("/") + "/") for root in roots)}
+        elif path.startswith(NATIVE_SOURCE_PREFIXES):
+            consumers = {version for version, roots in native_sources.items() if owns_source(roots, path)}
             if consumers:
                 versions.update(consumers)
             else:
                 result["all_minecraft"] = True
-            result["docs_full"] |= any(path == root or path.startswith(root.rstrip("/") + "/") for root in documentation_sources)
-            # The standalone build also imports shared game-independent pacing tests.
-            result.update(qodana=True, qodana_build_logic=True)
+            result["docs_full"] |= owns_source(documentation_sources, path)
+            result["web"] |= owns_source(web_sources, path)
+            result["qodana"] = True
+            result["qodana_build_logic"] |= path.startswith(PACING_SOURCES)
+        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit|(?:runtime|integration|examples)/web)/src/(?:jsMain|jsTest)/kotlin/.+\.kt", path):
+            # These source sets are compiled by Web checks and absent from the imported JVM model.
+            result["web"] = True
+            result["common"] |= path.startswith(("api/", "runtime/core/", "performance-testkit/"))
+        elif path.startswith("gradle/karma.config.d/") and path.endswith(".js"):
+            result["web"] = True
         elif path.startswith(("runtime/web/", "integration/web/", "examples/web/", "tools/web/", "kotlin-js-store/")):
             result["web"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
         elif path.startswith(("integration/docs/", "docs/images/", "docs/publication/dokka-")) or (path.startswith("docs/") and path.endswith((".png", ".gif", ".svg"))):
             result["docs_full"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
-        elif path.startswith(("docs/", "skills/")) or path in ("README.md", "CHANGELOG.md"):
+        elif path.startswith(("docs/", "skills/")) or path in ("README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "DEPRECATION.md"):
             result["docs"] = True
-        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit)/src/(?:jsMain|jsTest|commonTest)/kotlin/.+\.kt", path):
+        elif server := re.fullmatch(
+                r"(?:(?:paper|velocity)-api|(?:runtime|examples|integration)/(?:paper|velocity)|integration/server-performance)"
+                r"/src/(main|test)/kotlin/.+\.kt", path):
+            # The Paper example's shared source set still feeds the loaded Minecraft clients.
+            result.update(common=True, qodana=True)
+            result["docs_full"] |= server[1] == "main"
+        elif re.fullmatch(r"integration/api/src/test/kotlin/.+\.kt", path):
+            # The reader guides and Skill link to these compiled API examples.
+            result.update(common=True, docs=True, qodana=True)
+        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit)/src/commonTest/kotlin/.+\.kt", path):
             result.update(common=True, web=True, qodana=True)
         elif re.fullmatch(
-                r"(?:api|runtime/core)/src/(?:test|jvmTest)/kotlin/.+\.kt"
-                r"|runtime/(?:remote|headless|minecraft|minecraft-fonts-lwjgl|paper|velocity)/src/test/kotlin/.+\.kt"
+                r"(?:api|runtime/core|performance-testkit)/src/(?:test|jvmTest)/kotlin/.+\.kt"
+                r"|(?:detekt-rules|quality/(?:detekt-rules|component-benchmarks))/src/test/kotlin/.+\.kt"
+                r"|runtime/(?:remote|headless|minecraft|minecraft-fonts-lwjgl)/src/test/kotlin/.+\.kt"
                 r"|quality/(?:benchmarks|component-benchmarks|remote-benchmarks)/src/jmh/kotlin/.+\.kt", path):
             # These private source roots have no browser, documentation, or loaded-client consumers.
             result.update(common=True, qodana=True)
@@ -74,7 +131,7 @@ def plan(paths, model=None, full=False):
             result.update(common=True, web=True, all_minecraft=True, qodana=True, docs_full=True)
         elif path.startswith("build-logic/") or path in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties") or path.startswith(("gradle/", "config/")):
             full = True
-        elif path in ("AGENTS.md", ".gitignore", ".gitattributes", "LICENSE"):
+        elif path in (".gitignore", ".gitattributes", "LICENSE"):
             continue
         else:
             full = True
@@ -119,10 +176,17 @@ def check_results(jobs):
     if jobs["plan"]["result"] != "success":
         raise ValueError("CI planning failed")
     outputs = jobs["plan"]["outputs"]
-    common, web, docs, full_docs, workflow = (outputs[key] == "true" for key in ("common", "web", "docs", "docs_full", "workflow"))
-    minecraft = outputs["all_minecraft"] == "true" or json.loads(outputs["minecraft"]) != [] or full_docs
-    expected = {"checks": common, "web-demos": web, "web": web, "workflow-checks": workflow or common,
-                "minecraft-matrix": minecraft, "minecraft": minecraft, "documentation": full_docs, "docs": docs and not full_docs,
+    flags = ("common", "build_logic", "web", "docs", "docs_full", "workflow", "all_minecraft", "seed_clients")
+    if any(outputs.get(key) not in ("true", "false") for key in flags):
+        raise ValueError("Missing or invalid CI selection")
+    common, build_logic, web, docs, full_docs, workflow, all_minecraft, seed_clients = (outputs[key] == "true" for key in flags)
+    minecraft = all_minecraft or json.loads(outputs["minecraft"]) != [] or full_docs
+    if seed_clients and not (common and minecraft):
+        raise ValueError("Dependency setup requires both publication checks and clients")
+    expected = {"checks": common, "inventory": common, "client-dependencies": seed_clients,
+                "build-logic-checks": build_logic, "jvm-fixture": common, "web-demos": web and not full_docs, "web": web,
+                "workflow-checks": workflow or common,
+                "minecraft": minecraft, "documentation": full_docs, "docs": docs and not full_docs,
                 "paired-jvm": outputs.get("paired_manifest", "") != "", "preflight-qualification": outputs.get("preflight", "false") == "true"}
     for job, selected in expected.items():
         required = "success" if selected else "skipped"
@@ -168,7 +232,8 @@ def main():
     selected_client = bool(args.minecraft_versions or args.subject_ref is not None or args.minecraft_backend != "default")
     if selected_client and (args.paired_manifest is not None or args.base is not None or args.full or args.head != "HEAD" or args.model is not None):
         parser.error("--subject-ref requires an isolated loaded-client request without PR, paired or model arguments")
-    paths = []
+    paths = set()
+    full = args.full
     if args.paired_manifest is not None:
         if os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or not args.paired_manifest or args.head != "HEAD" or args.model is not None:
             parser.error("--paired-manifest requires an explicit nonempty workflow_dispatch input without PR or model arguments")
@@ -177,17 +242,20 @@ def main():
         specification.loader.exec_module(controller)
         controller.select_manifest(Path.cwd(), explicit=args.paired_manifest)
     elif not args.full and not selected_client:
-        # No rename detection: both the old and new owners must be checked.
-        paths = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", args.base + "..." + args.head]).decode().strip("\0").split("\0")
+        revision, paths = changes(Path.cwd(), commit_id(args.base), commit_id(args.head))
+        full = revision is None
     model = json.loads(args.model.read_text()) if args.model else None
     try:
         result = (client_plan(args.subject_root, args.minecraft_versions, args.minecraft_backend, args.subject_ref)
-                  if selected_client else plan([p for p in paths if p], model, args.full))
+                  if selected_client else plan(paths, model, full))
     except ValueError as error:
         parser.error(str(error))
     if args.paired_manifest is not None:
         result["preflight"] = True
-    result["source_model"] = args.base is not None and args.model is None and result["all_minecraft"] and not result["common"]
+    # A JVM-only change alongside a shared native source still needs its Web and documentation consumers.
+    complete = result["common"] and result["web"] and result["docs_full"]
+    result["source_model"] = (args.base is not None and args.model is None and not complete
+                              and any(path.startswith(NATIVE_SOURCE_PREFIXES) for path in paths))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     if os.environ.get("GITHUB_OUTPUT"):

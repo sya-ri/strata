@@ -177,9 +177,19 @@ internal class MinecraftSingleTexelNineSliceTest {
                             )
                             val clip = DrawCommand.PushFractionalClip(FloatRect(1.25f, 0.75f, viewport.width - 1.5f, viewport.height - 0.5f))
                             val inner = DrawCommand.PushClip(IntRect(2, 1, viewport.width - 1, viewport.height - 1))
+
+                            fun nested(commands: List<DrawCommand>): List<DrawCommand> =
+                                buildList {
+                                    add(clip)
+                                    add(inner)
+                                    addAll(commands)
+                                    add(DrawCommand.PopClip)
+                                    add(DrawCommand.PopClip)
+                                }
+
                             assertArrayEquals(
-                                rasterizeHeadless(listOf(clip, inner) + oracle.drawCommands + listOf(DrawCommand.PopClip, DrawCommand.PopClip), viewport, density).copyArgb(),
-                                rasterizeHeadless(listOf(clip, inner) + actual.drawCommands + listOf(DrawCommand.PopClip, DrawCommand.PopClip), viewport, density).copyArgb(),
+                                rasterizeHeadless(nested(oracle.drawCommands), viewport, density).copyArgb(),
+                                rasterizeHeadless(nested(actual.drawCommands), viewport, density).copyArgb(),
                                 "nested clips: source=$sourceSize viewport=$viewport density=$density",
                             )
                         }

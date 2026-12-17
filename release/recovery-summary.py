@@ -37,17 +37,28 @@ def timings(run, jobs):
     minutes = {}
     records = []
     allocated_jobs = [job for job in jobs if job.get("runner_id") and job["conclusion"] != "skipped"]
-    for job in {job["id"]: job for job in jobs}.values():
+    executions = {}
+    unique = {job["id"]: job for job in jobs}
+    for job in sorted(unique.values(), key=lambda item: item.get("run_attempt") or 0):
         labels = job.get("labels", [])
         platform = next((os_name for os_name in ("ubuntu", "windows", "macos") if any(os_name in label.lower() for label in labels)), "unknown")
         allocated = bool(job.get("runner_id")) and job["conclusion"] != "skipped"
         duration = seconds(job["started_at"], job["completed_at"]) if allocated and job.get("started_at") and job.get("completed_at") else None
         if duration is not None and duration < 0:
             duration = None
+        carried_from = None
+        attempt = job.get("run_attempt")
+        if duration is not None and attempt:
+            # Failed-only reruns can copy an earlier execution with a new job ID and attempt.
+            execution = (job["runner_id"], job["name"], job["started_at"], job["completed_at"], job["conclusion"])
+            first_attempt, original = executions.setdefault(execution, (attempt, job["id"]))
+            if first_attempt < attempt:
+                carried_from = original
+                duration = None
         if duration is not None:
             minutes[platform] = minutes.get(platform, 0) + duration / 60
         records.append(dict(id=job["id"], name=job["name"], attempt=job.get("run_attempt"), result=job["conclusion"],
-                            runnerId=job.get("runner_id"), runnerLabels=labels,
+                            runnerId=job.get("runner_id"), runnerLabels=labels, carriedFromJobId=carried_from,
                             startedAt=job.get("started_at"), completedAt=job.get("completed_at"), seconds=duration,
                             steps=[dict(name=s["name"], result=s["conclusion"], startedAt=s.get("started_at"), completedAt=s.get("completed_at"))
                                    for s in job.get("steps", [])]))
@@ -63,7 +74,7 @@ def timings(run, jobs):
                 preparationToReadySeconds=seconds(run["created_at"], min(ready)) if ready else None,
                 aggregateRunnerMinutesByOS=minutes, jobs=records,
                 unavailable=["runner dependency-ready timestamp", "peak RAM/CPU/GPU", "request/provisioning retry counts", "separate Pages/public-visibility milestone"],
-                note="Skipped/unallocated jobs, invalid negative durations, in-progress result job and post-summary time are excluded. Timestamp gaps do not establish queue causes.")
+                note="Carried executions, skipped/unallocated jobs, invalid negative durations, in-progress result job and post-summary time are excluded. Timestamp gaps do not establish queue causes.")
 
 
 def retry_inputs(inputs, manifest, jobs):

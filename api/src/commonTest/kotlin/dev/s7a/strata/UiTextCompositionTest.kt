@@ -72,7 +72,7 @@ internal class UiTextCompositionTest {
         val expected = 31 * (31 * "label".hashCode() + args.hashCode()) + caption.fallback.hashCode()
         assertEquals(expected, caption.hashCode())
         assertEquals(31 * expected + font.hashCode(), caption.withFont(font).hashCode())
-        assertEquals("Translated(key=label, arguments=$args, fallback=${caption.fallback})", caption.toString())
+        assertEquals(expected = "Translated(key=label, arguments=$args, fallback=${caption.fallback})", actual = caption.toString())
         assertNotEquals(caption, UiText.Translated("label", args))
     }
 

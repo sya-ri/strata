@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Transfers empty native storage before allocating or uploading one immutable portable image.
@@ -15,7 +14,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture
 @JvmSynthetic
 internal fun initializeFabricMinecraftPortableTexture(
     pixels: NativeImage,
-    retain: (AbstractTexture, NativeGuiResource) -> Unit,
+    retain: (FabricTexture, NativeGuiResource) -> Unit,
 ) {
     RenderSystem.assertOnRenderThread()
     retainFabricMinecraftPortableStorage(retain).native.initialize(pixels)
@@ -27,7 +26,7 @@ internal fun initializeFabricMinecraftPortableTexture(
  */
 @OptIn(InternalStrataRuntimeApi::class)
 @JvmSynthetic
-internal fun retainFabricMinecraftPortableStorage(retain: (AbstractTexture, NativeGuiResource) -> Unit): FabricMinecraftPortableNativeStorage {
+internal fun retainFabricMinecraftPortableStorage(retain: (FabricTexture, NativeGuiResource) -> Unit): FabricMinecraftPortableNativeStorage {
     val storage = FabricMinecraftPortableNativeStorage()
     retain(storage.texture, storage)
     return storage

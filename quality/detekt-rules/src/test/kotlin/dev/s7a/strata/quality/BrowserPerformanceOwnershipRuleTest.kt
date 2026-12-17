@@ -1,6 +1,7 @@
 package dev.s7a.strata.quality
 
 import dev.detekt.api.Config
+import dev.detekt.api.valueOrDefault
 import dev.detekt.core.config.YamlConfig
 import dev.detekt.test.lint
 import dev.detekt.utils.PathFilters

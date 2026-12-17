@@ -117,6 +117,8 @@ public class FixtureMarker implements Plugin<Project> {
         (consumer / "settings.gradle").write_text("rootProject.name = 'consumer'\n", encoding="utf-8")
         (consumer / "build.gradle").write_text(CONSUMER, encoding="utf-8")
         command = ([str(wrapper)] if os.name == "nt" else ["bash", str(wrapper)]) + ["--offline", "--no-daemon", "--no-configuration-cache", "--build-cache"]
+        # Keep the disposable key in single-use processes and limit their startup compilation.
+        command.append("-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=384m -XX:TieredStopAtLevel=1")
         missing = subprocess.run(command + ["-p", str(consumer), "check"], env=environment, capture_output=True)
         assert missing.returncode != 0, "An empty isolated Maven repository must not resolve the fixture."
         notes = root / "notes.md"

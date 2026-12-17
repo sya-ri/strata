@@ -58,7 +58,7 @@ internal class BuiltinModifierContractTest {
         assertThrows(ArithmeticException::class.java) { fail("Invalid copy was accepted: ${source.copy(left = Int.MAX_VALUE, right = 1)}") }
         assertThrows(ArithmeticException::class.java) { Insets.all(Int.MAX_VALUE) }
         assertThrows(ArithmeticException::class.java) { Insets.symmetric(Int.MAX_VALUE, 0) }
-        assertEquals(Insets.Zero, Insets())
+        assertEquals(expected = Insets.Zero, actual = Insets())
         assertEquals(expected = Insets(2, 2, 2, 2), actual = Insets.all(2))
         assertEquals(expected = Insets(3, 4, 3, 4), actual = Insets.symmetric(3, 4))
         assertEquals(source, Insets(left = 1, top = 2, right = 3, bottom = 4))

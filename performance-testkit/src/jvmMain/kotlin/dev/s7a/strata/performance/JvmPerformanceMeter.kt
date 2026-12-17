@@ -50,11 +50,11 @@ public class JvmPerformanceMeter(
     init {
         require(0 < capacity)
         if (thread.isCurrentThreadCpuTimeSupported && thread.isThreadCpuTimeEnabled.not()) {
-            runCatching { thread.isThreadCpuTimeEnabled = true }
+            val _ = runCatching { thread.isThreadCpuTimeEnabled = true }
         }
         allocation?.let { bean ->
             if (bean.isThreadAllocatedMemorySupported && bean.isThreadAllocatedMemoryEnabled.not()) {
-                runCatching { bean.isThreadAllocatedMemoryEnabled = true }
+                val _ = runCatching { bean.isThreadAllocatedMemoryEnabled = true }
             }
         }
     }

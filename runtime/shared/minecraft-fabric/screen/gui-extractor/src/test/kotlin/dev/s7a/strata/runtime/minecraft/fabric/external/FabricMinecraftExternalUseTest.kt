@@ -15,8 +15,8 @@ import dev.s7a.strata.runtime.minecraft.fabric.loadCurrentMinecraftPlayerSkin
 import dev.s7a.strata.screen.ScreenDefinition
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.gui.screens.Screen
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
 internal class FabricMinecraftExternalUseTest {
     @Test
     fun screenCanBePassedThroughOrdinaryMinecraftCode() {
-        assertEquals(Screen::class.java, FabricMinecraftScreen::class.java.superclass)
+        assertTrue(Screen::class.java.isAssignableFrom(FabricMinecraftScreen::class.java))
     }
 
     @OptIn(InternalStrataRuntimeApi::class)

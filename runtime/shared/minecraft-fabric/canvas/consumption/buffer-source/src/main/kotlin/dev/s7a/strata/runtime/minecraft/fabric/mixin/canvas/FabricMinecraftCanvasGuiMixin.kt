@@ -70,6 +70,6 @@ private abstract class FabricMinecraftCanvasGuiMixin : FabricMinecraftCanvasGuiD
     ) {
         val result = runCatching { original.call(projection) }
         FabricMinecraftCanvasHooks.afterGui(result.exceptionOrNull())
-        result.getOrThrow()
+        val _ = result.getOrThrow()
     }
 }

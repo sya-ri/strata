@@ -2,6 +2,7 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import io.papermc.hangarpublishplugin.model.Platforms
 import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.UUID
 import com.vanniktech.maven.publish.Checksum
 import com.vanniktech.maven.publish.JavadocJar
@@ -11,6 +12,7 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.SourcesJar
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.DetektExtension
+import dev.s7a.strata.gradle.fabric.CanvasVerification
 import dev.s7a.strata.gradle.fabric.FabricClientTestOptions
 import dev.s7a.strata.gradle.fabric.FabricClientResourceService
 import dev.s7a.strata.gradle.fabric.FabricToolchainManifest
@@ -86,6 +88,11 @@ plugins.withType<YarnPlugin> {
     extensions.configure<YarnRootExtension> {
         // The test runner's transitive ranges predate these upstream security fixes.
         resolution("diff", libs.versions.npm.diff.get())
+        resolution("ws", libs.versions.npm.ws.get())
+        // Karma itself still calls the legacy callback API. Limit the new exports to compatible consumers.
+        resolution("**/mocha/glob", libs.versions.npm.glob.get())
+        resolution("**/mocha/minimatch", libs.versions.npm.minimatch.get())
+        resolution("**/karma-webpack/minimatch", libs.versions.npm.minimatch.get())
         resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
     }
 }
@@ -120,6 +127,7 @@ private data class MinecraftFabricTarget(
     val canvasFamily: CanvasFamily,
     val nativePacingFamily: NativePacingFamily,
     val sourceLinkPaths: List<String>,
+    val graphicsContext: Boolean = false,
     val hudApi: HudApi = HudApi.Callback,
     val remoteNetworkFamily: RemoteNetworkFamily = RemoteNetworkFamily.StreamCodec,
     val paperDistribution: PaperDistribution = PaperDistribution.Available,
@@ -151,20 +159,33 @@ private data class MinecraftFabricTarget(
             when (hudApi) {
                 HudApi.Callback -> "callback-gui-graphics"
                 HudApi.Layer -> "layer-delta-tracker"
-                HudApi.Registry -> if (uiFamily == UiFamily.Delta) "registry-delta-tracker" else "registry-extractor"
+                HudApi.Registry ->
+                    when {
+                        uiFamily == UiFamily.Delta -> "registry-delta-tracker"
+                        graphicsContext -> "registry-graphics"
+                        else -> "registry-extractor"
+                    }
             }
     val serverSourcePaths: List<String> =
         listOf("runtime/shared/minecraft-fabric/server/common") +
             if (remoteNetworkFamily == RemoteNetworkFamily.StreamCodec) emptyList() else listOf("runtime/shared/minecraft-fabric/server/buffer-networking")
     val networkingDirectionSourcePath: List<String> = if (remoteNetworkFamily == RemoteNetworkFamily.StreamCodec) listOf("runtime/shared/minecraft-fabric/transport/${if (remapped) "typed-directions" else "named-directions"}") else emptyList()
+    private fun nativeApiPaths(): List<String> =
+        buildList {
+            if (graphicsContext.not()) {
+                add("runtime/shared/minecraft-fabric/native/legacy")
+                if (uiFamily == UiFamily.ExtractHud || uiFamily == UiFamily.ExtractGui) add("runtime/shared/minecraft-fabric/native/gui-extractor")
+            }
+        }
+
     val allSourceLinkPaths: List<String> =
-        (sourceLinkPaths + networkingDirectionSourcePath + canvasSourcePaths + inputSourcePaths + uiInputSourcePath + serverSourcePaths + hudSourcePath + "runtime/shared/minecraft-fabric/transport/${remoteNetworkFamily.sourceRoot}").distinct()
+        (sourceLinkPaths + nativeApiPaths() + networkingDirectionSourcePath + canvasSourcePaths + inputSourcePaths + uiInputSourcePath + serverSourcePaths + hudSourcePath + "runtime/shared/minecraft-fabric/transport/${remoteNetworkFamily.sourceRoot}").distinct()
     /** Independent vanilla carried-item context selected by the verified native framebuffer API. */
     val tooltipReferenceSourcePath: String =
         when (canvasFamily) {
             CanvasFamily.OpenGlPlatformBuffers, CanvasFamily.OpenGlBuffers, CanvasFamily.OpenGlNonReloadableTextures, CanvasFamily.Blaze3dDirectTextures -> "integration/shared/minecraft-fabric/canvas/tooltip-reference/pose-gui-graphics"
             CanvasFamily.Blaze3dTextureViews, CanvasFamily.Blaze3dSamplers -> "integration/shared/minecraft-fabric/canvas/tooltip-reference/stratum-gui-graphics"
-            CanvasFamily.Blaze3dGuiExtractor, CanvasFamily.Blaze3dBindGroups, CanvasFamily.RenderPearl -> "integration/shared/minecraft-fabric/canvas/tooltip-reference/gui-extractor"
+            CanvasFamily.Blaze3dGuiExtractor, CanvasFamily.Blaze3dBindGroups, CanvasFamily.RenderPearl -> if (graphicsContext) "integration/shared/minecraft-fabric/canvas/tooltip-reference/graphics" else "integration/shared/minecraft-fabric/canvas/tooltip-reference/gui-extractor"
         }
     val canvasTestSourcePaths: List<String> =
         (if (canvasFamily == CanvasFamily.RenderPearl) emptyList() else listOf("integration/shared/minecraft-fabric/canvas/target/blaze3d")) +
@@ -237,16 +258,47 @@ val velocityJavaVersion = libs.versions.java.velocity.get().toInt()
 val minecraftJavaVersion = libs.versions.java.minecraft.get().toInt()
 val minecraftJava21Version = libs.versions.java.minecraft121.get().toInt()
 private val legacyScrollTargets = setOf(libs.versions.minecraft120.get(), libs.versions.minecraft1201.get())
-private val fabricLoaderVersion = libs.versions.fabric.loader.get()
+// The graphics-context release also raises the Fabric Loader floor and changes its bundled Mixin.
+private val legacyLoader = libs.fabric.loader
+private val currentLoader = libs.fabric.loader264
+private val legacyMixin = libs.fabric.mixin
+private val currentMixin = libs.fabric.mixin264
+private val MinecraftFabricTarget.loaderDependency get() = if (graphicsContext) currentLoader else legacyLoader
+private val MinecraftFabricTarget.mixinDependency get() = if (graphicsContext) currentMixin else legacyMixin
 private val fabricLanguageKotlinVersion = libs.versions.fabric.language.kotlin.get()
-private val fabricMixinDependency = libs.fabric.mixin
-private val canvasMixinDependency = libs.fabric.mixin
 private val canvasMixinExtrasDependency = libs.mixin.extras
 val guiGraphicsRuntimeSourceLinks =
     listOf(
         "runtime/shared/minecraft-fabric/input/gui-graphics", "runtime/shared/minecraft-fabric/rendering/gui-graphics", "runtime/shared/minecraft-fabric/screen/gui-graphics",
         "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
     )
+/** Both RenderPearl releases share the same source families except for the native extraction boundary. */
+private fun renderPearlTarget(version: String, graphicsContext: Boolean = false): MinecraftFabricTarget =
+    MinecraftFabricTarget(
+        version = version,
+        graphicsContext = graphicsContext,
+        nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
+        hudApi = MinecraftFabricTarget.HudApi.Registry,
+        uiFamily = MinecraftFabricTarget.UiFamily.ExtractHud,
+        canvasFamily = MinecraftFabricTarget.CanvasFamily.RenderPearl,
+        javaVersion = minecraftJavaVersion,
+        remapped = false,
+        sourceLinkPaths =
+            listOf(
+                "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
+                "runtime/shared/minecraft-fabric/resources/font-free-type-saturating-metrics",
+                "runtime/shared/minecraft-fabric/screen/gui-holder",
+                "runtime/shared/minecraft-fabric/resources/argb-pixels",
+                "runtime/shared/minecraft-fabric/resources/asset-skin",
+                "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
+                "runtime/minecraft-fabric-$version",
+                "runtime/shared/minecraft-fabric/screen/tooltip/gui-extractor",
+                "runtime/shared/minecraft-fabric/resources/identifier",
+                "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
+                "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
+            ) + if (graphicsContext) emptyList() else listOf("runtime/shared/minecraft-fabric/resources/dynamic-skin"),
+    )
+
 private val minecraftFabricTargets =
     listOf(
         MinecraftFabricTarget(
@@ -696,6 +748,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/client-initialization",
@@ -720,6 +773,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/client-initialization",
@@ -743,6 +797,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/viewport-initialization",
@@ -768,6 +823,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/resources/font-free-type-saturating-metrics",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/shared/minecraft-fabric/screen/screen-field",
                     "runtime/shared/minecraft-fabric/screen/viewport-initialization",
@@ -794,6 +850,7 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/screen/gui-holder",
                     "runtime/shared/minecraft-fabric/resources/argb-pixels",
                     "runtime/shared/minecraft-fabric/resources/asset-skin",
+                    "runtime/shared/minecraft-fabric/resources/dynamic-skin",
                     "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
                     "runtime/minecraft-fabric-26.2",
                     "runtime/shared/minecraft-fabric/screen/tooltip/gui-extractor",
@@ -803,29 +860,8 @@ private val minecraftFabricTargets =
                     "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
                 ),
         ),
-        MinecraftFabricTarget(
-            version = libs.versions.minecraft263.get(),
-            nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
-            hudApi = MinecraftFabricTarget.HudApi.Registry,
-            uiFamily = MinecraftFabricTarget.UiFamily.ExtractHud,
-            canvasFamily = MinecraftFabricTarget.CanvasFamily.RenderPearl,
-            javaVersion = minecraftJavaVersion,
-            remapped = false,
-            sourceLinkPaths =
-                listOf(
-                    "runtime/shared/minecraft-fabric/resources/configurable-nine-slice",
-                    "runtime/shared/minecraft-fabric/resources/font-free-type-saturating-metrics",
-                    "runtime/shared/minecraft-fabric/screen/gui-holder",
-                    "runtime/shared/minecraft-fabric/resources/argb-pixels",
-                    "runtime/shared/minecraft-fabric/resources/asset-skin",
-                    "runtime/shared/minecraft-fabric/resources/gui-sprite-metadata",
-                    "runtime/minecraft-fabric-26.3",
-                    "runtime/shared/minecraft-fabric/screen/tooltip/gui-extractor",
-                    "runtime/shared/minecraft-fabric/resources/identifier",
-                    "runtime/shared/minecraft-fabric/canvas/common", "runtime/shared/minecraft-fabric/input/common", "runtime/shared/minecraft-fabric/lifecycle/common", "runtime/shared/minecraft-fabric/rendering/common", "runtime/shared/minecraft-fabric/resources/common", "runtime/shared/minecraft-fabric/screen/common", "runtime/shared/minecraft-fabric/transport/common",
-                    "runtime/shared/minecraft-fabric/canvas/gui-extractor", "runtime/shared/minecraft-fabric/input/gui-extractor", "runtime/shared/minecraft-fabric/rendering/gui-extractor", "runtime/shared/minecraft-fabric/resources/gui-extractor", "runtime/shared/minecraft-fabric/screen/gui-extractor",
-                ),
-        ),
+        renderPearlTarget(libs.versions.minecraft263.get()),
+        renderPearlTarget(libs.versions.minecraft264.get(), graphicsContext = true),
     )
 private val releaseMinecraftTargetsByJavaVersion =
     minecraftFabricTargets
@@ -1337,6 +1373,7 @@ private val fontParityComparisonsByVersion =
         libs.versions.minecraft120.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft120",
         libs.versions.minecraft1205.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft1205",
         libs.versions.minecraft263.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft263",
+        libs.versions.minecraft264.get() to ":runtime:minecraft-fonts-lwjgl:compareOfflineFontMinecraft264",
     )
 private val fontParityMinecraftVersions = fontParityComparisonsByVersion.keys
 private val selectedMinecraftExecutionTargets =
@@ -1430,21 +1467,17 @@ if (completeIdeaModelActive) {
             commandLine("git", *arguments)
         }.standardOutput.asText.get()
 
-    val repositoryRoot = rootDir.canonicalFile.toPath()
-
-    /** Returns a canonical repository path, rejecting linked roots outside the selected checkout. */
-    fun File.repositoryPath(): String {
-        val root = repositoryRoot
-        val path = canonicalFile.toPath()
-        require(path.startsWith(root) && path != root) { "Declaration path must be inside the repository: $this" }
-        return root.relativize(path).toString().replace(File.separatorChar, '/')
+    /** Creates a path lookup owned by one task action, never shared between parallel projects or builds. */
+    fun canonicalFiles(): (File) -> File {
+        val files = mutableMapOf<File, File>()
+        return { file -> files.getOrPut(file) { file.canonicalFile } }
     }
 
     /** Identifies absent declared output directories whose producing tasks actually reported NO_SOURCE. */
     fun unproducedSourceOutputs(): Set<File> =
-        rootProject.allprojects.flatMap { dependency ->
+        gradle.taskGraph.allTasks.filter { it.state.noSource }.groupBy { it.project }.flatMap { (dependency, tasks) ->
             val declared = dependency.extensions.findByType<SourceSetContainer>()?.flatMap { it.output.files }.orEmpty().map { it.canonicalFile }.toSet()
-            dependency.tasks.filter { it.state.noSource }.flatMap { it.outputs.files.files }.map { it.canonicalFile }
+            tasks.flatMap { it.outputs.files.files }.map { it.canonicalFile }
                 .filter { it in declared && it.exists().not() }
         }.toSet()
 
@@ -1477,6 +1510,7 @@ if (completeIdeaModelActive) {
                     val multiplatform = owner.extensions.findByType<KotlinMultiplatformExtension>()
                     val compilations = kotlin?.target?.compilations.orEmpty() + multiplatform?.targets
                         ?.filter { it.platformType == KotlinPlatformType.jvm }?.flatMap { it.compilations }.orEmpty()
+                    val canonical = canonicalFiles()
                     val declarations = sourceSets.associate { sourceSet ->
                         val matching = compilations.filter { it.defaultSourceSet.name == sourceSet.name }
                         require(matching.size <= 1) { "Ambiguous JVM compiler dependencies: ${owner.path}:${sourceSet.name}" }
@@ -1489,23 +1523,23 @@ if (completeIdeaModelActive) {
                         )
                         // Resolve only while executing a task owned by this project, including parallel builds.
                         val artifacts = classpaths.flatMap { (_, name, _) -> owner.configurations.getByName(name).incoming.artifacts.artifacts }
-                            .distinctBy { it.file.canonicalFile }.sortedBy { it.id.displayName }.map { artifact ->
+                            .distinctBy { canonical(it.file) }.sortedBy { it.id.displayName }.map { artifact ->
                                 val identity = when (val component = artifact.id.componentIdentifier) {
                                     is ProjectComponentIdentifier -> mapOf("project" to component.projectPath)
                                     is ModuleComponentIdentifier -> mapOf("identity" to "${component.group}:${component.module}:${component.version}:${artifact.file.name}")
                                     else -> mapOf("identity" to component.displayName)
                                 }
-                                identity + mapOf("path" to artifact.file.canonicalFile.invariantSeparatorsPath)
+                                identity + mapOf("path" to canonical(artifact.file).invariantSeparatorsPath)
                             }
                         sourceSet.name to mapOf(
                             "classpaths" to classpaths.associate { (role, name, _) -> role to name },
-                            "files" to classpaths.associate { (_, name, files) -> name to files.files.map { it.canonicalFile.invariantSeparatorsPath }.distinct() },
+                            "files" to classpaths.associate { (_, name, files) -> name to files.files.map { canonical(it).invariantSeparatorsPath }.distinct() },
                             "artifacts" to artifacts,
                         )
                     }
                     output.get().asFile.apply {
                         parentFile.mkdirs()
-                        writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf("revision" to revision, "project" to owner.path, "compilations" to declarations))) + "\n")
+                        writeText(JsonOutput.toJson(mapOf("revision" to revision, "project" to owner.path, "compilations" to declarations)) + "\n")
                     }
                 }
             }
@@ -1522,7 +1556,7 @@ if (completeIdeaModelActive) {
             allprojects.filter { it.plugins.hasPlugin("me.champeau.jmh") }.map { it.tasks.named("jmhClasses") } +
                 allprojects.flatMap { owner -> owner.extensions.findByType<SourceSetContainer>()?.map { it.output }.orEmpty() } + dependencyInventories.values
         })
-        mustRunAfter(provider { allprojects.flatMap { it.tasks.matching { task -> task.name == "ideaModule" }.toList() } })
+        mustRunAfter(provider { allprojects.mapNotNull { it.tasks.findByName("ideaModule") } })
         doLast {
             val changedTrackedSources = gitOutput("diff", "--name-status", "--no-renames", "HEAD")
             require(changedTrackedSources.isBlank()) {
@@ -1535,22 +1569,39 @@ if (completeIdeaModelActive) {
                 input["compilations"] as Map<*, *>
             }
             // All producers have completed; these maps live only for this action's immutable filesystem snapshot.
+            val canonical = canonicalFiles()
+            val repositoryRoot = rootDir.canonicalFile.toPath()
             val fileHashes = mutableMapOf<File, String>()
             val directoryFiles = mutableMapOf<File, Map<String, String>>()
+            val buffer = ByteArray(128 * 1024)
 
-            /** Hashes current bytes once per physical file or directory; no result survives this task action. */
-            fun File.sha256(): String = fileHashes.getOrPut(canonicalFile) {
-                val bytes = if (isDirectory) {
-                    val files = walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(this).invariantSeparatorsPath }.associate { it.relativeTo(this).invariantSeparatorsPath to it.sha256() }
-                    JsonOutput.toJson(files).toByteArray(Charsets.UTF_8)
+            /** Returns a canonical repository path, rejecting linked roots outside the selected checkout. */
+            fun File.repositoryPath(): String {
+                val path = canonical(this).toPath()
+                require(path.startsWith(repositoryRoot) && path != repositoryRoot) { "Declaration path must be inside the repository: $this" }
+                return repositoryRoot.relativize(path).toString().replace(File.separatorChar, '/')
+            }
+
+            /** Hashes current bytes once per physical file or directory, bounding memory even for large game libraries. */
+            fun File.sha256(): String = fileHashes.getOrPut(canonical(this)) {
+                val digest = MessageDigest.getInstance("SHA-256")
+                if (isDirectory) {
+                    val files = walkTopDown().filter { it.isFile }.associate { it.relativeTo(this).invariantSeparatorsPath to it.sha256() }
+                    digest.update(JsonOutput.toJson(files.toSortedMap()).toByteArray(Charsets.UTF_8))
                 } else {
-                    readBytes()
+                    inputStream().use { stream ->
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            digest.update(buffer, 0, count)
+                        }
+                    }
                 }
-                MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                HexFormat.of().formatHex(digest.digest())
             }
 
             /** Captures each current directory's membership once, preserving canonical repository paths. */
-            fun File.declarationFiles(): Map<String, String> = directoryFiles.getOrPut(canonicalFile) {
+            fun File.declarationFiles(): Map<String, String> = directoryFiles.getOrPut(canonical(this)) {
                 if (isDirectory) walkTopDown().filter { it.isFile }.map { it.repositoryPath() to it.sha256() }.sortedBy { it.first }.toMap() else emptyMap()
             }
 
@@ -1568,7 +1619,7 @@ if (completeIdeaModelActive) {
                 val classpaths = (input["classpaths"] as Map<*, *>).entries.associate { (role, name) -> role as String to name as String }
                 val artifacts = (input["artifacts"] as List<*>).map { it as Map<*, *> }
                 val dependencies = (input["files"] as Map<*, *>).entries.associate { (name, paths) ->
-                    val files = (paths as List<*>).map { File(it as String).canonicalFile }.toSet() - absentOutputs
+                    val files = (paths as List<*>).map { canonical(File(it as String)) }.toSet() - absentOutputs
                     val requiredFiles = files - ownOutputs.keys
                     val ownDependencies = (files.intersect(ownOutputs.keys).map { ownOutputs.getValue(it) }.toSet() - sourceSet.name).map { source ->
                         val primary = source == "main" || extensions.findByType<KotlinMultiplatformExtension>()?.targets
@@ -1589,7 +1640,7 @@ if (completeIdeaModelActive) {
                             mapOf("kind" to "Module", "identity" to dependency.extensions.getByType<IdeaModel>().module.name, "project" to dependencyProject)
                         }
                     }.distinct() + (requiredFiles - resolvedFiles).sortedBy { it.path }.map { file ->
-                        mapOf("kind" to "Library", "identity" to "file:${file.canonicalPath}", "path" to file.canonicalPath.replace(File.separatorChar, '/'), "sha256" to file.sha256())
+                        mapOf("kind" to "Library", "identity" to "file:${file.path}", "path" to file.invariantSeparatorsPath, "sha256" to file.sha256())
                     }
                     name as String to (identities + ownDependencies)
                 }
@@ -1610,7 +1661,7 @@ if (completeIdeaModelActive) {
                         Triple(if (test) "TestSource" else "Source", sourceSet.java.srcDirs + inputs.flatMap { it.kotlin.srcDirs }, sourceSet.java.files + inputs.flatMap { it.kotlin.files }),
                         Triple(if (test) "TestResource" else "Resource", sourceSet.resources.srcDirs + inputs.flatMap { it.resources.srcDirs }, sourceSet.resources.files + inputs.flatMap { it.resources.files }),
                     ).flatMap { (kind, directories, compilerInputs) ->
-                        val selectedInputs = compilerInputs.map { it.canonicalFile.toPath() }.distinct()
+                        val selectedInputs = compilerInputs.map { canonical(it).toPath() }.distinct()
                         directories.map { directory ->
                             val directoryPath = directory.canonicalFile.toPath()
                             val generated = directoryPath.startsWith(owner.layout.buildDirectory.get().asFile.canonicalFile.toPath())
@@ -1845,6 +1896,15 @@ subprojects {
         return@subprojects
     }
 
+    // Each module starts a short-lived Dokka worker. Keep the site aggregator on the normal JVM profile.
+    if (providers.environmentVariable("GITHUB_ACTIONS").orNull.toBoolean()) {
+        pluginManager.withPlugin("org.jetbrains.dokka") {
+            extensions.configure<DokkaExtension> {
+                dokkaGeneratorIsolation.set(ProcessIsolation { jvmArgs.add("-XX:TieredStopAtLevel=1") })
+            }
+        }
+    }
+
     if (path in multiplatformProjectPaths) {
         val hasJvmTarget = path in legacyJvmMultiplatformProjectPaths || path == ":integration:web"
         val published = path in releaseArtifactByProjectPath
@@ -1948,7 +2008,7 @@ subprojects {
         val multiplatformArtifact = releaseArtifactByProjectPath.getValue(path).substringAfter(':')
         val metadataArtifact = if (hasJvmTarget) "$multiplatformArtifact-multiplatform" else multiplatformArtifact
         extensions.configure<MavenPublishBaseExtension> {
-            coordinates(group.toString(), metadataArtifact, version.toString())
+            // Assign all target coordinates together after Kotlin creates its publications.
             configure(
                 KotlinMultiplatform(
                     javadocJar = JavadocJar.Dokka("dokkaGeneratePublicationHtml"),
@@ -2041,14 +2101,14 @@ subprojects {
                 dependencies.add("testImplementation", dependencies.project(dependency))
             }
             dependencies.add("runtimeOnly", rootProject.libs.fabric.language.kotlin)
-            dependencies.add("testRuntimeOnly", rootProject.libs.fabric.loader)
+            dependencies.add("testRuntimeOnly", target.loaderDependency)
             dependencies.add("testImplementation", rootProject.libs.junit.jupiter)
             dependencies.add("testRuntimeOnly", rootProject.libs.junit.platform.launcher)
             extensions.configure<LoomGradleExtensionAPI> {
                 mods.register("strata") { sourceSet(project.extensions.getByType<SourceSetContainer>().named("main").get()) }
             }
         }
-        dependencies.add("compileOnly", canvasMixinDependency)
+        dependencies.add("compileOnly", target.mixinDependency)
         dependencies.add("compileOnly", canvasMixinExtrasDependency)
         val runtimeRoots = target.allSourceLinkPaths.map { sourcePath -> rootProject.file("$sourcePath/src/main") }.filter { sourceRoot -> sourceRoot != layout.projectDirectory.dir("src/main").asFile }
         val testRoots = target.allSourceLinkPaths.map { sourcePath -> rootProject.file("$sourcePath/src/test") }
@@ -2072,7 +2132,7 @@ subprojects {
         val nativeTests = target.canvasTestSourcePaths.map { sourcePath -> rootProject.file("$sourcePath/src/gametest") }
         val canvasTestDependencies = dependencies
         configurations.matching { it.name == "gametestCompileOnly" }.configureEach {
-            canvasTestDependencies.add(name, canvasMixinDependency)
+            canvasTestDependencies.add(name, target.mixinDependency)
             canvasTestDependencies.add(name, canvasMixinExtrasDependency)
         }
         extensions.configure<SourceSetContainer> {
@@ -2257,6 +2317,17 @@ subprojects {
         // Why: Loom otherwise selects native library upgrades using the Gradle daemon's Java instead of this game's toolchain.
         extensions.extraProperties["fabric.loom.runtimeJavaCompatibilityVersion"] = target.javaVersion
         if (path == target.integrationProjectPath) {
+            if (providers.gradleProperty("strata.fabric.transportOnly").map(String::toBooleanStrict).getOrElse(false)) {
+                require(
+                    requestedTaskNames == listOf("$path:runClientGameTest") &&
+                        providers.gradleProperty("strata.fabric.address").orNull.isNullOrBlank().not() &&
+                        providers.gradleProperty("strata.fabric.run").orNull.isNullOrBlank().not() &&
+                        providers.gradleProperty("strata.canvas.scope").orNull == CanvasVerification.Scope.TerminalOnly.argument,
+                ) { "Fabric transport-only verification requires a standalone development client, dedicated server and terminal scope." }
+                tasks.withType<JavaExec>().matching { it.name == "runClientGameTest" }.configureEach {
+                    systemProperty("strata.fabric.transportOnly", true)
+                }
+            }
             tasks.register<ServerProductionRunTask>("runProductionServerUiTest") {
                 group = "verification"
                 description = "Starts an isolated production Fabric server for paired public UI acceptance."
@@ -2273,6 +2344,11 @@ subprojects {
                 jvmArgs.add(providers.gradleProperty("strata.fabric.serverStop").map { "-Dstrata.fabric.stop=$it" })
                 val settingsDirectory = providers.gradleProperty("strata.fabric.serverSettings").map(::File)
                 inputs.dir(settingsDirectory)
+                // Gradle can clean the task's output directory before launch. Keep the verified bundle with the inputs.
+                jvmArgs.addAll(settingsDirectory.map { directory ->
+                    val bundle = directory.resolve(".fabric/${target.version}-server.jar")
+                    if (bundle.isFile) listOf("-Dfabric.installer.server.gameJar=${bundle.absolutePath}") else emptyList()
+                })
                 outputs.upToDateWhen { false }
                 doFirst {
                     val destination = runDir.get().asFile
@@ -2400,7 +2476,7 @@ subprojects {
         tasks.named<Detekt>("detekt") {
             // Standard type resolution covers aliases and references; benchmark sampling belongs to JMH/the kit.
             source(fixtureKotlin.map { it.kotlin })
-            classpath.from(fixture.map { it.runtimeClasspath })
+            libraries.from(fixture.map { it.runtimeClasspath })
             jvmTarget.set(javaVersion.toString())
             jdkHome.set(analysisJava.map { it.metadata.installationPath })
         }
@@ -2415,7 +2491,7 @@ subprojects {
             val fixtureKotlin = extensions.getByType<KotlinJvmProjectExtension>().sourceSets.named(sourceSetName)
             tasks.named<Detekt>(taskName) {
                 setSource(fixtureKotlin.map { it.kotlin })
-                classpath.setFrom(fixture.map { it.compileClasspath }, fixture.map { it.runtimeClasspath })
+                libraries.setFrom(fixture.map { it.compileClasspath }, fixture.map { it.runtimeClasspath })
                 jvmTarget.set(javaVersion.toString())
                 jdkHome.set(analysisJava.map { it.metadata.installationPath })
             }
@@ -2508,10 +2584,9 @@ subprojects {
 
     if (publishableModule) {
         if (minecraftTargetByProjectPath[project.path]?.runtimeProjectPath == project.path) {
-            dependencies.add("compileOnly", fabricMixinDependency)
             val target = minecraftTargetByProjectPath.getValue(project.path)
-            val loaderVersion = fabricLoaderVersion
-            val mixin = fabricMixinDependency.get()
+            val loaderVersion = target.loaderDependency.get().versionConstraint.requiredVersion
+            val mixin = target.mixinDependency.get()
             val mixinVersion = mixin.versionConstraint.requiredVersion
             val mixinGroup = mixin.module.group
             val toolchainManifest = FabricToolchainManifest(loaderVersion, mixinVersion, mixinGroup)
@@ -2863,7 +2938,12 @@ tasks.register("writeCiSourceModel") {
                 rootProject.relativePath(file).replace('\\', '/')
             }
         ).distinct().sorted()
-        val model = mapOf("minecraft" to minecraftSources, "documentation" to documentationSources)
+        val webSources = project(":integration:web").extensions.getByType<KotlinMultiplatformExtension>().sourceSets
+            .flatMap { source -> source.kotlin.srcDirs + source.resources.srcDirs }
+            .map { directory -> rootProject.relativePath(directory).replace('\\', '/') }
+            .distinct()
+            .sorted()
+        val model = mapOf("minecraft" to minecraftSources, "documentation" to documentationSources, "web" to webSources)
         destination.get().asFile.apply {
             parentFile.mkdirs()
             writeText(JsonOutput.prettyPrint(JsonOutput.toJson(model)) + "\n")

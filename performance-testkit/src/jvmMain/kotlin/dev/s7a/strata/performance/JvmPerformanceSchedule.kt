@@ -40,7 +40,7 @@ public class JvmPerformanceSchedule<T : Any>(
             check(deadline.isWithin()) { "Scheduled performance interval timed out: $name" }
             val action = checkNotNull(operation)
             if (warmed < plan.warmup) {
-                action(warmed)
+                val _ = action(warmed)
                 warmed += 1
                 return false
             }

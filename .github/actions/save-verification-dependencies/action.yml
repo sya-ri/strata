@@ -1,0 +1,19 @@
+name: Save verification dependencies
+description: Share resolved modules without Gradle locks, cleanup state or build outputs.
+inputs:
+  key:
+    description: Exact inventory or release plan cache key
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Copy dependency modules
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/verification-dependencies"
+        rsync -a --exclude='*.lock' --exclude='gc.properties' \
+          "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2" "$RUNNER_TEMP/verification-dependencies/"
+    - uses: actions/cache/save@v6
+      with:
+        key: ${{ inputs.key }}
+        path: ${{ runner.temp }}/verification-dependencies

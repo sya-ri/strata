@@ -55,7 +55,6 @@ public object ProjectionInputCodec {
         event: PointerEvent,
         localPosition: IntOffset,
     ): ProjectionValue {
-        val common = listOf(number(event.position.x), number(event.position.y), number(localPosition.x), number(localPosition.y))
         val (kind, details) =
             when (event) {
                 is PointerEvent.Press -> PointerKind.Press to listOf(button(event.button))
@@ -64,7 +63,16 @@ public object ProjectionInputCodec {
                 is PointerEvent.Drag -> PointerKind.Drag to listOf(button(event.button), ProjectionValue.Real(event.deltaX), ProjectionValue.Real(event.deltaY))
                 is PointerEvent.Scroll -> PointerKind.Scroll to listOf(ProjectionValue.Real(event.deltaX), ProjectionValue.Real(event.deltaY))
             }
-        return ProjectionValue.Sequence(listOf(number(kind.ordinal)) + common + details)
+        return ProjectionValue.Sequence(
+            buildList(5 + details.size) {
+                add(number(kind.ordinal))
+                add(number(event.position.x))
+                add(number(event.position.y))
+                add(number(localPosition.x))
+                add(number(localPosition.y))
+                addAll(details)
+            },
+        )
     }
 
     /**

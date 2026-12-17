@@ -39,7 +39,12 @@ public object ComponentPerformanceEvidence {
         val expected = JmhWorkloadInventory.capture(listOf(benchmark), setOf(mode.shortLabel()), mapOf("component" to components.map { it.name }.toSet()))
         JmhFixtureSelection.verifyIncludes(expected, includes)
         JmhPerformanceRunner.run(
-            (includes + args.drop(3) + listOf("-p", "component=$parameters")).toTypedArray(),
+            buildList {
+                addAll(includes)
+                addAll(args.drop(3))
+                add("-p")
+                add("component=$parameters")
+            }.toTypedArray(),
             listOf(ComponentRenderingBenchmark::class.java),
             mapOf(
                 "api" to "dev.s7a.strata.render.DrawImage",
@@ -79,7 +84,7 @@ public object ComponentPerformanceEvidence {
         RuntimeSurfaceInventoryEvidence.verify()
         JmhFixtureSelection.verifyWork(fixtures)
         JmhPerformanceRunner.run(
-            (includes + args.drop(3) + parameters.flatMap { (name, values) -> listOf("-p", "$name=${values.sorted().joinToString(",")}") }).toTypedArray(),
+            listOf(includes, args.drop(3), parameters.flatMap { (name, values) -> listOf("-p", "$name=${values.sorted().joinToString(",")}") }).flatten().toTypedArray(),
             fixtures,
             mapOf(
                 "api" to "dev.s7a.strata.render.DrawImage",

@@ -14,7 +14,9 @@ dependencyResolutionManagement {
             forRepository { mavenLocal() }
             filter { includeGroup("dev.s7a.strata") }
         }
-        mavenCentral()
+        mavenCentral {
+            content { excludeGroupAndSubgroups("net.fabricmc") }
+        }
         maven("https://maven.fabricmc.net/")
     }
     versionCatalogs {

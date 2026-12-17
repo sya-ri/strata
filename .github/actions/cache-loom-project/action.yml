@@ -1,0 +1,74 @@
+name: Cache Loom project inputs
+description: Restore mapped Minecraft and project inputs together, or save a verified cache miss.
+inputs:
+  key:
+    description: Build model key for the selected projects
+    required: true
+  restore-keys:
+    description: Fallbacks from the same version catalog for development builds
+    default: ''
+  save:
+    description: Only save the inputs prepared by this producer
+    default: 'false'
+outputs:
+  cache-hit:
+    description: Whether the exact model was restored
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-primary-key:
+    description: Key to save after a successful build
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+  cache-matched-key:
+    description: Actual key restored, including a permitted fallback
+    value: ${{ steps.restore.outputs.cache-matched-key }}
+runs:
+  using: composite
+  steps:
+    - name: Select reusable Loom files
+      id: inventory
+      shell: bash
+      run: |
+        loom="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/fabric-loom"
+        {
+          echo 'paths<<LOOM'
+          echo '.gradle/loom-cache/projects'
+          echo '.gradle/loom-cache/remapped_mods'
+          echo "$RUNNER_TEMP/loom-mapped.tar.zst"
+          echo '.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/*/*.pom'
+          echo "$loom/*/intermediary-v2.tiny"
+          echo "$loom/*/layered/loom.mappings-*.jar"
+          echo "$loom/*/loom.mappings.*/mappings*"
+          echo "$loom/minecraftMaven/net/minecraft/minecraft-merged*/*/*.pom"
+          echo 'LOOM'
+        } >> "$GITHUB_OUTPUT"
+    - name: Restore matching inputs
+      if: inputs.save != 'true'
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.inventory.outputs.paths }}
+        key: ${{ inputs.key }}
+        restore-keys: ${{ inputs.restore-keys }}
+    - name: Restore mapped JARs
+      if: steps.restore.outputs.cache-matched-key != ''
+      shell: bash
+      run: python3 -B gradle/loom-jar-cache.py restore mapped
+    - name: Recreate separate backup copies
+      if: steps.restore.outputs.cache-matched-key != ''
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/backups.sh" restore
+    - name: Check that omitted backups are identical
+      if: inputs.save == 'true'
+      id: backups
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/backups.sh" check
+    - name: Pack mapped JARs
+      if: steps.backups.outputs.identical == 'true'
+      id: archive
+      shell: bash
+      run: python3 -B gradle/loom-jar-cache.py pack mapped
+    - name: Save mapped inputs
+      if: steps.archive.outputs.ready == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.inventory.outputs.paths }}
+        key: ${{ inputs.key }}

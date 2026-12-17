@@ -118,8 +118,7 @@ internal class MultilineKDocRuleTest {
 
     @Test
     fun ignoresKDocDelimitersInStrings() {
-        val documentation = "/**\n\n * Not a documentation comment.\n\n */"
-        val source = "private val example = \"\"\"$documentation\"\"\""
+        val source = DetektTestSources.read("multiline-kdoc-rule/ignores-kdoc-delimiters-in-strings")
 
         assertEquals(0, MultilineKDocRule(Config.empty).lint(source).size)
     }

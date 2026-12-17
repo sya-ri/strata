@@ -39,28 +39,27 @@ internal object NativeComponentPerformanceEvidence {
             .toSet()
     private val sampledCases = checkNotNull(javaClass.getResourceAsStream("/native-sampled-images.tsv")).bufferedReader(Charsets.UTF_8).use { it.readLines() }.toSet()
     private val metrics =
-        listOf(
-            PerformanceReportMetric("extraction_p50_ns", listOf("wall_p50_ns")),
-            PerformanceReportMetric("extraction_p95_ns", listOf("wall_p95_ns")),
-            PerformanceReportMetric("extraction_p99_ns", listOf("wall_p99_ns")),
-            PerformanceReportMetric("frame_p95_ns", listOf("frame_interval", "p95_ns")),
-            PerformanceReportMetric("frame_cpu_p95_ns", listOf("render_thread_frame_cpu", "p95_ns")),
-            PerformanceReportMetric("allocated_bytes_per_sample", listOf("owner_thread_allocated_bytes"), listOf("samples")),
-            PerformanceReportMetric("owner_cpu_ns_per_sample", listOf("owner_thread_cpu_ns"), listOf("samples")),
-            PerformanceReportMetric("process_cpu_ns_per_sample", listOf("process_cpu_ns"), listOf("samples")),
-            PerformanceReportMetric("gc_collections", listOf("gc_collections_during_samples")),
-            PerformanceReportMetric("gc_time_ms", listOf("gc_collection_time_ms_during_samples")),
-            PerformanceReportMetric("draw_commands", listOf("draw_commands")),
-            PerformanceReportMetric("retained_image_entries", listOf("native_retained", "sampledImageRetainedEntryCount")),
-            PerformanceReportMetric("retained_image_bytes", listOf("native_retained", "sampledImageRetainedByteCount")),
-            PerformanceReportMetric("gui_gpu_p50_ns", listOf("native_gpu", "duration", "p50_ns")),
-            PerformanceReportMetric("gui_gpu_p95_ns", listOf("native_gpu", "duration", "p95_ns")),
-            PerformanceReportMetric("gui_gpu_p99_ns", listOf("native_gpu", "duration", "p99_ns")),
-            PerformanceReportMetric("gui_completion_observation_p95_ns", listOf("native_gpu", "operation_to_completion_observation", "p95_ns")),
-        ) +
-            listOf("sourceUploadByteCount", "rasterUploadByteCount", "samplingUploadByteCount", "tintFallbackCount", "alphaCutoffFallbackCount", "otherIneligibleFallbackCount").map {
+        buildList {
+            add(PerformanceReportMetric("extraction_p50_ns", listOf("wall_p50_ns")))
+            add(PerformanceReportMetric("extraction_p95_ns", listOf("wall_p95_ns")))
+            add(PerformanceReportMetric("extraction_p99_ns", listOf("wall_p99_ns")))
+            add(PerformanceReportMetric("frame_p95_ns", listOf("frame_interval", "p95_ns")))
+            add(PerformanceReportMetric("frame_cpu_p95_ns", listOf("render_thread_frame_cpu", "p95_ns")))
+            add(PerformanceReportMetric("allocated_bytes_per_sample", listOf("owner_thread_allocated_bytes"), listOf("samples")))
+            add(PerformanceReportMetric("owner_cpu_ns_per_sample", listOf("owner_thread_cpu_ns"), listOf("samples")))
+            add(PerformanceReportMetric("process_cpu_ns_per_sample", listOf("process_cpu_ns"), listOf("samples")))
+            add(PerformanceReportMetric("gc_collections", listOf("gc_collections_during_samples")))
+            add(PerformanceReportMetric("gc_time_ms", listOf("gc_collection_time_ms_during_samples")))
+            add(PerformanceReportMetric("draw_commands", listOf("draw_commands")))
+            add(PerformanceReportMetric("retained_image_entries", listOf("native_retained", "sampledImageRetainedEntryCount")))
+            add(PerformanceReportMetric("retained_image_bytes", listOf("native_retained", "sampledImageRetainedByteCount")))
+            add(PerformanceReportMetric("gui_gpu_p50_ns", listOf("native_gpu", "duration", "p50_ns")))
+            add(PerformanceReportMetric("gui_gpu_p95_ns", listOf("native_gpu", "duration", "p95_ns")))
+            add(PerformanceReportMetric("gui_gpu_p99_ns", listOf("native_gpu", "duration", "p99_ns")))
+            add(PerformanceReportMetric("gui_completion_observation_p95_ns", listOf("native_gpu", "operation_to_completion_observation", "p95_ns")))
+            listOf("sourceUploadByteCount", "rasterUploadByteCount", "samplingUploadByteCount", "tintFallbackCount", "alphaCutoffFallbackCount", "otherIneligibleFallbackCount").mapTo(this) {
                 PerformanceReportMetric("${it}_per_sample", listOf("native_payload", it), listOf("samples"))
-            } +
+            }
             listOf(
                 "renderExtractionCount",
                 "hostFrameCount",
@@ -74,10 +73,11 @@ internal object NativeComponentPerformanceEvidence {
                 "sampledImageEvictionCount",
                 "sampledImageCapacityFallbackCount",
                 "sampledImageIneligibleFallbackCount",
-            ).map { PerformanceReportMetric("${it}_per_sample", listOf("native_counter_delta", it), listOf("samples")) } +
-            listOf("RootEvaluation", "ContentEvaluation", "Measure", "Layout", "Paint", "OverlayPaint", "FrameCacheHit").map {
+            ).mapTo(this) { PerformanceReportMetric("${it}_per_sample", listOf("native_counter_delta", it), listOf("samples")) }
+            listOf("RootEvaluation", "ContentEvaluation", "Measure", "Layout", "Paint", "OverlayPaint", "FrameCacheHit").mapTo(this) {
                 PerformanceReportMetric("${it}_per_sample", listOf("diagnostics", "counts", it), listOf("samples"))
             }
+        }
 
     private val presentationMetrics =
         listOf(
@@ -308,31 +308,31 @@ internal object NativeComponentPerformanceEvidence {
             epoch.workloadId(selection, profile, sampledImages),
             listOf("case", "operation", "gui_scale"),
             selection.ids.size * profile.viewports((1..4).toList()).size,
-            setOf(
-                "minecraft_version",
-                "java",
-                "vm",
-                "os",
-                "os_version",
-                "architecture",
-                "cpu_model",
-                "available_processors",
-                "max_heap_bytes",
-                "framebuffer_width",
-                "framebuffer_height",
-                "vsync",
-                "framerate_limit",
-                "scope",
-                "native_backend",
-                "native_driver",
-                "native_gpu_requested",
-                "fixture_archive_sha256",
-                "warmup",
-                "settle_frames",
-                "preparation_timeout_ms",
-            ) +
-                (if (profile == PerformanceProfile.Quick) setOf("measurement_profile") else emptySet()) +
-                (if (epoch == NativePresentationEpoch.Paced) setOf("inactivity_mode") else emptySet()),
+            buildSet {
+                add("minecraft_version")
+                add("java")
+                add("vm")
+                add("os")
+                add("os_version")
+                add("architecture")
+                add("cpu_model")
+                add("available_processors")
+                add("max_heap_bytes")
+                add("framebuffer_width")
+                add("framebuffer_height")
+                add("vsync")
+                add("framerate_limit")
+                add("scope")
+                add("native_backend")
+                add("native_driver")
+                add("native_gpu_requested")
+                add("fixture_archive_sha256")
+                add("warmup")
+                add("settle_frames")
+                add("preparation_timeout_ms")
+                if (profile == PerformanceProfile.Quick) add("measurement_profile")
+                if (epoch == NativePresentationEpoch.Paced) add("inactivity_mode")
+            },
             setOf("samples", "framebuffer_width", "framebuffer_height") + if (epoch == NativePresentationEpoch.Paced) setOf("pacing") else emptySet(),
             repetitions = profile.plan().repetitions,
         )

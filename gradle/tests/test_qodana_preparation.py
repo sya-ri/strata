@@ -68,6 +68,17 @@ class QodanaPreparationTest(unittest.TestCase):
                 self.assertIsNotNone(settings.find(".//item[@itemvalue='org.spongepowered.asm.mixin.Mixin']"))
                 self.assertIsNotNone(settings.find(".//writeAnnotation[@name='org.spongepowered.asm.mixin.Shadow']"))
 
+    def test_source_free_modules_reuse_a_matching_compiler_in_either_registration_order(self):
+        receipt = self.root / "build/qodana/compiler-sdks.json"
+        sdks = [dict(java=17, name="older"), dict(java=25, name="second"), dict(java=25, name="first")]
+        for entries, expected in ((sdks, "first"), (sdks[::-1], "first"), (sdks[:1], "jbr-25")):
+            with self.subTest(entries=entries):
+                receipt.write_text(json.dumps(dict(sdks=entries)), encoding="utf-8")
+                PREPARATION.prepare_project(self.root, self.inventory, 25)
+                manager = ET.parse(self.root / ".idea/misc.xml").find("./component[@name='ProjectRootManager']")
+                self.assertEqual(expected, manager.get("project-jdk-name"))
+                self.assertEqual("JDK_25", manager.get("languageLevel"))
+
     def test_rejects_missing_duplicate_unknown_or_renamed_native_modules_and_invalid_sdk(self):
         for mutation in ("missing-runtime", "duplicate-integration", "unknown-native", "renamed-native", "missing-font", "missing-table", "wrong-sdk"):
             with self.subTest(mutation=mutation):

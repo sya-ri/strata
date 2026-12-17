@@ -61,6 +61,8 @@ tasks.register('verifySelection') {
 def main():
     wrapper = ROOT / ('gradlew.bat' if os.name == 'nt' else 'gradlew')
     command = [str(wrapper)] if os.name == 'nt' else ['bash', str(wrapper)]
+    # The hosted job can reuse its Gradle process across the four unsigned cases.
+    daemon = '--daemon' if os.environ.get('GITHUB_ACTIONS') == 'true' else '--no-daemon'
     with tempfile.TemporaryDirectory(prefix='strata-fabric-sources-') as directory:
         fixture = Path(directory)
         (fixture / 'runtime').mkdir()
@@ -68,7 +70,7 @@ def main():
         (fixture / 'build.gradle').write_text("project(':runtime') {\n" + FIXTURE + "\n}\n", encoding='utf-8')
         for case in ('unique', 'duplicate', 'unexpected', 'missing'):
             result = subprocess.run(
-                command + ['--no-daemon', '--offline', '-p', str(fixture),
+                command + [daemon, '--offline', '-p', str(fixture),
                            '--init-script', str(ROOT / 'release/prepare-fabric-sources.gradle'),
                            f'-PfixtureCase={case}', ':runtime:verifySelection'],
                 capture_output=True, text=True, encoding='utf-8', errors='replace',

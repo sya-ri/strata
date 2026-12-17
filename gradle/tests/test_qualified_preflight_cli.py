@@ -25,15 +25,26 @@ class QualifiedPreflightCliTest(unittest.TestCase):
         result = self.invoke("--ci-matrix")
         self.assertEqual(result.returncode, 0, result.stderr)
         groups = json.loads(result.stdout)["include"]
-        self.assertEqual({group["id"] for group in groups}, {"complete", "negative"})
+        self.assertEqual({group["id"] for group in groups}, {"complete", "negative", "controller-failure"})
         cases = [case for group in groups for case in group["cases"]]
         self.assertEqual(len(cases), 4)
         self.assertEqual(set(cases), {"complete", "missing-control", "altered-bytes", "controller-failure"})
         complete = next(group for group in groups if group["id"] == "complete")
-        negative = next(group for group in groups if group["id"] == "negative")
         self.assertEqual(complete["cases"], ["complete"])
-        self.assertIs(complete["host_boundary"], True)
-        self.assertIs(negative["host_boundary"], False)
+        self.assertTrue(all(group["cases"] for group in groups))
+        self.assertEqual([group["cases"] for group in groups if group["host_boundary"]], [["controller-failure"]])
+
+    def test_compiler_limit_is_confined_to_the_orchestrating_daemon(self):
+        flag = "-XX:TieredStopAtLevel=1"
+        daemon = f"<args>-Xmx768m {flag} -Dfile.encoding=UTF-8</args>"
+        wrapper = f"<args>-Xmx64m</args><command>GradleWrapperMain -Dorg.gradle.jvmargs={flag}</command>"
+        verify = QUALIFICATION.PAIRED.verify_qualification_compiler
+        verify(daemon, True)
+        verify(wrapper, False)
+        for block, expected in ((daemon, False), (wrapper, True), ("", False), (daemon + daemon, True),
+                                (daemon.replace(flag, flag + " " + flag), True), (daemon.replace("=1", "=2"), True)):
+            with self.subTest(block=block, daemon=expected), self.assertRaises(ValueError):
+                verify(block, expected)
 
     def test_unknown_or_duplicate_cases_create_no_output(self):
         with tempfile.TemporaryDirectory() as temporary:

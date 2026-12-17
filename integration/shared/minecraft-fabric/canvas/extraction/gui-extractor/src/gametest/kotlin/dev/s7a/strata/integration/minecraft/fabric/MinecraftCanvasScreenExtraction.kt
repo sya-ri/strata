@@ -21,7 +21,7 @@ internal fun extractMinecraftCanvasScreen(
     val state = GuiRenderState()
     val graphics = GuiGraphicsExtractor(Minecraft.getInstance(), state, 0, 0)
     before()
-    return attemptMinecraftCanvasExtraction({ screen.extractRenderState(graphics, 0, 0, 0f) }) {
+    return attemptMinecraftCanvasExtraction({ extractTestScreen(screen, graphics) }) {
         var elements = 0
         state.forEachElement({ elements++ }, GuiRenderState.TraverseRange.ALL)
         state.forEachItem { elements++ }

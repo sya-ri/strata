@@ -58,34 +58,39 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
         persist-credentials: false
     - uses: actions/checkout@v7
       with:
         ref: ${{ inputs.source_commit }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
     - name: Record selected source before provisioning
       run: python3 release/verification.py init
-    - uses: ./.github/actions/setup-strata-java
+    - uses: ./.github/actions/setup-release-build
+    - uses: ./.github/actions/cache-loom-assets
+      id: client_assets
       with:
         directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
     - name: Record actual toolchain and runner profile
       run: python3 release/verification.py profile
-    - name: Install native dependencies
-      timeout-minutes: 10
-      run: python3 release/verification.py native
-    - name: Resolve tagged npm dependencies
-      run: python3 release/verification.py npm
+    - name: Install native dependencies and resolve tagged npm packages in parallel
+      shell: bash
+      run: |
+        timeout 10m python3 release/verification.py native &
+        native=$!
+        status=0
+        python3 release/verification.py npm || status=$?
+        wait "$native" || status=$?
+        exit "$status"
+    - name: Preload Ubuntu browser packages
+      run: python3 -B gradle/select-ubuntu-mirror.py --playwright product/build/js/node_modules/playwright/cli.js
     - name: Install tagged browser dependencies
       run: python3 release/verification.py browsers
     - name: Check the complete tagged product once
       run: python3 release/verification.py check
+    - name: Stage additional client assets
+      if: steps.client_assets.outputs.stage == 'true'
+      run: python3 -B .github/actions/cache-loom-assets/objects.py stage
     - name: Retain available product diagnostics
       if: always()
       run: python3 release/verification.py collect
@@ -105,6 +110,7 @@ jobs:
       with:
         name: ${{ inputs.scope }}-verification-${{ github.run_attempt }}
         path: build/release-verification
+        compression-level: 3
         retention-days: 30
         if-no-files-found: warn
         include-hidden-files: true

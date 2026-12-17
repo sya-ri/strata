@@ -59,6 +59,6 @@ private abstract class FabricMinecraftCanvasGuiMixin : FabricMinecraftCanvasGuiD
     private fun strataConsumeCanvasGui(original: Operation<Void?>) {
         val result = runCatching { original.call() }
         FabricMinecraftCanvasHooks.afterGui(result.exceptionOrNull())
-        result.getOrThrow()
+        val _ = result.getOrThrow()
     }
 }

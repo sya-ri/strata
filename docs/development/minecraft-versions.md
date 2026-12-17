@@ -73,6 +73,7 @@ The following distinctions describe implementation ownership, not cross-version 
 
 | Minecraft | Native boundary |
 | --- | --- |
+| 26.4 | GUI callbacks read pointer coordinates and partial ticks from the extractor. Texture providers own registration and RenderPearl passes declare their attachment layout. |
 | 26.3 | SDL physical input, `Window.onFocus(boolean)`, and RenderPearl GPU interfaces and compiled pipelines, with the GUI holder screen API and integer Unihex advance |
 | 26.2 | `Minecraft.gui.screen()` and `Minecraft.gui.setScreen` |
 | 26.1 | `Minecraft.screen` and `Minecraft.setScreen` |
@@ -144,5 +145,6 @@ Their tests establish ordering and safe release; ordinary tick, reload, or clien
 Play connection retirement ends remote sessions before a successor connection negotiates, including configuration transitions on a continuing socket.
 
 Run `python integration/fabric/run_acceptance.py <exact-version>` for dedicated-server acceptance against both development and production clients.
-`--development-only` selects the client run used by each exact-version CI job.
+`--development-only` runs just the development client with the full screen suite.
+After both full client checks pass, each exact-version CI job uses `--transport-only` to run the dedicated exchange without repeating unrelated rendering and font checks.
 The runner owns its loopback server and validates fresh input, revision, reconnection, closure, and shutdown receipts; installed server Mods use the same production Strata archive as clients.

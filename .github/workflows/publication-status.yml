@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   observe:
-    if: github.repository == 'sya-ri/strata' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'sya-ri/strata' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.display_title, 'Publish release ')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

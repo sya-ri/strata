@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+from threading import Barrier
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -38,10 +39,12 @@ class PublicationApprovalTest(unittest.TestCase):
         buffer = io.BytesIO()
         with ZipFile(buffer, "w") as archive:
             archive.writestr("publication-request.json", json.dumps(self.request))
+            archive.writestr("recovery.json", b"x" * (512 * 1024))
         content = buffer.getvalue()
         artifact = {"name": "publication-v0.2.0-123-2", "size_in_bytes": len(content),
                     "digest": "sha256:" + hashlib.sha256(content).hexdigest(), "workflow_run": {"id": 123, "head_sha": "b" * 40}}
-        request, _ = approval.read_bundle(artifact, content, self.run)
+        request, evidence = approval.read_bundle(artifact, content, self.run)
+        self.assertNotIn("recovery.json", evidence)
         self.assertEqual(self.request, request)
         for changed in ({**artifact, "digest": "sha256:" + "0" * 64}, {**artifact, "name": "publication-v0.2.0-123-1"},
                         {**artifact, "workflow_run": {"id": 1, "head_sha": "b" * 40}}):
@@ -67,17 +70,48 @@ class PublicationApprovalTest(unittest.TestCase):
         request["destinations"] = {name: name == "modrinth" for name in approval.DESTINATIONS}
         versions = ["0.2.0+mc1.20", "0.2.0+mc1.20.1"]
         evidence = {"modrinth-receipts/stage.json": {"projectId": "abc123", "listed": versions}}
-        remote = [{"project_id": "abc123", "version_number": version, "status": "listed"} for version in versions]
-        with patch.object(approval, "service_json", side_effect=remote) as read:
+        urls = ["https://api.modrinth.com/v2/project/abc123/version/0.2.0%2Bmc1.20",
+                "https://api.modrinth.com/v2/project/abc123/version/0.2.0%2Bmc1.20.1"]
+        remote = {url: {"project_id": "abc123", "version_number": version, "status": "listed"}
+                  for url, version in zip(urls, versions)}
+        started = Barrier(2, timeout=10)
+
+        def lookup(url):
+            started.wait()
+            return remote[url]
+
+        with patch.object(approval, "service_json", side_effect=lookup) as read:
             self.assertTrue(approval.distributions_ready(request, evidence))
-            self.assertEqual(["https://api.modrinth.com/v2/project/abc123/version/0.2.0%2Bmc1.20",
-                              "https://api.modrinth.com/v2/project/abc123/version/0.2.0%2Bmc1.20.1"],
-                             [call.args[0] for call in read.call_args_list])
-        for changed in (None, {**remote[1], "status": "unlisted"}, {**remote[1], "project_id": "other"},
-                        {**remote[1], "version_number": "0.1.0+mc1.20.1"}):
+            self.assertCountEqual(urls, [call.args[0] for call in read.call_args_list])
+        second = remote[urls[1]]
+        for changed in (None, {**second, "status": "unlisted"}, {**second, "project_id": "other"},
+                        {**second, "version_number": "0.1.0+mc1.20.1"}):
             with self.subTest(remote=changed):
-                with patch.object(approval, "service_json", side_effect=[remote[0], changed]):
+                remote[urls[1]] = changed
+                with patch.object(approval, "service_json", side_effect=remote.__getitem__):
                     self.assertFalse(approval.distributions_ready(request, evidence))
+
+    def test_pending_batch_stops_later_requests_but_does_not_hide_errors(self):
+        observed = []
+        started = Barrier(4, timeout=10)
+
+        def pending(item):
+            started.wait()
+            observed.append(item)
+            return item != 1
+
+        self.assertFalse(approval.all_ready(list(range(23)), pending))
+        self.assertCountEqual(range(4), observed)
+
+        def error(item):
+            if item == 4:
+                return False
+            if item == 5:
+                raise ValueError("Failed read")
+            return True
+
+        with self.assertRaisesRegex(ValueError, "Failed read"):
+            approval.all_ready(list(range(6)), error)
 
     def test_curseforge_waits_for_approved_available_files(self):
         request = copy.deepcopy(self.request)
@@ -86,9 +120,34 @@ class PublicationApprovalTest(unittest.TestCase):
                                                "files": {"a.jar": {"fileId": 34}}}}
         for status, available, expected in ((3, False, False), (4, False, False), (4, True, True), (10, True, True)):
             with patch.dict(os.environ, {"CURSEFORGE_API_KEY": "read-only-key"}):
-                with patch.object(approval, "service_json", return_value={"data": {"fileStatus": status, "isAvailable": available}}) as read:
+                with patch.object(approval, "service_json", return_value={"data": {"id": 34, "modId": 12, "fileStatus": status, "isAvailable": available}}) as read:
                     self.assertEqual(expected, approval.distributions_ready(request, evidence))
                     self.assertEqual({"x-api-key": "read-only-key"}, read.call_args.args[1])
+
+    def test_curseforge_matches_all_file_ids_and_keeps_credentials_on_the_expected_origin(self):
+        request = copy.deepcopy(self.request)
+        request["destinations"] = {name: name == "curseforge" for name in approval.DESTINATIONS}
+        files = {f"{i}.jar": {"fileId": i} for i in range(34, 40)}
+        evidence = {"curseforge/receipt.json": {"sourceCommit": "a" * 40, "tag": "v0.2.0", "projectId": 12, "files": files}}
+        data = {f"https://api.curseforge.com/v1/mods/12/files/{i}": {"id": i, "modId": 12, "fileStatus": 4, "isAvailable": True}
+                for i in range(34, 40)}
+
+        def lookup(url, headers):
+            self.assertEqual({"x-api-key": "read-only-key"}, headers)
+            return {"data": data[url]}
+
+        with patch.dict(os.environ, {"CURSEFORGE_API_KEY": "read-only-key"}), patch.object(approval, "service_json", side_effect=lookup) as read:
+            self.assertTrue(approval.distributions_ready(request, evidence))
+            self.assertCountEqual(data.keys(), [call.args[0] for call in read.call_args_list])
+            last = data["https://api.curseforge.com/v1/mods/12/files/39"]
+            for field in ("id", "modId"):
+                with patch.dict(last, {field: 1000}):
+                    self.assertFalse(approval.distributions_ready(request, evidence))
+            for invalid in (34, False, None):
+                files["39.jar"]["fileId"] = invalid
+                read.reset_mock()
+                self.assertFalse(approval.distributions_ready(request, evidence))
+                read.assert_not_called()
 
     def test_missing_read_key_checks_accepted_ids_and_all_other_destinations(self):
         evidence = {"modrinth-receipts/submit.json": {"projectId": "abc123", "listed": ["0.2.0+mc1.20"]},

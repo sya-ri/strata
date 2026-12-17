@@ -49,18 +49,20 @@ jobs:
       with:
         ref: ${{ inputs.source_commit }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: ./.github/actions/setup-release-build
+      id: setup
       with:
-        directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
+        planner: 'true'
     - name: Plan full product graph and owners
       id: plan
+      env:
+        SEED_MODULES: ${{ steps.setup.outputs.missing-plan-key != '' }}
       run: python3 release/partition.py plan
+    - uses: ./.github/actions/save-verification-dependencies
+      if: steps.setup.outputs.missing-plan-key != ''
+      with:
+        key: ${{ steps.setup.outputs.missing-plan-key }}
     - uses: actions/upload-artifact@v7
       id: evidence
       if: always()
@@ -76,7 +78,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 8
+      # Start the current matrix together once the planner has resolved shared plugins.
+      max-parallel: 28
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       SDL_VIDEO_FORCE_EGL: '1'
@@ -91,33 +94,44 @@ jobs:
       with:
         ref: ${{ inputs.source_commit }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
     - name: Verify plan producer and digest
       run: python3 release/partition.py restore-plan
     - name: Record selected source
       run: python3 release/verification.py init
-    - uses: ./.github/actions/setup-strata-java
+    - name: Start installing native dependencies
+      id: native
+      if: matrix.kind == 'minecraft'
+      run: bash gradle/parallel-client-setup.sh start python3 release/verification.py native
+    - uses: ./.github/actions/setup-release-build
       with:
-        directory: product
-    - uses: gradle/actions/setup-gradle@v6
-      with:
-        cache-read-only: true
-        gradle-home-cache-excludes: caches/fabric-loom
+        complete-loom: ${{ matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand')) }}
     - name: Record actual runner and toolchains
       run: python3 release/verification.py profile
-    - name: Install native dependencies
+    - uses: ./.github/actions/cache-loom-assets
+      id: client_assets
       if: matrix.kind == 'minecraft'
+      with:
+        directory: product
+        version: ${{ matrix.version }}
+    - name: Require native dependencies
+      if: ${{ !cancelled() && steps.native.outcome == 'success' }}
       timeout-minutes: 10
-      run: python3 release/verification.py native
+      run: bash gradle/parallel-client-setup.sh wait
     - name: Resolve browser dependencies
       if: matrix.kind == 'web'
-      run: python3 release/verification.py npm
+      run: python3 release/verification.py npm --web-only
+    - name: Preload Ubuntu browser packages
+      if: matrix.kind == 'web'
+      run: python3 -B gradle/select-ubuntu-mirror.py --playwright product/build/js/node_modules/playwright/cli.js
     - name: Install browsers
       if: matrix.kind == 'web'
       run: python3 release/verification.py browsers
     - name: Execute selected verification
       run: python3 release/partition.py check
+    - name: Stage additional client assets
+      if: steps.client_assets.outputs.stage == 'true'
+      run: python3 -B .github/actions/cache-loom-assets/objects.py stage
     - name: Retain available diagnostics
       if: always()
       run: python3 release/verification.py collect
@@ -131,6 +145,7 @@ jobs:
       with:
         name: ${{ inputs.scope }}-partition-${{ matrix.id }}-${{ github.run_attempt }}
         path: build/release-verification
+        compression-level: 3
         retention-days: 30
         if-no-files-found: warn
         include-hidden-files: true
@@ -164,6 +179,7 @@ jobs:
       with:
         name: ${{ inputs.scope }}-verification-${{ github.run_attempt }}
         path: build/release-verification
+        compression-level: 3
         retention-days: 30
         if-no-files-found: warn
         include-hidden-files: true

@@ -1,0 +1,339 @@
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricCanvasGuiCleanup {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricCanvasGuiCleanup;
+	public static final fun closeMeshes (Ljava/util/List;)V
+	public static final fun run ([Ldev/s7a/strata/runtime/minecraft/fabric/FabricCanvasGuiCleanup$Cleanup;)V
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/FabricCanvasGuiCleanup$Cleanup {
+	public abstract fun run ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricCanvasShutdownTransaction {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricCanvasShutdownTransaction;
+	public static final fun run (Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricHud {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricHud;
+	public static final fun initialize ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftAssets {
+	public static final fun loadCurrentMinecraftPlayerSkin ()Ldev/s7a/strata/render/DrawImage;
+	public static final fun loadMinecraftUiImage (Ldev/s7a/strata/resource/ResourceId;)Ldev/s7a/strata/render/DrawImage;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftCanvasGuiDiscard {
+	public abstract fun strataDiscardCanvasGui ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftCanvasHooks {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftCanvasHooks;
+	public static final fun afterFrame (Ljava/lang/Throwable;)V
+	public static final fun afterGui (Ljava/lang/Throwable;)V
+	public static final fun beginShutdown ()V
+	public static final fun closeActiveScreen (Lnet/minecraft/client/Minecraft;)V
+	public static final fun requireRunning ()V
+	public static final fun resetActiveInput (Lnet/minecraft/client/Minecraft;)V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftProfiles {
+	public static final fun extractMinecraftUiProfile ()Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen : dev/s7a/strata/runtime/minecraft/fabric/FabricScreenBase, java/lang/AutoCloseable {
+	public fun added ()V
+	public final fun captureCanvasFrame ()Ljava/util/List;
+	public final fun captureCanvasFrameOrNull ()Ljava/util/List;
+	public fun charTyped (Lnet/minecraft/client/input/CharacterEvent;)Z
+	public fun close ()V
+	public fun extractBackground (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+	public fun extractRenderState (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+	public fun isPauseScreen ()Z
+	public fun keyPressed (Lnet/minecraft/client/input/KeyEvent;)Z
+	public fun keyReleased (Lnet/minecraft/client/input/KeyEvent;)Z
+	public fun mouseClicked (Lnet/minecraft/client/input/MouseButtonEvent;Z)Z
+	public fun mouseDragged (Lnet/minecraft/client/input/MouseButtonEvent;DD)Z
+	public fun mouseMoved (DD)V
+	public fun mouseReleased (Lnet/minecraft/client/input/MouseButtonEvent;)Z
+	public fun mouseScrolled (DDDD)Z
+	public fun onClose ()V
+	public fun preeditUpdated (Lnet/minecraft/client/input/PreeditEvent;)Z
+	public fun removed ()V
+	public final synthetic fun resetInputFromNative ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreens {
+	public static final fun createMinecraftScreen (Ldev/s7a/strata/screen/ScreenDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Lnet/minecraft/client/gui/screens/Screen;)Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;
+	public static final fun createMinecraftScreen (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Lnet/minecraft/client/gui/screens/Screen;Ldev/s7a/strata/runtime/spi/RuntimeUiController;Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;
+	public static synthetic fun createMinecraftScreen$default (Ldev/s7a/strata/screen/ScreenDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Lnet/minecraft/client/gui/screens/Screen;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;
+	public static synthetic fun createMinecraftScreen$default (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/runtime/minecraft/MinecraftUiProfile;Lnet/minecraft/client/gui/screens/Screen;Ldev/s7a/strata/runtime/spi/RuntimeUiController;Ldev/s7a/strata/ui/UiSession;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricRemotePayload : net/minecraft/network/protocol/common/custom/CustomPacketPayload {
+	public static final field CODEC Lnet/minecraft/network/codec/StreamCodec;
+	public static final field Companion Ldev/s7a/strata/runtime/minecraft/fabric/FabricRemotePayload$Companion;
+	public static final field TYPE Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload$Type;
+	public fun <init> ([B)V
+	public final fun bytes ()[B
+	public fun type ()Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload$Type;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricRemotePayload$Companion {
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricRemoteScreens {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricRemoteScreens;
+	public final fun disconnected (Lnet/minecraft/client/multiplayer/ClientPacketListener;)V
+	public final fun enqueue (Lnet/minecraft/network/Connection;[B)V
+	public final fun fail (Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/Throwable;)Z
+	public final fun getRegistry ()Ldev/s7a/strata/runtime/remote/RemoteRegistry;
+	public final fun joined (Lnet/minecraft/client/multiplayer/ClientPacketListener;)V
+	public final fun shutdown ()V
+	public final fun tick ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricRemoteServerTransport {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricRemoteServerTransport;
+	public static final fun initialize ()V
+	public static final fun send (Lnet/minecraft/server/network/ServerGamePacketListenerImpl;[B)V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricRemoteTransport {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricRemoteTransport;
+	public static final fun initialize ()V
+	public static final fun send (Lnet/minecraft/client/multiplayer/ClientPacketListener;[B)V
+}
+
+public abstract class dev/s7a/strata/runtime/minecraft/fabric/FabricScreenBase : net/minecraft/client/gui/screens/Screen {
+	public final fun extractBackground (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+	public abstract fun extractBackground (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+	public final fun extractRenderState (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+	public abstract fun extractRenderState (Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricUiInput {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricUiInput;
+	public final fun attackDelay (I)I
+	public final fun beginScroll (JDD)V
+	public final fun blocksLook ()Z
+	public final fun endScroll ()V
+	public final fun getCapturing ()Z
+	public final fun getDispatching ()Z
+	public final fun getScrolling ()Z
+	public final fun reset ()V
+	public final fun tick ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/FabricUiSessions {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/FabricUiSessions;
+	public final fun acceptsPointer (Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;)Z
+	public final fun closeAll (Ldev/s7a/strata/ui/UiCloseReason;)V
+	public final fun nativeScreen (Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;
+	public final fun open (Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/ui/UiSession;)Ldev/s7a/strata/ui/UiSession;
+	public static synthetic fun open$default (Ldev/s7a/strata/runtime/minecraft/fabric/FabricUiSessions;Ldev/s7a/strata/ui/UiDefinition;Ldev/s7a/strata/ui/UiSession;ILjava/lang/Object;)Ldev/s7a/strata/ui/UiSession;
+	public final fun prepareRender (Ldev/s7a/strata/runtime/minecraft/fabric/FabricMinecraftScreen;)Z
+	public final fun renderHuds (Lkotlin/jvm/functions/Function3;)V
+	public final fun resetInput ()V
+	public final fun tick ()V
+	public final fun visibleHuds ()Ljava/util/List;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/FabricVulkanDestroyedResource {
+	public abstract fun strataCanvasResourceDestroyed ()Z
+	public abstract fun strataDestroyCompletedResource ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasContext {
+	public final fun getEncoder ()Lcom/mojang/renderpearl/api/commands/CommandEncoder;
+	public final fun getFrameTime ()Ldev/s7a/strata/runtime/FrameTime;
+	public final fun getLogicalSize ()Ldev/s7a/strata/geometry/IntSize;
+	public final fun getPhysicalSize ()Ldev/s7a/strata/geometry/IntSize;
+	public final fun getTarget ()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasRenderer : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun render (Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasContext;)Ldev/s7a/strata/render/DrawImage;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasSources {
+	public static final fun canvasSource (Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureProvider;)Ldev/s7a/strata/component/CanvasSource;
+	public static final fun canvasSource (ZLkotlin/jvm/functions/Function0;)Ldev/s7a/strata/component/CanvasSource;
+	public static synthetic fun canvasSource$default (ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/s7a/strata/component/CanvasSource;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureLease : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun getOrigin ()Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureOrigin;
+	public abstract fun getSize ()Ldev/s7a/strata/geometry/IntSize;
+	public abstract fun getSnapshot ()Ldev/s7a/strata/render/DrawImage;
+	public abstract fun getTexture ()Lcom/mojang/renderpearl/api/textures/GpuTexture;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureOrigin : java/lang/Enum {
+	public static final field BottomLeft Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureOrigin;
+	public static final field TopLeft Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureOrigin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureOrigin;
+	public static fun values ()[Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureOrigin;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureProvider {
+	public abstract fun acquire ()Ldev/s7a/strata/runtime/minecraft/fabric/MinecraftCanvasTextureLease;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/Strata {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/Strata;
+	public final fun capabilities (Lnet/minecraft/server/level/ServerPlayer;)Ldev/s7a/strata/ui/UiClientCapabilities;
+	public final fun execute (Lnet/minecraft/server/MinecraftServer;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public final fun listen (Lnet/minecraft/server/MinecraftServer;Lnet/fabricmc/loader/api/ModContainer;Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+	public final fun open (Lnet/fabricmc/loader/api/ModContainer;Lnet/minecraft/server/level/ServerPlayer;Lkotlin/jvm/functions/Function0;)Ldev/s7a/strata/ui/UiSession;
+	public final fun register (Lnet/minecraft/server/MinecraftServer;Lnet/fabricmc/loader/api/ModContainer;Ldev/s7a/strata/projection/ProjectionType;)V
+	public final fun release (Lnet/minecraft/server/MinecraftServer;Lnet/fabricmc/loader/api/ModContainer;)V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataFabric : net/fabricmc/api/ModInitializer {
+	public fun <init> ()V
+	public fun onInitialize ()V
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataFabricClient : net/fabricmc/api/ClientModInitializer {
+	public fun <init> ()V
+	public fun onInitializeClient ()V
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent {
+	public abstract fun getPlayer ()Lnet/minecraft/server/level/ServerPlayer;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Closed : dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent {
+	public fun <init> (Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiCloseReason;)V
+	public final fun component1 ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun component2 ()Lnet/fabricmc/loader/api/ModContainer;
+	public final fun component3 ()J
+	public final fun component4 ()Ldev/s7a/strata/ui/UiSession;
+	public final fun component5 ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun component6 ()Ldev/s7a/strata/ui/UiCategory;
+	public final fun component7 ()Ldev/s7a/strata/ui/UiCloseReason;
+	public final fun copy (Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiCloseReason;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Closed;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Closed;Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;Ldev/s7a/strata/ui/UiCloseReason;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Closed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ldev/s7a/strata/ui/UiCategory;
+	public final fun getIdentity ()J
+	public final fun getOwner ()Lnet/fabricmc/loader/api/ModContainer;
+	public fun getPlayer ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun getPresentation ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun getReason ()Ldev/s7a/strata/ui/UiCloseReason;
+	public final fun getSession ()Ldev/s7a/strata/ui/UiSession;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Disconnected : dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent {
+	public fun <init> (Lnet/minecraft/server/level/ServerPlayer;Ldev/s7a/strata/ui/UiCloseReason;)V
+	public final fun component1 ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun component2 ()Ldev/s7a/strata/ui/UiCloseReason;
+	public final fun copy (Lnet/minecraft/server/level/ServerPlayer;Ldev/s7a/strata/ui/UiCloseReason;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Disconnected;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Disconnected;Lnet/minecraft/server/level/ServerPlayer;Ldev/s7a/strata/ui/UiCloseReason;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Disconnected;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPlayer ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun getReason ()Ldev/s7a/strata/ui/UiCloseReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Opened : dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent {
+	public fun <init> (Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;)V
+	public final fun component1 ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun component2 ()Lnet/fabricmc/loader/api/ModContainer;
+	public final fun component3 ()J
+	public final fun component4 ()Ldev/s7a/strata/ui/UiSession;
+	public final fun component5 ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun component6 ()Ldev/s7a/strata/ui/UiCategory;
+	public final fun copy (Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Opened;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Opened;Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Opened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ldev/s7a/strata/ui/UiCategory;
+	public final fun getIdentity ()J
+	public final fun getOwner ()Lnet/fabricmc/loader/api/ModContainer;
+	public fun getPlayer ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun getPresentation ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun getSession ()Ldev/s7a/strata/ui/UiSession;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$PresentationChanged : dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent {
+	public fun <init> (Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;)V
+	public final fun component1 ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun component2 ()Lnet/fabricmc/loader/api/ModContainer;
+	public final fun component3 ()J
+	public final fun component4 ()Ldev/s7a/strata/ui/UiSession;
+	public final fun component5 ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun component6 ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun component7 ()Ldev/s7a/strata/ui/UiCategory;
+	public final fun copy (Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$PresentationChanged;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$PresentationChanged;Lnet/minecraft/server/level/ServerPlayer;Lnet/fabricmc/loader/api/ModContainer;JLdev/s7a/strata/ui/UiSession;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiPresentation;Ldev/s7a/strata/ui/UiCategory;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$PresentationChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ldev/s7a/strata/ui/UiCategory;
+	public final fun getIdentity ()J
+	public final fun getOwner ()Lnet/fabricmc/loader/api/ModContainer;
+	public fun getPlayer ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun getPresentation ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun getPrevious ()Ldev/s7a/strata/ui/UiPresentation;
+	public final fun getSession ()Ldev/s7a/strata/ui/UiSession;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Ready : dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent {
+	public fun <init> (Lnet/minecraft/server/level/ServerPlayer;Ldev/s7a/strata/ui/UiClientCapabilities;)V
+	public final fun component1 ()Lnet/minecraft/server/level/ServerPlayer;
+	public final fun component2 ()Ldev/s7a/strata/ui/UiClientCapabilities;
+	public final fun copy (Lnet/minecraft/server/level/ServerPlayer;Ldev/s7a/strata/ui/UiClientCapabilities;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Ready;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Ready;Lnet/minecraft/server/level/ServerPlayer;Ldev/s7a/strata/ui/UiClientCapabilities;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapabilities ()Ldev/s7a/strata/ui/UiClientCapabilities;
+	public fun getPlayer ()Lnet/minecraft/server/level/ServerPlayer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/canvas/FabricMinecraftCanvasGameRendererAccess {
+	public abstract fun strataCanvasGuiRenderer ()Lnet/minecraft/client/gui/render/GuiRenderer;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/canvas/FabricMinecraftCanvasRenderStateAccess {
+	public abstract fun strataCanvasRenderState ()Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/lifecycle/FabricMinecraftNativeImageAccess {
+	public abstract fun strataPixels ()J
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/lifecycle/FabricUiKeyMappingAccess {
+	public abstract fun strataClicks ()I
+	public abstract fun strataClicks (I)V
+	public abstract fun strataDown (Z)V
+	public abstract fun strataKey ()Lcom/mojang/blaze3d/platform/InputConstants$Key;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/lifecycle/FabricUiMinecraftAccess {
+	public abstract fun strataHandleKeys ()V
+	public abstract fun strataMissTime ()I
+	public abstract fun strataMissTime (I)V
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/lifecycle/FabricUiMouseAccess {
+	public abstract fun strataScroll (JDD)V
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/vulkan/FabricVulkanCanvasDeviceAccessor {
+	public abstract fun strataCanvasBackend ()Lcom/mojang/renderpearl/backend/api/GpuDeviceBackend;
+}
+
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/vulkan/FabricVulkanCanvasEncoderAccessor {
+	public abstract fun strataCanvasDestructionQueue ()Lcom/mojang/renderpearl/backend/vulkan/DestructionQueue;
+}
+

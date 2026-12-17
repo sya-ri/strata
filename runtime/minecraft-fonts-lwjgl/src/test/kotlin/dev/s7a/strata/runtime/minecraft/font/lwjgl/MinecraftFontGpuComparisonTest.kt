@@ -125,6 +125,7 @@ internal class MinecraftFontGpuComparisonTest {
         val comparison = MinecraftFontGpuComparison(commands, viewport, 1, precision)
         assertEquals(Difference.GpuRasterBoundary, comparison.classify(0, 0, Observation(black, candidate.argbAt(0, 0), gray(0f))))
         assertEquals(Difference.GpuRasterBoundary, comparison.classify(1, 0, Observation(-1, candidate.argbAt(1, 0), gray(1f))))
+        assertEquals(Difference.UnverifiedNativeColor, comparison.classify(0, 0, Observation(black, candidate.argbAt(0, 0), gray(1f))))
         assertEquals(Difference.UnverifiedNativeFloat, comparison.classify(2, 0, Observation(-1, candidate.argbAt(2, 0), gray(1f))))
         assertEquals(Difference.UnverifiedNativeFloat, comparison.classify(0, 0, Observation(0xFF808080.toInt(), candidate.argbAt(0, 0), gray(0.5f))))
     }
@@ -138,6 +139,9 @@ internal class MinecraftFontGpuComparisonTest {
         assertEquals(0xFFFF0000.toInt(), candidate)
         val comparison = MinecraftFontGpuComparison(commands, viewport, 1, precision)
         assertEquals(Difference.GpuRasterBoundary, comparison.classify(3, 0, Observation(0xFF00FF00.toInt(), candidate, MinecraftFontFloatImage.Sample(0f, 1f, 0f, 1f))))
+        val red = MinecraftFontFloatImage.Sample(1f, 0f, 0f, 1f)
+        assertEquals(Difference.GpuRasterBoundary, comparison.classify(3, 0, Observation(0xFF00FF00.toInt(), candidate, red)))
+        assertEquals(Difference.UnverifiedNativeColor, comparison.classify(3, 0, Observation(0xFF0000FF.toInt(), candidate, red)))
         assertEquals(Difference.UnverifiedNativeFloat, comparison.classify(3, 0, Observation(0xFF0000FF.toInt(), candidate, MinecraftFontFloatImage.Sample(0f, 0f, 1f, 1f))))
     }
 

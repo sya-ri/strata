@@ -49,7 +49,7 @@ tasks.register("verifyHostDetektCompilations") {
         val test = host.tasks.named<Detekt>("detektTest").get()
         check(main.source.files == setOf(file("host-main/fixture/HostValue.kt"))) { "Production analysis must not include test inputs" }
         check(test.source.files == setOf(file("host-test/fixture/LibraryValue.kt"), file("host-test/fixture/HostContextTest.kt"))) { "Test analysis lost its authored inputs" }
-        check(main.classpath.none { it.name.startsWith("junit-jupiter-api") }) { "Test libraries entered production analysis" }
-        check(test.classpath.any { it.name.startsWith("junit-jupiter-api") }) { "Test analysis lost its compiler library" }
+        check(main.libraries.none { it.name.startsWith("junit-jupiter-api") }) { "Test libraries entered production analysis" }
+        check(test.libraries.any { it.name.startsWith("junit-jupiter-api") }) { "Test analysis lost its compiler library" }
     }
 }

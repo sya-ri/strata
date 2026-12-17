@@ -13,16 +13,13 @@ internal class RetainedDrawCommands(
     private val parts = parts.filterTo(ArrayList(parts.size)) { it.isNotEmpty() }
     private val ends = IntArray(this.parts.size)
 
-    init {
-        var total = 0
-        this.parts.forEachIndexed { index, part ->
+    override val size: Int =
+        this.parts.foldIndexed(0) { index, total, part ->
             if (Int.MAX_VALUE - total < part.size) throw ArithmeticException("Command list size exceeds Int.MAX_VALUE.")
-            total += part.size
-            ends[index] = total
+            val end = total + part.size
+            ends[index] = end
+            end
         }
-    }
-
-    override val size: Int = ends.lastOrNull() ?: 0
 
     override fun get(index: Int): DrawCommand {
         if ((index in indices).not()) throw IndexOutOfBoundsException("Command index $index outside 0 until $size.")

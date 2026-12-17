@@ -13,6 +13,17 @@ import org.junit.jupiter.api.Test
  * Verifies that both single-texel image commands retain fill coverage and source-over semantics.
  */
 internal class HeadlessSingleTexelBlitTest {
+    private fun clipped(command: DrawCommand): List<DrawCommand> =
+        listOf(
+            DrawCommand.FillRectangle(IntRect(0, 0, 8, 6), ArgbColor(0x80123456.toInt())),
+            DrawCommand.FillRectangle(IntRect(2, 2, 7, 6), ArgbColor(0xFF654321.toInt())),
+            DrawCommand.PushClip(IntRect(1, 0, 7, 6)),
+            DrawCommand.PushFractionalClip(FloatRect(0.3f, 1.2f, 5.65f, 5.35f)),
+            command,
+            DrawCommand.PopClip,
+            DrawCommand.PopClip,
+        )
+
     @Test
     // The finite matrix covers both command representations, alpha values, density, and clipped extents.
     @Suppress("NestedBlockDepth")
@@ -24,17 +35,9 @@ internal class HeadlessSingleTexelBlitTest {
                 val color = alpha shl 24 or 0xABCDEF
                 val image = createDrawImage(IntSize(3, 3), IntArray(9) { if (it == 4) color else 0xFF000000.toInt() })
                 for (bounds in listOf(IntRect(-3, -2, 9, 7), IntRect(2, 1, 5, 4), IntRect(20, 20, 23, 22), IntRect(1, 1, 2, 2))) {
-                    val prefix =
-                        listOf(
-                            DrawCommand.FillRectangle(IntRect(0, 0, 8, 6), ArgbColor(0x80123456.toInt())),
-                            DrawCommand.FillRectangle(IntRect(2, 2, 7, 6), ArgbColor(0xFF654321.toInt())),
-                            DrawCommand.PushClip(IntRect(1, 0, 7, 6)),
-                            DrawCommand.PushFractionalClip(FloatRect(0.3f, 1.2f, 5.65f, 5.35f)),
-                        )
-                    val suffix = listOf(DrawCommand.PopClip, DrawCommand.PopClip)
-                    val expected = rasterizeHeadless(prefix + DrawCommand.FillRectangle(bounds, ArgbColor(color)) + suffix, viewport, scale).copyArgb()
+                    val expected = rasterizeHeadless(clipped(DrawCommand.FillRectangle(bounds, ArgbColor(color))), viewport, scale).copyArgb()
                     for (command in listOf(DrawCommand.BlitImage(image, source, bounds), DrawCommand.BlitImagePixels(image, source, bounds))) {
-                        assertArrayEquals(expected, rasterizeHeadless(prefix + command + suffix, viewport, scale).copyArgb(), "$scale/$alpha/$bounds/$command")
+                        assertArrayEquals(expected, rasterizeHeadless(clipped(command), viewport, scale).copyArgb(), "$scale/$alpha/$bounds/$command")
                     }
                 }
             }

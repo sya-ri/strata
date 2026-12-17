@@ -113,15 +113,25 @@ internal class FabricMinecraftFrameLayerTest {
         val prefixes = listOf(listOf(clip), listOf(clip, fractional))
         for (scale in 1..4) {
             for (prefix in prefixes) {
-                val suffix = List(prefix.size) { DrawCommand.PopClip }
-                val expected = partitionFabricMinecraftFrame(prefix + listOf(first, last) + suffix + direct, IntSize(10, 10), scale)
+                fun frame(commands: List<DrawCommand>): List<FabricMinecraftFrameLayer> {
+                    val clipped =
+                        buildList {
+                            addAll(prefix)
+                            addAll(commands)
+                            repeat(prefix.size) { add(DrawCommand.PopClip) }
+                            add(direct)
+                        }
+                    return partitionFabricMinecraftFrame(clipped, IntSize(10, 10), scale)
+                }
+
+                val expected = frame(listOf(first, last))
                 for (sampled in listOf(direct.copy(tint = ArgbColor(0x80FFFFFF.toInt())), direct.copy(source = FloatRect(0.5f, 0f, 1.5f, 2f)))) {
-                    val actual = partitionFabricMinecraftFrame(prefix + listOf(first, sampled, last) + suffix + direct, IntSize(10, 10), scale)
+                    val actual = frame(listOf(first, sampled, last))
                     assertEquals(2, actual.size)
                     assertEquals((expected[0] as FabricMinecraftFrameLayer.Portable).commands, (actual[0] as FabricMinecraftFrameLayer.Portable).commands)
                     assertEquals(direct, (actual[1] as FabricMinecraftFrameLayer.Sampled).command)
                 }
-                val separated = partitionFabricMinecraftFrame(prefix + listOf(first, direct, last) + suffix + direct, IntSize(10, 10), scale)
+                val separated = frame(listOf(first, direct, last))
                 assertEquals(3, separated.size)
                 assertEquals(direct, (separated[2] as FabricMinecraftFrameLayer.Sampled).command)
             }

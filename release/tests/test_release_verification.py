@@ -45,6 +45,82 @@ class ReleaseVerificationTest(unittest.TestCase):
         value.update(changes)
         verification.write_json(root / "receipt.json", value)
 
+    def test_rate_limit_retry_requires_pre_task_dependency_failure(self):
+        failure = "Could not GET 'https://repo.maven.apache.org/maven2/org/example/a.pom'. Received status code 429 from server"
+        self.assertTrue(verification.retryable_resolution("> Task :build-logic:jar UP-TO-DATE\n" + failure))
+        for prefix in ("> Task :api:test", "> Task :build-logic:test FAILED", "Execution failed for task ':check'.", "e: compilation"):
+            self.assertFalse(verification.retryable_resolution(prefix + "\n" + failure))
+        for other in (failure.replace("429", "404"), failure.replace("GET", "POST"), failure.replace("apache.org", "example.org")):
+            self.assertFalse(verification.retryable_resolution(other))
+
+    def test_compile_task_throttling_changes_the_diagnostic_without_retrying_release_tasks(self):
+        failure = """> Task :quality:compileKotlin FAILED
+* What went wrong:
+Execution failed for task ':quality:compileKotlin'.
+> Could not resolve all files for configuration ':quality:compileClasspath'.
+   > Could not GET 'https://repo.maven.apache.org/maven2/dev/detekt/cli.pom'.
+      > Received status code 429 from server: Too Many Requests
+
+* Try:
+"""
+        self.assertIn("Maven Central rate limit", verification.classify(failure))
+        self.assertFalse(verification.retryable_resolution(failure))
+        for other in (failure + "AssertionError", failure.replace("429", "502"), failure + "e: Compilation error"):
+            with self.subTest(log=other):
+                self.assertEqual("deterministic verification failure", verification.classify(other))
+
+    def test_multiline_maven_failure_keeps_stack_trace_repeats_out_of_the_read_count(self):
+        read = "Could not GET 'https://repo.maven.apache.org/maven2/org/example/a.jar'."
+        problem = f"""* What went wrong:
+Error resolving plugin [id: 'example']
+> Could not resolve all artifacts for configuration 'classpath'.
+   > {read}
+      > Received status code 429 from server: Too Many Requests
+
+* Try:
+Run with --info
+* Exception is:
+Caused by: HttpRequestException: {read}
+Caused by: HttpErrorStatusCodeException: Received status code 429 from server
+"""
+        self.assertTrue(verification.retryable_resolution(problem))
+        self.assertTrue(verification.retryable_resolution(problem + problem.replace("GET", "HEAD")))
+        for mixed in (problem + problem.replace("429", "502"), problem + problem.replace("apache.org", "example.org"),
+                      problem + "* What went wrong:\nMissing configuration\n* Try:\n", problem + "* What went wrong:\n",
+                      problem.replace(read, read + "\n   > " + read), "Could not find x\n" + problem,
+                      "AssertionError\n" + problem, "> Task :api:check\n" + problem):
+            with self.subTest(mixed=mixed):
+                self.assertFalse(verification.retryable_resolution(mixed))
+
+    def test_rate_limit_retry_is_bounded_and_preserves_original_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(verification.time, "sleep") as delay:
+            root = Path(temporary)
+            log = "Could not HEAD 'https://repo.maven.apache.org/maven2/x.pom'. Received status code 429 from server"
+            (root / "plan.log").write_text(log)
+            (root / "plan.json").write_text("{}")
+            with patch.object(verification, "run_phase", side_effect=[1, 2]) as attempt:
+                self.assertEqual(2, verification.phase("plan", root, ["bash", "./gradlew", "--dry-run"], root))
+                self.assertEqual(2, attempt.call_count)
+            delay.assert_called_once_with(60)
+            self.assertEqual(log, (root / "rate-limited/plan.log").read_text())
+
+    def test_interrupted_loom_transfer_retains_the_original_attempt(self):
+        message = """* What went wrong:
+A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
+> Failed to setup Minecraft, net.fabricmc.loom.util.download.DownloadException: Failed to download https://piston-data.mojang.com/v1/objects/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/client.jar after 3 attempts: java.lang.IllegalStateException: This operation (Download Minecraft jars - Download Minecraft jars) has not been started.
+* Try:
+"""
+        with tempfile.TemporaryDirectory() as temporary, patch.object(verification.time, "sleep") as delay:
+            root = Path(temporary)
+            (root / "check.log").write_text(message)
+            (root / "check.json").write_text("{}")
+            with patch.object(verification, "run_phase", side_effect=[1, 0]) as attempt:
+                self.assertEqual(0, verification.phase("check", root, verification.check_command(), root))
+            self.assertEqual(2, attempt.call_count)
+            delay.assert_called_once_with(60)
+            self.assertEqual(message, (root / "interrupted-download/check.log").read_text())
+            self.assertFalse(verification.retryable_resolution("> Task :api:check\n" + message))
+
     def test_unknown_release_topology_is_rejected_before_source_or_publication_work(self):
         with patch.dict(os.environ, RELEASE_INPUTS=json.dumps(dict(verification_topology="changed_paths"))), \
                 patch.object(source_selector.subprocess, "run") as command:
@@ -189,6 +265,14 @@ class ReleaseVerificationTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepared.validate(root, "v7.8.9", "a" * 40, scope="rehearsal")
 
+    def test_preparation_keeps_consumer_and_manifests_for_current_and_historical_projects(self):
+        commit = self.identity["sourceCommit"]
+        historical = preparation.preparation_tasks(commit, self.identity["controllerCommit"])
+        self.assertEqual(["verifyPublishedConsumer", "modrinthReleaseManifest", "hangarReleaseManifest"], historical)
+        current = preparation.preparation_tasks(commit, commit)
+        self.assertEqual(["--configure-on-demand", ":runtime:core:publishToMavenLocal"], current[:2])
+        self.assertEqual([":" + task for task in historical], current[2:])
+
     def test_rehearsal_requires_only_selected_successful_topology(self):
         for selected in ("serial", "overlap", "partitioned"):
             inputs = dict(topology=selected)
@@ -228,6 +312,20 @@ class ReleaseVerificationTest(unittest.TestCase):
         self.assertEqual({"ubuntu": 8 / 60}, report["aggregateRunnerMinutesByOS"])
         self.assertEqual(3, len(report["jobs"]))
         self.assertIsNone(next(job["seconds"] for job in report["jobs"] if job["name"] == "unselected"))
+
+    def test_new_job_ids_across_attempts_only_charge_distinct_runner_executions(self):
+        run = dict(created_at="2026-10-23T00:00:00Z", updated_at="2026-10-23T00:00:45Z")
+        first = dict(id=1, run_attempt=1, name="verification", conclusion="success", runner_id=101,
+                     labels=["ubuntu-latest"], started_at="2026-10-23T00:00:01Z", completed_at="2026-10-23T00:00:11Z")
+        copied = dict(first, id=2, run_attempt=2)
+        repeated = dict(first, id=3, run_attempt=3, started_at="2026-10-23T00:00:20Z", completed_at="2026-10-23T00:00:40Z")
+        concurrent = dict(first, id=4, run_attempt=2, runner_id=102)
+        report = recovery.timings(run, [repeated, copied, first, concurrent, copied])
+        jobs = {job["id"]: job for job in report["jobs"]}
+        self.assertEqual({1: 10, 2: None, 3: 20, 4: 10}, {key: job["seconds"] for key, job in jobs.items()})
+        self.assertEqual(1, jobs[2]["carriedFromJobId"])
+        self.assertIsNone(jobs[3]["carriedFromJobId"])
+        self.assertAlmostEqual(40 / 60, report["aggregateRunnerMinutesByOS"]["ubuntu"])
 
     def test_successful_unsigned_checks_do_not_hide_later_signing_or_destination_failure(self):
         results = dict(verification=dict(result="success", outputs=dict(failure_classification="success")))

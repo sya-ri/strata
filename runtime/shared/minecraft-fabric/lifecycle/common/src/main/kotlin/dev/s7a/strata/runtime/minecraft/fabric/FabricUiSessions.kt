@@ -107,9 +107,7 @@ public object FabricUiSessions {
      */
     public fun renderHuds(render: (FabricMinecraftScreen, Int, Int) -> Unit) {
         val client = Minecraft.getInstance()
-        val window = client.window
-        val mouseX = (client.mouseHandler.xpos() * window.guiScaledWidth / maxOf(1, window.screenWidth)).toInt()
-        val mouseY = (client.mouseHandler.ypos() * window.guiScaledHeight / maxOf(1, window.screenHeight)).toInt()
+        val (mouseX, mouseY) = fabricHudPointer(client)
         visibleHuds().forEach { screen ->
             if (state.entries.values.none { it.screen === screen }) return@forEach
             drawingHud = screen

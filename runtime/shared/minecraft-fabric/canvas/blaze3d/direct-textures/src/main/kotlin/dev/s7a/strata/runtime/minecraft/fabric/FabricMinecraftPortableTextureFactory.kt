@@ -133,7 +133,7 @@ internal class FabricMinecraftPortableNativeTexture : AbstractTexture() {
         check(
             device
                 .precompilePipeline(fabricMinecraftCompositionPipeline()) { _, stage ->
-                    when (stage) {
+                    when (requireNotNull(stage)) {
                         ShaderType.VERTEX -> FabricMinecraftCompositionShaders.vertex
                         ShaderType.FRAGMENT -> FabricMinecraftCompositionShaders.fragment
                     }

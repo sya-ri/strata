@@ -23,11 +23,21 @@ def select_rehearsal(commit, controller):
                          "Rehearsal requires full immutable product and controller SHAs.")
     verification.require(controller == os.environ["GITHUB_SHA"], "Selected rehearsal controller differs from this workflow.")
     subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], check=True)
-    source = subprocess.check_output(["git", "show", commit + ":build.gradle.kts"], text=True)
+    source = subprocess.check_output(["git", "show", commit + ":build.gradle.kts"], encoding="utf-8")
     match = re.search(r'^version = "([0-9]+\.[0-9]+\.[0-9]+)"$', source, re.MULTILINE)
     verification.require(match is not None, "Rehearsal requires the product's existing stable build version.")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write(f"tag=v{match.group(1)}\n")
+
+
+def preparation_tasks(product, controller):
+    """Use the qualified task paths only with the matching product build."""
+    roots = ["verifyPublishedConsumer", "modrinthReleaseManifest", "hangarReleaseManifest"]
+    if product != controller:
+        return roots
+    # Select this existing dependency first so Gradle configures the runtime parent before
+    # resolving its Kotlin script classpaths through the aggregate publication task.
+    return ["--configure-on-demand", ":runtime:core:publishToMavenLocal", *(":" + task for task in roots)]
 
 
 def build(tag, commit, scope):
@@ -40,7 +50,7 @@ def build(tag, commit, scope):
                          and gate["analysis"] == "success", "Preparation lacks its verified quality gate.")
     project_id = json.loads(Path("product/release/modrinth-project.json").read_text())["projectId"]
     command = ["bash", "./gradlew", "--init-script", "../release/prepare-fabric-sources.gradle",
-               "verifyPublishedConsumer", "modrinthReleaseManifest", "hangarReleaseManifest",
+               *preparation_tasks(commit, expected["controllerCommit"]),
                f"-Pstrata.sourceRevision={tag if scope == 'production' else commit}",
                f"-Pstrata.sourceCommit={commit}", f"-Pstrata.modrinthProjectId={project_id}", "--stacktrace"]
     if scope == "rehearsal":

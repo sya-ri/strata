@@ -13,6 +13,7 @@ import re
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from enum import Enum, IntEnum
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -155,7 +156,7 @@ class CurseForgeRelease:
                 else:
                     self.require(state is self.State.ATTEMPTING, "Accepted receipt has no file ID.")
             self.receipt = previous
-        self.opener = opener or build_opener(self.NoRedirect())
+        self.opener = opener
         self.read_key = os.environ.get("CURSEFORGE_API_KEY", "")
         self.upload_token = os.environ.get("CURSEFORGE_TOKEN", "")
 
@@ -198,15 +199,21 @@ class CurseForgeRelease:
             if parsed.hostname == "edge.forgecdn.net":
                 self.require(self.read_key, "CURSEFORGE_API_KEY is required for authenticated CDN verification.")
                 headers["x-api-key"] = self.read_key
+        opener = self.opener or build_opener(self.NoRedirect())
         for attempt in range(1 if upload else 3):
             try:
-                with self.opener.open(Request(url, data=upload[1] if upload else None, headers=headers), timeout=60) as response:
+                with opener.open(Request(url, data=upload[1] if upload else None, headers=headers), timeout=60) as response:
                     self.require(response.geturl() == url, "Unexpected response redirect.")
                     result = response.read(limit + 1)
                     self.require(len(result) <= limit, "CurseForge response exceeds its expected size bound.")
                     return result
             except HTTPError as error:
                 error.close()
+                if upload is None and error.code == 302 and url.startswith("https://edge.forgecdn.net/files/"):
+                    # Only the same public file may be fetched. Rebuild headers without credentials.
+                    public = url.replace("https://edge.forgecdn.net/", "https://mediafilez.forgecdn.net/", 1)
+                    if error.headers.get("Location") == public:
+                        return self.request(public, limit=limit)
                 if upload or error.code not in {429, 500, 502, 503, 504} or attempt == 2:
                     raise self.RequestError(error.code) from None
             except (URLError, TimeoutError, OSError):
@@ -219,11 +226,11 @@ class CurseForgeRelease:
         """Decode a response from the fixed read API."""
         return json.loads(self.request(self.API + path))
 
-    def catalog(self):
-        """Resolve numeric tags with the read API, or let the Upload API resolve exact names."""
+    def verify_project(self):
+        """Validate the configured project and required dependencies before reconciling any files."""
         if not self.read_key:
             self.require(self.upload_token, "CURSEFORGE_TOKEN is required; no upload was attempted.")
-            return None
+            return
         project = self.api(f"/v1/mods/{self.project_id}")["data"]
         self.require(project.get("id") == self.project_id and project.get("slug") == self.project["slug"]
                      and project.get("name") == self.project["title"] and project.get("gameId") == 432
@@ -232,13 +239,20 @@ class CurseForgeRelease:
             dependency = self.api(f"/v1/mods/{identifier}")["data"]
             self.require(dependency.get("id") == identifier and dependency.get("slug") == slug
                          and dependency.get("gameId") == 432, f"{slug} dependency identity differs.")
+
+    def upload_tags(self, artifacts):
+        """Resolve numeric tags only for new uploads. Token-only uploads use exact names."""
+        if not self.read_key:
+            return None
         catalog = self.api("/v2/games/432/versions")["data"]
         minecraft = self.api("/v1/minecraft/version")["data"]
         tags = {}
-        for name in {"Fabric", "Client", "Server"} | {a["gameVersion"] for a in self.artifacts}:
+        for name in {"Fabric", "Client", "Server"} | {a["gameVersion"] for a in artifacts}:
             matches = [item for group in catalog for item in group["versions"] if item.get("name") == name]
             if name not in {"Fabric", "Client", "Server"}:
-                native = [item for item in minecraft if item.get("versionString") == name and item.get("approved") is True]
+                # Published Java versions can report approved=false. Bind both numeric identifiers
+                # to the upload catalog instead of relying on a moderation flag or a name alone.
+                native = [item for item in minecraft if item.get("versionString") == name]
                 self.require(len(native) == 1, f"Missing or ambiguous Java Minecraft version: {name}")
                 matches = [item for group in catalog if group["type"] == native[0]["gameVersionTypeId"]
                            for item in group["versions"] if item.get("name") == name and item.get("id") == native[0]["gameVersionId"]]
@@ -351,9 +365,10 @@ class CurseForgeRelease:
                        "verification": "skipped", "reason": "CURSEFORGE_API_KEY is not configured"}
             print(json.dumps(summary))
             return summary
-        tags = self.catalog()
+        self.verify_project()
         files = self.inventory() if self.read_key else []
         absent, pending, verified = [], [], []
+        checks = []
         for artifact in self.artifacts:
             name = artifact["fileName"]
             matches = [f for f in files if f.get("fileName") == name or f.get("displayName") == artifact["versionName"]]
@@ -374,15 +389,26 @@ class CurseForgeRelease:
             if matches:
                 remote = matches[0]
                 self.require(not record or not record.get("fileId") or record["fileId"] == remote["id"], "Receipt file ID differs.")
-                state = self.verify_remote(artifact, remote)
-                self.receipt["files"][name] = {"sha256": artifact["sha256"], "state": state.value, "fileId": remote["id"]}
-                (verified if state is self.State.VERIFIED else pending).append(name)
+                checks.append((artifact, remote))
             else:
                 self.require(record is None, f"Unresolved prior upload for {name}; reconcile the Authors Console before retrying.")
                 absent.append(artifact)
-        if operation is not self.Operation.VERIFY:
-            self.require(may_upload or not absent,
+        # Only independent reads run concurrently. Keep receipts and uploads on the controller thread.
+        if checks:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                artifacts, remotes = zip(*checks)
+                states = list(pool.map(self.verify_remote, artifacts, remotes))
+            for (artifact, remote), state in zip(checks, states, strict=True):
+                name = artifact["fileName"]
+                self.receipt["files"][name] = {"sha256": artifact["sha256"], "state": state.value, "fileId": remote["id"]}
+                (verified if state is self.State.VERIFIED else pending).append(name)
+            order = {artifact["fileName"]: index for index, artifact in enumerate(self.artifacts)}
+            pending.sort(key=order.__getitem__)
+        tags = None
+        if absent and operation is not self.Operation.VERIFY:
+            self.require(may_upload,
                          "Previous upload evidence is missing; reconcile unresolved files in the Authors Console before retrying.")
+            tags = self.upload_tags(absent)
         self.save()
         if operation is self.Operation.STAGE:
             for artifact in absent:

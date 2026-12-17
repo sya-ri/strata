@@ -33,7 +33,6 @@ jobs:
       with:
         ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
         path: product
-        fetch-depth: 0
         persist-credentials: false
     - name: Record analyzed build logic identity
       id: identity
@@ -45,11 +44,16 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+      with:
+        directory: product
+        use-plan: ${{ inputs.ref != '' }}
     - name: Prepare the standalone Gradle wrapper
-      run: bash ./gradlew -p build-logic :wrapper :pluginUnderTestMetadata
+      id: wrapper
+      run: bash ../gradle/ci-gradle.sh -p build-logic :wrapper :pluginUnderTestMetadata
       working-directory: product
     - name: Analyze the included Gradle build
-      uses: JetBrains/qodana-action@v2026.2
+      uses: JetBrains/qodana-action@v2026.3
       env:
         QODANA_REVISION: ${{ steps.identity.outputs.source_commit }}
       with:
@@ -63,7 +67,7 @@ jobs:
           --linter=qodana-jvm-community --within-docker=false
     - name: Retain the native analysis evidence
       id: report
-      if: always()
+      if: always() && steps.wrapper.outcome == 'success'
       uses: actions/upload-artifact@v7
       with:
         name: native-build-logic-analysis

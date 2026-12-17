@@ -175,7 +175,13 @@ internal class ReadmeDemoArtifactsTest {
                         }
                         control.getAttribute("delayTime").toInt()
                     }
-                assertEquals(listOf(200, 250, 250, 250, 250) + listOf(150, 75, 150) + List(10) { 25 } + 100, delays)
+                val expectedDelays =
+                    buildList {
+                        addAll(listOf(200, 250, 250, 250, 250, 150, 75, 150))
+                        repeat(10) { add(25) }
+                        add(100)
+                    }
+                assertEquals(expectedDelays, delays)
                 assertEquals(1925, delays.sum())
             }
         } finally {

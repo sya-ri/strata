@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Partition the selected product's full graph and retain independently attributable shard evidence."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -11,9 +12,16 @@ import sys
 import verification as v
 
 PLAN = Path("build/verification-plan")
+BUILD_LOGIC = dict(id="build-logic", kind="build-logic", arguments=["-p", "build-logic", "check", "--build-cache", "-Pstrata.testKitForks=2"])
 WEB_CHECKS = {":api:check", ":runtime:core:check", ":runtime:web:check", ":examples:web:check", ":integration:web:check"}
-JS_TESTS = [f":{owner}:{task}" for owner in ("api", "runtime:core")
-            for task in ("jsBrowserTest", "jsNodeTest")]
+SHARED_WEB_PROJECTS = (":api", ":runtime:core", ":performance-testkit")
+WEB_COVERAGE_TASKS = {":koverJvmTests", ":koverHtmlReport", ":koverXmlReport"} | {
+    f"{project}:{task}" for project in (*SHARED_WEB_PROJECTS, ":integration:web")
+    for task in ("check", "jvmTest", "allTests", "koverHtmlReport", "koverXmlReport")
+}
+INVENTORY_CHECKS = {":check", ":quality:component-benchmarks:check"}
+INVENTORY_TASKS = INVENTORY_CHECKS | {":quality:component-benchmarks:verifyPublishedHostInventory",
+                                       ":verifyPublishedPerformanceInventory", ":koverVerify"}
 
 
 def graph(product):
@@ -30,39 +38,94 @@ def keys(tasks):
 
 def make_plan(tasks, versions):
     """Derive all check owners from the full graph, never from changed paths or a version allowlist."""
-    checks = sorted({t["path"] for t in tasks if t["root"] == "." and t["path"].endswith(":check")})
+    paths = {t["path"] for t in tasks if t["root"] == "."}
+    checks = {path for path in paths if path.endswith(":check")}
     native = {f":{owner}:minecraft-fabric-{version}:check" for version in versions for owner in ("runtime", "integration")}
-    v.require(native <= set(checks) and WEB_CHECKS <= set(checks), "Full graph lacks expected native or browser owners.")
-    common = [p for p in checks if p not in native | WEB_CHECKS]
-    common += ["koverHtmlReport", "koverXmlReport", "-Pkover"]
-    common += [item for task in JS_TESTS for item in ("-x", task)]
-    # KMP's allTests report needs its JVM and JS results in one workspace; coverage still owns fresh JVM tests.
-    shards = [dict(id="common", kind="common", arguments=common),
-              dict(id="web", kind="web", arguments=sorted(WEB_CHECKS))]
-    shards += [dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft",
-                    arguments=[":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]) for version in versions]
+    v.require(native <= checks and WEB_CHECKS <= checks, "Full graph lacks expected native or browser owners.")
+    web = WEB_CHECKS | (checks & {":performance-testkit:check"})
+    inventory = INVENTORY_CHECKS if INVENTORY_TASKS <= paths and any(p.endswith(":checkKotlinAbi") for p in paths) else set()
+    common = sorted(checks - native - web - inventory)
+    if inventory:
+        # A bare report selector would force Gradle to configure every adapter again.
+        common += sorted(p for p in paths if p.endswith((":koverHtmlReport", ":koverXmlReport")))
+        common += [":koverVerify", "-Pkover", "--configure-on-demand", "-x", "checkKotlinAbi"]
+    else:
+        common += ["koverHtmlReport", "koverXmlReport", "-Pkover"]
+    if inventory and WEB_COVERAGE_TASKS <= paths:
+        # One Gradle graph gives Kover, allTests and browser parity the same fresh JVM results.
+        common += sorted(web)
+        shards = [dict(id="common-web", kind="web", arguments=common)]
+    else:
+        for project in SHARED_WEB_PROJECTS:
+            if f"{project}:check" in web:
+                common += ["-x", f"{project}:jsBrowserTest", "-x", f"{project}:jsNodeTest"]
+        web_arguments = [*sorted(web), "-Pstrata.webOnly=true"]
+        if inventory and any(check.removesuffix("check") + "checkKotlinAbi" in paths for check in web):
+            web_arguments += ["-x", "checkKotlinAbi"]
+        shards = [dict(id="common", kind="common", arguments=common),
+                  dict(id="web", kind="web", arguments=web_arguments)]
+    root_checks = common
+    if inventory:
+        # The published host inventory requires all configured integration tasks and compiler ABI outputs.
+        root_checks = [*sorted(inventory), "-Pkover", "-x", ":koverVerify"]
+        shards.append(dict(id="inventory", kind="inventory", arguments=root_checks))
+    if any(task["root"] == "build-logic" and task["path"] == ":check" for task in tasks):
+        root_checks.extend(["-x", ":build-logic:check"])
+        shards.append(BUILD_LOGIC)
+    for version in versions:
+        runtime = f":runtime:minecraft-fabric-{version}"
+        arguments = [":ciMinecraftCheck", "-Pstrata.minecraftVersions=" + version]
+        if inventory and f"{runtime}:checkKotlinAbi" in paths:
+            arguments += ["-x", f"{runtime}:checkKotlinAbi"]
+        # Run the module's coverage gate beside its fresh test data, including on future Kover targets.
+        coverage = [f"{runtime}:test", f"{runtime}:koverVerify"]
+        if inventory and {*coverage, f"{runtime}:koverHtmlReport", f"{runtime}:koverXmlReport"} <= paths:
+            common += coverage
+            for task in coverage:
+                arguments += ["-x", task]
+        shards.append(dict(id="minecraft-" + version.replace(".", "-"), kind="minecraft", version=version,
+                           arguments=arguments))
     return dict(tasks=tasks, shards=shards)
 
 
 def command(shard):
     """Use existing Gradle ownership and admission rules without editing product sources."""
+    # Gradle resolves -I relative to the directory selected by -p. Always use the controller's observer.
+    observer = "../../release/verification-tasks.gradle" if shard["kind"] == "build-logic" else "../release/verification-tasks.gradle"
     return ["bash", "./gradlew", *shard["arguments"], "-Pstrata.webDemoInstallSystemDependencies=true",
-            "--stacktrace", "--no-configuration-cache", "--init-script", "../release/verification-tasks.gradle"]
+            "--stacktrace", "--no-configuration-cache", "--init-script", observer]
 
 
 def phases(shard):
     """List the real provisioning producers required by each verification owner."""
-    return ["check"] + {"common": [], "web": ["npm", "browsers"], "minecraft": ["native"]}[shard["kind"]]
+    return ["check"] + {"common": [], "inventory": [], "build-logic": [], "web": ["npm", "browsers"], "minecraft": ["native"]}[shard["kind"]]
+
+
+def complete_graph(product):
+    """Recover the included check graph when Gradle reports only the earlier plugin bootstrap."""
+    tasks = graph(product)
+    included = [t for t in tasks if t["root"] == "build-logic"]
+    if not included or any(t["path"] == ":check" for t in included):
+        return tasks
+    code = v.phase("plan-build-logic", product, command(BUILD_LOGIC) + ["--dry-run"], PLAN)
+    v.require(code == 0, "Included build graph planning failed.")
+    standalone = [t for t in graph(product) if t["root"] == "build-logic"]
+    v.require(keys(included) <= keys(standalone) and any(t["path"] == ":check" for t in standalone),
+              "The included build graph lost its bootstrap tasks or check entry point.")
+    return [t for t in tasks if t["root"] != "build-logic"] + standalone
 
 
 def plan(product):
     """Export the original full graph; dry-run planning is not accepted as verification."""
-    code = v.phase("plan", product, v.check_command() + ["--dry-run"], PLAN)
+    command_line = v.check_command() + ["--dry-run"]
+    if os.environ.get("SEED_MODULES") == "true":
+        command_line += ["--init-script", "../gradle/resolve-verification-dependencies.gradle"]
+    code = v.phase("plan", product, command_line, PLAN)
     v.require(code == 0, "Full release graph planning failed.")
     subprocess.run(["bash", "gradle/plan-minecraft-ci.sh"], cwd=product, check=True,
                    env=dict(os.environ, STRATA_MC_VERSIONS="all", STRATA_CI_DOCS="false"))
     matrix = json.loads((product / "build/github-actions/minecraft-matrix.json").read_text())
-    value = dict(v.identity(product), **make_plan(graph(product), [row["version"] for row in matrix["include"]]))
+    value = dict(v.identity(product), **make_plan(complete_graph(product), [row["version"] for row in matrix["include"]]))
     v.write_json(PLAN / "plan.json", value)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write("matrix=" + json.dumps(dict(include=value["shards"]), separators=(",", ":")) + "\n")
@@ -154,13 +217,23 @@ def aggregate(product):
         v.download_artifact(artifact, destination, expected, artifact["digest"].removeprefix("sha256:"))
         record = json.loads((destination / ("plan.json" if label == "plan" else "shard.json")).read_text())
         v.require(record["runAttempt"] == attempt, "Artifact name and sealed producer attempt differ.")
-        producers.append({k: artifact[k] for k in ("id", "name", "digest")})
+        return {k: artifact[k] for k in ("id", "name", "digest")}
+
+    def record_producer(producer):
+        """Only the coordinator writes provenance, preserving plan order and partial diagnostics."""
+        producers.append(producer)
         v.write_json(v.EVIDENCE / "artifact-producers.json", producers)
 
-    download("plan", v.EVIDENCE / "plan")
+    record_producer(download("plan", v.EVIDENCE / "plan"))
     value = json.loads((v.EVIDENCE / "plan/plan.json").read_text())
-    for shard in value["shards"]:
-        download(shard["id"], v.EVIDENCE / "shards" / shard["id"])
+    labels = [shard["id"] for shard in value["shards"]]
+    v.require(labels and len(labels) == len(set(labels)) and
+              all(re.fullmatch(r"common|common-web|inventory|build-logic|web|minecraft-[0-9]+(?:-[0-9]+)*", label) for label in labels),
+              "Expected distinct release shard directories.")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pending = [pool.submit(download, label, v.EVIDENCE / "shards" / label) for label in labels]
+        for result in pending:
+            record_producer(result.result())
     tasks = validate_shards(v.EVIDENCE, expected, write_report=True)
     files = {p.relative_to(v.EVIDENCE).as_posix(): v.digest(p) for p in sorted(v.EVIDENCE.rglob("*"))
              if p.is_file() and p != v.EVIDENCE / "receipt.json"}

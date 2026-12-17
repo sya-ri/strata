@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,7 @@ from zipfile import ZipFile
 FULL_CHECK = ["check", "-x", ":integration:docs:check", "koverHtmlReport", "koverXmlReport", "-Pkover",
               "-Pstrata.webDemoInstallSystemDependencies=true"]
 EVIDENCE = Path("build/release-verification")
+RESOLUTION_POLICY = Path(__file__).resolve().parents[1] / "gradle/check-tool-throttling.py"
 
 
 def require(condition, message):
@@ -85,6 +87,8 @@ def runtime_profile(product):
 
 def classify(text):
     """Classify only evidenced failures; infrastructure-looking text never enables retries."""
+    if "Received status code 429" in text and runpy.run_path(str(RESOLUTION_POLICY))["throttled"](text):
+        return "Maven Central rate limit during dependency resolution; inspect the cause before retrying"
     if re.search(r"Compilation error|Unresolved reference|compile.*FAILED|AssertionError|tests completed.*failed|quality gate", text, re.IGNORECASE):
         return "deterministic verification failure"
     if re.search(r"checksum.*differ|signature.*invalid|conflict", text, re.IGNORECASE):
@@ -95,7 +99,31 @@ def classify(text):
 
 
 def phase(name, product, command, output=EVIDENCE):
-    """Run one real phase once, preserving its exit status and sanitized complete console."""
+    """Allow one delayed retry for a transient dependency read before verification."""
+    code = run_phase(name, product, command, output)
+    if code == 0 or name not in {"plan", "plan-build-logic", "check", "npm"} or command[:2] != ["bash", "./gradlew"]:
+        return code
+    log = output / f"{name}.log"
+    text = log.read_text(encoding="utf-8")
+    if not retryable_resolution(text):
+        return code
+    # Keep each original log and identity in the sealed evidence without adding a new phase.
+    previous = output / ("interrupted-download" if "DownloadException:" in text else "rate-limited")
+    previous.mkdir(exist_ok=True)
+    for path in (log, output / f"{name}.json"):
+        path.replace(previous / path.name)
+    print("A transient dependency read failed before verification. Retrying once in 60 seconds.", flush=True)
+    time.sleep(60)
+    return run_phase(name, product, command, output)
+
+
+def retryable_resolution(text):
+    """Use the controller checkout's shared pre-task retry rules for release verification."""
+    return runpy.run_path(str(RESOLUTION_POLICY))["retryable_resolution"](text)
+
+
+def run_phase(name, product, command, output):
+    """Run a single attempt, preserving its exit status and sanitized complete console."""
     require(re.fullmatch(r"[a-z][a-z-]*", name), "Unsafe phase name.")
     output.mkdir(parents=True, exist_ok=True)
     record = dict(identity(product), phase=name, command=command, startedAt=datetime.now(timezone.utc).isoformat())
@@ -262,7 +290,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("init", "profile", "native", "npm", "browsers", "check", "collect", "summary", "receipt", "gate"))
     parser.add_argument("--product", type=Path, default=Path("product"))
+    parser.add_argument("--web-only", action="store_true", help="Resolve npm packages in the browser shard's JavaScript workspace.")
     args = parser.parse_args()
+    if args.web_only and args.operation != "npm":
+        parser.error("--web-only applies only to browser dependency resolution.")
     if args.operation == "init":
         write_json(EVIDENCE / "source.json", identity(args.product))
     elif args.operation == "profile":
@@ -280,10 +311,13 @@ def main():
     elif args.operation == "gate":
         gate(args.product, json.loads(os.environ["RESULTS"]))
     else:
-        commands = {"native": ["bash", "-c", 'set -euo pipefail; apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30); sudo apt-get "${apt_options[@]}" update; sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends libegl1 libegl-mesa0'],
+        native = Path(__file__).resolve().parents[1] / "gradle/install-client-libraries.sh"
+        commands = {"native": ["bash", os.path.relpath(native, args.product)],
                     "npm": ["bash", "./gradlew", "kotlinNpmInstall", "--stacktrace"],
                     "browsers": ["node", "build/js/node_modules/playwright/cli.js", "install", "--with-deps", "chromium", "firefox", "webkit"],
                     "check": check_command()}
+        if args.web_only:
+            commands["npm"].append("-Pstrata.webOnly=true")
         sys.exit(phase(args.operation, args.product, commands[args.operation]))
 
 

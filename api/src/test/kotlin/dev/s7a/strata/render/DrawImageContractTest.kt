@@ -236,7 +236,7 @@ internal class DrawImageContractTest {
             { image.argbAt(0, -1) },
             { image.argbAt(0, 2) },
         ).forEach { read ->
-            assertThrows<IllegalArgumentException> { read() }
+            assertThrows<IllegalArgumentException> { val _ = read() }
         }
         listOf(emptyImage(IntSize(0, 4)), emptyImage(IntSize(4, 0)), emptyImage(IntSize(0, 0))).forEach { zero ->
             assertThrows<IllegalArgumentException> { zero.argbAt(0, 0) }

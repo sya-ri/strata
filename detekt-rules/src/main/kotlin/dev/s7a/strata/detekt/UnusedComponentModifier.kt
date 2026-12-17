@@ -5,10 +5,10 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import dev.s7a.strata.detekt.CompositionCalls.analyze
+import dev.s7a.strata.detekt.CompositionCalls.referenceSymbol
 import dev.s7a.strata.detekt.CompositionContext.isComposition
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
-import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -39,7 +39,7 @@ internal class UnusedComponentModifier(
                 function.valueParameters.filter { parameter ->
                     val symbol = parameter.symbol
                     val type = (symbol.returnType as? KaClassType)?.classId
-                    type == ClassId.topLevel(FqName("dev.s7a.strata.modifier.Modifier")) && references.none { it.mainReference.resolveToSymbol() == symbol }
+                    type == ClassId.topLevel(FqName("dev.s7a.strata.modifier.Modifier")) && references.none { referenceSymbol(it) == symbol }
                 }
             }
         ignored.forEach { parameter -> report(Finding(Entity.from(parameter), "Forward this modifier to the component's outer root.")) }

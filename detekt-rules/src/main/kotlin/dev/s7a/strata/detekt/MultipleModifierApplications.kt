@@ -5,15 +5,15 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import dev.s7a.strata.detekt.CompositionCalls.analyze
 import dev.s7a.strata.detekt.CompositionCalls.functionCall
 import dev.s7a.strata.detekt.CompositionCalls.isType
 import dev.s7a.strata.detekt.CompositionCalls.modifiers
+import dev.s7a.strata.detekt.CompositionCalls.referenceSymbol
 import dev.s7a.strata.detekt.CompositionContext.isComposition
 import dev.s7a.strata.detekt.CompositionContext.isEvaluated
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFunction
@@ -70,7 +70,7 @@ internal class MultipleModifierApplications(
     ): Boolean {
         val references = expression.collectDescendantsOfType<KtNameReferenceExpression>() + listOfNotNull(expression as? KtNameReferenceExpression)
         return references.filter { reference -> reference == expression || reference.parents.takeWhile { it != expression }.none { it is KtFunction } }.any { reference ->
-            val symbol = reference.mainReference.resolveToSymbol()
+            val symbol = referenceSymbol(reference)
             if (symbol == parameter) {
                 true
             } else {

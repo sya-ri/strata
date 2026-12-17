@@ -14,6 +14,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.render.GuiRenderer
+import net.minecraft.client.renderer.state.gui.GuiRenderState
 import org.joml.Vector4f
 import org.lwjgl.opengl.GL11
 import org.lwjgl.system.MemoryStack
@@ -35,8 +36,6 @@ import javax.imageio.ImageIO
  * Calibration and float captures preserve their raw alpha; Minecraft's ordinary screenshot normalizes alpha and cannot validate that hidden channel.
  */
 internal class MinecraftNativeFontFloatTarget : AutoCloseable {
-    private val pipelines = MinecraftNativeFontCaptureState.Pipelines()
-
     /**
      * Writes big-endian width and height followed by top-down RGBA float32 pixels, plus measured per-scale precision metadata.
      * No native pixel or measured value becomes an input to the portable font renderer.
@@ -58,7 +57,7 @@ internal class MinecraftNativeFontFloatTarget : AutoCloseable {
         check(frame.width == window.width && frame.height == window.height) { "Native float capture frame has a stale physical viewport." }
         check(frame.width == MinecraftFontParityFixture.viewport.width * scale && frame.height == MinecraftFontParityFixture.viewport.height * scale) { "Native float capture viewport differs from the fixture." }
         val backend = MinecraftCanvasTestBackend.parse(RenderSystem.getDevice().deviceInfo.backendName())
-        val capture = {
+        val capture: () -> Unit = {
             val atlas = atlasSize()
             val size = IntSize(frame.width, frame.height)
             val calibration = output.resolve("font-native-calibration-$scale.png")
@@ -78,7 +77,6 @@ internal class MinecraftNativeFontFloatTarget : AutoCloseable {
 
     override fun close() {
         RenderSystem.assertOnRenderThread()
-        pipelines.close()
     }
 
     private fun captureTarget(
@@ -94,7 +92,7 @@ internal class MinecraftNativeFontFloatTarget : AutoCloseable {
         val projectionType = RenderSystem.getProjectionType()
         val target = TextureTarget("Strata native font capture oracle", size.width, size.height, format, original.depthTexture?.format)
         try {
-            val state = MinecraftNativeFontCaptureState(pipelines, format)
+            val state = GuiRenderState()
             GuiRenderer(state, renderer.featureRenderDispatcher(), emptyList()).use { gui ->
                 try {
                     renderer.mainRenderTarget = target
@@ -147,7 +145,7 @@ internal class MinecraftNativeFontFloatTarget : AutoCloseable {
         val device = RenderSystem.getDevice()
         device.createBuffer({ "Strata native scene capture readback" }, GpuBuffer.USAGE_COPY_DST or GpuBuffer.USAGE_MAP_READ, size.width.toLong() * size.height * texture.format.blockSize()).use { buffer ->
             val encoder = device.createCommandEncoder()
-            encoder.copyTextureToBuffer(texture, buffer, 0L, {}, 0)
+            copyTestTexture(encoder, texture, buffer)
             encoder.createFence().use { fence ->
                 encoder.submit()
                 check(fence.awaitCompletion(5_000_000_000L)) { "Native scene float readback did not complete before its bounded GPU timeout." }

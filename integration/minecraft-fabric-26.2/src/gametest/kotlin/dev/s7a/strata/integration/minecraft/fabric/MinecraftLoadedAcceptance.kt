@@ -27,9 +27,18 @@ internal object MinecraftLoadedAcceptance {
             }
         val scope = MinecraftCanvasSuiteScope.current()
         when (scope) {
-            MinecraftCanvasSuiteScope.Full -> StrataMinecraftFontGameTest().runTest(context)
-            MinecraftCanvasSuiteScope.CanvasOnly -> MinecraftCanvasBackendGameTest.run(context)
-            MinecraftCanvasSuiteScope.TerminalOnly -> context.waitTicks(5)
+            MinecraftCanvasSuiteScope.Full -> {
+                StrataMinecraftFontGameTest().runTest(context)
+            }
+
+            MinecraftCanvasSuiteScope.CanvasOnly -> {
+                MinecraftCanvasBackendGameTest.run(context)
+            }
+
+            MinecraftCanvasSuiteScope.TerminalOnly -> {
+                context.runDedicatedTransportIfRequested()
+                context.waitTicks(5)
+            }
         }
         PaperRemoteGameTest.run(context)
         resizeMinecraftTestWindow(context, startingViewport.first, startingViewport.second)

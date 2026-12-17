@@ -1669,6 +1669,81 @@
         "maxUnihexEntryPathLength": 30,
         "documentsContainingTrailingCommas": 0
       }
+    },
+    {
+      "version": "26.4",
+      "metadata": {
+        "locator": "26.4/mojang_minecraft_info.json",
+        "bytes": 47942,
+        "sha1": "faa9deba72f57f642c728de085bfbc83f7cbf159",
+        "sha256": "5d150dddf9c2aa8491f3eeab6b0824e698fe9c9707c95e9ae81f60a45a560ff7"
+      },
+      "client": {
+        "locator": "26.4/minecraft-client.jar",
+        "bytes": 42626456,
+        "sha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
+        "sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3"
+      },
+      "assetIndex": {
+        "locator": "assets/indexes/26.4-36.json",
+        "bytes": 626816,
+        "sha1": "297a2969e557f1baeaec6ba5dd45c847606e0905",
+        "sha256": "929fd7305bcf7c300a70194a3030684c629c6af85a6fa0cbbf03dee9f1a7e893"
+      },
+      "sources": {
+        "clientJarEntries": 35198,
+        "clientJarFiles": 33836,
+        "clientJarAssetFiles": 11786,
+        "clientJarMaxEntryPathLength": 139,
+        "clientJarMaxPathLength": 139,
+        "clientJarMaxAssetPathLength": 97,
+        "clientJarUncompressedBytes": 88791751,
+        "indexedAssetEntries": 5404,
+        "indexedObjectMaxPathLength": 75,
+        "indexedAssetMaxPathLength": 82,
+        "indexedJsonBytes": 626816
+      },
+      "summary": {
+        "fontDocumentInstances": 9,
+        "uniqueFontIds": 8,
+        "fontJsonBytes": 27088,
+        "maxFontJsonBytes": 19118,
+        "providers": 16,
+        "providerTypes": {
+          "reference": 7,
+          "bitmap": 5,
+          "space": 1,
+          "unihex": 3
+        },
+        "maxProvidersPerDocument": 3,
+        "maxExpandedProvidersPerFont": 6,
+        "maxBitmapRows": 75,
+        "maxBitmapCells": 1200,
+        "maxBitmapRowScalars": 16,
+        "referencedAssetFiles": 8,
+        "referencedAssetBytes": 1908885,
+        "maxReferencedAssetBytes": 1559654,
+        "trueTypeFiles": 0,
+        "maxPngWidth": 144,
+        "maxPngHeight": 900,
+        "maxPngPixels": 129600,
+        "allPngArgbBytes": 944384,
+        "unihexFiles": 3,
+        "unihexZipBytes": 1894914,
+        "unihexExpandedBytes": 9051200,
+        "maxUnihexExpandedEntryBytes": 7722308,
+        "maxUnihexExpandedArchiveBytes": 7746450,
+        "unihexRecords": 135933,
+        "uniqueGlyphsSummedPerArchive": 135933,
+        "maxUniqueGlyphsPerArchive": 114432,
+        "maxUnihexRecordBytesIncludingLF": 72,
+        "unihexPackedNaturalRowBytes": 4015952,
+        "unihexStrataLongRowBytes": 17399424,
+        "uniqueGlyphsAcrossArchives": 126121,
+        "maxUnihexArchiveEntries": 2,
+        "maxUnihexEntryPathLength": 30,
+        "documentsContainingTrailingCommas": 0
+      }
     }
   ],
   "maxima": {
@@ -1696,7 +1771,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.documentsContainingTrailingCommas": {
@@ -1721,7 +1797,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.fontJsonBytes": {
@@ -1735,7 +1812,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxBitmapCells": {
@@ -1762,7 +1840,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxBitmapRowScalars": {
@@ -1789,7 +1868,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxBitmapRows": {
@@ -1816,7 +1896,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxExpandedProvidersPerFont": {
@@ -1838,7 +1919,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxFontJsonBytes": {
@@ -1865,7 +1947,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxPngHeight": {
@@ -1892,7 +1975,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxPngPixels": {
@@ -1919,7 +2003,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxPngWidth": {
@@ -1946,7 +2031,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxProvidersPerDocument": {
@@ -1973,7 +2059,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxReferencedAssetBytes": {
@@ -2009,7 +2096,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxUnihexEntryPathLength": {
@@ -2036,7 +2124,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxUnihexExpandedArchiveBytes": {
@@ -2081,7 +2170,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.maxUniqueGlyphsPerArchive": {
@@ -2104,7 +2194,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.referencedAssetBytes": {
@@ -2113,7 +2204,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.referencedAssetFiles": {
@@ -2127,7 +2219,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.trueTypeFiles": {
@@ -2154,7 +2247,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.unihexExpandedBytes": {
@@ -2178,7 +2272,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.unihexPackedNaturalRowBytes": {
@@ -2197,7 +2292,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.unihexStrataLongRowBytes": {
@@ -2206,7 +2302,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.unihexZipBytes": {
@@ -2215,7 +2312,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.uniqueFontIds": {
@@ -2229,7 +2327,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.uniqueGlyphsAcrossArchives": {
@@ -2238,7 +2337,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "summary.uniqueGlyphsSummedPerArchive": {
@@ -2247,25 +2347,26 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "sources.clientJarAssetFiles": {
-      "value": 11604,
+      "value": 11786,
       "versions": [
-        "26.3"
+        "26.4"
       ]
     },
     "sources.clientJarEntries": {
-      "value": 34227,
+      "value": 35198,
       "versions": [
-        "26.3"
+        "26.4"
       ]
     },
     "sources.clientJarFiles": {
-      "value": 32878,
+      "value": 33836,
       "versions": [
-        "26.3"
+        "26.4"
       ]
     },
     "sources.clientJarMaxAssetPathLength": {
@@ -2290,7 +2391,8 @@
         "1.21.11",
         "26.1",
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "sources.clientJarMaxEntryPathLength": {
@@ -2312,35 +2414,37 @@
       ]
     },
     "sources.clientJarUncompressedBytes": {
-      "value": 86167188,
+      "value": 88791751,
       "versions": [
-        "26.3"
+        "26.4"
       ]
     },
     "sources.indexedAssetEntries": {
-      "value": 5147,
+      "value": 5404,
       "versions": [
-        "26.3"
+        "26.4"
       ]
     },
     "sources.indexedAssetMaxPathLength": {
       "value": 82,
       "versions": [
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     },
     "sources.indexedJsonBytes": {
-      "value": 597035,
+      "value": 626816,
       "versions": [
-        "26.3"
+        "26.4"
       ]
     },
     "sources.indexedObjectMaxPathLength": {
       "value": 75,
       "versions": [
         "26.2",
-        "26.3"
+        "26.3",
+        "26.4"
       ]
     }
   }

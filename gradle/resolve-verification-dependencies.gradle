@@ -1,0 +1,83 @@
+import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+// A dry run loads the build plugins without running the compiler, lint or tests.
+// Resolve shared tools once through their owning projects before the workers start.
+gradle.projectsEvaluated {
+    if (gradle.parent != null) return
+    def root = gradle.rootProject
+    def resolveTool = { classpath, tool ->
+        def libraries = classpath.incoming.artifactView { lenient(true) }.files
+        root.logger.info("Resolved ${libraries.files.size()} external libraries for $tool")
+    }
+    // The release tools apply Hangar alone. The combined plugin classpath selects newer Gson and SLF4J.
+    def script = root.buildscript
+    def marker = script.configurations.classpath.dependencies.find { it.group == 'io.papermc.hangar-publish-plugin' }
+    if (marker != null) {
+        resolveTool(script.configurations.detachedConfiguration(marker.copy()), 'the standalone Hangar plugin')
+    }
+    root.allprojects { project ->
+        def names = []
+        if (project == root) {
+            // Restored remapped mods let the planner skip Loom's detached Kotlin classpath, but fresh clients still need it.
+            def catalog = root.extensions.findByType(VersionCatalogsExtension)?.find('libs')?.orElse(null)
+            def kotlin = catalog?.findVersion('kotlin')?.orElse(null)?.requiredVersion
+            if (kotlin) {
+                def remapper = root.configurations.detachedConfiguration(
+                    root.dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:$kotlin"),
+                    root.dependencies.create("org.jetbrains.kotlin:kotlin-metadata-jvm:$kotlin"))
+                resolveTool(remapper, 'Loom Kotlin remapping')
+            }
+            // The aggregate site also needs the versioning and all-modules plugins.
+            names = project.configurations.names.findAll { it.startsWith('dokkaHtml') }
+        } else if (project.path == ':quality:detekt-rules') {
+            names = ['compileClasspath', 'detekt', 'ktlint', 'kotlinBuildToolsApiClasspath',
+                     'kotlinCompilerPluginClasspathMain', 'koverJvmAgent', 'koverJvmReporter',
+                     'testCompileClasspath', 'testRuntimeClasspath']
+        } else if (project.path == ':quality:component-benchmarks') {
+            // The testkit compiles against JMH without exposing it to downstream game classpaths.
+            names = ['jmhRuntimeClasspath']
+        } else if (project.path in [':paper-api', ':velocity-api']) {
+            names = ['testCompileClasspath', 'testRuntimeClasspath']
+        } else if (project.path == ':runtime:core') {
+            // The TestKit multiplatform fixture consumes the common metadata behind coroutines.
+            names = ['commonMainResolvableDependenciesMetadata']
+        } else if (project.path == ':runtime:web') {
+            // Documentation also resolves the JS test libraries when Gradle prepares the npm workspace.
+            names = ['jsTestRuntimeClasspath']
+        } else if (project.path == ':runtime:minecraft-fonts-lwjgl') {
+            // The wiring fixture runs the native font tasks in an isolated Gradle home.
+            names = ['testRuntimeClasspath'] + project.configurations.names.findAll { it.startsWith('fontRuntimeMinecraft') }
+        } else if (project.path == ':runtime:minecraft') {
+            // The complete analysis model also compiles this module's tests.
+            names = ['testCompileClasspath'] + project.configurations.names.findAll { it.startsWith('dokkaJavadoc') }
+        } else if (project.path == ':integration:docs') {
+            // Each complete IDE model compiles the Playwright integration.
+            names = ['compileClasspath']
+        } else if (project.path.startsWith(':integration:minecraft-fabric-')) {
+            // A fresh or interrupted Loom setup must be able to recreate the extracted Intermediary mappings.
+            if (project.pluginManager.hasPlugin('net.fabricmc.fabric-loom-remap')) {
+                def game = project.configurations.findByName('minecraft')?.dependencies?.find {
+                    it.group == 'com.mojang' && it.name == 'minecraft'
+                }
+                if (game?.version) {
+                    def mappings = project.dependencies.create("net.fabricmc:intermediary:${game.version}:v2")
+                    resolveTool(project.configurations.detachedConfiguration(mappings), "Intermediary ${game.version}")
+                }
+            }
+            // Remapping needs the game's own libraries even when the test classpaths select newer versions.
+            names = ['minecraftRuntimeLibraries', 'gametestCompileClasspath', 'gametestRuntimeClasspath']
+        }
+        names.each { name ->
+            def classpath = project.configurations.findByName(name)
+            if (classpath?.canBeResolved) {
+                def libraries = classpath.incoming.artifactView {
+                    componentFilter { it instanceof ModuleComponentIdentifier }
+                    // Only cache warming is optional. Each owning task resolves its inputs strictly.
+                    lenient(true)
+                }.files
+                project.logger.info("Resolved ${libraries.files.size()} external libraries for ${project.path}:$name")
+            }
+        }
+    }
+}

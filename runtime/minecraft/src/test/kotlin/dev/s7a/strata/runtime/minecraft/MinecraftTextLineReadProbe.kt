@@ -29,9 +29,10 @@ internal class MinecraftTextLineReadProbe(
         val writer = ClassWriter(reader, ClassWriter.COMPUTE_MAXS)
         val fieldName = "test${original.simpleName}ArrayReads"
         val methods = setOf("offsetAt", "nearestIndex", "lowerBound", "scannedIndex")
-        var sites = 0
         reader.accept(
             object : ClassVisitor(Opcodes.ASM9, writer) {
+                private var instrumented = false
+
                 override fun visitMethod(
                     access: Int,
                     name: String?,
@@ -44,7 +45,7 @@ internal class MinecraftTextLineReadProbe(
                         return object : MethodVisitor(Opcodes.ASM9, visitor) {
                             override fun visitInsn(opcode: Int) {
                                 if (opcode == Opcodes.IALOAD) {
-                                    sites++
+                                    instrumented = true
                                     super.visitFieldInsn(Opcodes.GETSTATIC, reader.className, fieldName, "I")
                                     super.visitInsn(Opcodes.ICONST_1)
                                     super.visitInsn(Opcodes.IADD)
@@ -58,13 +59,13 @@ internal class MinecraftTextLineReadProbe(
                 }
 
                 override fun visitEnd() {
+                    check(instrumented) { "The compiled lookup contains no instrumented integer-array loads." }
                     super.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_SYNTHETIC, fieldName, "I", null, null).visitEnd()
                     super.visitEnd()
                 }
             },
             0,
         )
-        check(0 < sites) { "The compiled lookup contains no instrumented integer-array loads." }
         val type = MethodHandles.privateLookupIn(original, MethodHandles.lookup()).defineHiddenClass(writer.toByteArray(), true, ClassOption.NESTMATE).lookupClass()
         val constructor = type.getDeclaredConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, original.getDeclaredField("run").type, IntArray::class.java, IntArray::class.java)
         check(constructor.trySetAccessible())

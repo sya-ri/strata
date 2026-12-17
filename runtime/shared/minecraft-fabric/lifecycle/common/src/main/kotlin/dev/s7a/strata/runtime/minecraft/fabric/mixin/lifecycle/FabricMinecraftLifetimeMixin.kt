@@ -34,7 +34,7 @@ private abstract class FabricMinecraftLifetimeMixin {
     ) {
         val result = runCatching { original.call(renderLevel) }
         FabricMinecraftCanvasHooks.afterFrame(result.exceptionOrNull())
-        result.getOrThrow()
+        val _ = result.getOrThrow()
     }
 
     @Inject(method = ["reloadResourcePacks()Ljava/util/concurrent/CompletableFuture;"], at = [At("HEAD")])

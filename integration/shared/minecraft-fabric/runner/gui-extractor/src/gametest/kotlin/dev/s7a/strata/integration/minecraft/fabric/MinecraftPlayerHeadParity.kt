@@ -17,7 +17,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.PlayerFaceExtractor
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.PlayerSkin
 import java.nio.file.Files
@@ -131,22 +130,12 @@ internal object MinecraftPlayerHeadParity {
 
     private class DeterministicPlayerHeadScreen(
         private val skin: PlayerSkin,
-    ) : Screen(Component.literal("Player head parity")) {
-        override fun extractBackground(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
+    ) : ReferenceScreen(Component.literal("Player head parity")) {
+        override fun drawBackground(graphics: GuiGraphicsExtractor) {
             graphics.fill(0, 0, width, height, OPAQUE_BLACK)
         }
 
-        override fun extractRenderState(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
+        override fun drawRenderState(graphics: GuiGraphicsExtractor) {
             PlayerFaceExtractor.extractRenderState(graphics, skin, 20, 20, 24)
         }
     }

@@ -1,0 +1,54 @@
+name: Cache client asset objects
+description: Share content-addressed downloads while Loom still resolves the selected index and verifies each hash.
+inputs:
+  directory:
+    description: Product checkout containing the paired runtimes
+    default: .
+  version:
+    description: Selected client version, or empty for full verification
+    default: ''
+outputs:
+  stage:
+    description: Whether a successful check should stage the objects missing from the shared cache
+    value: ${{ steps.extra.outcome == 'success' && steps.extra.outputs.cache-hit != 'true' }}
+runs:
+  using: composite
+  steps:
+    - name: Select shared objects
+      id: inventory
+      working-directory: ${{ inputs.directory }}
+      shell: bash
+      env:
+        CLIENT_VERSION: ${{ inputs.version }}
+      run: python3 -B "$GITHUB_ACTION_PATH/inventory.py"
+    - name: Restore and save from the designated client
+      if: steps.inventory.outputs.seed == 'true'
+      uses: actions/cache@v6
+      with:
+        key: ${{ steps.inventory.outputs.key0 }}
+        path: ${{ steps.inventory.outputs.objects }}
+    - name: Restore shared objects
+      id: shared
+      if: steps.inventory.outputs.seed != 'true' && steps.inventory.outputs.key0 != ''
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.inventory.outputs.key0 }}
+        path: ${{ steps.inventory.outputs.objects }}
+    - name: Restore remaining objects for full verification
+      id: remaining
+      if: steps.inventory.outputs.key1 != ''
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.inventory.outputs.key1 }}
+        path: ${{ steps.inventory.outputs.objects }}
+    - name: Restore additional objects and save new downloads on success
+      id: extra
+      if: steps.shared.outputs.cache-hit == 'true' && (steps.inventory.outputs.key1 == '' || steps.remaining.outputs.cache-hit == 'true')
+      uses: actions/cache@v6
+      with:
+        key: loom-extra-${{ inputs.version || 'all' }}-${{ steps.inventory.outputs.key0 }}-${{ steps.inventory.outputs.key1 }}
+        path: ${{ runner.temp }}/loom-extra-objects
+    - name: Install additional objects or record the shared inventory
+      if: steps.extra.outcome == 'success'
+      shell: bash
+      run: python3 -B "$GITHUB_ACTION_PATH/objects.py" ${{ steps.extra.outputs.cache-hit == 'true' && 'restore' || 'record' }}

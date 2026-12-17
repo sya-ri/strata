@@ -24,6 +24,6 @@ private abstract class FabricMinecraftCanvasRenderFrameMixin {
     ) {
         val result = runCatching { original.call(renderLevel) }
         FabricMinecraftCanvasHooks.afterFrame(result.exceptionOrNull())
-        result.getOrThrow()
+        val _ = result.getOrThrow()
     }
 }

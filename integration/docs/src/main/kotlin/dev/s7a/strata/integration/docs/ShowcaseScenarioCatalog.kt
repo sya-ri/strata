@@ -480,7 +480,12 @@ internal object ShowcaseScenarioCatalog {
         require(componentSourcePaths.none(completeScreenSourcePaths::contains)) {
             "A dedicated component showcase must not reuse a complete-screen source."
         }
-        val sources = listOf(overview.source) + components.map { scenario -> scenario.source } + screens.map { scenario -> scenario.source }
+        val sources =
+            buildList {
+                add(overview.source)
+                components.mapTo(this) { scenario -> scenario.source }
+                screens.mapTo(this) { scenario -> scenario.source }
+            }
         sources.groupBy { source -> source.slug }.forEach { (slug, references) ->
             require(references.distinctBy { reference -> reference.relativePath to reference.slug }.size == 1) {
                 "Showcase source slug $slug identifies multiple regions."

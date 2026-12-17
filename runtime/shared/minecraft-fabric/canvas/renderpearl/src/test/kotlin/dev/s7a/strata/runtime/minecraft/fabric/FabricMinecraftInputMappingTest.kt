@@ -21,7 +21,6 @@ import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.PreeditEvent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -89,12 +88,12 @@ internal class FabricMinecraftInputMappingTest {
                 InputConstants.MOD_SUPER or
                 InputConstants.MOD_CAPS_LOCK or
                 InputConstants.MOD_NUM_LOCK
-        val native = KeyEvent(InputConstants.KEY_RETURN, 17, flags)
+        val native = nativeKeyEvent(InputConstants.KEY_RETURN, 17, flags)
         val modifiers = KeyboardModifiers(shift = true, control = true, alt = true, superKey = true, capsLock = true, numLock = true)
         assertEquals(KeyboardEvent.Press(KeyCode.Enter, InputConstants.KEY_RETURN, modifiers), mapMinecraftKeyPress(native))
         assertEquals(KeyboardEvent.Release(KeyCode.Enter, InputConstants.KEY_RETURN, modifiers), mapMinecraftKeyRelease(native))
-        assertEquals(KeyCode.Unknown, mapMinecraftKeyPress(KeyEvent(0, 0, 0))?.key)
-        assertNull(mapMinecraftKeyPress(KeyEvent(-1, 0, 0)))
+        assertEquals(KeyCode.Unknown, mapMinecraftKeyPress(nativeKeyEvent(0, 0, 0))?.key)
+        assertNull(mapMinecraftKeyPress(nativeKeyEvent(-1, 0, 0)))
     }
 
     @Test
@@ -129,13 +128,13 @@ internal class FabricMinecraftInputMappingTest {
                 SDLScancode.SDL_SCANCODE_APPLICATION to KeyCode(348),
             )
         keys.forEach { (physical, expected) ->
-            val event = checkNotNull(mapMinecraftKeyPress(KeyEvent(physical, '別'.code, 0)))
+            val event = checkNotNull(mapMinecraftKeyPress(nativeKeyEvent(physical, '別'.code, 0)))
             assertEquals(expected, event.key)
             assertEquals(physical, event.scanCode)
         }
         // These integers were navigation keys in GLFW but identify unrelated or unsupported SDL keys.
         for (oldCode in listOf(KeyCode.Enter.value, KeyCode.Tab.value, KeyCode.Delete.value, Int.MAX_VALUE)) {
-            assertEquals(KeyCode.Unknown, mapMinecraftKeyPress(KeyEvent(oldCode, InputConstants.KEY_RETURN, 0))?.key)
+            assertEquals(KeyCode.Unknown, mapMinecraftKeyPress(nativeKeyEvent(oldCode, InputConstants.KEY_RETURN, 0))?.key)
         }
     }
 
@@ -154,7 +153,7 @@ internal class FabricMinecraftInputMappingTest {
             for (bit in 0..15) {
                 val flag = 1 shl bit
                 if (mask and flag != 0) {
-                    assertEquals(expected, mapMinecraftKeyPress(KeyEvent(InputConstants.KEY_A, 0, flag))?.modifiers)
+                    assertEquals(expected, mapMinecraftKeyPress(nativeKeyEvent(InputConstants.KEY_A, 0, flag))?.modifiers)
                 }
             }
         }

@@ -18,17 +18,25 @@ public class MinecraftMemoryFontAssetSource(
 
     init {
         checkedFontPaths(files.keys, limits)
-        var total = 0L
-        files.values.forEach { bytes ->
-            requireFontLimit(bytes.size.toLong(), limits.maxAssetBytes.toLong(), "in-memory asset bytes")
-            requireFontLimit(bytes.size.toLong(), limits.maxInputBytes - total, "in-memory source bytes")
-            total += bytes.size
-        }
+        checkAssetSizes(files.values, limits)
         files.keys.forEach { path -> path.checkedFontSourcePath() }
         this.files = files.mapValues { (_, bytes) -> bytes.copyOf() }
     }
 
     private val filePaths: Set<String> = this.files.keys.toSet()
+
+    private fun checkAssetSizes(
+        assets: Collection<ByteArray>,
+        limits: MinecraftFontLoadLimits,
+    ) {
+        var total = 0L
+        for (bytes in assets) {
+            val size = bytes.size.toLong()
+            requireFontLimit(size, limits.maxAssetBytes.toLong(), "in-memory asset bytes")
+            requireFontLimit(size, limits.maxInputBytes - total, "in-memory source bytes")
+            total += size
+        }
+    }
 
     /**
      * Copies an in-memory source using default ceilings while retaining the existing constructor signature.

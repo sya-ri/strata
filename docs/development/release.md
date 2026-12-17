@@ -16,18 +16,23 @@ Leave `prepared_run_id` empty only for the first preparation.
 The protected `release` environment controls signing and publication credentials.
 
 Unsigned full-product verification and Qodana start independently after signed-source admission.
-Initial verification defaults to `verification_topology=partitioned`, with isolated common, browser and complete Minecraft-version checks and Kover after its JVM producers.
+Initial verification defaults to `verification_topology=partitioned`, with isolated common, publication inventory, browser and complete Minecraft-version checks and Kover after its JVM producers.
 It derives the selected product's original full-command graph and requires every transitive task before signing; it does not use PR changed-path selection.
 Use `verification_topology=full` for the original single-runner command, including when qualifying a product whose ownership model predates the partitioned route.
-Its task observer disables up-to-date and build-cache reuse for tasks implementing Gradle's `VerificationTask` contract while retaining reusable dependency and compilation inputs.
+The single runner installs native dependencies while resolving npm packages, then waits for both phases to succeed before installing browsers.
+The task observer disables up-to-date and build-cache reuse for tasks implementing Gradle's `VerificationTask` contract while retaining reusable dependency and compilation inputs.
 Only **Prepare release** accesses the protected signing environment, after both verification and all required analysis succeed.
 Its gate checks the actual product and controller checkouts, signed tag object, producer run and attempt, analysis report digests, and the complete verification artifact's downloaded digest and receipt inventory.
 Missing, failed, cancelled, skipped, wrong-revision, or altered required evidence prevents signing and preparation reuse.
 Successful verification from an earlier attempt of the same run remains attributable when only failed jobs are rerun.
 
 Preparation builds and signs the artifacts and checks standalone Maven fixtures in a new isolated Maven repository, including the nested consumer builds.
+When the product and controller commits match, explicit task paths configure the published runtimes on demand without loading the versioned game test projects again.
+Preparation of a different revision retains the original full configuration.
 The authoring fixture loads `strata-detekt-rules` by its coordinate and verifies every [guide example](../guides/authoring-checks.md): corrected code has no findings, while incorrect code triggers exactly one finding per rule.
 Before browser verification, it installs Chromium, Firefox, WebKit, and their Linux system dependencies using the tagged product's pinned Playwright CLI.
+Kotlin/JS tests use the runner's Chrome through Karma, as they do in PR checks.
+This keeps the host's browser sandbox in effect.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.
 It applies the tagged runtime's declared Loom plugin before the root build configures that publication, so Maven and Gradle sources metadata refer to the same remapped JAR.
 It removes only that exact duplicate pair; an unexpected sources inventory fails preparation.
@@ -74,7 +79,11 @@ Phases that never reach screenshot capture are recorded without requiring nonexi
 Signing diagnostics are retained separately from both unsigned evidence and immutable publication inputs.
 The result summary validates the reusable archive before offering its original producer run/attempt and digest with exact destination-only retry inputs.
 Unexpected skips and cancellation fail result aggregation.
-Inspect the primary cause before retrying: compiler errors, assertions, quality findings and integrity conflicts require a correction, while a demonstrated transient infrastructure failure may justify rerunning only failed jobs and their dependents.
+Before any product task runs, the verification controller permits one retry after 60 seconds for Maven Central HTTP 429 or a specific interrupted Loom progress operation while downloading a Minecraft client or server JAR.
+The original log and phase record remain in the evidence bundle under `rate-limited/` or `interrupted-download/` respectively.
+Inspect the primary cause before retrying.
+Compiler errors, assertions, quality findings and integrity conflicts require a correction.
+For a demonstrated transient infrastructure failure, rerun only failed jobs and their dependents.
 A rerun retains the original controller revision; a controller fix requires a new dispatch using the original successful `prepared_run_id`.
 The signing gate also refuses another preparation when the same run already saved a signed archive; select its original producer for recovery.
 
@@ -87,12 +96,26 @@ All topologies share production's verification, analysis, signed packaging, stan
 `serial` waits for analysis before starting verification; `overlap` starts both independently.
 Every topology uses a separate signing runner, so comparisons include its setup cost.
 
-`partitioned` overlaps analysis with complete verification on isolated common, browser and versioned Minecraft runners, with at most eight verification shards running concurrently.
-Its planner exports the selected product's original full-command graph and derives check owners and all supported Minecraft versions from that product.
+`partitioned` overlaps analysis with complete verification on up to 28 runners for common and browser checks, publication inventory, build logic and versioned Minecraft clients.
+Every release topology runs one [complete product scan](ci.md#qodana-model) and passes its report digest to the signing gate.
+The verification planner exports the selected product's original full-command graph and derives check owners and all supported Minecraft versions from that product.
+If Gradle initially reports only the tasks needed to load the included plugin, a second dry run inventories the included check and must preserve every bootstrap task.
 Planning does not execute or satisfy verification.
 Each shard runs real checks and retains its own reports, source identity, command, runner profile and producer attempt.
-The browser shard keeps the shared API/core JVM and JS checks together for complete multiplatform test reports; common coverage still runs its own fresh JVM producers.
-Aggregation verifies immutable artifact bytes and requires every planned shard plus coverage of every task in the original transitive graph before the existing signing gate can pass.
+When the full graph includes published host verification, the root and component benchmark checks run together with all adapters configured and verify every published ABI.
+The common, Web and Minecraft checks then leave the compiler ABI checks to that inventory.
+Common coverage requests every HTML and XML report by its full task path and configures projects on demand.
+When a versioned runtime has a JVM test, a Kover verification task and both report tasks in that graph, common coverage runs its test and coverage gate together.
+Its Minecraft shard still runs the integration tests and both loaded clients.
+Products without that inventory retain the full common configuration.
+When the full graph includes the build logic check, a separate runner verifies the included build while common coverage runs.
+Browser dependency resolution uses the complete JavaScript workspace without configuring Minecraft adapters.
+When the full graph includes the published inventory, aggregate JVM coverage and both reports for all four JVM-backed Web projects, one Gradle invocation runs common and Web checks together.
+It explicitly requests all JavaScript projects and lets Kover, the multiplatform test reports and browser parity consume the same fresh JVM results.
+The combined runner must still produce successful npm and browser installation records.
+Products missing any of the required checks, test tasks or reports retain separate common and Web runners with independent JVM results.
+Aggregation downloads up to four shard archives concurrently, verifies each immutable artifact and records the producers in plan order.
+It requires every planned shard and coverage of every task in the original transitive graph before the signing gate can pass.
 Successful shards from an earlier attempt of the same run remain attributable when only failed jobs are rerun; a changed product, controller or plan cannot reuse them.
 Production uses the qualified partitioned topology by default and retains `full` as an explicit fallback.
 The [qualification evidence](https://github.com/sya-ri/strata/pull/482) compares one unchanged product with the complete command, including original task, test and diagnostic inventories, actual toolchains, runner image and signed preparation.
@@ -115,14 +138,19 @@ The local preparation fixture exercises real Gradle signatures, an initially emp
 Ordinary controller fixtures exercise failed/cancelled gates, late assertions, transient read failures, altered evidence, original-archive recovery and uncertain publication writes.
 
 Use one unchanged product/task inventory, toolchains and runner class for matched trials, record both controller revisions, alternate order, and retain cold/warm reusable-input conditions without caching acceptance evidence.
-The current rehearsal uses the ordinary read-only Gradle cache policy; its first samples do not establish controlled cold/warm performance parity.
+Rehearsal reads existing Gradle caches, and the unsigned planner can share its resolved dependencies with subsequent jobs on a cache miss.
+The first samples do not establish controlled cold/warm performance parity.
 Job/step timestamps, phase durations and aggregate runner-minutes by OS are retained with their revision and attempt identities.
+When GitHub carries a completed job into a new attempt under another ID, the timing report links it to the original execution and counts its runner time once.
+A new execution of the same job counts separately.
 Verification also records actual installed Java versions, runner image/architecture, logical processor count and hashes of the selected toolchain catalog and wrapper inputs.
 The summary labels unavailable resource/dependency-ready observations and excludes its still-running result job and post-summary time.
 Compare preparation-to-ready time, medians and ranges over at least three matched repetitions where practical; public visibility and Pages are separate milestones.
 No elapsed-time saving, full-matrix equivalence or Central-read speedup is established by controller fixtures alone.
 After independently checking the producer and ZIP digests, extract each successful verification artifact and run `python3 release/compare-verification.py <baseline-directory> <candidate-directory>`.
 The retained comparison requires the unchanged product and full-command contract, validates each receipt inventory, and checks transitive tasks, diagnostic paths, JUnit case identities and multiplicities, failures, toolchains and runner classes.
+Karma includes the Chrome version in Kotlin/JS case names.
+If a runner image update changes those names, exclude the pair and repeat the measurement with matching browsers.
 Shared prerequisites may run in multiple shards, so extra fresh evidence is allowed; missing baseline evidence is an error.
 Requalify ownership changes against the complete command before adopting them; read concurrency still requires its own measurements.
 
@@ -147,6 +175,8 @@ Do not shadow the repository read key with another environment value.
 Without the read key, accepted file IDs still prevent duplicate submissions, but public status and download verification are explicitly unchecked.
 A rejected configured read key is an error, not an instruction to skip verification.
 
+With the read key, reconciliation checks the identity and contents of existing files independently of the upload version catalog.
+Only missing files require upload tags.
 Before each CurseForge write, the client persists an attempting record and then records the accepted file ID.
 The attempt-qualified receipt is uploaded even on failure.
 Later runs validate historical receipts and their producer/digest before continuing; an uncertain write or missing prior receipt forbids another upload until reconciled.
@@ -157,6 +187,7 @@ Upload acceptance does not imply moderation approval.
 
 `publication-status.yml` reads successful publication receipts on completion and hourly.
 It checks anonymous Modrinth version visibility and Hangar visibility, plus CurseForge status when the optional read key exists, then requests one protected verification run using the original preparation.
+The monitor checks up to four versions or files at a time within each service and stops before the next batch if any item is pending.
 It neither retries uploads nor changes project descriptions or moderation state.
 A failed verification requires inspection and an explicit retry.
 The run summary and independent destination receipts distinguish accepted uploads, pending moderation, verified downloads, and unchecked CurseForge status.
@@ -175,10 +206,14 @@ Reader Markdown stays on GitHub; Dokka and Web demos form the Pages site.
 `pages.yml` runs for documentation inputs on `master`, or with `release_tag` to add a newly published release.
 The release workflow dispatches that addition separately from binary publication.
 The Pages job restores rendered history from `gh-pages`, generates a missing new release once, and passes existing release directories to the plugin without rebuilding their tags.
+For a missing release it checks out the commit verified against the signed tag.
+When the project settings and documentation build match the controller, the release uses the same single integration target as development and keeps every runtime for Dokka.
+Other tags use their complete project model.
 The first migration imports historical HTML from a successful Pages artifact and adds each version's `version.json` metadata.
 If neither saved history nor an eligible migration artifact exists, migration stops and requires the existing rendered site.
 
 The same generated site is validated, committed to `gh-pages`, uploaded, and deployed through GitHub Pages.
+Staging checks that every saved release retains its source receipt and adds the validated site directly to the Pages worktree's Git index, avoiding a second copy of the site.
 Source receipts retain each version's tag and commit; source links are checked against their own version rather than the development revision.
 Actions retains deployment artifacts for 30 days, while `gh-pages` stores the reusable rendered history.
 The new `older/` layout has no redirects for former URLs.

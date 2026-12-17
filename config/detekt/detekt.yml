@@ -3,6 +3,9 @@
 # ReturnCount is disabled because early returns make validation and lifecycle failure paths more direct.
 # MaxLineLength is disabled because code and documentation break at semantic boundaries instead of a fixed column.
 style:
+  # Keep escaped line endings explicit in byte-stable reports and protocol fixtures.
+  StringShouldBeRawString:
+    active: false
   # Mixin loads these private classes and supplies callback signatures through native injection contracts.
   UnusedPrivateClass:
     ignoreAnnotated:

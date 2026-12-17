@@ -1,7 +1,6 @@
 package dev.s7a.strata.integration.minecraft.fabric
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
 /**
@@ -10,22 +9,12 @@ import net.minecraft.network.chat.Component
  */
 internal class MinecraftNativeNumericFontScreen(
     private val fonts: MinecraftNativeNumericFonts,
-) : Screen(Component.literal("Independent numeric font oracle")) {
-    override fun extractBackground(
-        graphics: GuiGraphicsExtractor,
-        mouseX: Int,
-        mouseY: Int,
-        partialTick: Float,
-    ) {
+) : ReferenceScreen(Component.literal("Independent numeric font oracle")) {
+    override fun drawBackground(graphics: GuiGraphicsExtractor) {
         graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), MinecraftFontParityFixture.BACKGROUND)
     }
 
-    override fun extractRenderState(
-        graphics: GuiGraphicsExtractor,
-        mouseX: Int,
-        mouseY: Int,
-        partialTick: Float,
-    ) {
+    override fun drawRenderState(graphics: GuiGraphicsExtractor) {
         fonts.text(graphics)
     }
 }

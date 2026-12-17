@@ -108,22 +108,15 @@ internal class ApiContractTest {
             translated.arguments,
         )
         assertEquals(listOf(UiText.Literal("a"), UiText.Literal("b")), concatenated.parts)
-        assertEquals(
-            translated,
-            UiText.Translated(
-                "greeting",
-                listOf(UiTextArgument.IntValue(4), UiTextArgument.LongValue(5)),
-                TranslationFallback.UseKey,
-            ),
-        )
         val equalTranslated =
             UiText.Translated(
                 "greeting",
                 listOf(UiTextArgument.IntValue(4), UiTextArgument.LongValue(5)),
                 TranslationFallback.UseKey,
             )
-        assertEquals(translated.hashCode(), equalTranslated.hashCode())
-        assertEquals(UiText.Translated("key", "fallback").fallback, TranslationFallback.Literal("fallback"))
+        assertEquals(expected = equalTranslated, actual = translated)
+        assertEquals(expected = equalTranslated.hashCode(), actual = translated.hashCode())
+        assertEquals(expected = TranslationFallback.Literal("fallback"), actual = UiText.Translated("key", "fallback").fallback)
         assertConcatenationValueSemantics()
         val typedArguments =
             listOf(

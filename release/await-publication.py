@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Poll approved distributions and request one protected final verification per completed release run."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
@@ -60,7 +61,8 @@ def read_bundle(artifact, archive, run):
             raise ValueError("Publication archive inventory differs.")
         evidence = {}
         for entry in bundle.infolist():
-            if entry.is_dir():
+            # The controller's recovery history grows across attempts and is never approval evidence.
+            if entry.is_dir() or entry.filename == "recovery.json":
                 continue
             if entry.file_size > 256 * 1024 or not re.fullmatch(r"(?:modrinth-receipts/|curseforge/|hangar/)?[a-z_-]+\.json", entry.filename):
                 raise ValueError("Unexpected publication archive entry.")
@@ -90,6 +92,18 @@ def service_json(url, headers=None):
         raise ValueError("Publication status read failed.") from None
 
 
+def all_ready(items, check):
+    """Limit outstanding reads and stop after the first batch still in moderation."""
+    limit = 4
+    with ThreadPoolExecutor(max_workers=limit) as pool:
+        for offset in range(0, len(items), limit):
+            # Observe errors from the entire batch even when an earlier item is pending.
+            results = list(pool.map(check, items[offset:offset + limit]))
+            if not all(results):
+                return False
+    return True
+
+
 def distributions_ready(request, evidence):
     """Check observable destinations; absent optional credentials never imply CurseForge approval."""
     selected = request["destinations"]
@@ -104,10 +118,14 @@ def distributions_ready(request, evidence):
         expected = {version for record in records for version in record.get("listed", [])}
         if not expected:
             raise ValueError("Modrinth receipt has no listed versions.")
-        for version in sorted(expected):
+
+        def listed(version):
             remote = service_json("https://api.modrinth.com/v2/project/" + project_id + "/version/" + quote(version, safe=""))
-            if not remote or remote.get("project_id") != project_id or remote.get("version_number") != version or remote.get("status") != "listed":
-                return False
+            return (remote and remote.get("project_id") == project_id and remote.get("version_number") == version
+                    and remote.get("status") == "listed")
+
+        if not all_ready(sorted(expected), listed):
+            return False
     if selected["curseforge"]:
         receipt = evidence["curseforge/receipt.json"]
         if receipt.get("sourceCommit") != request["sourceCommit"] or receipt.get("tag") != request["tag"]:
@@ -115,22 +133,25 @@ def distributions_ready(request, evidence):
         project_id = receipt["projectId"]
         if type(project_id) is not int or project_id <= 0 or not receipt["files"]:
             raise ValueError("CurseForge receipt is incomplete.")
+        file_ids = [record.get("fileId") for record in receipt["files"].values()]
+        if any(type(item) is not int or item <= 0 for item in file_ids) or len(set(file_ids)) != len(file_ids):
+            return False
         read_key = os.environ.get("CURSEFORGE_API_KEY", "")
-        if not read_key:
-            print(request["tag"] + ": CurseForge public status is not checked (no read API key)")
-        for record in receipt["files"].values():
-            file_id = record.get("fileId")
-            if type(file_id) is not int or file_id <= 0:
-                return False
-            if not read_key:
-                continue
+
+        def available(file_id):
             remote = service_json(f"https://api.curseforge.com/v1/mods/{project_id}/files/{file_id}", {"x-api-key": read_key})
             if not remote:
                 return False
             file = remote["data"]
             status = curseforge.FileStatus(file["fileStatus"])
-            if status not in {curseforge.FileStatus.APPROVED, curseforge.FileStatus.RELEASED} or file.get("isAvailable") is not True:
-                return False
+            return (file.get("id") == file_id and file.get("modId") == project_id
+                    and status in {curseforge.FileStatus.APPROVED, curseforge.FileStatus.RELEASED}
+                    and file.get("isAvailable") is True)
+
+        if not read_key:
+            print(request["tag"] + ": CurseForge public status is not checked (no read API key)")
+        elif not all_ready(file_ids, available):
+            return False
     if selected["hangar"]:
         receipt = evidence["hangar/receipt.json"]
         if receipt.get("sourceCommit") != request["sourceCommit"] or receipt.get("version") != request["tag"][1:] or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", receipt.get("namespace", "")):
@@ -171,6 +192,9 @@ def main():
     cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat().replace("+00:00", "Z")
     for run in runs:
         if run.get("created_at", "") < cutoff or run.get("conclusion") != "success" or not run.get("display_title", "").startswith("Publish release "):
+            continue
+        title = re.fullmatch(r"Publish release (v[0-9.]+) \(([0-9a-f]{40})\) - CurseForge (?:true|false)", run["display_title"])
+        if title and verification_requested({"tag": title[1], "sourceCommit": title[2]}, run, runs):
             continue
         artifacts = receipts.pages(f"{prefix}/actions/runs/{run['id']}/artifacts", "artifacts")
         suffix = f"-{run['id']}-{run['run_attempt']}"

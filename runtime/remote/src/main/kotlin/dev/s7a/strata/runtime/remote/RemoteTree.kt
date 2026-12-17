@@ -26,11 +26,26 @@ public class RemoteTree(
         requireRemoteCapacity(nodes.size <= limits.treeNodes, "Remote tree exceeds its node limit.")
         val index = nodes.associateBy { it.declaration.identity }
         require(index.size == nodes.size) { "Duplicate remote component identity." }
-        var visited = 0
-        var levels = 0
         val identities = HashSet<Long>()
         val overlays = HashSet<Long>()
-        val pendingIdentities = LongArray(maxOf(1, nodes.size))
+        depth = validateTopology(index, identities, overlays, limits)
+        this.nodes = index
+        overlayNodes = overlays
+        declarationCount = identities.size
+    }
+
+    /**
+     * Collects all declaration and overlay identities in one bounded traversal and returns the maximum depth.
+     */
+    private fun validateTopology(
+        index: Map<Long, RemoteNode>,
+        identities: MutableSet<Long>,
+        overlays: MutableSet<Long>,
+        limits: RemoteLimits,
+    ): Int {
+        var visited = 0
+        var levels = 0
+        val pendingIdentities = LongArray(maxOf(1, index.size))
         val pendingDepths = IntArray(pendingIdentities.size)
         var pending = 1
         pendingIdentities[0] = root
@@ -59,10 +74,7 @@ public class RemoteTree(
             }
         }
         require(visited == index.size) { "Remote tree contains unreachable records." }
-        this.nodes = index
-        overlayNodes = overlays
-        declarationCount = identities.size
-        depth = levels
+        return levels
     }
 
     /**

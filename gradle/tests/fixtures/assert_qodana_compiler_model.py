@@ -80,6 +80,20 @@ try:
 finally:
     checker.url_path = resolve_url
 assert library_resolutions and all(count <= library_edge_budget[edge] for edge, count in library_resolutions.items()), library_resolutions.most_common(5)
+if any(entry["java"] == project_java for entry in checker.read_json(root / "build/qodana/compiler-sdks.json")["sdks"]):
+    metadata = root / ".idea/misc.xml"
+    original_metadata = metadata.read_bytes()
+    changed_metadata = ET.fromstring(original_metadata)
+    changed_metadata.find("./component[@name='ProjectRootManager']").set("project-jdk-name", "unregistered")
+    metadata.write_bytes(ET.tostring(changed_metadata, encoding="utf-8"))
+    try:
+        checker.verify_model(root, model_path, "", java_path)
+    except ValueError as failure:
+        assert "project SDK" in str(failure), failure
+    else:
+        raise AssertionError("Accepted an unregistered project SDK despite a matching compiler")
+    finally:
+        metadata.write_bytes(original_metadata)
 example_owner = next(owner for owner in inventory["projects"] if owner["project"] == ":example-consumer")
 example_iml = root / example_owner["iml"]
 original_example = example_iml.read_bytes()

@@ -31,7 +31,7 @@ internal class IncompatibleComponentActionTest {
                     SelectionList(listOf("row"), { it.length }, selection, IntSize(16, 20), 10,
                         modifier = Modifier.onSelectionChange<String> { }) { Text(it) }
                 }
-                """.trimIndent(),
+                """.trimIndent().let(AuthoringRuleFixture::publicSnippet),
             )
         assertEquals(5, findings.size)
     }
@@ -61,7 +61,7 @@ internal class IncompatibleComponentActionTest {
                         .onAction(ComponentActions.SelectionChange) { ActionResult.Consumed }
                     SelectionList(listOf("row"), { it.length }, selection, IntSize(16, 20), 10, modifier = chain) { Text(it) }
                 }
-                """.trimIndent(),
+                """.trimIndent().let(AuthoringRuleFixture::publicSnippet),
             )
         assertEquals(0, findings.size)
     }
@@ -89,7 +89,7 @@ internal class IncompatibleComponentActionTest {
                     CycleButton(generic, modifier = Modifier.change(generic) { })
                     CycleButton(generic, modifier = Modifier.change<List<*>> { })
                 }
-                """.trimIndent(),
+                """.trimIndent().let(AuthoringRuleFixture::publicSnippet),
             )
         assertEquals(0, findings.size)
     }

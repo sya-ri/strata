@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResource
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
-import net.minecraft.client.renderer.texture.AbstractTexture
 
 /**
  * Owns portable-image or command-metadata staging images until the enclosing generation's upload fence completes.
@@ -39,8 +38,8 @@ internal class FabricMinecraftUploadPixels {
     @JvmSynthetic
     internal fun initialize(
         composition: FabricMinecraftCompositionMap,
-        sources: List<AbstractTexture?>,
-        retain: (AbstractTexture, NativeGuiResource) -> Unit,
+        sources: List<FabricTexture?>,
+        retain: (FabricTexture, NativeGuiResource) -> Unit,
     ) {
         val axes = composition.indices
         val nativeIndices = stage(axes.size, axes::argbAt)

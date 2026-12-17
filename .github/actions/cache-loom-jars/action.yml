@@ -1,0 +1,47 @@
+name: Cache Minecraft distribution JARs
+description: Reuse only the client, server and merged JARs used by complete Loom builds on Linux.
+inputs:
+  directory:
+    description: Product checkout containing the target builds and catalog
+    default: .
+  save-key:
+    description: Key from a restore miss, supplied only by a successful producer
+    default: ''
+outputs:
+  missing-key:
+    description: Distribution archive to prepare on a cache miss
+    value: ${{ steps.restore.outputs.cache-hit != 'true' && steps.restore.outputs.cache-primary-key || '' }}
+runs:
+  using: composite
+  steps:
+    - name: Identify distribution inputs
+      id: inventory
+      if: inputs.save-key == ''
+      working-directory: ${{ inputs.directory }}
+      shell: bash
+      run: |
+        export LC_ALL=C
+        hash=$(sha256sum gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties runtime/minecraft-fabric-*/build.gradle.kts | sha256sum | cut -d ' ' -f 1)
+        echo "key=loom-jars-$RUNNER_OS-$hash" >> "$GITHUB_OUTPUT"
+    - name: Restore distribution archive
+      id: restore
+      if: inputs.save-key == ''
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/loom-distribution.tar.zst
+        key: ${{ steps.inventory.outputs.key }}
+    - name: Restore distribution JARs
+      if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: python3 -B gradle/loom-jar-cache.py restore distribution
+    - name: Pack distribution JARs
+      id: archive
+      if: inputs.save-key != ''
+      shell: bash
+      run: python3 -B gradle/loom-jar-cache.py pack distribution
+    - name: Save distribution archive
+      if: steps.archive.outputs.ready == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/loom-distribution.tar.zst
+        key: ${{ inputs.save-key }}

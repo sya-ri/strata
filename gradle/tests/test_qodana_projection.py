@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 
 
@@ -19,6 +20,105 @@ SPEC.loader.exec_module(DECLARATIONS)
 
 class QodanaProjectionTest(unittest.TestCase):
     """Keep forgery controls independent from the Gradle model projection implementation."""
+
+    def test_only_native_imported_library_names_use_windows_separators(self):
+        name = r"C:\Dependency Store\library.jar"
+        with patch.object(DECLARATIONS, "os") as host:
+            host.name = "nt"
+            self.assertEqual(DECLARATIONS.imported_library_url(name), "C:/Dependency Store/library.jar")
+            self.assertEqual(DECLARATIONS.imported_library_url(r"D:\build\classes"), "D:/build/classes")
+            for alias in (r"C:\dir\..\a.jar", r"C:\.\a.jar", r"C:\\a.jar", r"C:\dir/a.jar", r"C:\a.jar:stream"):
+                with self.subTest(alias=alias), self.assertRaisesRegex(ValueError, "non-canonical"):
+                    DECLARATIONS.imported_library_url(alias)
+            host.name = "posix"
+            self.assertEqual(DECLARATIONS.imported_library_url(name), name)
+        for value in (name, r"jar://C:\dir\a.jar!/", r"file://$PROJECT_DIR$\dir", r"\\server\share\a.jar", r"C:dir\a.jar"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "invalid model URL"):
+                DECLARATIONS.url_path(self.root, self.root, value, source=False)
+
+    def test_compiler_sdk_home_macro_preserves_exact_installation_and_jrt_module(self):
+        home = self.root.as_posix()
+        expand = DECLARATIONS.compiler_sdk_path
+        with patch.object(pathlib.Path, "home", return_value=self.root):
+            self.assertEqual(expand("$USER_HOME$/.jdks/17"), f"{home}/.jdks/17")
+            self.assertEqual(expand("jrt://$USER_HOME$/.jdks/17!/java.base"), f"jrt://{home}/.jdks/17!/java.base")
+            self.assertEqual(expand("$USER_HOME$/other/../jdk"), f"{home}/other/../jdk")
+            for value in (f"{home}/jdk", "$USER_HOME$other/jdk", "/other/$USER_HOME$/jdk", "jar://$USER_HOME$/jdk"):
+                self.assertEqual(expand(value), value)
+            with self.assertRaisesRegex(ValueError, "invalid compiler SDK path"):
+                expand(None)
+
+    def test_library_lookup_keeps_module_and_container_paths_distinct_for_one_verification(self):
+        lookup = DECLARATIONS.library_lookup(self.root)
+        alpha, beta = self.root / "alpha", self.root / "beta"
+        shared = "jar://$PROJECT_DIR$/shared.jar!/"
+        local = "jar://$MODULE_DIR$/local.jar!/"
+        with patch.object(DECLARATIONS, "url_path", wraps=DECLARATIONS.url_path) as resolve:
+            for owner in (alpha, beta):
+                self.assertEqual(lookup(owner, shared), self.root / "shared.jar")
+                self.assertEqual(lookup(owner, local), owner / "local.jar")
+            self.assertEqual(lookup(alpha, local), alpha / "local.jar")
+            self.assertEqual(resolve.call_count, 3)
+            self.assertEqual(lookup(alpha, "/data/project/a.jar", "/data/project"), self.root / "a.jar")
+            self.assertEqual(lookup(beta, "/data/project/a.jar", "/data"), self.root / "project/a.jar")
+            self.assertEqual(DECLARATIONS.library_lookup(self.root)(alpha, shared), self.root / "shared.jar")
+            self.assertEqual(resolve.call_count, 6)
+        with self.assertRaisesRegex(ValueError, "library URL"):
+            lookup(alpha, None)
+
+    def test_shared_root_lookup_keeps_split_modules_separate_from_project_fallbacks(self):
+        original = self.root / "shared/kotlin"
+        projected = self.root / "compiler-view"
+        resource = self.root / "shared/resources"
+        module = dict(module="alpha", project=":alpha", directory="alpha",
+                      roots=[dict(kind="Source", path="shared/kotlin")])
+        project = dict(module, roots=module["roots"] + [dict(kind="Resource", path="shared/resources")])
+        contents = [dict(path="file://$PROJECT_DIR$/alpha")]
+        analysis = Mock(side_effect=lambda name, path: projected if path == original else path)
+        matches = DECLARATIONS.shared_root_lookup(self.root, {"alpha": module}, [project], analysis)
+
+        self.assertTrue(matches("alpha", contents, "Source", original))
+        self.assertTrue(matches("alpha", contents, "Source", projected))
+        self.assertFalse(matches("alpha", contents, "TestSource", original))
+        self.assertFalse(matches("alpha", contents, "Source", original.parent))
+        self.assertFalse(matches("alpha", contents, "Source", original / "nested"))
+        analysis.assert_called_once_with("alpha", original)
+        self.assertTrue(matches("legacy", contents, "Resource", resource))
+        self.assertFalse(matches("alpha", contents, "Resource", resource))
+        self.assertFalse(matches("legacy", [], "Resource", resource))
+        other = dict(project, project=":other", module="other")
+        ambiguous = DECLARATIONS.shared_root_lookup(self.root, {}, [project, other], analysis)
+        self.assertFalse(ambiguous("legacy", contents, "Resource", resource))
+
+        updated = DECLARATIONS.shared_root_lookup(self.root, {"alpha": dict(module, roots=[])}, [], analysis)
+        self.assertFalse(updated("alpha", contents, "Source", projected))
+
+    def test_batched_module_parser_keeps_owners_and_rejects_a_later_invalid_file(self):
+        """A second module with the same name must use its own XML and its own source kind."""
+        parser = pathlib.Path(__file__).parents[1] / "verify-qodana-iml.py"
+        folders = [self.root / name for name in ("first", "second")]
+        for directory, kind in zip(folders, ("false", "true")):
+            directory.mkdir()
+            (directory / "module.iml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<module><component name="NewModuleRootManager"><content url="file://$MODULE_DIR$/">'
+                f'<sourceFolder url="file://$MODULE_DIR$/src" isTestSource="{kind}"/>'
+                '</content></component></module>', encoding="utf-8")
+        rows = [b"runtime\t1.20\tfirst\tmodule.iml", b"integration\t1.20\tsecond\tmodule.iml"]
+
+        def parse():
+            return subprocess.run([sys.executable, str(parser), str(self.root), "true"],
+                                  input=b"\n".join(rows) + b"\n", capture_output=True)
+
+        result = parse()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, rows[0] + b"\tSource\tfile://$MODULE_DIR$/src\n" +
+                         rows[1] + b"\tTestSource\tfile://$MODULE_DIR$/src\n")
+        (folders[1] / "module.iml").write_bytes(b"<module/>")
+        invalid = parse()
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn(b"XML declaration", invalid.stderr)
+        self.assertIn(b"second", invalid.stderr)
 
     def test_native_python_declared_target_rows_use_exact_lf_delimiters(self):
         script = (pathlib.Path(__file__).parents[1] / "verify-qodana-model.sh").read_text(encoding="utf-8")
@@ -51,7 +151,7 @@ class QodanaProjectionTest(unittest.TestCase):
             file = self.root / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(text, encoding="utf-8")
-            self.inventory["tracked"][path] = DECLARATIONS.sha256(file)
+            self.inventory["tracked"][path] = hashlib.sha256(file.read_bytes()).hexdigest()
         project = ET.Element("project")
         modules = ET.SubElement(ET.SubElement(project, "component", name="ProjectModuleManager"), "modules")
         for name in ("alpha", "beta"):
@@ -71,7 +171,7 @@ class QodanaProjectionTest(unittest.TestCase):
                 file.write_bytes(b"deterministic identity; working compilation is covered by TestKit")
                 outputs.append(dict(path=path, sourceSet="main" if production else "test", production=production, classes=classes, exists=True, files=self.files(path)))
             main_output = self.root / outputs[0]["path"]
-            compiler = dict(moduleName="fixture-" + name, jvmTarget="17", explicitApi="strict" if name == "alpha" else None, friends=[dict(path=main_output.as_posix(), exists=True, sha256=DECLARATIONS.sha256(main_output))])
+            compiler = dict(moduleName="fixture-" + name, jvmTarget="17", explicitApi="strict" if name == "alpha" else None, friends=[dict(path=main_output.as_posix(), exists=True, sha256=DECLARATIONS.CompilerFiles(self.root).digest(main_output))])
             owner = dict(project=":" + name, module=name, directory=name, iml=f"{name}/{name}.iml", roots=roots, outputs=outputs, native=True, compiler=compiler)
             self.inventory["projects"].append(owner)
             document = ET.Element("module", type="JAVA_MODULE", version="4")
@@ -159,7 +259,7 @@ class QodanaProjectionTest(unittest.TestCase):
 
     def files(self, path):
         """Hash authored sources or synthetic output identity for a single fixture directory."""
-        return {file.relative_to(self.root).as_posix(): DECLARATIONS.sha256(file) for file in (self.root / path).rglob("*") if file.is_file()}
+        return {file.relative_to(self.root).as_posix(): hashlib.sha256(file.read_bytes()).hexdigest() for file in (self.root / path).rglob("*") if file.is_file()}
 
     def write_iml(self, name, document):
         """Write the production XML declaration without permitting parser-dependent encodings."""
@@ -231,9 +331,34 @@ class QodanaProjectionTest(unittest.TestCase):
         classes.parent.mkdir(parents=True)
         metadata.write_bytes(b"module metadata")
         classes.write_bytes(b"compiled class")
-        declared = {"META-INF/module.kotlin_module": DECLARATIONS.sha256(metadata), "fixture/Value.class": DECLARATIONS.sha256(classes)}
+        declared = {"META-INF/module.kotlin_module": hashlib.sha256(metadata.read_bytes()).hexdigest(), "fixture/Value.class": hashlib.sha256(classes.read_bytes()).hexdigest()}
         expected = hashlib.sha256(json.dumps(declared, separators=(",", ":")).encode("utf-8")).hexdigest()
-        self.assertEqual(expected, DECLARATIONS.sha256(path))
+        snapshot = DECLARATIONS.CompilerFiles(self.root)
+        with patch.object(DECLARATIONS, "file_digest", wraps=DECLARATIONS.file_digest) as digest:
+            self.assertEqual({"directory-hash/" + name: value for name, value in declared.items()}, snapshot.files_at(path))
+            self.assertEqual(expected, snapshot.digest(path))
+            self.assertEqual(declared["fixture/Value.class"], snapshot.digest(classes))
+            self.assertEqual(2, digest.call_count)
+        classes.write_bytes(b"changed class")
+        self.assertNotEqual(expected, DECLARATIONS.CompilerFiles(self.root).digest(path))
+
+    def test_binary_digest_includes_the_last_short_block_and_empty_files(self):
+        snapshot = DECLARATIONS.CompilerFiles(self.root)
+        for name, data in [("large.jar", b"raw" * 100000 + b"tail"), ("empty.bin", b"")]:
+            path = self.root / name
+            path.write_bytes(data)
+            self.assertEqual(hashlib.sha256(data).hexdigest(), snapshot.digest(path))
+
+    def test_inventory_paths_are_canonical_and_local_to_one_verification(self):
+        with patch.object(DECLARATIONS, "repository_path", wraps=DECLARATIONS.repository_path) as resolve:
+            snapshot = DECLARATIONS.CompilerFiles(self.root)
+            for _ in range(2):
+                self.assertEqual(self.root / "shared/kotlin", snapshot.path("shared/kotlin"))
+            self.assertEqual(1, resolve.call_count)
+            with self.assertRaises(ValueError):
+                snapshot.path("shared/../shared/kotlin")
+            DECLARATIONS.CompilerFiles(self.root).path("shared/kotlin")
+            self.assertEqual(3, resolve.call_count)
 
     def test_each_declared_compiler_retains_the_shared_source_and_resource_contexts(self):
         owners = self.validate()
@@ -269,7 +394,7 @@ class QodanaProjectionTest(unittest.TestCase):
     def test_source_views_preserve_filters_without_importing_unselected_code(self):
         relative = "shared/kotlin/Excluded.kt"
         (self.root / relative).write_text("this source must remain excluded\n", encoding="utf-8")
-        self.inventory["tracked"][relative] = DECLARATIONS.sha256(self.root / relative)
+        self.inventory["tracked"][relative] = hashlib.sha256((self.root / relative).read_bytes()).hexdigest()
         for owner in self.inventory["projects"]:
             owner["roots"][0]["files"][relative] = self.inventory["tracked"][relative]
         self.project_source_views()
@@ -313,19 +438,22 @@ class QodanaProjectionTest(unittest.TestCase):
 
     def test_generated_views_cannot_become_authored_tracked_source(self):
         relative = self.view_path("alpha", "shared/kotlin") + "/Value.kt"
-        self.inventory["tracked"][relative] = DECLARATIONS.sha256(self.root / relative)
+        self.inventory["tracked"][relative] = hashlib.sha256((self.root / relative).read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError, "must not become tracked"):
             self.validate()
 
     def test_untracked_views_remain_visible_but_git_ignored_compiler_inputs_fail(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        views = DECLARATIONS.verify_source_views(self.root, self.inventory)
-        DECLARATIONS.verify_source_view_scope(self.root, views)
+        views, paths = DECLARATIONS.verify_source_views(self.root, self.inventory)
+        expected = sorted(path.relative_to(self.root).as_posix() for directory in views.values()
+                          for path in directory.rglob("*") if path.is_file())
+        self.assertEqual(paths, expected)
+        DECLARATIONS.verify_source_view_scope(self.root, paths)
         for pattern in ("qodana-analysis-sources/", "*.kt"):
             with self.subTest(pattern=pattern):
                 (self.root / ".gitignore").write_text(pattern + "\n", encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "Git exclusions hide generated compiler inputs"):
-                    DECLARATIONS.verify_source_view_scope(self.root, views)
+                    DECLARATIONS.verify_source_view_scope(self.root, paths)
 
     def test_imported_forgeries_are_rejected(self):
         for mutation in ("missing-source", "missing-shared-context", "duplicate-source", "wrong-kind", "outside-content", "missing-content", "duplicate-content", "broader-content", "pattern", "exclusion", "missing-module", "duplicate-module", "bare-source"):

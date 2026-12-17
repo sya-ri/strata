@@ -1,20 +1,39 @@
 package dev.s7a.strata.detekt
 
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.analysis.api.session.analyze as analyzeSession
 
 /**
  * Shares resolved public-call and argument contracts between Strata authoring checks.
  */
 internal object CompositionCalls {
+    /**
+     * Exposes the analysis context as a receiver for the rule helpers during this visit.
+     */
+    internal fun <R> analyze(
+        element: KtElement,
+        action: KaSession.() -> R,
+    ): R = analyzeSession(element) { contextOf<KaSession>().action() }
+
+    /**
+     * Resolves a name in the current analysis session without depending on IDE reference providers.
+     */
+    @OptIn(KaExperimentalApi::class)
+    internal fun KaSession.referenceSymbol(reference: KtNameReferenceExpression): KaSymbol? = reference.resolveSymbol()
+
     /**
      * Resolves function arguments including positional arguments and import aliases.
      */

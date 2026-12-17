@@ -51,7 +51,10 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       common: ${{ steps.plan.outputs.common }}
-      web: ${{ steps.plan.outputs.web }}
+      seed_clients: ${{ steps.client_cache.outcome == 'success' && steps.client_cache.outputs.cache-matched-key == '' }}
+      build_logic: ${{ steps.plan.outputs.build_logic }}
+      full_loom_hash: ${{ steps.full_loom.outputs.hash }}
+      web: ${{ steps.ownership.outputs.web || steps.plan.outputs.web }}
       docs: ${{ steps.plan.outputs.docs }}
       docs_full: ${{ steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full }}
       workflow: ${{ steps.plan.outputs.workflow }}
@@ -60,7 +63,8 @@ jobs:
       minecraft: ${{ steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft }}
       subject_ref: ${{ steps.plan.outputs.subject_ref }}
       client_backend: ${{ steps.plan.outputs.client_backend }}
-      client_matrix: ${{ steps.plan.outputs.client_matrix }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      docs_version: ${{ steps.matrix.outputs.docs_version }}
       paired_manifest: ${{ steps.paired.outputs.paired_manifest }}
       paired_data_ref: ${{ steps.paired.outputs.paired_data_ref }}
       paired_manifest_sha256: ${{ steps.paired.outputs.paired_manifest_sha256 }}
@@ -71,6 +75,7 @@ jobs:
       with:
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
         fetch-depth: 0
+        filter: ${{ github.event_name == 'pull_request' && 'blob:none' || '' }}
         persist-credentials: false
     - name: Check selected client admission
       shell: bash
@@ -152,19 +157,64 @@ jobs:
         GH_TOKEN: ${{ github.token }}
     - uses: ./.github/actions/setup-strata-java
       if: steps.plan.outputs.source_model == 'true'
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: steps.plan.outputs.source_model == 'true'
     - uses: gradle/actions/setup-gradle@v6
       if: steps.plan.outputs.source_model == 'true'
       with:
         gradle-home-cache-excludes: caches/fabric-loom
+    - name: Hash complete Loom inputs for JVM and documentation consumers
+      if: steps.plan.outputs.source_model == 'true' || steps.plan.outputs.common == 'true' || steps.plan.outputs.docs_full == 'true'
+      id: full_loom
+      run: |
+        bash gradle/plan-minecraft-ci.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/full-loom"
+        LOOM_PROJECTS="$(< "$RUNNER_TEMP/full-loom/minecraft-loom-projects.txt")"
+        export LOOM_PROJECTS
+        bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
+    - name: Restore complete Loom inputs for source discovery
+      if: steps.plan.outputs.source_model == 'true'
+      uses: ./.github/actions/cache-loom-project
+      with:
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.full_loom.outputs.hash }}
+    - uses: ./.github/actions/cache-loom-jars
+      if: steps.plan.outputs.source_model == 'true'
     - name: Resolve native source ownership
       if: steps.plan.outputs.source_model == 'true'
       id: ownership
       run: |-
-        bash ./gradlew :writeCiSourceModel
+        bash gradle/ci-gradle.sh :writeCiSourceModel
         python3 gradle/plan-ci.py --base "$BASE" --head "$HEAD" --model build/github-actions/source-model.json
       env:
         BASE: ${{ github.event.pull_request.base.sha }}
         HEAD: ${{ github.event.pull_request.head.sha }}
+    - name: Generate Minecraft matrix
+      if: (steps.ownership.outputs.all_minecraft || steps.plan.outputs.all_minecraft) == 'true' || (steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft) != '[]' || (steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full) == 'true'
+      id: matrix
+      shell: bash
+      run: |-
+        if [[ -n "$CLIENT_MATRIX" ]]; then
+          mkdir -p build/github-actions
+          printf '%s\n' "$CLIENT_MATRIX" > build/github-actions/minecraft-matrix.json
+          echo "matrix=$CLIENT_MATRIX" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        export STRATA_MC_VERSIONS=all
+        if [[ "$ALL_MINECRAFT" != true && ( "$SELECTED_VERSIONS" != "[]" || "$STRATA_CI_DOCS" == true ) ]]; then
+          STRATA_MC_VERSIONS=$(jq -r 'join(",")' <<< "$SELECTED_VERSIONS")
+        fi
+        bash gradle/plan-minecraft-ci.sh
+        echo "matrix=$(cat build/github-actions/minecraft-matrix.json)" >> "$GITHUB_OUTPUT"
+      env:
+        SELECTED_VERSIONS: ${{ (steps.ownership.outputs.minecraft || steps.plan.outputs.minecraft) }}
+        ALL_MINECRAFT: ${{ (steps.ownership.outputs.all_minecraft || steps.plan.outputs.all_minecraft) }}
+        STRATA_CI_DOCS: ${{ (steps.ownership.outputs.docs_full || steps.plan.outputs.docs_full) }}
+        CLIENT_MATRIX: ${{ steps.plan.outputs.client_matrix }}
+    - name: Check for shared dependencies before starting multiple clients
+      if: steps.plan.outputs.common == 'true' && steps.matrix.outputs.matrix != '' && fromJSON(steps.matrix.outputs.matrix).include[1] != null
+      id: client_cache
+      uses: ./.github/actions/restore-verification-dependencies
+      with:
+        lookup-only: 'true'
   paired-jvm:
     name: Complete paired runtime measurement
     needs: plan
@@ -235,7 +285,6 @@ jobs:
     - uses: actions/checkout@v7
       with:
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
-        fetch-depth: 0
         persist-credentials: false
     - uses: ./.github/actions/setup-strata-java
       id: java
@@ -243,7 +292,7 @@ jobs:
         paired: 'true'
     - uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: ${{ matrix.id != 'complete' }}
         gradle-home-cache-excludes: caches/fabric-loom
     - name: Verify real resource refusal and terminal cleanup
       if: matrix.host_boundary
@@ -264,45 +313,37 @@ jobs:
         path: build/performance-ci/*.zip
         if-no-files-found: error
   web-demos:
-    name: Web runtime and demos
+    name: Web demo screenshots
+    needs: plan
+    if: needs.plan.outputs.web == 'true' && needs.plan.outputs.docs_full != 'true'
     runs-on: ubuntu-latest
     steps:
-    - name: Check out source
-      uses: actions/checkout@v7
-    - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
-    - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v6
+    - uses: actions/checkout@v7
       with:
-        cache-read-only: false
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - name: Check browser runtime and production demos
-      run: |-
-        tasks=(:api:jsTest :runtime:core:jsTest :runtime:web:check :examples:web:check)
-        if [[ "$DOCS_FULL" == true ]]; then
-          tasks+=(-Pstrata.webOnly=true)
-        else
-          tasks+=(:integration:docs:checkWebDemos)
-        fi
-        bash ./gradlew "${tasks[@]}" -Pstrata.webDemoInstallSystemDependencies=true
-      env:
-        DOCS_FULL: ${{ needs.plan.outputs.docs_full }}
-    - name: Upload core Web test results
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: core-web-test-results
-        path: runtime/core/build/test-results/
-        if-no-files-found: warn
+    - uses: ./.github/actions/restore-verification-dependencies
+    - &browser_mirror
+      name: Check Ubuntu package mirror speed
+      if: runner.os == 'Linux'
+      run: python3 -B gradle/select-ubuntu-mirror.py
+    # Configure the complete JS workspace before resolving npm without configuring Fabric projects.
+    - name: Render and verify production demos
+      run: |
+        bash gradle/ci-gradle.sh :api:jsPackageJson :runtime:core:jsPackageJson :performance-testkit:jsPackageJson \
+          :runtime:web:jsPackageJson :examples:web:jsPackageJson :integration:web:jsPackageJson \
+          :examples:web:jsBrowserDistribution :integration:docs:checkWebDemos \
+          -Pstrata.webDemoInstallSystemDependencies=true --configure-on-demand
     - name: Upload fresh demo screenshots
       uses: actions/upload-artifact@v7
       with:
         name: web-demo-screenshots
         path: integration/docs/build/web-demos/evidence
         if-no-files-found: error
-      if: needs.plan.outputs.docs_full != 'true'
-    needs: plan
-    if: needs.plan.outputs.web == 'true'
   workflow-checks:
     name: Workflow checks
     runs-on: ubuntu-latest
@@ -310,7 +351,7 @@ jobs:
     - name: Check out source
       uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        persist-credentials: false
     - name: Set up workflow tools
       uses: jdx/mise-action@v5
       with:
@@ -323,35 +364,52 @@ jobs:
     - name: Set up Gradle for release fixtures
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: false
+        cache-read-only: true
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
     - name: Check shell syntax
       shell: bash
       run: |
         for script in gradle/*.sh release/*.sh release/tests/*.sh; do
           bash -n "$script"
         done
-    - name: Test distribution publication
-      run: |-
-        python3 -B -m unittest discover -s release/tests -p "test_*.py"
-        python3 -B -m unittest discover -s gradle/tests -p "test_*.py"
-        bash release/tests/verify-github-release-preflight.sh
-        bash release/tests/verify-github-release-read.sh
-        python3 -B release/tests/verify-fabric-sources.py
-        python3 -B release/tests/verify-release-preparation.py
-    - name: Test Java toolchain inventory
+    - name: Check controllers, project models and release tooling in parallel
       shell: bash
-      run: bash release/tests/verify-java-toolchain-inventory.sh
-    - name: Test CI project model guards
-      run: |
-        bash gradle/verify-minecraft-ci-plan-fixtures.sh
-        bash gradle/verify-qodana-model-fixtures.sh
-        bash gradle/verify-qodana-bootstrap-fixtures.sh
-    - name: Compile isolated publication tools
-      run: bash ./gradlew -p release/tools classes -PpreparedRelease=../../build/empty-prepared
-    needs: plan
-    if: needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true'
+      run: |-
+        declare -A checks=()
+        run_check() {
+          local name=$1
+          shift
+          "$@" &
+          checks[$name]=$!
+        }
+        run_check tools bash gradle/ci-gradle.sh -p release/tools classes -PpreparedRelease=../../build/empty-prepared
+        run_check publication python3 -B -m unittest discover -s release/tests -p "test_*.py"
+        run_check controllers python3 -B -m unittest discover -s gradle/tests -p "test_*.py"
+        run_check minecraft bash gradle/verify-minecraft-ci-plan-fixtures.sh
+        run_check bootstrap bash gradle/verify-qodana-bootstrap-fixtures.sh
+        run_check model bash gradle/verify-qodana-model-fixtures.sh
+        run_check release-preflight bash release/tests/verify-github-release-preflight.sh
+        run_check release-read bash release/tests/verify-github-release-read.sh
+        run_check fabric-sources python3 -B release/tests/verify-fabric-sources.py
+        run_check preparation python3 -B release/tests/verify-release-preparation.py
+        run_check toolchains bash release/tests/verify-java-toolchain-inventory.sh
+
+        status=0
+        for name in "${!checks[@]}"; do
+          if ! wait "${checks[$name]}"; then
+            echo "::error::$name failed"
+            status=1
+          fi
+        done
+        exit "$status"
+    # The standalone release tools need the Kotlin DSL and Hangar plugins from the shared snapshot.
+    needs: [plan, client-dependencies]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+          needs.client-dependencies.result == (needs.plan.outputs.seed_clients == 'true' && 'success' || 'skipped') &&
+          (needs.plan.outputs.workflow == 'true' || needs.plan.outputs.common == 'true') }}
   web:
     name: Web build and browser parity (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -360,21 +418,41 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     steps:
-    - name: Check out source
-      uses: actions/checkout@v7
-    - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
-    - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v6
+    - uses: actions/checkout@v7
       with:
-        cache-read-only: false
-        gradle-home-cache-excludes: caches/fabric-loom
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ runner.os != 'Linux' }}
+        gradle-home-cache-strict-match: ${{ runner.os == 'Linux' }}
+        # Keep a separate dependency cache only when the Linux Web job has no inventory producer.
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          ${{ runner.os == 'Linux' && needs.plan.outputs.common == 'true' && 'caches/modules-2' || '' }}
+    - uses: ./.github/actions/restore-verification-dependencies
+      if: runner.os == 'Linux'
+    - *browser_mirror
     - name: Verify Web runtime and static build
       timeout-minutes: 30
       shell: bash
-      run: bash ./gradlew :integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES"
+      run: |
+        tasks=(:integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES")
+        if [[ "$RUNNER_OS" == Linux ]]; then
+          tasks+=(:performance-testkit:jsTest :api:jsTest :runtime:core:jsTest :runtime:web:check :examples:web:check)
+          if [[ "$COMMON_CHECKS" == true ]]; then tasks+=(-x :runtime:web:checkKotlinAbi); fi
+        fi
+        bash gradle/ci-gradle.sh "${tasks[@]}"
       env:
         INSTALL_SYSTEM_DEPENDENCIES: ${{ runner.os == 'Linux' }}
+        COMMON_CHECKS: ${{ needs.plan.outputs.common }}
+    - name: Upload core Web test results
+      if: always() && runner.os == 'Linux'
+      uses: actions/upload-artifact@v7
+      with:
+        name: core-web-test-results
+        path: runtime/core/build/test-results/
+        if-no-files-found: warn
     - name: Upload browser evidence
       if: always()
       uses: actions/upload-artifact@v7
@@ -383,6 +461,98 @@ jobs:
         path: integration/web/build/parity
     needs: plan
     if: needs.plan.outputs.web == 'true'
+  build-logic-checks:
+    name: Build logic checks and functional tests
+    needs: plan
+    if: needs.plan.outputs.build_logic == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: true
+        gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
+    - name: Check the included build independently of the product
+      run: bash gradle/ci-gradle.sh -p build-logic check --build-cache -Pstrata.testKitForks=2
+    - name: Upload build logic test results and ABI dumps
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: build-logic-verification
+        path: |
+          build-logic/build/test-results/test/*.xml
+          build-logic/build/kotlin/abi/
+        if-no-files-found: warn
+        retention-days: 7
+  inventory:
+    name: Published API and component checks
+    needs: [plan, client-dependencies]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.common == 'true' &&
+          needs.client-dependencies.result == (needs.plan.outputs.seed_clients == 'true' && 'success' || 'skipped') }}
+    runs-on: ubuntu-latest
+    steps: &inventory_steps
+    - name: Check out source
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Set up Java
+      uses: ./.github/actions/setup-strata-java
+    - name: Restore shared verification dependencies
+      id: verification_dependencies
+      uses: ./.github/actions/restore-verification-dependencies
+      with:
+        exact: 'true'
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: false
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
+    - name: Restore complete Loom inputs for publication checks
+      uses: ./.github/actions/cache-loom-project
+      with:
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
+    - uses: ./.github/actions/cache-loom-jars
+      id: distribution
+    # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
+    - name: Run publication checks or prepare client dependencies
+      env:
+        PREPARE_ONLY: ${{ github.job == 'client-dependencies' }}
+        SEED_MODULES: ${{ steps.verification_dependencies.outputs.restored != 'true' }}
+      run: |
+        args=()
+        if [[ "$PREPARE_ONLY" == true ]]; then args+=(--dry-run); fi
+        if [[ "$SEED_MODULES" == true ]]; then args+=(--init-script gradle/resolve-verification-dependencies.gradle); fi
+        bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify "${args[@]}"
+    - uses: ./.github/actions/save-verification-dependencies
+      if: steps.verification_dependencies.outputs.restored != 'true'
+      with:
+        key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
+    - name: Save verified distribution JARs
+      if: steps.distribution.outputs.missing-key != ''
+      uses: ./.github/actions/cache-loom-jars
+      with:
+        save-key: ${{ steps.distribution.outputs.missing-key }}
+    - name: Upload compiler ABI dumps
+      if: always() && github.job == 'inventory'
+      uses: actions/upload-artifact@v7
+      with:
+        name: compiler-abi-dumps
+        path: '**/build/kotlin/abi/'
+        if-no-files-found: ignore
+        retention-days: 7
+  client-dependencies:
+    name: Resolve shared dependencies before client checks
+    needs: plan
+    if: needs.plan.outputs.common == 'true' && needs.plan.outputs.seed_clients == 'true'
+    runs-on: ubuntu-latest
+    steps: *inventory_steps
   checks:
     name: JVM checks and coverage
     runs-on: ubuntu-latest
@@ -390,19 +560,38 @@ jobs:
     - name: Check out source
       uses: actions/checkout@v7
       with:
-        fetch-depth: 0
+        persist-credentials: false
     - name: Set up Java
       uses: ./.github/actions/setup-strata-java
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: false
-        gradle-home-cache-excludes: caches/fabric-loom
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
+    - &verification_dependencies
+      name: Restore shared verification dependencies
+      if: needs.plan.outputs.subject_ref == ''
+      uses: ./.github/actions/restore-verification-dependencies
+    # The inventory job verifies every published ABI and the Web runner owns all JS tests.
     - name: Check JVM modules and generate coverage once
-      run: bash ./gradlew :check :quality:benchmarks:check :quality:component-benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
-        :integration:api:check :quality:detekt-rules:check :detekt-rules:check :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
-        :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
-        -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+      shell: bash
+      run: |
+        tasks=(
+          :koverVerify :quality:benchmarks:check :quality:remote-benchmarks:check :performance-testkit:check
+          :paper-api:check :velocity-api:check :api:check :examples:paper:check :examples:velocity:check
+          :integration:api:check :integration:paper:check :integration:velocity:check :quality:detekt-rules:check :detekt-rules:check
+          :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
+          :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
+          -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
+          -x :performance-testkit:jsBrowserTest -x :performance-testkit:jsNodeTest --configure-on-demand -x checkKotlinAbi
+        )
+        mapfile -t projects < gradle/kover-jvm-projects.txt
+        for project in "${projects[@]}"; do
+          if [[ "$project" == :runtime:minecraft-fabric-* ]]; then tasks+=("$project:koverVerify"); fi
+        done
+        bash gradle/ci-gradle.sh "${tasks[@]}"
     - name: Upload core JVM test results
       if: always()
       uses: actions/upload-artifact@v7
@@ -410,6 +599,30 @@ jobs:
         name: core-jvm-test-results
         path: runtime/core/build/test-results/
         if-no-files-found: warn
+    - name: Upload coverage reports
+      uses: actions/upload-artifact@v7
+      with:
+        name: kover-reports
+        path: build/reports/kover
+        if-no-files-found: error
+    needs: plan
+    if: needs.plan.outputs.common == 'true'
+  jvm-fixture:
+    name: Scoped JVM fixture
+    needs: plan
+    if: needs.plan.outputs.common == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    # The fixture temporarily writes benchmark sources and must own its checkout.
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-strata-java
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: true
+        gradle-home-cache-excludes: caches/fabric-loom
+    - uses: ./.github/actions/restore-verification-dependencies
     - name: Verify scoped JVM collection without fixture registration
       run: python3 -B gradle/verify-jvm-fixture-collection.py
     - name: Upload scoped collection evidence
@@ -419,68 +632,22 @@ jobs:
         name: scoped-jvm-fixture
         path: build/fixture-tests/jvm-collection
         if-no-files-found: error
-    - name: Upload coverage reports
-      uses: actions/upload-artifact@v7
-      with:
-        name: kover-reports
-        path: build/reports/kover
-        if-no-files-found: error
-    - name: Upload compiler ABI dumps
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: compiler-abi-dumps
-        path: '**/build/kotlin/abi/'
-        if-no-files-found: ignore
-        retention-days: 7
-    needs: plan
-    if: needs.plan.outputs.common == 'true'
-  minecraft-matrix:
-    name: Plan Minecraft checks
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-      docs_version: ${{ steps.matrix.outputs.docs_version }}
-    steps:
-    - name: Check out source
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 1
-    - name: Generate Minecraft matrix
-      id: matrix
-      shell: bash
-      run: |-
-        if [[ -n "$CLIENT_MATRIX" ]]; then
-          mkdir -p build/github-actions
-          printf '%s\n' "$CLIENT_MATRIX" > build/github-actions/minecraft-matrix.json
-          echo "matrix=$CLIENT_MATRIX" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-        export STRATA_MC_VERSIONS=all
-        if [[ "$ALL_MINECRAFT" != true ]]; then
-          STRATA_MC_VERSIONS=$(jq -r 'join(",")' <<< "$SELECTED_VERSIONS")
-        fi
-        bash gradle/plan-minecraft-ci.sh
-        echo "matrix=$(cat build/github-actions/minecraft-matrix.json)" >> "$GITHUB_OUTPUT"
-      env:
-        SELECTED_VERSIONS: ${{ needs.plan.outputs.minecraft }}
-        ALL_MINECRAFT: ${{ needs.plan.outputs.all_minecraft }}
-        STRATA_CI_DOCS: ${{ needs.plan.outputs.docs_full }}
-        CLIENT_MATRIX: ${{ needs.plan.outputs.client_matrix }}
-    needs: plan
-    if: needs.plan.outputs.all_minecraft == 'true' || needs.plan.outputs.minecraft != '[]' || needs.plan.outputs.docs_full == 'true'
   minecraft:
+    # A skipped cold producer must not delay or suppress clients on a warm or scoped plan.
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+          needs.client-dependencies.result == (needs.plan.outputs.seed_clients == 'true' && 'success' || 'skipped') &&
+          (needs.plan.outputs.all_minecraft == 'true' || needs.plan.outputs.minecraft != '[]' || needs.plan.outputs.docs_full == 'true') }}
     name: ${{ matrix.name }}
-    needs:
-    - plan
-    - minecraft-matrix
+    needs: [plan, client-dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ needs.plan.outputs.subject_ref != '' && 90 || 360 }}
     env:
       SDL_VIDEO_FORCE_EGL: '1'
+      CONTROLLER: ${{ needs.plan.outputs.subject_ref != '' && '.client-controller' || '.' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.minecraft-matrix.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
     - name: Check out source
       uses: actions/checkout@v7
@@ -510,9 +677,18 @@ jobs:
       with:
         ref: ${{ github.sha }}
         path: .client-controller
-        sparse-checkout: gradle/verify-selected-clients.init.gradle.kts
+        sparse-checkout: |
+          gradle/verify-selected-clients.init.gradle.kts
+          gradle/install-client-libraries.sh
+          gradle/select-ubuntu-mirror.py
+          gradle/parallel-client-setup.sh
         sparse-checkout-cone-mode: false
         persist-credentials: false
+    - name: Start installing client graphics libraries
+      id: graphics
+      env:
+        BACKEND: ${{ needs.plan.outputs.client_backend }}
+      run: bash "$CONTROLLER/gradle/parallel-client-setup.sh" start bash "$CONTROLLER/gradle/install-client-libraries.sh" "$BACKEND"
     - name: Set up Java
       uses: ./.github/actions/setup-strata-java
     - name: Set up Gradle
@@ -520,28 +696,29 @@ jobs:
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
+    - *verification_dependencies
     - name: Hash Loom cache inputs
       id: loom_inputs
       shell: bash
       env:
         LOOM_PROJECTS: ${{ matrix.loom_projects }}
       run: bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
-    - name: Restore Loom project cache
+    - name: Restore Loom remapped mods
       id: loom_cache
+      if: steps.loom_inputs.outputs.hash != ''
       uses: actions/cache/restore@v6
       with:
-        path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
-    - name: Install EGL libraries
+        path: .gradle/loom-cache/remapped_mods
+        key: loom-mods-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
+    - uses: ./.github/actions/cache-loom-assets
+      id: client_assets
+      if: needs.plan.outputs.subject_ref == ''
+      with:
+        version: ${{ matrix.version }}
+    - name: Require client graphics libraries
+      if: ${{ !cancelled() && steps.graphics.outcome == 'success' }}
       timeout-minutes: 10
-      run: |
-        apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
-        sudo apt-get "${apt_options[@]}" update
-        sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends libegl1 libegl-mesa0
-    - name: Install software Vulkan support
-      if: needs.plan.outputs.client_backend == 'vulkan'
-      timeout-minutes: 10
-      run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install --yes --no-install-recommends mesa-vulkan-drivers libvulkan1 vulkan-tools
+      run: bash "$CONTROLLER/gradle/parallel-client-setup.sh" wait
     - name: Record actual Vulkan device and limits
       if: needs.plan.outputs.client_backend == 'vulkan'
       run: xvfb-run -a vulkaninfo > build/github-actions/vulkaninfo.txt
@@ -554,19 +731,37 @@ jobs:
         fi
         if [[ "$COMMON_CHECKS" == true ]]; then
           project=":runtime:minecraft-fabric-$MINECRAFT_VERSION"
-          if grep -Fxq "$project" gradle/kover-jvm-projects.txt; then args+=(-x "$project:test"); fi
+          args+=(-x "$project:checkKotlinAbi")
+          if grep -Fxq "$project" gradle/kover-jvm-projects.txt; then
+            args+=(-x "$project:test" -x "$project:koverVerify")
+          fi
         fi
         mkdir -p build/github-actions
-        bash ./gradlew ${{ matrix.gradle_arguments }} "${args[@]}" -Pstrata.webDemoInstallSystemDependencies=true --stacktrace 2>&1 | tee build/github-actions/minecraft-gradle.log
+        run_check() {
+          bash ./gradlew ${{ matrix.gradle_arguments }} "${args[@]}" -Pstrata.webDemoInstallSystemDependencies=true --stacktrace 2>&1
+        }
+        log=build/github-actions/minecraft-gradle.log
+        if run_check | tee "$log"; then
+          exit 0
+        fi
+        [[ "$GITHUB_EVENT_NAME" == pull_request ]] || exit 1
+        python3 -B gradle/check-tool-throttling.py "$log"
+        mv "$log" build/github-actions/minecraft-first-attempt.log
+        echo "A transient dependency read failed. Retrying once in 60 seconds."
+        sleep 60
+        run_check | tee "$log"
       env:
         SUBJECT: ${{ needs.plan.outputs.subject_ref }}
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
         MINECRAFT_VERSION: ${{ matrix.version }}
     - name: Verify dedicated Fabric server UI
       if: needs.plan.outputs.subject_ref == ''
-      run: python3 integration/fabric/run_acceptance.py "$MINECRAFT_VERSION" --development-only
+      run: python3 integration/fabric/run_acceptance.py "$MINECRAFT_VERSION" --transport-only
       env:
         MINECRAFT_VERSION: ${{ matrix.version }}
+    - name: Stage additional client assets
+      if: steps.client_assets.outputs.stage == 'true'
+      run: python3 -B .github/actions/cache-loom-assets/objects.py stage
     - name: Upload dedicated Fabric server evidence
       if: always() && needs.plan.outputs.subject_ref == ''
       uses: actions/upload-artifact@v7
@@ -608,16 +803,19 @@ jobs:
           integration/*/build/minecraft-verification/
           integration/*/build/minecraft-production-verification/
           integration/*/build/minecraft-*parity*/
+          integration/*/build/minecraft-canvas-terminal-*/
           integration/docs/build/component-showcase/check/
           integration/*/build/run/*/crash-reports/
           integration/*/build/run/*/logs/latest.log
         if-no-files-found: ignore
         retention-days: 7
-    - name: Save Loom project cache
-      if: success() && steps.loom_cache.outputs.cache-hit != 'true'
+    - name: Save Loom remapped mods
+      if: >-
+        success() && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' &&
+        hashFiles('.gradle/loom-cache/remapped_mods/**/*.jar') != ''
       uses: actions/cache/save@v6
       with:
-        path: .gradle/loom-cache
+        path: .gradle/loom-cache/remapped_mods
         key: ${{ steps.loom_cache.outputs.cache-primary-key }}
   documentation:
     name: Documentation and Dokka
@@ -626,17 +824,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - &documentation_assets
-      name: Select documentation asset owner
-      id: assets
-      run: bash gradle/plan-minecraft-ci.sh
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: false
-        gradle-home-cache-excludes: caches/fabric-loom
-    - &documentation_loom_inputs
-      name: Hash documentation Loom inputs
+        gradle-home-cache-excludes: |
+          caches/fabric-loom
+          caches/modules-2
+    - *verification_dependencies
+    - name: Hash documentation Loom inputs
       id: loom_inputs
       shell: bash
       run: |-
@@ -645,26 +841,25 @@ jobs:
         export LOOM_PROJECTS
         bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
       env:
-        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
-    - &documentation_loom_restore
-      name: Restore documentation Loom cache
+        MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
+    - name: Restore documentation Loom cache
       id: loom_cache
-      uses: actions/cache/restore@v6
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
-        key: loom-${{ runner.os }}-documentation-${{ steps.loom_inputs.outputs.hash }}
+        key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
         restore-keys: |
-          loom-${{ runner.os }}-documentation-
-          loom-${{ runner.os }}-minecraft-all-
+          loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
+    - uses: ./.github/actions/cache-loom-jars
+    - *browser_mirror
     - name: Generate and check documentation
       run: |-
         args=(-x :integration:docs:checkMinecraftShowcaseParity -x :integration:docs:checkComponentShowcase)
         if [[ "$COMMON_CHECKS" == true ]]; then args+=(-x :integration:docs:test); fi
-        bash ./gradlew :integration:docs:check :integration:docs:checkDokkaPagesStaging \
+        bash gradle/ci-gradle.sh :integration:docs:check :integration:docs:checkDokkaPagesStaging \
           -Pstrata.minecraftVersions="$MINECRAFT_VERSION" -Pstrata.webDemoInstallSystemDependencies=true "${args[@]}"
       env:
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
-        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
+        MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
     - name: Upload checked documentation
       uses: actions/upload-artifact@v7
       with:
@@ -672,13 +867,12 @@ jobs:
         path: build/dokka/html
         if-no-files-found: error
         retention-days: 7
-    - &documentation_loom_save
-      name: Save documentation Loom cache
-      if: success() && steps.loom_cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
+    - name: Save documentation Loom cache
+      if: success() && needs.plan.outputs.qodana != 'true' && steps.loom_cache.outputs.cache-matched-key == ''
+      uses: ./.github/actions/cache-loom-project
       with:
-        path: .gradle/loom-cache
-        key: ${{ steps.loom_cache.outputs.cache-primary-key }}
+        save: 'true'
+        key: loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
   docs:
     name: Documentation links
     needs: plan
@@ -687,20 +881,15 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        fetch-depth: 0
         persist-credentials: false
-    - *documentation_assets
     - uses: ./.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
+        cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - *documentation_loom_inputs
-    - *documentation_loom_restore
+    - *verification_dependencies
     - name: Check reader documentation
-      run: bash ./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill -Pstrata.minecraftVersions="$MINECRAFT_VERSION"
-      env:
-        MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
-    - *documentation_loom_save
+      run: bash gradle/ci-gradle.sh :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
   rehearsal:
     if: github.event_name == 'workflow_dispatch' && inputs.rehearsal_source_commit != '' && inputs.paired_manifest == '' && inputs.paired_inputs == '' && inputs.subject_ref == '' && inputs.minecraft_versions == '' && (inputs.minecraft_backend == '' || inputs.minecraft_backend == 'default')
     uses: ./.github/workflows/release-rehearsal.yml
@@ -721,9 +910,12 @@ jobs:
     - preflight-qualification
     - web-demos
     - workflow-checks
+    - jvm-fixture
     - web
     - checks
-    - minecraft-matrix
+    - inventory
+    - client-dependencies
+    - build-logic-checks
     - minecraft
     - documentation
     - docs

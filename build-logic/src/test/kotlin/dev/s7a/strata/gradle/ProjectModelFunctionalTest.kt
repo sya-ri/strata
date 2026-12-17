@@ -227,7 +227,7 @@ internal class ProjectModelFunctionalTest {
             listOf(":integration:web:koverCachedVerify", ":integration:web:koverVerify", ":integration:web:check"),
             Files.readAllLines(directory.resolve("executed-tasks.txt")),
         )
-        assertEquals(69, included(":integration:web:check").size)
+        assertEquals(71, included(":integration:web:check").size)
         rejected("complete build", false, "-Pstrata.webOnly=true", ":quality:component-benchmarks:check")
         rejected("complete build", false, "-Pstrata.webOnly=true", ":quality:component-benchmarks:jmhComponents", ":quality:component-benchmarks:check")
     }
@@ -318,11 +318,11 @@ internal class ProjectModelFunctionalTest {
     }
 
     @Test
-    fun `full acceptance and mixed collection requests keep all twenty two targets`() {
+    fun `full acceptance and mixed collection requests keep all twenty three targets`() {
         val full = included("check", ":quality:component-benchmarks:jmhComponents")
-        assertEquals(69, full.size)
-        assertEquals(22, full.count { it.startsWith(":runtime:minecraft-fabric-") })
-        assertEquals(22, full.count { it.startsWith(":integration:minecraft-fabric-") })
+        assertEquals(71, full.size)
+        assertEquals(23, full.count { it.startsWith(":runtime:minecraft-fabric-") })
+        assertEquals(23, full.count { it.startsWith(":integration:minecraft-fabric-") })
         assertTrue(full.containsAll(setOf(":detekt-rules", ":paper-api", ":velocity-api", ":integration:docs")))
         assertEquals(full, included(":ciMinecraftCheck", ":quality:component-benchmarks:jmhComponents", "-Pstrata.minecraftVersions=1.20"))
         assertEquals(full, included(":quality:component-benchmarks:check", "-Pstrata.jvmOnly=false", "-Pstrata.webOnly=false"))
@@ -331,7 +331,7 @@ internal class ProjectModelFunctionalTest {
     @Test
     fun `complete IDEA model overrides every implicit target narrowing`() {
         val full = included("idea", "-Pstrata.completeIdeaModel=true")
-        assertEquals(69, full.size)
+        assertEquals(71, full.size)
         listOf(":ciMinecraftCheck", ":integration:docs:check", "benchmarkMinecraftQuick").forEach { task ->
             assertEquals(full, included(task, "-Pstrata.minecraftVersions=1.20", "-Pstrata.completeIdeaModel=true"))
             assertEquals(full, included(task, "-Pstrata.minecraftVersions=1.20", "-Didea.sync.active=true"))
@@ -411,8 +411,8 @@ internal class ProjectModelFunctionalTest {
         assertTrue(reused.output.contains("Configuration cache entry reused."), reused.output)
         repeat(2) { rejected("complete build", false, *source, ":check") }
         val full = included(":check", "-Pstrata.minecraftVersions=26.3")
-        assertEquals(22, full.count { it.startsWith(":runtime:minecraft-fabric-") })
-        assertEquals(22, full.count { it.startsWith(":integration:minecraft-fabric-") })
+        assertEquals(23, full.count { it.startsWith(":runtime:minecraft-fabric-") })
+        assertEquals(23, full.count { it.startsWith(":integration:minecraft-fabric-") })
     }
 
     /**

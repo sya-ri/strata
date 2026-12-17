@@ -164,13 +164,13 @@ The Minecraft CI matrix and active release controller install these libraries an
 Where provided, `runPublishedCoordinateClientGameTest` additionally checks externally resolved publications.
 The [adapter process](../development/minecraft-versions.md) describes native boundaries and integration runner ownership.
 
-The nonpublished `integration:minecraft-fabric-26.3`, `integration:minecraft-fabric-26.2`, and `integration:minecraft-fabric-26.1` modules compile the same neutral loaded-client suite against their exact game and Fabric API dependencies.
+The nonpublished `integration:minecraft-fabric-26.4`, `integration:minecraft-fabric-26.3`, `integration:minecraft-fabric-26.2`, and `integration:minecraft-fabric-26.1` modules compile the same neutral loaded-client suite against their exact game and Fabric API dependencies.
 `./gradlew :integration:minecraft-fabric-26.3:runClientGameTest` fixes the viewport, GUI scale, locale, resource profile, and pointer state, then requires exact native-Screen, Fabric-adapter, and headless ARGB equality for the existing screen scenes before writing build-only evidence.
 Its independent resource-font scenes additionally require exact native metrics, glyph texels, and layout, with final native image differences accepted only by the [font GPU evidence gate](../development/font-verification.md#acceptance-evidence); Fabric and headless output remain exact.
 
 SDL acceptance temporarily lowers its native window minimum so the existing small viewports can be resized physically, and restores the original minimum before arming terminal verification.
 
-All 26.3 development, production, published-coordinate, and manual IME launches explicitly set `-XX:StackShadowPages=32`, matching [Fabric's native stack requirement](https://github.com/FabricMC/fabric-loom/pull/1624) and the official client launch manifest while retaining the catalog-pinned Loom version.
+All 26.3 and 26.4 development, production, published-coordinate, and manual IME launches explicitly set `-XX:StackShadowPages=32`, matching [Fabric's native stack requirement](https://github.com/FabricMC/fabric-loom/pull/1624) and the official client launch manifest while retaining the catalog-pinned Loom version.
 
 Legacy automated screenshot suites also wait for the requested physical viewport to match GLFW, the native Window framebuffer, and the render target across client ticks.
 This avoids assuming that an asynchronous OS resize completed when its request returned.
@@ -185,7 +185,7 @@ Timeouts and screenshot failures report actual dimensions and do not crop, resca
 For explicit Canvas backend verification, run that task separately with `'-Pstrata.canvas.backend=opengl'` and `'-Pstrata.canvas.backend=vulkan'`; quote these dotted property arguments in PowerShell.
 These runs write separate `minecraft-parity-opengl` and `minecraft-parity-vulkan` build directories and require the actual device backend to match the request; a driver fallback is a failed Vulkan test, not Vulkan evidence.
 Native Canvas scenes independently verify fixed texture texels, a custom offscreen renderer, alpha, clipping, ordering, GUI scales, resize, and lifecycle before comparing same-generation portable capture pixels.
-The 26.3 task defaults to `strata.canvas.scope=full`, which runs the unchanged complete shared suite.
+Each 26.3 and 26.4 task defaults to `strata.canvas.scope=full`, which runs the unchanged complete shared suite.
 An explicit `'-Pstrata.canvas.scope=canvas-only'` selects bounded backend acceptance and writes separate `minecraft-canvas-parity-<backend>` evidence.
 For example, `./gradlew :integration:minecraft-fabric-26.3:runClientGameTest '-Pstrata.canvas.backend=vulkan' '-Pstrata.canvas.scope=canvas-only'` runs every existing Canvas texture, custom-renderer, lifecycle, capacity, queued-consumption, same-generation capture, native input-reset, and partial-producer-failure case, plus actual Canvas/Slot ordering with a server-seeded inventory slot.
 The same properties apply to `runProductionClientGameTest`, which writes `minecraft-production-canvas-parity-<backend>` evidence while loading the packaged integration and runtime JARs.
@@ -200,11 +200,11 @@ The full and Canvas-only scopes arm the same test-only observer around actual cl
 The diagnostic `'-Pstrata.canvas.scope=terminal-only'` skips feature scenes and proves only the identical mixed portable/native terminal queue and device shutdown; it is not Canvas feature acceptance.
 It writes `minecraft-canvas-terminal-<backend>` development evidence or `minecraft-production-canvas-terminal-<backend>` production evidence.
 It queues a native Canvas between portable background and foreground layers without consuming their GUI work and requires a fresh invocation-bound receipt proving that original shutdown returned, the queue was discarded, and native target, portable texture, and renderer ownership reached zero.
-The 26.3 development, production, and published-coordinate runs write `strata-canvas-terminal.properties` beside their scope-specific parity evidence.
+The 26.3 and 26.4 development, production, and published-coordinate runs write `strata-canvas-terminal.properties` beside their scope-specific parity evidence.
 All three accept the explicit backend property and retain separate OpenGL and Vulkan evidence.
 The terminal receipt records `suiteScope`, `verifiedChecks`, `excludedChecks`, and the actual `menuBackgroundBlurriness` option, which must remain unchanged between arming and entry into native shutdown after the harness restores the test viewport through its backend-owned path.
 Gradle rejects a receipt from a different scope or invocation and validates the recorded blur option against Minecraft's supported range.
-For 26.3 Vulkan runs, use the `runId` from the terminal receipt to find the write-once retirement and quota reports under `vulkan/<runId>/` in the same evidence directory.
+For 26.3 and 26.4 Vulkan runs, use the `runId` from the terminal receipt to find the write-once retirement and quota reports under `vulkan/<runId>/` in the same evidence directory.
 These receipts prove the actual shutdown boundary, while the Minecraft-independent tests separately cover fences that remain unsignalled for arbitrarily many frames.
 
 ## Paper and Folia connection verification
@@ -262,7 +262,7 @@ A closed window or an old receipt cannot pass this task.
 The receipt establishes confirmed input and retained nodes; the operator's observation establishes candidate/preedit continuity.
 
 For the same acceptance across a real Paper connection, run `python integration/paper/run_acceptance.py 26.3 --java <compatible-java-executable> --manual-ime`.
-The normal-client Paper IME fixture supports both 26.2 and 26.3 through the same shared scenario.
+The normal-client Paper IME fixture supports 26.2, 26.3, and 26.4 through the same shared scenario.
 This opens a normal client against the runner's isolated exact-version server and automatically opens its remote multiline editor.
 The manual fixture uses peaceful difficulty so hostile mobs cannot interrupt composition during a long observation.
 Follow the same conversion, candidate continuity, and newline checks while Paper sends periodic label revisions, then select Finish test.

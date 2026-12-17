@@ -155,7 +155,16 @@ internal object MinecraftFontParityChecks {
         check(nativeLayout.keys == rows.indices.map { "layout.$it" }.toSet()) { "The native receipt requires every row's independent layout measurement." }
         val proof = MinecraftFontGpuReceipt.verify(output, target)
         val differences = MinecraftFontGpuReceipt.differences(output)
-        val files = ((1..3).flatMap { scale -> listOf("font-native-$scale.png", "font-headless-$scale.png", "font-fabric-$scale.png") }.map(output::resolve) + proof + listOf(output.resolve("font-native-glyphs.properties"))).distinct()
+        val files =
+            buildSet {
+                for (scale in 1..3) {
+                    add(output.resolve("font-native-$scale.png"))
+                    add(output.resolve("font-headless-$scale.png"))
+                    add(output.resolve("font-fabric-$scale.png"))
+                }
+                addAll(proof)
+                add(output.resolve("font-native-glyphs.properties"))
+            }
         val receipt =
             buildString {
                 appendLine("Minecraft ${target.version}")

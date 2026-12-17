@@ -78,9 +78,13 @@ public class PaperManualImeVerification : ClientModInitializer {
     private fun observe(screen: FabricMinecraftScreen) {
         val root = MinecraftPresentationObservation.declarations(screen)
 
-        fun identities(declaration: RuntimeDeclaration): List<Long> = listOf(declaration.identity) + declaration.modifiers.map { it.identity } + declaration.children.flatMap(::identities)
+        fun MutableList<Long>.collectIdentities(declaration: RuntimeDeclaration) {
+            add(declaration.identity)
+            declaration.modifiers.mapTo(this) { it.identity }
+            declaration.children.forEach { collectIdentities(it) }
+        }
 
-        val current = identities(root)
+        val current = buildList { collectIdentities(root) }
         if (nodes.isEmpty()) nodes = current
         check(current == nodes) { "A remote revision replaced retained editor nodes." }
         if (previousDeclaration !== root.element) {

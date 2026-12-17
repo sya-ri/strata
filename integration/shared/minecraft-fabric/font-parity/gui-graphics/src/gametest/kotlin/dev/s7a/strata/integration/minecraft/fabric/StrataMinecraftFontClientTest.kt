@@ -17,10 +17,12 @@ public class StrataMinecraftFontClientTest : ClientModInitializer {
             {
                 runCatching {
                     context.waitFor(1_200) { minecraft -> minecraft.overlay == null && minecraft.screen != null }
-                    MinecraftFontParitySuite.run(context)
-                    context.runLoadedSuite()
+                    if (context.runDedicatedTransportIfRequested().not()) {
+                        MinecraftFontParitySuite.run(context)
+                        context.runLoadedSuite()
+                    }
                 }.onSuccess {
-                    logger.info("Strata native font and loaded-client verification passed")
+                    logger.info("Strata loaded-client verification passed")
                     context.computeOnClient { minecraft -> minecraft.stop() }
                 }.onFailure { failure ->
                     logger.error("Strata native font or loaded-client verification failed", failure)

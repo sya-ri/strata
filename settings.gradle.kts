@@ -9,8 +9,13 @@ val releaseRepository = providers.gradleProperty("strata.releaseRepository")
 pluginManagement {
     includeBuild("build-logic")
     repositories {
-        gradlePluginPortal()
-        mavenCentral()
+        // A throttled marker or plugin lookup would prevent Gradle from reaching Fabric.
+        gradlePluginPortal {
+            content { excludeGroupAndSubgroups("net.fabricmc") }
+        }
+        mavenCentral {
+            content { excludeGroupAndSubgroups("net.fabricmc") }
+        }
         maven("https://maven.fabricmc.net/")
     }
 }
@@ -58,7 +63,6 @@ dependencyResolutionManagement {
             }
             filter { includeModule("com.yarnpkg", "yarn") }
         }
-        // Why: Minecraft's patched Intel macOS FreeType classifier is absent from the upstream Maven Central module.
         maven("https://repo.papermc.io/repository/maven-public/") {
             content {
                 includeGroup("io.papermc.paper")
@@ -69,15 +73,20 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository {
                 maven {
-                    name = "MinecraftFreeType"
+                    name = "MinecraftLibraries"
                     url = uri("https://libraries.minecraft.net/")
                 }
             }
             filter {
+                includeGroup("com.mojang")
+                // Minecraft's patched Intel macOS classifier is absent from Maven Central.
                 includeModule("org.lwjgl", "lwjgl-freetype")
             }
         }
-        mavenCentral()
+        mavenCentral {
+            // Loom also resolves Intermediary mappings in detached configurations.
+            content { excludeGroupAndSubgroups("net.fabricmc") }
+        }
         maven("https://maven.fabricmc.net/")
         maven("https://libraries.minecraft.net/")
         // Why: Loom publishes generated development artifacts and layered official mappings only into its own Gradle cache.

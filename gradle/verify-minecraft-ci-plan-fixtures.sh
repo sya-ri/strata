@@ -148,4 +148,104 @@ if bash "$project_root/gradle/plan-minecraft-ci.sh" "$malformed_root" "$malforme
 fi
 grep -F 'Invalid versioned Minecraft project directory' "$malformed_root/stderr.log" >/dev/null
 
-echo 'Verified Minecraft CI discovery, version ordering, pairing, and independent version jobs.'
+(
+  cd "$fixture_root"
+  export GRADLE_USER_HOME="$fixture_root/gradle-user"
+  export GITHUB_OUTPUT="$fixture_root/backup-result"
+  script="$project_root/.github/actions/cache-loom-project/backups.sh"
+  shared="$GRADLE_USER_HOME/caches/fabric-loom/minecraftMaven/net/minecraft"
+  intermediary="$shared/minecraft-merged-intermediary/v/game.jar"
+  jars=(
+    "$shared/minecraft-merged/v/game.jar"
+    "$shared/minecraft-merged-deobf/v/game.jar"
+    ".gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-0123456789/v/game.jar"
+  )
+  for jar in "${jars[@]}" "$intermediary"; do
+    mkdir -p "$(dirname "$jar")"
+    echo "$jar" > "$jar"
+  done
+
+  bash "$script" check > missing.log
+  [[ ! -s "$GITHUB_OUTPUT" ]]
+  bash "$script" restore
+  [[ ! -e "$intermediary.backup" ]]
+  bash "$script" check
+  grep -Fxq 'identical=true' "$GITHUB_OUTPUT"
+  for jar in "${jars[@]}"; do
+    cmp -s "$jar" "$jar.backup"
+    [[ ! "$jar" -ef "$jar.backup" ]]
+  done
+
+  : > "$GITHUB_OUTPUT"
+  echo changed > "${jars[2]}.backup"
+  bash "$script" restore
+  bash "$script" check > different.log
+  grep -Fxq changed "${jars[2]}.backup"
+  [[ ! -s "$GITHUB_OUTPUT" ]]
+)
+
+# Bound only package downloads and keep the final installer responsible for success.
+(
+  export RUNNER_OS=Linux RUNNER_ENVIRONMENT=github-hosted
+  installer="$project_root/gradle/install-client-libraries.sh"
+  run_installer() {
+    DOWNLOAD_STATUS=$1 INSTALL_STATUS=$2 bash -c '
+      sudo() {
+        case "$*" in
+          "apt-get "*"update --no-list-cleanup") echo update ;;
+          "timeout --kill-after=5s 40s apt-get "*"--download-only install "*" vulkan-tools")
+            echo download
+            return "$DOWNLOAD_STATUS" ;;
+          "apt-get "*"install "*" vulkan-tools") echo install; return "$INSTALL_STATUS" ;;
+          *) exit 1 ;;
+        esac
+      }
+      python3() {
+        [[ "$*" == "-B "*/select-ubuntu-mirror.py" --after-timeout" ]] || exit 1
+        echo fallback
+      }
+      source "$0" vulkan
+    ' "$installer"
+  }
+  [[ $(run_installer 0 0) == $'update\ndownload\ninstall' ]]
+  [[ $(run_installer 124 0) == $'update\ndownload\nfallback\ninstall' ]]
+  [[ $(RUNNER_ENVIRONMENT=self-hosted run_installer 0 0) == $'update\ninstall' ]]
+  status=0
+  commands=$(run_installer 100 0) || status=$?
+  [[ $status == 100 && $commands == $'update\ndownload' ]]
+  status=0
+  commands=$(run_installer 124 19) || status=$?
+  [[ $status == 19 && $commands == $'update\ndownload\nfallback\ninstall' ]]
+)
+
+# The native installer and the cache actions run in different steps on the same hosted runner.
+(
+  export RUNNER_TEMP="$fixture_root"
+  setup="$project_root/gradle/parallel-client-setup.sh"
+  bash "$setup" start bash -c '
+    for _ in {1..100}; do
+      if [[ -f "$RUNNER_TEMP/restored" ]]; then echo ready; exit 0; fi
+      sleep 0.1
+    done
+    exit 1
+  '
+  touch "$RUNNER_TEMP/restored"
+  [[ $(bash "$setup" wait) == ready ]]
+  if bash "$setup" start true 2>/dev/null; then exit 1; fi
+
+  export RUNNER_TEMP="$fixture_root/failed-setup"
+  mkdir "$RUNNER_TEMP"
+  bash "$setup" start bash -c 'echo diagnostic >&2; exit 23'
+  status=0
+  bash "$setup" wait > "$RUNNER_TEMP/output" || status=$?
+  [[ "$status" == 23 ]]
+  grep -Fxq diagnostic "$RUNNER_TEMP/output"
+
+  export RUNNER_TEMP="$fixture_root/interrupted-setup"
+  mkdir -p "$RUNNER_TEMP/strata-client-setup"
+  echo 99999999 > "$RUNNER_TEMP/strata-client-setup/pid"
+  touch "$RUNNER_TEMP/strata-client-setup/log"
+  if bash "$setup" wait 2>/dev/null; then exit 1; fi
+)
+
+echo 'Verified Minecraft CI discovery, version ordering, pairing, independent version jobs, Loom backup isolation and parallel client setup.'

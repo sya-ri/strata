@@ -106,8 +106,8 @@ internal class MinecraftTextLayoutVisibilityTest {
         val full = capture(layout, origin)
         val visible = capture(layout, origin, viewport)
         assertEquals(full.commands.filter { intersects(it, viewport) }, visible.commands)
-        val reference = listOf(DrawCommand.PushClip(viewport)) + full.commands + DrawCommand.PopClip
-        val actual = listOf(DrawCommand.PushClip(viewport)) + visible.commands + DrawCommand.PopClip
+        val reference = full.commands.clippedTo(viewport)
+        val actual = visible.commands.clippedTo(viewport)
         for (scale in 1..3) {
             assertArrayEquals(rasterizeHeadless(reference, IntSize(64, 32), scale).copyArgb(), rasterizeHeadless(actual, IntSize(64, 32), scale).copyArgb())
         }

@@ -100,12 +100,12 @@ internal class FabricMinecraftPortableTilesTest {
             }
             val boundary = Any()
             val events = ArrayList<Any>()
-            val layers = first + listOf(sampled, platform) + second
+            val layers = listOf(first, listOf(sampled, platform), second).flatten()
             submitFabricMinecraftFrameLayers(layers, { events.add(boundary) }) { events.add(it) }
-            assertEquals(first + listOf(boundary, sampled, boundary, platform, boundary) + second, events)
+            assertEquals(listOf(first, listOf(boundary, sampled, boundary, platform, boundary), second).flatten(), events)
             events.clear()
             submitFabricMinecraftFrameLayers(first + second, { events.add(boundary) }) { events.add(it) }
-            assertEquals(first + listOf(boundary) + second, events)
+            assertEquals(listOf(first, listOf(boundary), second).flatten(), events)
         }
     }
 

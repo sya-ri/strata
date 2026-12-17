@@ -207,8 +207,8 @@ internal class VelocityScreenService(
                         host.close()
                     }
                 synchronized(lock) { players.clear() }
-                pending.forEach { result.fold(it.result::complete, it.result::completeExceptionally) }
-                result.fold(terminated::complete, terminated::completeExceptionally)
+                pending.forEach { val _ = result.fold(it.result::complete, it.result::completeExceptionally) }
+                val _ = result.fold(terminated::complete, terminated::completeExceptionally)
                 executor.shutdown()
             }
             terminated
@@ -235,8 +235,9 @@ internal class VelocityScreenService(
                 changes.toMap().also { changes.clear() }
             }
         for ((player, change) in batch) {
-            runCatching { refreshConnection(player, change.disconnected) }
-                .fold(change.result::complete, change.result::completeExceptionally)
+            val _ =
+                runCatching { refreshConnection(player, change.disconnected) }
+                    .fold(change.result::complete, change.result::completeExceptionally)
         }
     }
 
@@ -325,7 +326,7 @@ internal class VelocityScreenService(
 
         fun run() {
             if (result.isCancelled) return
-            runCatching(operation).fold(result::complete, result::completeExceptionally)
+            val _ = runCatching(operation).fold(result::complete, result::completeExceptionally)
         }
 
         fun fail(failure: Throwable) {

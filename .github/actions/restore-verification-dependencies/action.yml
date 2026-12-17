@@ -1,0 +1,72 @@
+name: Restore verification dependencies
+description: Share resolved Maven dependencies without sharing Gradle locks or verification results.
+inputs:
+  lookup-only:
+    description: Check for a usable snapshot without downloading it or configuring Gradle
+    default: 'false'
+  exact:
+    description: Restrict restoration to the current build inputs
+    default: 'false'
+  use-plan:
+    description: Allow an exact unsigned release plan when the requested inventory snapshot is unavailable
+    default: 'true'
+  directory:
+    description: Product checkout owning the dependency inputs
+    default: .
+outputs:
+  restored:
+    description: Whether Gradle can read a shared cache, including an allowed fallback
+    value: ${{ inputs.lookup-only != 'true' && (steps.restore.outputs.cache-matched-key != '' || steps.plan.outputs.cache-hit == 'true') }}
+  missing-plan-key:
+    description: Key to seed when both release snapshots are missing
+    value: ${{ steps.plan.outputs.cache-hit != 'true' && steps.plan.outputs.cache-primary-key || '' }}
+  cache-hit:
+    description: Whether the exact snapshot was found
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-matched-key:
+    description: The available dependency snapshot, including an older inventory or the release plan
+    value: ${{ steps.restore.outputs.cache-matched-key || steps.plan.outputs.cache-matched-key }}
+  cache-primary-key:
+    description: Cache key for the complete verification inventory
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - name: Restore verification modules
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        lookup-only: ${{ inputs.lookup-only }}
+        path: ${{ runner.temp }}/verification-dependencies
+        key: verification-dependencies-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(
+          format('{0}/gradle/libs.versions.toml', inputs.directory),
+          format('{0}/gradle/wrapper/gradle-wrapper.properties', inputs.directory),
+          format('{0}/settings.gradle.kts', inputs.directory),
+          format('{0}/build.gradle.kts', inputs.directory),
+          format('{0}/build-logic/*.gradle.kts', inputs.directory),
+          format('{0}/quality/component-benchmarks/build.gradle.kts', inputs.directory),
+          format('{0}/quality/detekt-rules/build.gradle.kts', inputs.directory),
+          format('{0}/performance-testkit/build.gradle.kts', inputs.directory),
+          format('{0}/paper-api/build.gradle.kts', inputs.directory),
+          format('{0}/velocity-api/build.gradle.kts', inputs.directory),
+          format('{0}/runtime/core/build.gradle.kts', inputs.directory),
+          format('{0}/runtime/minecraft/build.gradle.kts', inputs.directory),
+          format('{0}/runtime/minecraft-fonts-lwjgl/*.gradle.kts', inputs.directory),
+          format('{0}/runtime/web/build.gradle.kts', inputs.directory),
+          format('{0}/integration/docs/build.gradle.kts', inputs.directory),
+          format('{0}/runtime/minecraft-fabric-*/build.gradle.kts', inputs.directory),
+          format('{0}/integration/minecraft-fabric-*/build.gradle.kts', inputs.directory),
+          'gradle/resolve-verification-dependencies.gradle') }}
+        restore-keys: ${{ inputs.exact != 'true' && format('verification-dependencies-{0}-{1}-', runner.os, runner.arch) || '' }}
+    - name: Restore modules resolved by the unsigned planner
+      if: inputs.use-plan == 'true' && steps.restore.outputs.cache-matched-key == '' && steps.restore.outputs.cache-primary-key != ''
+      id: plan
+      uses: actions/cache/restore@v6
+      with:
+        lookup-only: ${{ inputs.lookup-only }}
+        path: ${{ runner.temp }}/verification-dependencies
+        key: release-plan-${{ steps.restore.outputs.cache-primary-key }}
+    - name: Use the read-only dependency cache
+      if: inputs.lookup-only != 'true' && (steps.restore.outputs.cache-matched-key != '' || steps.plan.outputs.cache-hit == 'true')
+      shell: bash
+      run: echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/verification-dependencies" >> "$GITHUB_ENV"

@@ -65,6 +65,10 @@ enum class FontTestContract(
         "minecraft263", "lwjgl-minecraft-263", "icu-minecraft-262", "gson-minecraft-262", Rasterizer.FreeType, "java-minecraft",
         fractionalUnihexAdvance = false, rejectMalformedOverlayMetadata = true, bakedGlyphMetrics = true, saturatingCeil = true, preparedTextBounds = true, nativeOracle = NativeOracle.Current,
     ),
+    Minecraft264(
+        "minecraft264", "lwjgl-minecraft-263", "icu-minecraft-262", "gson-minecraft-264", Rasterizer.FreeType, "java-minecraft",
+        fractionalUnihexAdvance = false, rejectMalformedOverlayMetadata = true, bakedGlyphMetrics = true, saturatingCeil = true, preparedTextBounds = true, nativeOracle = NativeOracle.Current,
+    ),
     ;
 
     /** Native rasterizer selected by the target's font provider. */
@@ -94,7 +98,7 @@ enum class FontTestContract(
     fun bindingClassifier(binding: Binding): String = if (binding == Binding.Core && unsafeCore) ":unsafe" else ""
 
     /** Identifies the contracts whose newer Java native binding requires explicit native access. */
-    fun requiresNativeAccess(): Boolean = this == Minecraft261 || this == Minecraft262 || this == Minecraft263
+    fun requiresNativeAccess(): Boolean = this == Minecraft261 || this == Minecraft262 || this == Minecraft263 || this == Minecraft264
 }
 
 val fontCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")

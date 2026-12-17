@@ -11,6 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from email.parser import BytesParser
 from pathlib import Path
+from threading import Barrier
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
@@ -181,6 +182,25 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.run_phase(Release.Operation.VERIFY)
         self.assertEqual([], self.uploads)
 
+    def test_existing_files_do_not_depend_on_upload_version_catalogs(self):
+        self.remotes = [self.remote(0), self.remote(1)]
+        self.catalog = []
+        self.minecraft = []
+        for operation in Release.Operation:
+            with self.subTest(operation=operation):
+                result = self.run_phase(operation)
+                self.assertEqual(2, len(result["verified"]))
+        self.assertFalse(any(url.endswith(("/games/432/versions", "/minecraft/version")) for _, url, _ in self.requests))
+        self.assertEqual([], self.uploads)
+
+    def test_missing_upload_requires_only_its_own_unambiguous_tags(self):
+        self.remotes = [self.remote(0)]
+        self.minecraft = [self.minecraft[1]]
+        self.run_phase(Release.Operation.PREFLIGHT)
+        self.run_phase(Release.Operation.STAGE)
+        self.assertEqual(1, len(self.uploads))
+        self.assertEqual([5, 1, 2, 3], self.uploads[0][1]["gameVersions"])
+
     def test_conflicting_later_target_prevents_every_upload(self):
         remote = self.remote(1)
         remote["dependencies"] = []
@@ -209,6 +229,27 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.run_phase(Release.Operation.STAGE, may_upload=False)
         self.remotes = [self.remote(0), self.remote(1)]
         self.run_phase(Release.Operation.STAGE, may_upload=False)
+        self.assertEqual([], self.uploads)
+
+    def test_parallel_reads_commit_in_manifest_order_only_after_every_file_passes(self):
+        self.remotes = [self.remote(1), self.remote(0)]
+        rendezvous = Barrier(2, timeout=10)
+        original = self.open
+
+        def concurrent(request, timeout):
+            if request.full_url.endswith(".jar"):
+                rendezvous.wait()
+            return original(request, timeout)
+
+        with patch.object(self, "open", side_effect=concurrent):
+            result = self.run_phase(Release.Operation.VERIFY)
+        self.assertEqual([a["fileName"] for a in self.manifest["artifacts"]], result["verified"])
+        receipt = self.root / "receipt.json"
+        before = receipt.read_bytes()
+        self.content[self.remotes[0]["fileName"]] = b"corrupt"
+        with self.assertRaisesRegex(ValueError, "Public file bytes differ"):
+            self.run_phase(Release.Operation.STAGE)
+        self.assertEqual(before, receipt.read_bytes())
         self.assertEqual([], self.uploads)
 
     def test_remote_bytes_are_verified(self):
@@ -262,6 +303,14 @@ class CurseForgeReleaseTest(unittest.TestCase):
             self.release()
         self.assertEqual([], self.requests)
 
+    def test_java_version_must_match_the_catalog_even_when_approval_is_false(self):
+        self.minecraft[1]["approved"] = False
+        self.run_phase(Release.Operation.PREFLIGHT)
+        self.minecraft[1]["gameVersionTypeId"] = 99
+        with self.assertRaisesRegex(ValueError, "ambiguous CurseForge version tag"):
+            self.run_phase(Release.Operation.STAGE)
+        self.assertEqual([], self.uploads)
+
     def test_ambiguous_game_tag_is_never_guessed(self):
         self.minecraft.append(copy.deepcopy(self.minecraft[1]))
         with self.assertRaisesRegex(ValueError, "ambiguous Java Minecraft version"):
@@ -295,7 +344,7 @@ class CurseForgeReleaseTest(unittest.TestCase):
         with patch.dict(os.environ, {"CURSEFORGE_API_KEY": ""}):
             self.assertFalse(self.run_phase(Release.Operation.PREFLIGHT)["remoteChecks"])
             release = self.release()
-            release.upload(release.artifacts[0], release.catalog())
+            release.upload(release.artifacts[0], release.upload_tags(release.artifacts[:1]))
             summary = self.run_phase(Release.Operation.STAGE)
             self.assertEqual(2, len(summary["pending"]))
             self.assertEqual([], summary["verified"])
@@ -354,6 +403,32 @@ class CurseForgeReleaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "HTTP 403"):
                 self.run_phase(Release.Operation.STAGE)
         self.assertEqual([], self.uploads)
+
+    def test_edge_redirect_rebuilds_public_request_and_keeps_size_bound(self):
+        public = self.remote(0)["downloadUrl"]
+        edge = public.replace("mediafilez", "edge")
+        data = self.content[self.remote(0)["fileName"]]
+        original = self.open
+
+        def redirect(request, timeout):
+            if request.full_url == edge:
+                raise HTTPError(edge, 302, "", {"Location": public}, None)
+            return original(request, timeout)
+
+        with patch.object(self, "open", side_effect=redirect):
+            self.assertEqual(data, self.release().request(edge, limit=len(data)))
+            with self.assertRaisesRegex(ValueError, "size bound"):
+                self.release().request(edge, limit=len(data) - 1)
+
+    def test_edge_rejects_other_origins_paths_queries_and_second_redirects(self):
+        public = self.remote(0)["downloadUrl"]
+        edge = public.replace("mediafilez", "edge")
+        for url, target in [(edge, public + "?x"), (edge, public + ".other"), (edge, edge),
+                            (edge, public.replace("mediafilez", "untrusted")), (public, edge)]:
+            with patch.object(self, "open", side_effect=HTTPError(url, 302, "", {"Location": target}, None)) as opened:
+                with self.assertRaisesRegex(ValueError, "HTTP 302"):
+                    self.release().request(url)
+                opened.assert_called_once()
 
     def test_read_key_is_sent_only_to_the_authenticated_cdn_origin(self):
         self.remotes = [self.remote(0), self.remote(1)]

@@ -20,7 +20,7 @@ internal class OfflineFontWiringFunctionalTest {
     @Test
     fun selectedChecksExecuteFreshNativeOfflineAndComparisonTasksInOrder() {
         prepareFixture()
-        val contracts = mapOf("1.20" to "Minecraft120", "1.20.5" to "Minecraft1205", "26.3" to "Minecraft263")
+        val contracts = mapOf("1.20" to "Minecraft120", "1.20.5" to "Minecraft1205", "26.3" to "Minecraft263", "26.4" to "Minecraft264")
         for ((release, contract) in contracts) {
             val native = ":integration:minecraft-fabric-$release:runClientGameTest"
             val offline = ":runtime:minecraft-fonts-lwjgl:fontTest$contract"
@@ -54,10 +54,10 @@ internal class OfflineFontWiringFunctionalTest {
             "settings.gradle.kts",
             """
             rootProject.name = "offline-font-wiring"
-            include(":runtime:minecraft-fonts-lwjgl", ":integration:minecraft-fabric-1.20", ":integration:minecraft-fabric-1.20.5", ":integration:minecraft-fabric-26.3")
+            include(":runtime:minecraft-fonts-lwjgl", ":integration:minecraft-fabric-1.20", ":integration:minecraft-fabric-1.20.5", ":integration:minecraft-fabric-26.3", ":integration:minecraft-fabric-26.4")
             """.trimIndent(),
         )
-        for (release in listOf("1.20", "1.20.5", "26.3")) Files.createDirectories(directory.resolve("integration/minecraft-fabric-$release"))
+        for (release in listOf("1.20", "1.20.5", "26.3", "26.4")) Files.createDirectories(directory.resolve("integration/minecraft-fabric-$release"))
         write("gradle.properties", "org.gradle.kotlin.dsl.allWarningsAsErrors=true")
         Files.createDirectories(directory.resolve("gradle"))
         Files.copy(repository.resolve("gradle/libs.versions.toml"), directory.resolve("gradle/libs.versions.toml"))

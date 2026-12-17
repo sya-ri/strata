@@ -41,7 +41,12 @@ internal class NativeCanvasPresentationTest {
             val unavailable = fixture.producers[1]
             unavailable.available = false
             val background = DrawCommand.FillRectangle(IntRect(0, 0, 2, 2), ArgbColor(0xFF000000.toInt()))
-            val commands = listOf(background) + fixture.frame(first) + fixture.frame(second)
+            val commands =
+                buildList {
+                    add(background)
+                    addAll(fixture.frame(first))
+                    addAll(fixture.frame(second))
+                }
             val incomplete = fixture.device.prepare(commands, FrameTime(1L), 1)
             assertEquals(2, incomplete.drawCommands.size)
             assertEquals(background, incomplete.drawCommands.first())

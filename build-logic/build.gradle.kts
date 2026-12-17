@@ -81,6 +81,8 @@ tasks.test {
     inputs.files(
         fileTree(fixtureRoot) { include("quality/*benchmarks/build.gradle.kts") },
     ).withPropertyName("collectorFixtureSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Standalone verification runners can run independent classes together.
+    maxParallelForks = providers.gradleProperty("strata.testKitForks").map(String::toInt).getOrElse(1)
     // TestKit releases its dedicated daemons when the class worker finishes.
     forkEvery = 1
 }

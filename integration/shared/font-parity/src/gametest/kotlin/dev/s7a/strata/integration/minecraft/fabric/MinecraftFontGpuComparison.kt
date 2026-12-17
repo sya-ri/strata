@@ -45,7 +45,12 @@ internal class MinecraftFontGpuComparison(
         val histories = histories(x, y, true)
         val floats = histories.filter { it.contains(observation.nativeFloat) }
         if (floats.isEmpty()) return Difference.UnverifiedNativeFloat
-        val accepted = floats.firstOrNull { it.contains(observation.nativeArgb) } ?: return Difference.UnverifiedNativeColor
+        // Separate attachment formats may round a nearest-texel tie in opposite directions.
+        // Keep edge ownership fixed and prove each capture against a complete resource-derived history.
+        val accepted =
+            floats.firstOrNull { it.contains(observation.nativeArgb) }
+                ?: histories.firstOrNull { it.boundary && it.contains(observation.nativeArgb) && hasAmbiguousEdge(x, y).not() }
+                ?: return Difference.UnverifiedNativeColor
         val boundary = accepted.boundary && accepted.argb != canonical.argb
         return when {
             boundary && accepted.argb != observation.nativeArgb -> Difference.GpuRasterBoundaryAndColor
@@ -53,6 +58,14 @@ internal class MinecraftFontGpuComparison(
             else -> Difference.GpuColorConversion
         }
     }
+
+    private fun hasAmbiguousEdge(
+        x: Int,
+        y: Int,
+    ): Boolean =
+        quads.any { quad ->
+            quad.contains(x, y, scale) && source.select(quad.command, x, y, true).let { it.maySkip && it.colors.isNotEmpty() }
+        }
 
     private fun histories(
         x: Int,

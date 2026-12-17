@@ -74,7 +74,7 @@ internal class RemoteControl<S : Any, T : Any>(
         prepareState: (S, RemotePreparationContext) -> Unit = { _, _ -> },
         enabled: Boolean = true,
     ): Specification {
-        decode(snapshot.value)
+        val _ = decode(snapshot.value)
         return Specification(
             prepare = { context ->
                 prepareState(prepare(snapshot, create, context, enabled), context)

@@ -97,8 +97,20 @@ internal object MinecraftTextReadabilityEvidence {
             values["scale.$scale.comparedPixels"] = (MinecraftTextReadabilityScene.viewport.width * MinecraftTextReadabilityScene.viewport.height * scale * scale).toString()
         }
         val names =
-            (1..3).flatMap { scale -> listOf("text-native-$scale.png", "text-headless-$scale.png", "text-fabric-$scale.png", "native-scale-$scale.properties", "fabric-scale-$scale.properties") } +
-                (2..3).flatMap { scale -> listOf("showcase-text-headless-$scale.png", "showcase-text-area-headless-$scale.png") } + "inputs.properties"
+            buildList {
+                for (scale in 1..3) {
+                    add("text-native-$scale.png")
+                    add("text-headless-$scale.png")
+                    add("text-fabric-$scale.png")
+                    add("native-scale-$scale.properties")
+                    add("fabric-scale-$scale.properties")
+                }
+                for (scale in 2..3) {
+                    add("showcase-text-headless-$scale.png")
+                    add("showcase-text-area-headless-$scale.png")
+                }
+                add("inputs.properties")
+            }
         names.forEach { name -> values["file.$name.sha256"] = sha256(Files.readAllBytes(output.resolve(name))) }
         write(output.resolve("readability.properties"), values)
     }
