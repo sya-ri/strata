@@ -56,6 +56,7 @@
 /older/0.3.3/index.html
 /older/0.3.4/index.html
 /older/0.4.0/index.html
+/older/0.4.1/index.html
 /paper-api/index.html
 /performance-testkit/index.html
 /runtime/core/index.html
