@@ -10,6 +10,15 @@
 Each version below summarizes the release and links to its detailed changes and upgrade notes.
 Keep all Strata artifacts on the same release version.
 
+## 0.4.1 - 2026-12-17
+
+- Minecraft 26.4 gains a Fabric runtime for clients and servers on Java 25.
+  Use the artifact for your exact Minecraft version from the [compatibility table](docs/reference/compatibility.md).
+- Update Fabric Language Kotlin when upgrading Strata.
+  Several targets also require a newer Fabric API build for their Minecraft version.
+
+[Detailed changes and upgrade notes](docs/releases/v0.4.1.md)
+
 ## 0.4.0 - 2026-12-15
 
 - Text, controls, editors, images and Canvas adapt to the space their parent allocates, including small windows and changes in translated text.
