@@ -72,6 +72,13 @@ After sending a request, a disabled state alone cannot distinguish waiting, deni
 For shared or changing data, check what the action will affect if the value changes just before activation.
 Distinguish acting on the selected quantity from acting on everything currently available.
 An empty view after a refresh cannot tell the player whose request succeeded.
+
+A player's choice can change while the action stays available.
+Someone saving a shared item for a teammate might take one when two remain and leave the last one.
+An icon or rounded meter may look identical in both states. Keep the count where the player can compare it before acting.
+Try the same two frames with a different goal. A player expecting a refill might be happy to take the last item.
+Both choices can be correct. Check what the player noticed and why they chose it.
+
 Read the screen with the pointer away and check the action, consequence and recovery with each supported input method.
 The [Xbox guidance on multiple cues](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/103) and [WAI guidance on disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) explain the discovery tradeoffs.
 
