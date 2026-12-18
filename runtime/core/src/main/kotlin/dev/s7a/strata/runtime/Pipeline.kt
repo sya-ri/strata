@@ -39,8 +39,8 @@ internal class Pipeline(
     private val prepareChildren: (RetainedNode, Constraints) -> Unit = { _, _ -> },
 ) {
     private val frameCallbacks = FrameCallbackIndex()
-    private val paintPipeline = PaintPipeline(ownerGuard)
     private val focusedInputPipeline = FocusedInputPipeline(dirtyTracker)
+    private val paintPipeline = PaintPipeline(ownerGuard, focusedInputPipeline)
     private val inputPipeline =
         InputPipeline(focusedInputPipeline) { root ->
             synchronizeInputGeometry(root, checkNotNull(root.effectiveRoot.measuredConstraints))

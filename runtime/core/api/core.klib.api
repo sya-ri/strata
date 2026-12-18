@@ -6,6 +6,11 @@
 // - Show declarations: true
 
 // Library unique name: <dev.s7a.strata:core>
+abstract interface dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode : dev.s7a.strata.node/PaintNode { // dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode|null[0]
+    abstract fun paint(dev.s7a.strata.render/PaintScope, kotlin/Boolean) // dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode.paint|paint(dev.s7a.strata.render.PaintScope;kotlin.Boolean){}[0]
+    open fun paint(dev.s7a.strata.render/PaintScope) // dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode.paint|paint(dev.s7a.strata.render.PaintScope){}[0]
+}
+
 sealed interface dev.s7a.strata.runtime.render/DrawCommand { // dev.s7a.strata.runtime.render/DrawCommand|null[0]
     final class BlitImage : dev.s7a.strata.runtime.render/DrawCommand { // dev.s7a.strata.runtime.render/DrawCommand.BlitImage|null[0]
         constructor <init>(dev.s7a.strata.render/DrawImage, dev.s7a.strata.geometry/IntRect, dev.s7a.strata.geometry/IntRect) // dev.s7a.strata.runtime.render/DrawCommand.BlitImage.<init>|<init>(dev.s7a.strata.render.DrawImage;dev.s7a.strata.geometry.IntRect;dev.s7a.strata.geometry.IntRect){}[0]

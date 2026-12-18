@@ -12,13 +12,14 @@ import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
 import dev.s7a.strata.node.LifecycleNode
 import dev.s7a.strata.node.MeasureNode
-import dev.s7a.strata.node.PaintNode
 import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.node.SemanticsNode
 import dev.s7a.strata.render.PaintScope
+import dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode
 import dev.s7a.strata.semantics.Semantics
 import dev.s7a.strata.semantics.SemanticsRole
 import dev.s7a.strata.semantics.SemanticsScope
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.UiText
 import dev.s7a.strata.node.Node as RetainedNode
 
@@ -26,7 +27,7 @@ import dev.s7a.strata.node.Node as RetainedNode
  * Internal immutable description for one profile-backed pointer button.
  *
  * @param normalSprite normal unhovered sprite policy.
- * @param highlightedSprite enabled hovered sprite policy.
+ * @param highlightedSprite enabled hover and focus sprite policy.
  * @param disabledSprite disabled sprite policy.
  * @param normalText normal glyph layers retained for enabled states.
  * @param inactiveText inactive glyph layers retained for disabled state.
@@ -63,6 +64,7 @@ private class MinecraftPointerButtonElement private constructor(
     /**
      * Retained node that paints the nine-slice button, observes hover, and emits semantics.
      */
+    @OptIn(InternalStrataRuntimeApi::class)
     private class Node(
         initialNormalSprite: MinecraftButtonSpriteSnapshot,
         initialHighlightedSprite: MinecraftButtonSpriteSnapshot,
@@ -74,7 +76,7 @@ private class MinecraftPointerButtonElement private constructor(
         initialEnabled: Boolean,
     ) : RetainedNode(),
         MeasureNode,
-        PaintNode,
+        RuntimeFocusPaintNode,
         PointerHoverNode,
         SemanticsNode,
         LifecycleNode {
@@ -95,11 +97,14 @@ private class MinecraftPointerButtonElement private constructor(
             constraints: Constraints,
         ): IntSize = constraints.constrain(IntSize(width, 20))
 
-        override fun paint(scope: PaintScope) {
+        override fun paint(
+            scope: PaintScope,
+            focused: Boolean,
+        ) {
             scope.paintControl {
                 val currentSprite =
                     if (enabled) {
-                        if (hovered) checkNotNull(highlightedSprite) else checkNotNull(normalSprite)
+                        if (hovered || focused) checkNotNull(highlightedSprite) else checkNotNull(normalSprite)
                     } else {
                         checkNotNull(disabledSprite)
                     }

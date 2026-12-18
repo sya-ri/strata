@@ -53,7 +53,14 @@ Apply them directly to the component or layout that owns the surface.
 ## Activation
 
 Use `onActivate(enabled, action)` for primary pointer presses and focused Enter or Space presses, including repeated key presses.
-Pass the same enabled value to the control and modifier: a disabled activation adds no action or focus target.
+An enabled Minecraft `Button` uses its highlighted sprite while hovered or while its logical component owns focus through a modifier.
+Painting this cue does not add a Tab stop or an action.
+Inspect the highlighted sprite in the active pack with the pointer away from the controls.
+
+Pass the same enabled value to the control and modifier.
+The Boolean overload adds no handler or focus target when false.
+The source overload retains the binding and accepts input only while the committed value is true.
+Other focus modifiers on the same component can still participate in traversal.
 Do not also register a simple `onPress` for the same action, because consuming handlers shadow each other.
 Use `onPress` when the behavior is pointer-specific.
 

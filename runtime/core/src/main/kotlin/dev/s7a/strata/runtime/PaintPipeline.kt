@@ -18,6 +18,7 @@ import dev.s7a.strata.render.RootOverlayPaintScope
 import dev.s7a.strata.render.SampledImageOrientation
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.render.DrawCommand
+import dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
@@ -27,6 +28,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 @OptIn(InternalStrataRuntimeApi::class)
 internal class PaintPipeline(
     private val ownerGuard: OwnerGuard,
+    private val focusedInput: FocusedInputPipeline = FocusedInputPipeline(),
 ) {
     /**
      * Paints [root] in parent-before-child order.
@@ -116,7 +118,12 @@ internal class PaintPipeline(
             DirtyPhase.Paint in retained.dirty || retained.localCommands == null || retained.localOverlayCommands == null
         if (localNeedsUpdate) {
             retained.dirty -= DirtyMask.of(DirtyPhase.Paint)
-            retained.localCommands = collect(retained, paintNode?.let { node -> node::paint })
+            retained.localCommands =
+                if (paintNode is RuntimeFocusPaintNode && retained is RetainedNode) {
+                    collect(retained) { scope -> paintNode.paint(scope, focusedInput.isFocused(retained)) }
+                } else {
+                    collect(retained, paintNode?.let { node -> node::paint })
+                }
             retained.localOverlayCommands = collect(retained, overlayNode?.let { node -> node::paintOverlay })
         }
         if (localNeedsUpdate || retained.rootOverlayCommands == null || rootOverlayGeometryChanged) {
