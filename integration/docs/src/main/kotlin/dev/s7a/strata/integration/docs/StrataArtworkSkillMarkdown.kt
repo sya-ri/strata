@@ -51,7 +51,7 @@ Uniform scaling can still drop a thin feature under nearest sampling.
 
 ## Try to disprove the result
 
-1. Hide the labels in a review copy or show the image alone. Inspect the smallest real placement first, on light and dark surroundings. Record the first reading, what it could be confused with and any missing part before enlarging.
+1. Give the viewer the play situation and goal. Inspect the smallest real placement with its frame, neighbors and labels. Record what they would choose and why. Then isolate the art or hide its name to locate misleading shapes. A player may need to distinguish two items without naming every part.
 2. At source size and magnified, locate each joint, gap and support. Check any claimed symmetry against its own axis. Inspect the alpha outline and the internal drawing separately. Include the role of intentional faint pixels and pack padding.
 3. Render at minimum, intermediate and wide viewports and the supported GUI scales. Check the subject beside its neighbors, in locked, selected or focused states, and after an update. A matching file hash cannot establish how the renderer sampled it.
 4. Treat a missing defining part, broken join, hidden opening or misleading direction as a defect even when the noun was guessed. If the shape works only enlarged, first simplify a competing mass or widen the gap. Try a dedicated small image or a larger slot before removing a required feature. Keep a readable label when the distinction matters.

@@ -2,6 +2,8 @@
 
 Start with a moment in play.
 Write down what the player came from, what they need to compare or notice, and what input gets them back.
+Include knowledge the player really has, such as a recipe they just used or the convention of a familiar menu.
+If the same screen teaches a new player, check that first visit separately.
 Check the surrounding screen, the selected resource pack and the real viewport.
 If the brief is open, choose a suitable reference and state that assumption in the handoff.
 Keep the rationale out of player-facing text.
@@ -38,13 +40,15 @@ Give each fact one place, close to its subject.
 
 | What the player needs | First choice | When to add words |
 | --- | --- | --- |
-| Which values belong together | Proximity, shared edges, a stable order and units | Label ambiguous quantities or unfamiliar symbols. Keep full names in semantics. |
+| Which values belong together | Proximity, shared edges, a stable order and units | Align a meter with its owner. Try it before and after an item moves. Name the quantity if confusing two readings changes the player's choice. Keep full names in semantics. |
 | What is available | A named action and its familiar enabled appearance | An extra “ready” line rarely adds anything. Preserve a consequence or exception the action label cannot predict. |
 | Why an action is unavailable | A visible prerequisite next to the action it affects | If the cause or remedy is unclear, supply the missing detail there, such as a shortfall or who can grant access. A muted button alone says nothing about why. |
 | What happened after input | The changed result, selection or destination | Show pending, failure and recovery when the result is delayed, hidden or ambiguous. An enabled control is no receipt. |
 | Extra explanation | Optional tooltip or reachable help | Keep required information available without hover. Provide a focusable route for longer help. |
 
 Remove a sentence and render again. If the same decision is still safe and obvious, leave it out.
+Do the same for symbols. A lock implies an access restriction. A familiar unfinished frame can already show that a goal remains.
+Check the actual pack, including lightness differences. When the distinction is hard to see or a mistake is costly, add a second cue that expresses the same fact.
 Try the opposite mistake too. Hide the picture or change the color cue. Check that the subject, action and important differences remain clear.
 Reserve enough room for changing content without leaving a conspicuous empty status panel.
 Check visible focus with the pointer parked away. A successful Enter press alone cannot tell a player which button it will activate.
@@ -58,8 +62,9 @@ Check visible focus with the pointer parked away. A successful Enter press alone
 
 ## Review the first render
 
-Inspect it once as a player before reading the tree.
-Identify the first thing you notice, the available action and what would change it.
+Give a fresh reviewer the player's situation and goal before showing the first render. Withhold the intended interpretation and the preferred layout.
+Ask what they would do next, where and why. Capture the answer before showing alternatives or zooming.
+Use a cropped or unlabeled image to locate defects. Judge the decision on the complete screen.
 Then compare the pixels and behavior to the reference.
 
 - Exercise minimum, maximum and an odd intermediate size. Use real localized text, a long name, zero, the widest value and a change across an action threshold in both directions.

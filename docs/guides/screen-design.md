@@ -6,6 +6,8 @@ Begin with the parent screen, the player's next action and the active pack.
 ## Write a brief someone else can use
 
 Describe the moment in play, the reference to match, the part of the scene the host already draws and the values that change the decision.
+Include the player's prior knowledge. A familiar recipe, the item in hand or the previous step can explain a control.
+Keep a first visit separate from repeat use when both matter.
 Include a real long label, a blocked state and the smallest supported viewport.
 For example, a short workstation brief can be enough.
 
@@ -44,6 +46,17 @@ Start with the decision a player needs to make and the mistake they could make i
 Give each fact a clear home.
 Position communicates which items belong together, a familiar control communicates an available action, and words can name an unfamiliar item or a hidden effect.
 Remove a line or a decoration and try the decision again.
+For a meter, ask two separate questions. What does it measure, and which object does it belong to?
+Try matching its width and center to the object, as in the [generator example](../examples/screens.md#screen-industrial).
+Check it with the neighboring slots both empty and occupied.
+If mistaking elapsed time for remaining capacity changes what the player would do, try a unit or a short name beside the fill.
+Show exact values up front when they determine the decision.
+
+Symbols make claims too.
+In the [milestone example](../examples/screens.md#screen-progress), the familiar task frames show completion and the links show order.
+Adding a lock would imply a separate rule about access.
+Check the frames in the active pack, including how well their lightness separates them.
+Preserve the status in semantics. When a second visual cue is needed, make sure it means the same thing.
 
 | Question | Try first | Preserve when needed |
 | --- | --- | --- |
@@ -82,7 +95,7 @@ Check the actual glyphs after scaling and compositing, especially with fine stro
 
 ## Compare the result with the reference
 
-1. Capture the same state before and after the change at the same logical size, GUI scale, language and pack. Look at the whole viewport first. Check whether the subject and the next action are immediately recognizable.
+1. Capture the same state before and after the change at the same logical size, GUI scale, language and pack. Give a reviewer the situation in play, show the whole viewport and ask for their next action and the evidence for it. Keep the intended answer and any alternatives out of the first reading.
 2. Inspect a corner's alpha or the recorded drawing operations. A preview's black clear color can make transparent pixels look opaque. Try the window over bright and dark scenes.
 3. [Fit the artwork independently](../../skills/strata/references/artwork.md). Check the outline, internal shapes, joins and openings at their actual display size. Match the neighboring art's pixel density and lighting. Keep moving values and translated labels separate from the image.
 4. Drive a live update across the threshold in both directions. Try clicking a border, tabbing, activating, returning and closing. Capture keyboard focus before pressing Enter. Inspect clipping, target movement and focus after the state changes.

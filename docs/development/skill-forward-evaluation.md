@@ -50,3 +50,65 @@ The preserved failures reinforced three existing contracts: explicit list viewpo
 The opt-in [authoring checks](../guides/authoring-checks.md) separately test component-tree, modifier, retained-state, subscription, and integration-boundary contracts against the real public API.
 Positive fixtures include mutually exclusive roots, deferred events, immutable aliases, explicitly selected outer scopes, and separate future definitions; unsupported control flow and arbitrary helpers remain review responsibilities.
 Keep independent author runs out of CI; deterministic examples and rule regressions remain ordinary checks.
+
+## Comparing design guidance
+
+Use this exercise to decide whether a change to the [screen design guide](../guides/screen-design.md), a recipe or a runtime default helps a fresh author.
+Keep the intended design and the acceptance checks separate from the task given to the author.
+
+1. Write the player decision, what must remain visible and a simple sketch of the intended hierarchy before seeing submissions.
+   Describe the screen family, the primary subject, the next action, any safety or recovery information and the places where the game remains visible.
+   Record the failure that would disprove the proposed improvement.
+2. Give fresh authors the same brief, API, assets, locale, tools and time allowance. Change only the package being tested.
+   Pair submissions within each model and reasoning setting. Reset context between tasks and freeze the first result before feedback.
+   For a runtime change, run **the same compiled submissions** against both runtimes.
+3. Render each first result with the real font and resource resolver.
+   Include the smallest supported rectangle, an odd intermediate size and a roomy one.
+   Begin at rest with the pointer outside. Capture keyboard focus before each activation, pointer hover, a blocked action and its recovery without reopening.
+   Save the exact viewport, GUI scale, state transitions and input sequence with the images.
+4. Replace filenames with opaque IDs and counterbalance the order.
+   Give each independent viewer the same short [task scenario](https://www.nngroup.com/articles/task-scenarios-usability-testing/). Include the preceding action, relevant knowledge and goal.
+   For example, a player knows that a machine retains power and has returned from a trip to charge a tool. Leave the position and meaning of the meter for them to discover.
+   Ask what they would do next, where, what they expect to happen and which details support that reading. Save the first answer before showing criteria, zooms, source or alternatives.
+   When comparing first impressions, give a viewer only one variant of a task. A second reading after comparison measures something else.
+5. Reveal the intended decision and compare each reading with the plan. Require a location and an observable reason for each verdict.
+   Confirm predicted actions against event logs and compare actual draw bounds with hit targets.
+   Record alternate interpretations separately from wrong decisions. Check whether the ambiguity matters when the state changes, such as after inserting an item.
+   If new and experienced players both use the screen, test each with their own prior knowledge.
+   Record failures even when both candidates compile or the viewer guessed the right noun.
+6. Change one suspected cause in a paired follow-up. For example, remove a duplicate line while keeping the price, or vary the cue beside a meter without changing its value.
+   Try the new rule on an unrelated task and a deliberate exception, such as a full menu or an overlay with a specified art direction.
+   Keep a finding scoped to its evidence if the effect reverses.
+
+A reusable brief can be as short as this.
+
+> A player at a workbench can spend three levels to repair the held tool or leave.
+> The balance can change while the screen is open.
+> Use the supplied observable balance and callbacks. Support pointer and keyboard input.
+> Fit the supplied viewport range. Return the complete screen source and the checks you performed.
+
+Keep the evaluator's expected layout out of this brief.
+For example, verify the cost at two levels, the exact threshold, a long balance, zero and a funded recovery.
+Read the screen before pointing. Compare the state that accepts input with the one that refuses it.
+A button style can identify the available action. A hidden requirement, an irreversible consequence or two different meanings of a bar can still warrant a short visible label.
+
+### Evidence to keep
+
+| Evidence | What it can establish |
+| --- | --- |
+| Source, package, compiler inputs and hashes | The authoring conditions and whether the first submission compiled unchanged |
+| Full captures and input logs | Visibility, placement, activation and recovery on the tested path |
+| A paired render with one change | Whether that change affected the same pixels or interaction |
+| Independent first readings, individual verdicts and disagreements | Where an interpretation was consistent or uncertain |
+| A known damaged control and its intact parent | Whether a reviewer can locate a specific fault without condemning the original for the same reason |
+
+For small artwork, write the part relationships before drawing. Check the smallest real placement in play, then isolate the crop to inspect the drawing.
+A connected outline can hide a gap in an inner pipe. A symmetric wheel can sit off its axle.
+Try a small deliberate break or shift, keep the intact image and require the reviewer to locate the changed relationship.
+The [artwork recipes and optional checks](../../integration/docs/artwork/README.md) illustrate these distinctions.
+Keep source geometry, visual quality and layout as separate decisions.
+
+Treat a changed prompt, an author revision, a corrected renderer and a runtime fix as separate interventions.
+Count independent submissions separately from their many screenshots. A preference in one task does not establish a general success rate.
+Use the compiled examples and host tests for repeatable regressions. A new model run is an additional observation.
+Model readers can flag likely mistakes. For conclusions about players, observe people doing the task.
