@@ -13,8 +13,10 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.background
+import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.onMove
 import dev.s7a.strata.modifier.padding
 import dev.s7a.strata.modifier.size
@@ -39,6 +41,89 @@ import kotlin.test.assertTrue
  * Exercises auxiliary-root timing, geometry, state and ownership on JVM and JavaScript.
  */
 internal class TooltipContentTest {
+    @Test
+    fun onlyTheTopmostTooltipRunsItsDelayWhileOverlappingObserversStillReceiveHover() {
+        val back = RootOverlayProbe(IntSize(3, 3))
+        val front = RootOverlayProbe(IntSize(3, 3))
+        back.paint = { it.fillRectangle(IntRect(0, 0, 3, 3), ArgbColor(1)) }
+        front.paint = { it.fillRectangle(IntRect(0, 0, 3, 3), ArgbColor(2)) }
+        val events = mutableListOf<PointerHoverEvent>()
+        val session =
+            createRuntimeUiSession {
+                evaluateComponentTree {
+                    Stack(Modifier.size(40, 30)) {
+                        Spacer(Modifier.size(18, 10).then(TooltipModifier(back.element(), 100)).onHover { events += it })
+                        Spacer(Modifier.size(8, 10).then(TooltipModifier(front.element(), 500)))
+                    }
+                }
+            }
+        val viewport = Constraints.fixed(40, 30)
+
+        fun colors(millis: Long): List<ArgbColor> =
+            session
+                .frame(viewport, FrameTime(millis * 1_000_000))
+                .drawCommands
+                .filterIsInstance<DrawCommand.FillRectangle>()
+                .map { it.color }
+
+        session.attach()
+        try {
+            colors(0)
+            session.dispatchPointer(PointerEvent.Move(IntOffset(2, 2)))
+            assertTrue(colors(0).isEmpty())
+            assertTrue(colors(499).isEmpty())
+            assertEquals(listOf(ArgbColor(2)), colors(500))
+            assertEquals(0, back.paintCalls)
+            session.dispatchPointer(PointerEvent.Move(IntOffset(8, 2)))
+            assertTrue(colors(501).isEmpty())
+            assertTrue(colors(600).isEmpty())
+            assertEquals(listOf(ArgbColor(1)), colors(601))
+            session.dispatchPointer(PointerEvent.Move(IntOffset(2, 2)))
+            assertTrue(colors(602).isEmpty())
+            assertEquals(listOf(ArgbColor(2)), colors(1102))
+            assertEquals(listOf(PointerHoverEvent.Enter), events)
+            session.dispatchPointer(PointerEvent.Move(IntOffset(18, 2)))
+            assertTrue(colors(1103).isEmpty())
+            assertEquals(listOf(PointerHoverEvent.Enter, PointerHoverEvent.Exit), events)
+        } finally {
+            session.close()
+        }
+        assertEquals(1, front.disposeCalls)
+        assertEquals(1, back.disposeCalls)
+    }
+
+    @Test
+    fun childTooltipWinsOverAncestorUntilThePointerLeavesTheChild() {
+        val outer = RootOverlayProbe(IntSize(3, 3))
+        val inner = RootOverlayProbe(IntSize(3, 3))
+        val session =
+            createRuntimeUiSession {
+                evaluateComponentTree {
+                    Stack(Modifier.size(24, 18).then(TooltipModifier(outer.element(), 0))) {
+                        Spacer(Modifier.size(8, 8).then(TooltipModifier(inner.element(), 0)))
+                    }
+                }
+            }
+        val viewport = Constraints.fixed(40, 30)
+        session.attach()
+        try {
+            session.frame(viewport, FrameTime(0))
+            session.dispatchPointer(PointerEvent.Move(IntOffset(2, 2)))
+            session.frame(viewport, FrameTime(1))
+            assertEquals(1, inner.paintCalls)
+            assertEquals(0, outer.paintCalls)
+            session.dispatchPointer(PointerEvent.Move(IntOffset(9, 2)))
+            session.frame(viewport, FrameTime(2))
+            assertEquals(1, outer.paintCalls)
+            session.detach()
+            session.attach()
+            session.frame(viewport, FrameTime(3))
+            assertEquals(1, outer.paintCalls)
+        } finally {
+            session.close()
+        }
+    }
+
     @Test
     fun delayedContentPaintsAfterTheScreenAndResetsAcrossDetach() {
         val probe = RootOverlayProbe(IntSize(10, 6))

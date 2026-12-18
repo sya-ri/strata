@@ -782,6 +782,8 @@ abstract interface dev.s7a.strata.spi/ScreenPresenterRegistration : kotlin/AutoC
     abstract fun close() // dev.s7a.strata.spi/ScreenPresenterRegistration.close|close(){}[0]
 }
 
+abstract interface dev.s7a.strata.spi/TooltipHoverNode : dev.s7a.strata.node/PointerHoverNode // dev.s7a.strata.spi/TooltipHoverNode|null[0]
+
 abstract interface dev.s7a.strata.text/PlatformText // dev.s7a.strata.text/PlatformText|null[0]
 
 abstract interface dev.s7a.strata.ui/UiSession : kotlin/AutoCloseable { // dev.s7a.strata.ui/UiSession|null[0]

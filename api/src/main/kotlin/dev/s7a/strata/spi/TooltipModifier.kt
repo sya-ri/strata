@@ -7,7 +7,6 @@ import dev.s7a.strata.node.DirtyMask
 import dev.s7a.strata.node.DirtyPhase
 import dev.s7a.strata.node.FrameTimeNode
 import dev.s7a.strata.node.ModifierNode
-import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.node.RootOverlayContentNode
 import dev.s7a.strata.projection.DeclarationProjection
 import dev.s7a.strata.runtime.FrameTime
@@ -34,7 +33,7 @@ public class TooltipModifier(
     private class Retained(
         initial: TooltipModifier,
     ) : ModifierNode(),
-        PointerHoverNode,
+        TooltipHoverNode,
         FrameTimeNode,
         RootOverlayContentNode {
         private var delay = initial.delayMillis

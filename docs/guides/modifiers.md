@@ -132,6 +132,10 @@ Minecraft uses its native tooltip design; Web uses the active theme's standard s
 `decorated = false` displays only the supplied text or component tree, without the background, frame, or inset.
 The four-pixel gap from the target remains in either mode.
 The default `delayMillis` is 500; zero shows the tooltip immediately on hover.
+Where several anchors overlap, only the first hit in pointer order starts its delay.
+For example, a marker on a map takes priority over the map beneath it, even if the map has a shorter delay.
+Moving from the marker to the map starts a fresh delay for the map.
+This rule applies to tooltips in the same input tree. Ordinary `onHover` observers still track their own bounds.
 The tooltip appears below the target, moves above it when needed, and is constrained and clipped to the viewport independently of ancestor clips.
 It does not change the target's layout size.
 
