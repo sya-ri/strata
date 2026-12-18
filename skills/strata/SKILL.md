@@ -12,6 +12,13 @@ Write UI declarations against `strata-api`; keep host opening, platform services
 Use the same application definition factory for Minecraft, Web, and Headless.
 Check the project's selected Strata version and its public signatures before writing code; do not invent overloads or use runtime implementation APIs in ordinary UI.
 
+## Choose the screen before the colors
+
+- Start with the player's decision, the information needed to make it, and the state that changes the available action. Pick the closest existing screen or resource-pack treatment. Preserve a requested theme and any purposeful artwork.
+- For "Minecraft-like" or "vanilla", name a reference family. For an in-world transaction or tool, start with a compact [inventory-style panel](references/inventory-style.md), dark `TextStyle.ContainerLabel` labels and standard controls. Use the menu treatment for menus and keep a HUD local to its readout. A Minecraft host alone does not imply an inventory.
+- Decide separately what the host paints, what the window owns and what needs an inset. Leave the world visible outside a window unless the design calls for dimming. A tinted or near-black fill on a full-size root changes the entire scene. Check for an existing backdrop before adding one.
+- Keep values the player compares together. Show a short reason when an action is blocked. Drop cards, banners and copy that only repeat a legible value or control. Use the project's assets when available. Keep item names readable even when their pictures are unavailable.
+
 ## Choose components and modifiers
 
 - Start with the standard component that owns the required behavior. Use `Row` for horizontal siblings, `Column` for vertical siblings, `FlowRow` for wrapping siblings, `Grid` for repeated cells, and `Stack` for intentional overlap. A `Stack` is not a generic wrapper.
@@ -46,12 +53,15 @@ See [custom components](references/custom-components.md) for compiled content-sl
 - Pass supported external `StateSource` arguments directly. Retain `source.map { ... }` projections outside reevaluation; do not replace changing sources with nonreactive snapshot literals or recreate projections in callbacks.
 - Use a narrow `Observe` for external-source structural changes or unsupported layout/style inputs. Do not observe a whole screen for independent labels. Do not publish state, fetch resources, or perform I/O from declarative evaluation.
 - Use managed source bindings for UI observation. Acquire manual subscriptions in their owner outside reevaluation and close their handles at the end of that owner's lifetime.
+- When eligibility changes, bind the control and its activation to the same retained condition. Let the action owner validate authoritative state. Opening a throwaway subscription on each click cannot make a transaction atomic.
 - Retain reusable images and appearance objects. Describe each cache's owner, key, invalidation, bound, and release path before adding it; caching a callback does not eliminate native composition work.
 - Keep keys, the owning session, input state, and scroll anchors stable through data updates. Do not reopen the screen or rebuild the host to refresh content.
 
 Read [patterns](references/patterns.md) when implementing reactive content, scrolling, resources, or editors.
 
 ## Review the resulting tree
+
+Inspect the rendered screen at the smallest and largest supported sizes, including its surroundings. Compare the reference's silhouette, edges, label contrast and control states. Check a state change with pointer and keyboard input. If rendering is unavailable, identify the unverified result.
 
 Check the actual component tree, not just file names: the router selects applications, the frame receives slots, application components own their states, and shared components apply modifiers at the intended boundary.
 Compare input, semantics, focus, scroll position, and clipping before and after a refactor at the real viewport and density, including fractional scaling.
@@ -76,7 +86,7 @@ Run the type-aware task for the changed source set, such as `detektMain`; a succ
 | Reusable content slots or a custom retained primitive | [custom components](references/custom-components.md) |
 | A primitive with its own measurement, drawing, input, or lifecycle | [retained components](references/retained-components.md) |
 | Remote custom projections, codecs, capabilities, input ownership | [remote extensions](references/remote-extensions.md) |
-| A requested vanilla inventory theme | [inventory styling](references/inventory-style.md) |
+| Vanilla windows, workstations and recessed surfaces | [inventory styling](references/inventory-style.md) |
 
 Host-specific synchronous input and native drawing require the relevant installed implementation.
 Keep state access on the host's UI owner thread and check negotiated capabilities before opening remote screens.

@@ -54,6 +54,11 @@ internal enum class StrataGeneratedDocument(
     CustomComponents("skills/strata/references/custom-components.md"),
 
     /**
+     * Inventory styling with a compiled local window.
+     */
+    InventoryStyle("skills/strata/references/inventory-style.md"),
+
+    /**
      * Task-specific custom remote projections and interoperability contracts.
      */
     RemoteExtensions("skills/strata/references/remote-extensions.md"),
