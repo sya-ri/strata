@@ -38,7 +38,28 @@ Inspect solid bands inside the frame as well as the surrounding viewport.
 An illustration of a destination can be rich in color while the fare and ticket count stay together on the neutral face.
 If the design calls for a painted sign or themed background, use that reference and check its text against the actual pixels.
 
-## Make the comparison easy
+## Decide what needs words
+
+Start with the decision a player needs to make and the mistake they could make if information were missing.
+Give each fact a clear home.
+Position communicates which items belong together, a familiar control communicates an available action, and words can name an unfamiliar item or a hidden effect.
+Remove a line or a decoration and try the decision again.
+
+| Question | Try first | Preserve when needed |
+| --- | --- | --- |
+| What belongs together? | Put a name by the item, a unit by its value and comparable values along a common edge. | Labels for unfamiliar symbols, units and a useful accessible name even when a label is shortened. |
+| Can I act? | Use a verb on a standard control with a clear enabled state. Try the screen without a second statement of availability. | A cost, an irreversible effect or an exception the player needs before acting. |
+| What would unblock me? | Keep the condition visible near the action it affects. See if existing values already explain it. | The missing fact that tells the player how to proceed, such as a prerequisite, shortfall, waiting time or permission. |
+| Did it work? | Show the changed selection, quantity or destination. | Feedback for pending requests, hidden results, failures and ways to recover. |
+| What if I want more detail? | Use an [optional tooltip](modifiers.md#tooltips) for a short supplement. | A reachable help action for longer material. Keep the decision possible without a pointer, color alone or a precise hover. |
+
+For instance, once a named action is visibly available there is usually no reason to say it is available again.
+Before a replacement, the name of the thing that will be lost still matters.
+After sending a request, a disabled state alone cannot distinguish waiting, denial and completion.
+Read the screen with the pointer away and check the action, consequence and recovery with each supported input method.
+The [Xbox guidance on multiple cues](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/103) and [WAI guidance on disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) explain the discovery tradeoffs.
+
+### Make the comparison easy
 
 Lay out the content at the smallest size with real values.
 For the repair example, try an item and price on one line with a nearby balance, or align the two quantities in a column.
@@ -46,7 +67,7 @@ Compare both with two levels, exactly three and the widest balance.
 A label such as “Need 1 more level” explains how to recover.
 An extra heading, a red rectangle and a repeated price may take space away from that message.
 
-Reserve the space for the longest useful state so that the action stays under the pointer.
+Fit the longest useful state while keeping the action under the pointer and avoiding an empty status panel.
 Bind enabled appearance and activation to the same condition, and have the action owner check the actual transaction.
 Choose a safe initial target for keyboard confirmation and preserve a way back.
 See [screens and state](screens-and-state.md) and [focus and activation](modifiers.md#activation).
@@ -63,8 +84,8 @@ Check the actual glyphs after scaling and compositing, especially with fine stro
 
 1. Capture the same state before and after the change at the same logical size, GUI scale, language and pack. Look at the whole viewport first. Check whether the subject and the next action are immediately recognizable.
 2. Inspect a corner's alpha or the recorded drawing operations. A preview's black clear color can make transparent pixels look opaque. Try the window over bright and dark scenes.
-3. Check the silhouette of any new icon at its actual display size. Match the neighboring art's pixel density and lighting. Keep moving values and translated labels separate from the image.
-4. Drive a live update across the threshold in both directions. Try clicking a border, tabbing, activating, returning and closing. Inspect clipping, target movement and focus after the state changes.
+3. [Fit the artwork independently](../../skills/strata/references/artwork.md). Check the outline, internal shapes, joins and openings at their actual display size. Match the neighboring art's pixel density and lighting. Keep moving values and translated labels separate from the image.
+4. Drive a live update across the threshold in both directions. Try clicking a border, tabbing, activating, returning and closing. Capture keyboard focus before pressing Enter. Inspect clipping, target movement and focus after the state changes.
 5. Fix the most distracting mismatch and repeat the same capture. Record which results came from [Headless](headless.md), a browser or a loaded client. Keep untested native behavior explicit.
 
 The [Java menu update](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5) illustrates how a game's own backdrop can change with the release and settings.

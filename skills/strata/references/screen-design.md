@@ -29,13 +29,30 @@ If the illustration carries the identity of the screen, protect its space. Keep 
 1. Put the actual names, changing values and actions into the smallest layout. Sketch a second arrangement if it is unclear what to read first. Compare both with the longest label and the blocked state.
 2. Use proximity and common edges before adding lines or boxes. Put quantities beside their units and align comparable values. Keep the primary action and the way back in stable positions across updates. Choose safe initial focus when an action spends or destroys something.
 3. Give the subject a recognizable cue. A real item, route or meaningful illustration can replace an explanatory heading. If swapping the nouns leaves the same collection of cards and badges, reconsider the structure. Preserve a familiar control layout.
-4. Use action verbs and show the consequence or the exact shortage near the relevant control. Give important states a cue beyond color. Keep full names in semantics when shortening visible text. Avoid placing persistent instructions where a value belongs.
-5. Remove one competing element and compare. Keep what helps recognition, comparison, navigation or an explicit art direction. A recess around a static number can look editable. A large success banner can bury the next action.
+4. Remove one competing element and compare. Keep what helps recognition, comparison, navigation or an explicit art direction. A recess around a static number can look editable. A large success banner can bury the next action.
+
+## Decide what needs words
+
+For each state, try to answer “what can I do, what will it change, and what would unblock me?” with the pointer away.
+Give each fact one place, close to its subject.
+
+| What the player needs | First choice | When to add words |
+| --- | --- | --- |
+| Which values belong together | Proximity, shared edges, a stable order and units | Label ambiguous quantities or unfamiliar symbols. Keep full names in semantics. |
+| What is available | A named action and its familiar enabled appearance | An extra “ready” line rarely adds anything. Preserve a consequence or exception the action label cannot predict. |
+| Why an action is unavailable | A visible prerequisite next to the action it affects | If the cause or remedy is unclear, supply the missing detail there, such as a shortfall or who can grant access. A muted button alone says nothing about why. |
+| What happened after input | The changed result, selection or destination | Show pending, failure and recovery when the result is delayed, hidden or ambiguous. An enabled control is no receipt. |
+| Extra explanation | Optional tooltip or reachable help | Keep required information available without hover. Provide a focusable route for longer help. |
+
+Remove a sentence and render again. If the same decision is still safe and obvious, leave it out.
+Try the opposite mistake too. Hide the picture or change the color cue. Check that the subject, action and important differences remain clear.
+Reserve enough room for changing content without leaving a conspicuous empty status panel.
+Check visible focus with the pointer parked away. A successful Enter press alone cannot tell a player which button it will activate.
 
 ## Keep the art at game scale
 
 - Prefer a project resource or a matching built-in before making new art. Check a pack override with its actual font, transparency and slicing metadata. Keep graphics separate from translatable text, focus and live counts.
-- For a new icon, check its silhouette at the smallest displayed size before shading it. Use connected pixel clusters, consistent light and quiet areas around fine detail. Let material changes explain texture. Inspect at native size and after fitting. High-resolution noise and blurred edges can hide the subject.
+- For new icons or illustrations, [describe their shapes, fit them independently and review the smallest actual placement](artwork.md). Protect the identifying feature at every size. If a change in width can stretch the image, check a landmark such as a wheel or the moon at both extremes.
 - Use the shipped texture for a flat image. Compare the visible bounds within its transparent margins and the adjacent icons at their displayed scale. Check model poses separately if the asset also appears in 3D. A preview export can bake in a backdrop or crop.
 - Keep native text metrics and control states unless the brief supplies replacements. Start with `TextStyle.ContainerLabel` on a light face and `TextStyle.Normal` on a suitable dark backing. A recessed fill is darker than the raised face. Check label contrast again there, especially with thin glyphs or a fitted layout. Inspect disabled, hover and focus states in the selected pack.
 
@@ -46,7 +63,7 @@ Identify the first thing you notice, the available action and what would change 
 Then compare the pixels and behavior to the reference.
 
 - Exercise minimum, maximum and an odd intermediate size. Use real localized text, a long name, zero, the widest value and a change across an action threshold in both directions.
-- Compare two frames at the same size. Check for jumps, clipped glyphs, unintended viewport paint and stale focus. Test the visible border of a hit target as well as its center. Check Tab, activation and the route back. For a HUD, verify ignored input.
+- Compare two frames at the same size. Check for jumps, clipped glyphs, unintended viewport paint and stale focus. Test the visible border of a hit target as well as its center. Capture Tab before activation. Check the route back. For a HUD, verify ignored input.
 - For a refactor, preserve the original capture and exercise the same interactions before and after. Fix the largest discrepancy first, render again and report any remaining untested condition. Compilation alone does not establish fit.
 
 See the [compiled screens](https://github.com/sya-ri/strata/blob/master/docs/examples/screens.md) for comparisons between menu, inventory and custom layouts.

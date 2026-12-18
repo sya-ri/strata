@@ -98,6 +98,13 @@ See [UI sessions](../development/ui-sessions.md#frames-and-input) for dispatch o
 
 ## Tooltips
 
+Use a tooltip for optional detail, such as a full item description.
+Check the [decision without hover](screen-design.md#decide-what-needs-words) before moving a condition into a tooltip.
+An unavailable action with only `onActivate(false)` adds no focus target.
+A tooltip on that control can still respond to the pointer, but Tab cannot reveal the reason this way.
+An explicit `onFocusChanged` or `focusable` adds a focus target of its own.
+Choose that behavior deliberately and keep any essential explanation available to players who never hover.
+
 Use `Modifier.tooltip("Explanation")` or the `UiText` overload for a label.
 Use `Modifier.tooltip { ... }` for a component tree, such as a title with an image preview.
 The callback runs during declaration and must emit exactly one root; group multiple components in a `Column`, `Row`, or `Stack`.

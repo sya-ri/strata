@@ -42,6 +42,7 @@ internal class StrataSkillPipelineTest {
                 "skills/strata/references/patterns.md",
                 "skills/strata/references/custom-components.md",
                 "skills/strata/references/inventory-style.md",
+                "skills/strata/references/artwork.md",
                 "skills/strata/references/remote-extensions.md",
             ),
             first.keys,

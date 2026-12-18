@@ -41,6 +41,7 @@ internal object StrataSkillPipeline {
         val reactiveExample = example(launch.exampleSourceRoot, "ReactiveScreenExample.kt", "skill-reactive")
         val customExample = example(launch.exampleSourceRoot, "CustomComponentExample.kt", "skill-custom")
         val inventoryExample = example(launch.exampleSourceRoot, "InventoryPanelExample.kt", "skill-inventory")
+        val artworkExample = example(launch.exampleSourceRoot, "FittedArtworkExample.kt", "skill-artwork")
         val versions = supportedVersions(launch.projectRoot)
         val readme = StrataReadmeMarkdown.render(launch.projectRoot, openExample, launch.releaseVersion)
         return linkedMapOf(
@@ -54,6 +55,7 @@ internal object StrataSkillPipeline {
             "skills/strata/references/patterns.md" to StrataSkillMarkdown.patterns(layoutExample, launch.releaseVersion, reactiveExample),
             "skills/strata/references/custom-components.md" to StrataSkillMarkdown.customComponents(customExample),
             "skills/strata/references/inventory-style.md" to StrataInventorySkillMarkdown.inventoryStyle(inventoryExample),
+            "skills/strata/references/artwork.md" to StrataArtworkSkillMarkdown.render(artworkExample),
             "skills/strata/references/remote-extensions.md" to StrataRemoteSkillMarkdown.remoteExtensions(),
         )
     }

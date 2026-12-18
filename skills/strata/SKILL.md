@@ -18,13 +18,15 @@ Check the project's selected Strata version and its public signatures before wri
 - Start with the player's decision, the information needed to make it, and the state that changes the available action. Pick the closest existing screen or resource-pack treatment. Preserve a requested theme and any purposeful artwork.
 - For "Minecraft-like" or "vanilla", name a reference family. For an in-world transaction or tool, start with a compact [inventory-style panel](references/inventory-style.md), dark `TextStyle.ContainerLabel` labels and standard controls. Use the menu treatment for menus and keep a HUD local to its readout. A Minecraft host alone does not imply an inventory.
 - Decide separately what the host paints, what the window owns and what needs an inset. Leave the world visible outside a window unless the design calls for dimming. Check every large fill, including inner strips, against the brief or a named visual reference. For a vanilla workstation with no other reference, keep text on the neutral face and put subject colors in the art, items or meaningful state cues. A place name alone does not specify a theme.
-- Keep values the player compares together and actions steady as values change. Show a short reason when an action is blocked. Drop cards, banners and copy that only repeat a legible value or control. Preserve useful illustrations and keep names readable even when their pictures are unavailable.
+- Give each fact one clear home. Group related values, align comparisons and keep controls steady. Let a recognizable enabled action speak for itself. Remove a caption, frame or badge and ask what decision is harder without it. Preserve useful art, names and units.
+- Check the blocked state with the pointer away. Make the cause and next step apparent from nearby values or one short message. Keep consequences, pending work and outcomes visible when the controls cannot convey them. Use hover for optional detail. Test focus visibility separately from keyboard activation.
 
 ## Choose components and modifiers
 
 - Start with the standard component that owns the required behavior. Use `Row` for horizontal siblings, `Column` for vertical siblings, `FlowRow` for wrapping siblings, `Grid` for repeated cells, and `Stack` for intentional overlap. A `Stack` is not a generic wrapper.
 - Express sibling relationships with spacing, arrangement, alignment, and weight. Use padding for local insets, not copied coordinates or sibling positioning. Do not add a one-child layout when the child's modifier or the existing parent's alignment expresses the same result.
 - Put a container's paint on its layout with a background modifier; use `Image` for an image that is itself a child. Keep clipping, hit areas, and modifier ordering deliberate.
+- For illustrations and icons, [fit the art independently](references/artwork.md). Name the shapes, joins and gaps that must survive. Check them first at the smallest actual size and again at a wider one. Recognizing the subject alone is insufficient.
 - Modifier operations return an immutable chain. Pass, assign, or return the result; calling an operation without using its result changes nothing.
 - Use parent-data modifiers such as `weight` and `align` only for the direct child of the scope that consumes them. Do not move them into a helper with an unrelated receiver.
 - Put actions on modifiers. Prefer standard controls and their state/appearance APIs; retain a custom composition when a theme or input contract needs it. Supply semantics, focus, and keyboard activation as well as pointer behavior.
@@ -87,7 +89,8 @@ Run the type-aware task for the changed source set, such as `detektMain`; a succ
 | Reusable content slots or a custom retained primitive | [custom components](references/custom-components.md) |
 | A primitive with its own measurement, drawing, input, or lifecycle | [retained components](references/retained-components.md) |
 | Remote custom projections, codecs, capabilities, input ownership | [remote extensions](references/remote-extensions.md) |
-| Visual direction, pixel art, hierarchy and review of a screen or HUD | [screen design](references/screen-design.md) |
+| Visual direction, hierarchy and review of a screen or HUD | [screen design](references/screen-design.md) |
+| Icon silhouettes, artwork proportions, image fitting and small-size review | [artwork](references/artwork.md) |
 | Vanilla windows, workstations and recessed surfaces | [inventory styling](references/inventory-style.md) |
 
 Host-specific synchronous input and native drawing require the relevant installed implementation.

@@ -33,6 +33,7 @@ internal object StrataSkillValidator {
                 "references/remote-extensions.md",
                 "references/screen-design.md",
                 "references/inventory-style.md",
+                "references/artwork.md",
                 "references/retained-components.md",
             )
         val actual =
