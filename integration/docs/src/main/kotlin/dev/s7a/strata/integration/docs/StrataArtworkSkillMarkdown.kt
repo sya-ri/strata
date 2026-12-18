@@ -16,6 +16,11 @@ Keep the source of truth in the consuming project's asset pipeline.
 Use Strata to check the delivered texture, crop, state changes, placement and actual input target.
 For pack content, verify the resolved resource and metadata. Keep a 3D item pose separate from a flat image.
 
+Decide whether the picture identifies an object or also reports its state.
+For a changing amount, compare empty, the smallest nonzero value and full. Cover the digits for a moment.
+If the same heaped pile suggests a full container at every value, use a single item as the emblem or vary the visible load.
+Several values can share a drawing as long as the picture and the exact reading agree.
+
 ## Describe the object before drawing
 
 Write a short construction sketch in words. Name the subject and the feature that distinguishes it from its closest wrong reading.

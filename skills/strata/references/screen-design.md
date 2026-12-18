@@ -46,6 +46,7 @@ Give each fact one place, close to its subject.
 | What happened after input | The changed result, selection or destination | Show pending, failure and recovery when the result is delayed, hidden or ambiguous. An enabled control is no receipt. |
 | Extra explanation | Optional tooltip or reachable help | Keep required information available without hover. Provide a focusable route for longer help. |
 
+Read the action label literally. Name the scope or destination if a player might affect someone else's items. Check whether closing the window actually performs any further action.
 Remove a sentence and render again. If the same decision is still safe and obvious, leave it out.
 Do the same for symbols. A lock implies an access restriction. A familiar unfinished frame can already show that a goal remains.
 Check the actual pack, including lightness differences. When the distinction is hard to see or a mistake is costly, add a second cue that expresses the same fact.
@@ -56,7 +57,7 @@ Check visible focus with the pointer parked away. A successful Enter press alone
 ## Keep the art at game scale
 
 - Prefer a project resource or a matching built-in before making new art. Check a pack override with its actual font, transparency and slicing metadata. Keep graphics separate from translatable text, focus and live counts.
-- For new icons or illustrations, [describe their shapes, fit them independently and review the smallest actual placement](artwork.md). Protect the identifying feature at every size. If a change in width can stretch the image, check a landmark such as a wheel or the moon at both extremes.
+- For new icons or illustrations, [describe their shapes, fit them independently and review the smallest actual placement](artwork.md). Compare the picture with the reading as the value changes. If a change in width can stretch the image, check a landmark such as a wheel or the moon at both extremes.
 - Use the shipped texture for a flat image. Compare the visible bounds within its transparent margins and the adjacent icons at their displayed scale. Check model poses separately if the asset also appears in 3D. A preview export can bake in a backdrop or crop.
 - Keep native text metrics and control states unless the brief supplies replacements. Start with `TextStyle.ContainerLabel` on a light face and `TextStyle.Normal` on a suitable dark backing. A recessed fill is darker than the raised face. Check label contrast again there, especially with thin glyphs or a fitted layout. Inspect disabled, hover and focus states in the selected pack.
 

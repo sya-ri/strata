@@ -69,6 +69,9 @@ Preserve the status in semantics. When a second visual cue is needed, make sure 
 For instance, once a named action is visibly available there is usually no reason to say it is available again.
 Before a replacement, the name of the thing that will be lost still matters.
 After sending a request, a disabled state alone cannot distinguish waiting, denial and completion.
+For shared or changing data, check what the action will affect if the value changes just before activation.
+Distinguish acting on the selected quantity from acting on everything currently available.
+An empty view after a refresh cannot tell the player whose request succeeded.
 Read the screen with the pointer away and check the action, consequence and recovery with each supported input method.
 The [Xbox guidance on multiple cues](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/103) and [WAI guidance on disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols) explain the discovery tradeoffs.
 
