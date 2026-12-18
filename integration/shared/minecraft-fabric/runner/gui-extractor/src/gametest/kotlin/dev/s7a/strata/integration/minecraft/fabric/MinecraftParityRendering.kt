@@ -5,6 +5,8 @@ import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.background
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.headless.HeadlessImage
@@ -20,6 +22,14 @@ import dev.s7a.strata.ui.UiDefinition
  * Client-thread headless rendering and borrowed native-image assertions for screenshot parity.
  */
 internal object MinecraftParityRendering {
+    private val clearColor = ArgbColor(0xFF000000.toInt())
+
+    /**
+     * Matches the headless framebuffer clear when a parity capture runs above a live world.
+     * Interactive scenes leave the normal world visible behind their content.
+     */
+    internal val captureBackdrop: Modifier = Modifier.background(clearColor)
+
     /**
      * Renders a detached common host on the client thread, including an opaque black framebuffer clear and pointer input.
      * The default pointer matches the native baseline screen captures; component scenes supply their own position.
@@ -41,7 +51,7 @@ internal object MinecraftParityRendering {
             val framebufferClear =
                 DrawCommand.FillRectangle(
                     IntRect(0, 0, frame.size.width, frame.size.height),
-                    ArgbColor(0xFF000000.toInt()),
+                    clearColor,
                 )
             rasterizeHeadless(listOf(framebufferClear) + frame.drawCommands, frame.size, scale)
         }

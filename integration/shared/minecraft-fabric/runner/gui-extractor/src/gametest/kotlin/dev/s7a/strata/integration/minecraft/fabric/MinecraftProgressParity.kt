@@ -2,17 +2,17 @@ package dev.s7a.strata.integration.minecraft.fabric
 
 import com.mojang.blaze3d.platform.NativeImage
 import dev.s7a.strata.component.ImageSource
+import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.integration.minecraft.fabric.MinecraftParityRendering.renderHeadless
+import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.headless.HeadlessImage
-import dev.s7a.strata.runtime.headless.rasterizeHeadless
 import dev.s7a.strata.runtime.minecraft.MinecraftUiProfile
-import dev.s7a.strata.runtime.minecraft.createMinecraftUiHost
 import dev.s7a.strata.runtime.minecraft.fabric.FabricMinecraftScreen
 import dev.s7a.strata.runtime.minecraft.fabric.createMinecraftScreen
 import dev.s7a.strata.runtime.minecraft.fabric.loadMinecraftUiImage
-import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFactory
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import java.nio.file.Files
 import java.nio.file.Path
@@ -27,7 +27,7 @@ internal object MinecraftProgressParity {
     /**
      * Requires exact full-frame equality while using assets loaded from Minecraft's active resource manager.
      *
-     * @param context loaded loaded-client context.
+     * @param context loaded client context.
      * @param profile immutable active-resource UI profile.
      * @param output contained build directory receiving evidence images.
      * @return detached verified headless pixels.
@@ -43,11 +43,11 @@ internal object MinecraftProgressParity {
         val assets = loadAssets(context)
         resizeMinecraftTestWindow(context, IntSize(viewport.width, viewport.height))
         context.runOnClient { minecraft -> minecraft.resizeGui() }
-        val headless = renderHeadless(profile, assets)
+        val headless = renderHeadless(profile, definition(assets), viewport, IntOffset.Zero)
         val headlessPath = output.resolve("strata-progress-headless.png")
         Files.write(headlessPath, headless.encodePng())
         context.movePointerRaw(0.0, 0.0)
-        context.setScreen { createMinecraftScreen(definition(assets), profile, parent = null) }
+        context.setScreen { createMinecraftScreen(definition(assets, MinecraftParityRendering.captureBackdrop), profile, parent = null) }
         context.waitForScreen(FabricMinecraftScreen::class.java)
         context.waitTicks(2)
         NativeImage.read(headlessPath.inputStream()).use { expected ->
@@ -69,7 +69,9 @@ internal object MinecraftProgressParity {
                 loadMinecraftUiImage(ResourceId("minecraft", "textures/gui/advancements/backgrounds/stone.png")),
                 loadMinecraftUiImage(ResourceId("minecraft", "textures/gui/sprites/advancements/task_frame_obtained.png")),
                 loadMinecraftUiImage(ResourceId("minecraft", "textures/gui/sprites/advancements/task_frame_unobtained.png")),
+                loadMinecraftUiImage(ResourceId("strata_test", "textures/gui/power_symbols.png")),
             ).also { assets ->
+                require(assets.symbols.size == IntSize(64, 16)) { "The milestone symbols have the wrong size." }
                 require(assets.window.size == IntSize(256, 256)) { "The active advancement window has the wrong size." }
                 require(assets.background.size == IntSize(16, 16)) { "The active advancement background has the wrong size." }
                 require(assets.obtained.size == IntSize(26, 26) && assets.unobtained.size == IntSize(26, 26)) {
@@ -78,24 +80,17 @@ internal object MinecraftProgressParity {
             }
         }
 
-    @OptIn(InternalStrataRuntimeApi::class)
-    private fun renderHeadless(
-        profile: MinecraftUiProfile,
+    private fun definition(
         assets: ProgressAssets,
-    ): HeadlessImage =
-        createMinecraftUiHost(definition(assets), profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
-            host.attach()
-            val frame = host.frame(viewport)
-            rasterizeHeadless(frame.drawCommands, viewport)
-        }
-
-    private fun definition(assets: ProgressAssets) =
-        createProgressScreenDefinition(
-            ImageSource.Pixels(assets.window),
-            ImageSource.Pixels(assets.background),
-            ImageSource.Pixels(assets.obtained),
-            ImageSource.Pixels(assets.unobtained),
-        )
+        modifier: Modifier = Modifier,
+    ) = createProgressScreenDefinition(
+        ImageSource.Pixels(assets.window),
+        ImageSource.Pixels(assets.background),
+        ImageSource.Pixels(assets.obtained),
+        ImageSource.Pixels(assets.unobtained),
+        ImageSource.Pixels(assets.symbols),
+        modifier,
+    )
 
     private fun closeFabricScreen(context: MinecraftLoadedTestContext) {
         context.runOnClient { minecraft ->
@@ -110,6 +105,7 @@ internal object MinecraftProgressParity {
         val background: DrawImage,
         val obtained: DrawImage,
         val unobtained: DrawImage,
+        val symbols: DrawImage,
     )
 
     private val viewport = IntSize(320, 180)

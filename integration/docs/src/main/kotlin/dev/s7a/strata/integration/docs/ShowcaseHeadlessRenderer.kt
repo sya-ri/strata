@@ -106,7 +106,7 @@ internal object ShowcaseHeadlessRenderer {
             DocumentedComponent.Scrollbar -> createScrollbarShowcaseScreenDefinition()
             DocumentedComponent.VirtualList -> createVirtualListShowcaseScreenDefinition()
             DocumentedComponent.SelectionList -> createSelectionListShowcaseScreenDefinition()
-            DocumentedComponent.Image -> createImageShowcaseScreenDefinition(image(assets, coalGenerator))
+            DocumentedComponent.Image -> createImageShowcaseScreenDefinition(image(assets, ShowcaseGuiAsset.CoalGenerator.id))
             DocumentedComponent.Canvas -> createCanvasShowcaseScreenDefinition()
             DocumentedComponent.TiledImage -> createTiledImageShowcaseScreenDefinition()
             DocumentedComponent.Slot -> createSlotShowcaseScreenDefinition()
@@ -142,7 +142,7 @@ internal object ShowcaseHeadlessRenderer {
 
                 DocumentedScreen.IndustrialController -> {
                     createIndustrialScreenDefinition(
-                        panel = image(assets, coalGenerator),
+                        image = { id -> image(assets, id) },
                         fuelBinding = null,
                         chargeBinding = null,
                         playerInventory = { null },
@@ -155,6 +155,7 @@ internal object ShowcaseHeadlessRenderer {
                         background = image(assets, advancementBackground),
                         obtained = image(assets, obtainedTask),
                         unobtained = image(assets, unobtainedTask),
+                        symbols = image(assets, ShowcaseGuiAsset.PowerSymbols.id),
                     )
                 }
             }
@@ -196,7 +197,6 @@ internal object ShowcaseHeadlessRenderer {
         id: ResourceId,
     ): ImageSource = ImageSource.Pixels(assets.image(id))
 
-    private val coalGenerator = ResourceId("strata_test", "textures/gui/coal_generator.png")
     private val socialPanel = ResourceId("minecraft", "textures/gui/sprites/social_interactions/background.png")
     private val searchIcon = ResourceId("minecraft", "textures/gui/sprites/icon/search.png")
     private val advancementWindow = ResourceId("minecraft", "textures/gui/advancements/window.png")

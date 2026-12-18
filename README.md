@@ -38,13 +38,14 @@ Try the [interactive web demos](https://gh.s7a.dev/strata/demos/) for a counter,
 <!-- strata-component-showcase:start -->
 <!-- Generated file. Do not edit. -->
 
-## A screen built from components
+## Two screens built from components
 
-A confirmation screen combines text, buttons, and layout components into a reusable UI definition.
+The [generator](docs/examples/screens.md#screen-industrial) pairs a machine illustration with inventory slots and an energy gauge.
+The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller icons from the same set in the active pack's advancement frames.
 
-![Strata component showcase](docs/components/overview.png)
+![Fuel and charge slots around a coal generator](docs/components/screen-industrial.png) ![Generator and battery completed with automation still to do](docs/components/screen-progress.png)
 
-[Compare components and browse their examples](docs/reference/components.md).
+[Browse the components](docs/reference/components.md) or [design a screen for your game](docs/guides/screen-design.md).
 <!-- strata-component-showcase:end -->
 
 ## Installation
@@ -138,34 +139,41 @@ Compose actions with modifiers, as in this API-only example:
 ```kotlin
 import dev.s7a.strata.component.Button
 import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.Row
 import dev.s7a.strata.component.Text
+import dev.s7a.strata.layout.Arrangement
 import dev.s7a.strata.layout.HorizontalAlignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.fillMaxSize
+import dev.s7a.strata.modifier.initialFocus
 import dev.s7a.strata.modifier.menuBackground
 import dev.s7a.strata.modifier.onActivate
-import dev.s7a.strata.modifier.padding
-import dev.s7a.strata.modifier.size
 import dev.s7a.strata.ui.UiDefinition
 
 /**
  * Opens a confirmation screen on the installed runtime's owner thread.
  */
 internal fun openConfirmationScreen(onConfirm: () -> Unit) {
-    UiDefinition("Confirm action") {
+    UiDefinition("Walk to camp?") {
         Column(
-            modifier =
-                Modifier
-                    .size(320, 180)
-                    .menuBackground()
-                    .padding(12),
-            spacing = 8,
+            modifier = Modifier.fillMaxSize().menuBackground(),
+            spacing = 16,
             horizontalAlignment = HorizontalAlignment.Center,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text("Continue with this action?")
-            Button(
-                "Yes",
-                modifier = Modifier.onActivate { onConfirm() },
-            )
+            Text("Your boat will stay at the dock.")
+            Row(spacing = 4) {
+                Button(
+                    "Walk to camp",
+                    width = 104,
+                    modifier =
+                        Modifier.onActivate {
+                            onConfirm()
+                            close()
+                        },
+                )
+                Button("Stay here", width = 104, modifier = Modifier.initialFocus().onActivate { close() })
+            }
         }
     }.open()
 }

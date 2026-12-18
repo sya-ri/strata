@@ -59,7 +59,7 @@ internal object InventorySlotSynchronizationGameTest {
             val container = SimpleContainer(test.containerSize)
             containerReference.set(container)
             container.setItem(test.fuelSlotIndex, ItemStack(Items.COAL, test.itemCount))
-            container.setItem(test.chargeSlotIndex, ItemStack(Items.REDSTONE, test.itemCount))
+            container.setItem(test.chargeSlotIndex, ItemStack(Items.DIAMOND_PICKAXE))
             val provider =
                 SimpleMenuProvider(
                     { containerId, inventory, _ -> ChestMenu.threeRows(containerId, inventory, container) },
@@ -71,18 +71,13 @@ internal object InventorySlotSynchronizationGameTest {
             val menu = minecraft.player?.containerMenu ?: return@waitFor false
             menu is ChestMenu &&
                 test.stackMatches(menu.getSlot(test.fuelSlotIndex).item, Items.COAL) &&
-                test.stackMatches(menu.getSlot(test.chargeSlotIndex).item, Items.REDSTONE)
+                menu.getSlot(test.chargeSlotIndex).item.`is`(Items.DIAMOND_PICKAXE)
         }
         resizeMinecraftTestWindow(test.client, industrialViewport)
         test.client.runOnClient { minecraft -> minecraft.resizeGui() }
         test.client.setScreen { createMinecraftScreen(createIndustrialScreenDefinition(), profile, parent = null) }
         test.client.waitForScreen(FabricMinecraftScreen::class.java)
-        test.client.waitTicks(2)
-        test.client.takeScreenshot(
-            "strata-industrial-synchronized-fabric",
-            output,
-            IntSize(industrialViewport.width, industrialViewport.height),
-        )
+        verifyChargeReplacement(test, containerReference.get(), output)
 
         test.clickSlot(test.industrialFuelPointer)
         test.waitForServer { player ->
@@ -104,6 +99,38 @@ internal object InventorySlotSynchronizationGameTest {
         InventorySlotGestureParity.runIndustrial(test, containerReference.get())
         test.closeScreen()
         test.onServer { player -> player.closeContainer() }
+    }
+
+    private fun verifyChargeReplacement(
+        test: InventorySlotTestContext,
+        container: SimpleContainer,
+        output: Path,
+    ) {
+        test.client.movePointerRaw(0.0, 0.0)
+        test.client.waitTicks(2)
+        test.client.takeScreenshot(
+            "strata-industrial-tool-fabric",
+            output,
+            IntSize(industrialViewport.width, industrialViewport.height),
+        )
+
+        // A server replacement must reach the existing charge slot without reopening the window.
+        test.onServer { player ->
+            container.setItem(test.chargeSlotIndex, ItemStack(Items.REDSTONE, test.itemCount))
+            player.containerMenu.broadcastChanges()
+        }
+        test.client.waitFor { minecraft ->
+            val menu = minecraft.player?.containerMenu ?: return@waitFor false
+            menu is ChestMenu &&
+                test.stackMatches(menu.getSlot(test.fuelSlotIndex).item, Items.COAL) &&
+                test.stackMatches(menu.getSlot(test.chargeSlotIndex).item, Items.REDSTONE)
+        }
+        test.client.waitTicks(2)
+        test.client.takeScreenshot(
+            "strata-industrial-synchronized-fabric",
+            output,
+            IntSize(industrialViewport.width, industrialViewport.height),
+        )
     }
 
     private fun runPlayerInventoryScenario(
