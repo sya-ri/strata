@@ -1,7 +1,7 @@
 interface:
   display_name: "Strata"
-  short_description: "Build Minecraft UIs and preview them with Web or Headless"
-  default_prompt: "Use $strata to build a Minecraft screen for my Mod, Paper, or Velocity plugin and preview the same definition."
+  short_description: "Design, build and verify Minecraft screens and HUDs"
+  default_prompt: "Use $strata to build a screen that fits the surrounding Minecraft UI and preview the same definition at both viewport limits."
 
 policy:
   allow_implicit_invocation: true

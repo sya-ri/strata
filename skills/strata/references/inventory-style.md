@@ -115,4 +115,5 @@ The upper-right and lower-left joins use the face color where light meets shade.
 
 For a recessed well, use the 3 by 3 pattern `DDI / DIH / IHH` with a one-pixel border.
 D is the dark edge, I is the face and H is the highlight.
+Keep ordinary labels on the raised face when possible. The same dark gray text has less contrast in a well.
 Inspect the joins, label contrast and focus at the actual GUI scales, including fractional scaling.

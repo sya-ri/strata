@@ -1,0 +1,72 @@
+# Designing a screen that fits the game
+
+The same request to confirm an action could belong beside a crafting table, inside the pause menu or over a custom map.
+Begin with the parent screen, the player's next action and the active pack.
+
+## Write a brief someone else can use
+
+Describe the moment in play, the reference to match, the part of the scene the host already draws and the values that change the decision.
+Include a real long label, a blocked state and the smallest supported viewport.
+For example, a short workstation brief can be enough.
+
+> At the smith's bench, ask whether to repair an iron pickaxe for three levels.
+> Match the raised window of a vanilla workstation and leave the world around it visible.
+> Compare current levels with the price and show the shortage when the player cannot pay.
+> Support 0 to 999 levels, updates while open, keyboard and pointer input, and a 240 by 160 minimum logical viewport.
+
+For a pause-menu confirmation, change the reference and explicitly say who provides the background.
+For an illustrated device, supply its existing artwork, the nearby screen and any regions that must remain clear.
+Preserve those choices when refactoring.
+
+## Choose what owns the surface
+
+| Find the nearest reference | Use its structure | Leave to the owner |
+| --- | --- | --- |
+| [Inventory](../examples/screens.md#synchronized-inventory) | A raised face, dark labels and recessed items | Server-owned slots and inventory actions belong to the active binding. |
+| [Confirmation](../examples/screens.md#confirmation-screen) | Short prompt, standard buttons and room for focus | One layer owns the menu background. Check the host before adding it. |
+| [Social screen](../examples/screens.md#social-interactions) | A list viewport with persistent search and navigation | Let the profile draw standard list separators. Inspect the result before adding a border. |
+| [Industrial controller](../examples/screens.md#industrial-controller) | Artwork tied to the device, controls and live readouts | The application owns its texture, state and labels. |
+| [HUD](screens-and-state.md) | Local information needed during play | The world and its controls remain with the game unless the overlay explicitly takes input. |
+
+A full-viewport layout can center a small window without painting outside it.
+`containerBackground(rows)` includes the slot layout of a generic chest.
+For a different shape, use an existing project frame or the [compiled nine-slice example](../../skills/strata/references/inventory-style.md).
+Keep an application-specific composition local.
+Use the [modifier ordering guide](modifiers.md#backgrounds-and-semantics) to put paint, hit regions and content insets on the correct bounds.
+
+Inspect solid bands inside the frame as well as the surrounding viewport.
+An illustration of a destination can be rich in color while the fare and ticket count stay together on the neutral face.
+If the design calls for a painted sign or themed background, use that reference and check its text against the actual pixels.
+
+## Make the comparison easy
+
+Lay out the content at the smallest size with real values.
+For the repair example, try an item and price on one line with a nearby balance, or align the two quantities in a column.
+Compare both with two levels, exactly three and the widest balance.
+A label such as “Need 1 more level” explains how to recover.
+An extra heading, a red rectangle and a repeated price may take space away from that message.
+
+Reserve the space for the longest useful state so that the action stays under the pointer.
+Bind enabled appearance and activation to the same condition, and have the action owner check the actual transaction.
+Choose a safe initial target for keyboard confirmation and preserve a way back.
+See [screens and state](screens-and-state.md) and [focus and activation](modifiers.md#activation).
+
+### Check each text surface
+
+The same foreground can be readable on a raised window and faint inside a recessed well.
+For example, the opaque `#404040` of `TextStyle.ContainerLabel` gives about 3.04 to 1 on `#8B8B8B`.
+Using a local `#1A1A1A` foreground without a shadow on that well gives about 5.11 to 1.
+These estimates use the [W3C contrast calculation](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) on flat colors.
+Check the actual glyphs after scaling and compositing, especially with fine strokes, artwork or translucency.
+
+## Compare the result with the reference
+
+1. Capture the same state before and after the change at the same logical size, GUI scale, language and pack. Look at the whole viewport first. Check whether the subject and the next action are immediately recognizable.
+2. Inspect a corner's alpha or the recorded drawing operations. A preview's black clear color can make transparent pixels look opaque. Try the window over bright and dark scenes.
+3. Check the silhouette of any new icon at its actual display size. Match the neighboring art's pixel density and lighting. Keep moving values and translated labels separate from the image.
+4. Drive a live update across the threshold in both directions. Try clicking a border, tabbing, activating, returning and closing. Inspect clipping, target movement and focus after the state changes.
+5. Fix the most distracting mismatch and repeat the same capture. Record which results came from [Headless](headless.md), a browser or a loaded client. Keep untested native behavior explicit.
+
+The [Java menu update](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5) illustrates how a game's own backdrop can change with the release and settings.
+The [Blockbench Minecraft Style Guide](https://blockbench.net/wiki/guides/minecraft-style-guide/) describes choices for shapes, materials and shading.
+Use those art principles for the subject and check the actual GUI textures of the selected version for panel edges and control states.

@@ -1,6 +1,6 @@
 ---
 name: strata
-description: Author, refactor, or review Strata UI declarations, choosing standard components and modifiers, reusable content slots, reactive ownership, and host boundaries. Use for Minecraft screens and previews of the same definitions; not unrelated web or vanilla screen code.
+description: Design, implement, refactor or review Strata Minecraft screens, menus, HUDs and previews. Use for visual fit, vanilla or custom art direction, layout, controls, state and host boundaries in Strata UI declarations.
 license: MIT
 ---
 
@@ -14,10 +14,11 @@ Check the project's selected Strata version and its public signatures before wri
 
 ## Choose the screen before the colors
 
+- For a new screen, redesign or visual review, use the [screen design guide](references/screen-design.md). Start with the smallest layout and the real text. Identify what the player should notice first and one detail specific to this task. Keep that detail legible before adding decoration.
 - Start with the player's decision, the information needed to make it, and the state that changes the available action. Pick the closest existing screen or resource-pack treatment. Preserve a requested theme and any purposeful artwork.
 - For "Minecraft-like" or "vanilla", name a reference family. For an in-world transaction or tool, start with a compact [inventory-style panel](references/inventory-style.md), dark `TextStyle.ContainerLabel` labels and standard controls. Use the menu treatment for menus and keep a HUD local to its readout. A Minecraft host alone does not imply an inventory.
-- Decide separately what the host paints, what the window owns and what needs an inset. Leave the world visible outside a window unless the design calls for dimming. A tinted or near-black fill on a full-size root changes the entire scene. Check for an existing backdrop before adding one.
-- Keep values the player compares together. Show a short reason when an action is blocked. Drop cards, banners and copy that only repeat a legible value or control. Use the project's assets when available. Keep item names readable even when their pictures are unavailable.
+- Decide separately what the host paints, what the window owns and what needs an inset. Leave the world visible outside a window unless the design calls for dimming. Check every large fill, including inner strips, against the brief or a named visual reference. For a vanilla workstation with no other reference, keep text on the neutral face and put subject colors in the art, items or meaningful state cues. A place name alone does not specify a theme.
+- Keep values the player compares together and actions steady as values change. Show a short reason when an action is blocked. Drop cards, banners and copy that only repeat a legible value or control. Preserve useful illustrations and keep names readable even when their pictures are unavailable.
 
 ## Choose components and modifiers
 
@@ -61,7 +62,7 @@ Read [patterns](references/patterns.md) when implementing reactive content, scro
 
 ## Review the resulting tree
 
-Inspect the rendered screen at the smallest and largest supported sizes, including its surroundings. Compare the reference's silhouette, edges, label contrast and control states. Check a state change with pointer and keyboard input. If rendering is unavailable, identify the unverified result.
+Inspect the rendered screen at the smallest and largest supported sizes, including its surroundings. Compare the reference's silhouette, edges, label contrast and control states. Check the longest real labels and a live state change with pointer and keyboard input. Fix the largest mismatch and render again. If rendering is unavailable, identify the unverified result.
 
 Check the actual component tree, not just file names: the router selects applications, the frame receives slots, application components own their states, and shared components apply modifiers at the intended boundary.
 Compare input, semantics, focus, scroll position, and clipping before and after a refactor at the real viewport and density, including fractional scaling.
@@ -86,6 +87,7 @@ Run the type-aware task for the changed source set, such as `detektMain`; a succ
 | Reusable content slots or a custom retained primitive | [custom components](references/custom-components.md) |
 | A primitive with its own measurement, drawing, input, or lifecycle | [retained components](references/retained-components.md) |
 | Remote custom projections, codecs, capabilities, input ownership | [remote extensions](references/remote-extensions.md) |
+| Visual direction, pixel art, hierarchy and review of a screen or HUD | [screen design](references/screen-design.md) |
 | Vanilla windows, workstations and recessed surfaces | [inventory styling](references/inventory-style.md) |
 
 Host-specific synchronous input and native drawing require the relevant installed implementation.
