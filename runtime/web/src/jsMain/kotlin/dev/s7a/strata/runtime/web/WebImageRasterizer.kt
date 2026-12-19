@@ -101,16 +101,18 @@ internal object WebImageRasterizer {
         val stepY = rows / height
         val reverseX = orientation == SampledImageOrientation.FlipHorizontal || orientation == SampledImageOrientation.FlipBoth
         val reverseY = orientation == SampledImageOrientation.FlipVertical || orientation == SampledImageOrientation.FlipBoth
+        val horizontal = SamplingAxis(destination.left, destination.right, scale, physicalSampling)
+        val vertical = SamplingAxis(destination.top, destination.bottom, scale, physicalSampling)
         for (y in 0 until height) {
+            val centerY = top + (y + 0.5) * stepY
+            val py = centerY / scale
+            val fy = vertical.fraction(centerY, py)
             for (x in 0 until width) {
-                val px = (left + (x + 0.5) * stepX) / scale
-                val py = (top + (y + 0.5) * stepY) / scale
+                val centerX = left + (x + 0.5) * stepX
+                val px = centerX / scale
                 if (px < destination.left || destination.right <= px || py < destination.top || destination.bottom <= py) continue
                 if (clip != null && (px < clip.left || clip.right <= px || py < clip.top || clip.bottom <= py)) continue
-                val sampleX = if (physicalSampling) px else floor(px) + 0.5
-                val sampleY = if (physicalSampling) py else floor(py) + 0.5
-                val fx = (sampleX - destination.left) / destination.width
-                val fy = (sampleY - destination.top) / destination.height
+                val fx = horizontal.fraction(centerX, px)
                 val sx = floor(if (reverseX) source.right - fx * source.width else source.left + fx * source.width).toInt().coerceIn(floor(source.left).toInt(), ceil(source.right).toInt() - 1)
                 val sy = floor(if (reverseY) source.bottom - fy * source.height else source.top + fy * source.height).toInt().coerceIn(floor(source.top).toInt(), ceil(source.bottom).toInt() - 1)
                 val argb = image.argbAt(sx, sy)
@@ -124,6 +126,35 @@ internal object WebImageRasterizer {
             }
         }
         context.putImageData(pixels, 0.0, 0.0)
+    }
+
+    // Keep the original mapping across clipping and bitmap budget changes. An exact grid avoids
+    // rounding a texel tie toward its neighbor when translating at a non-binary device density.
+    private class SamplingAxis(
+        private val start: Float,
+        end: Float,
+        scale: Double,
+        private val physical: Boolean,
+    ) {
+        private val extent = end - start
+        private val first = start * scale
+        private val last = end * scale
+        private val aligned = physical && alignedEdge(first, start, scale) && alignedEdge(last, end, scale)
+
+        private fun alignedEdge(
+            pixel: Double,
+            logical: Float,
+            scale: Double,
+        ): Boolean = pixel == floor(pixel) && pixel / scale == logical.toDouble()
+
+        fun fraction(
+            center: Double,
+            logical: Double,
+        ): Double {
+            if (aligned) return (center - first) / (last - first)
+            val sample = if (physical) logical else floor(logical) + 0.5
+            return (sample - start) / extent
+        }
     }
 
     private fun bitmapSize(

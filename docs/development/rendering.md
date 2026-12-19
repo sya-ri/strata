@@ -78,6 +78,11 @@ The headless adapter's fixed-viewport, clipping, source-over, scaling, PNG, and 
 `SampledImage` maps final physical pixel centers through its original fractional destination into the source image.
 It multiplies normalized source and tint channels without intermediate eight-bit rounding, discards samples below the alpha cutoff, and applies normalized floating-point source-over before final half-up quantization.
 The original source/destination mapping survives viewport clipping.
+When both destination edges on an axis round-trip through integral physical coordinates, interpolate relative to those physical edges.
+For example, the center at 14.5 in a span from 12 to 27 maps to texel 1 of six at both 1× and 3×, even when the clip starts inside the span.
+Dividing the center by three before subtracting the logical origin can put it just below the boundary.
+A fractional edge that fails the round trip keeps the original logical transform.
+Neither path changes half-open coverage or the logical-center sampling of legacy blits.
 The Web presenter leaves unknown native payloads transparent.
 Fabric uses `MinecraftPlatformCommands.supportedCommands` to preflight the complete display list before submission.
 A payload with no matching renderer or several matches is transparent, and the optional callback identifies the command and its matching handlers.
