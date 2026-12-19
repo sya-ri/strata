@@ -273,6 +273,41 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
         self.assertEqual(["--configure-on-demand", ":runtime:core:publishToMavenLocal"], current[:2])
         self.assertEqual([":" + task for task in historical], current[2:])
 
+    def test_gallery_repair_is_scoped_to_one_source_and_preserves_the_product(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            product = Path(temporary) / "product"
+            self.assertEqual([], preparation.gallery_inputs(product, "a" * 40))
+            metadata = Path("release/modrinth-project.json")
+            gallery = []
+            for name in ("overview", "screen-inventory", "screen-progress"):
+                path = Path("docs/components") / f"{name}.png"
+                (product / path).parent.mkdir(parents=True, exist_ok=True)
+                (product / path).write_bytes(name.encode())
+                gallery.append(dict(path=path.as_posix(), sha256=prepared.sha256(product / path)))
+            reviewed = dict(projectId="fixture", gallery=gallery)
+            prepared.write_json(product.parent / metadata, reviewed)
+            tagged = prepared.read_json(product.parent / metadata)
+            for index in (0, 2):
+                tagged["gallery"][index]["sha256"] = "0" * 64
+            prepared.write_json(product / metadata, tagged)
+            tagged_bytes = (product / metadata).read_bytes()
+
+            self.assertEqual(["--init-script", "../release/prepare-gallery.gradle"],
+                             preparation.gallery_inputs(product, preparation.GALLERY_SOURCE))
+            self.assertEqual(tagged_bytes, (product / metadata).read_bytes())
+            overview, inventory, progress = gallery
+            cases = {
+                "project": dict(reviewed, projectId="other"),
+                "inventory": dict(reviewed, gallery=[overview, dict(inventory, sha256="1" * 64), progress]),
+                "wrong digest": dict(reviewed, gallery=[dict(overview, sha256="2" * 64), inventory, progress]),
+                "missing image": dict(reviewed, gallery=[overview, inventory]),
+            }
+            for change, invalid in cases.items():
+                with self.subTest(change=change):
+                    prepared.write_json(product.parent / metadata, invalid)
+                    with self.assertRaisesRegex(ValueError, "two gallery digests"):
+                        preparation.gallery_inputs(product, preparation.GALLERY_SOURCE)
+
     def test_rehearsal_requires_only_selected_successful_topology(self):
         for selected in ("serial", "overlap", "partitioned"):
             inputs = dict(topology=selected)

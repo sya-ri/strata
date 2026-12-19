@@ -16,6 +16,9 @@ spec = importlib.util.spec_from_file_location("prepared", Path(__file__).with_na
 prepared = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prepared)
 
+# The signed 0.4.2 sources contain the new PNGs and two digests from the previous gallery.
+GALLERY_SOURCE = "f6bb01581a5d7ba504d569af0726f9b8e92d10de"
+
 
 def select_rehearsal(commit, controller):
     """Admit only immutable existing sources, retaining their ordinary build version."""
@@ -40,6 +43,22 @@ def preparation_tasks(product, controller):
     return ["--configure-on-demand", ":runtime:core:publishToMavenLocal", *(":" + task for task in roots)]
 
 
+def gallery_inputs(product, commit):
+    """Admit the two reviewed gallery digests for the signed 0.4.2 source only."""
+    if commit != GALLERY_SOURCE:
+        return []
+    metadata = Path("release/modrinth-project.json")
+    expected = prepared.read_json(product / metadata)
+    paths = {"docs/components/overview.png", "docs/components/screen-progress.png"}
+    for image in expected["gallery"]:
+        if image["path"] in paths:
+            image["sha256"] = prepared.sha256(product / image["path"])
+            paths.remove(image["path"])
+    verification.require(not paths and expected == prepared.read_json(product.parent / metadata),
+                         "The reviewed project metadata must match the tagged product except for the two gallery digests.")
+    return ["--init-script", "../release/prepare-gallery.gradle"]
+
+
 def build(tag, commit, scope):
     """Build, sign and resolve consumers in the runner-owned empty Maven repository."""
     verification.require(scope in ("production", "rehearsal"), "Unknown preparation scope.")
@@ -50,6 +69,7 @@ def build(tag, commit, scope):
                          and gate["analysis"] == "success", "Preparation lacks its verified quality gate.")
     project_id = json.loads(Path("product/release/modrinth-project.json").read_text())["projectId"]
     command = ["bash", "./gradlew", "--init-script", "../release/prepare-fabric-sources.gradle",
+               *gallery_inputs(Path("product"), commit),
                *preparation_tasks(commit, expected["controllerCommit"]),
                f"-Pstrata.sourceRevision={tag if scope == 'production' else commit}",
                f"-Pstrata.sourceCommit={commit}", f"-Pstrata.modrinthProjectId={project_id}", "--stacktrace"]

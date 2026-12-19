@@ -1,0 +1,8 @@
+// preparation.py admits this file only after comparing the entire project metadata with the signed source.
+gradle.projectsEvaluated {
+    if (gradle.parent == null) {
+        def root = gradle.rootProject
+        def reviewed = new File(root.projectDir.parentFile, 'release/modrinth-project.json')
+        root.extensions.getByName('strataRelease').modrinthProjectMetadataFile.set(reviewed)
+    }
+}

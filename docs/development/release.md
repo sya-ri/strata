@@ -11,6 +11,12 @@ The tag must be verified by GitHub, match the build version, and belong to the c
 The wildcard release-tag ruleset prevents updates and deletion without bypass actors.
 The workflow checks the tag and ruleset again before each publication job.
 
+The signed 0.4.2 source contains the new confirmation and progress images but retains two earlier gallery digests.
+For that exact commit, preparation checks the controller's reviewed Modrinth metadata against the tagged metadata with only those two digests recalculated from the tagged PNGs.
+Any other difference stops preparation.
+The manifest task then checks every image against the reviewed metadata as usual.
+The product checkout, tag, release notes and artifact inputs stay unchanged.
+
 Dispatch `publish-release.yml` with `operation=release`, `tag=vX.Y.Z`, the full `source_commit`, and `confirmation=release vX.Y.Z`.
 Leave `prepared_run_id` empty only for the first preparation.
 The protected `release` environment controls signing and publication credentials.
