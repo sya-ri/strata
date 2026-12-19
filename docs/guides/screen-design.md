@@ -73,6 +73,14 @@ For shared or changing data, check what the action will affect if the value chan
 Distinguish acting on the selected quantity from acting on everything currently available.
 An empty view after a refresh cannot tell the player whose request succeeded.
 
+### Predict the next action
+
+Ask a player what a single press will change before showing them the next screen.
+For a purchase with a review step, try “Review order” on the way in and “Buy” beside the total on the final screen.
+Use the actual effect of the press to choose the verb. Keep a one-step transaction direct.
+Try the same screen with someone who wants to inspect the terms without spending anything and someone ready to buy.
+Someone can pick the right button while expecting the charge at the wrong time.
+
 A player's choice can change while the action stays available.
 Someone saving a shared item for a teammate might take one when two remain and leave the last one.
 An icon or rounded meter may look identical in both states. Keep the count where the player can compare it before acting.

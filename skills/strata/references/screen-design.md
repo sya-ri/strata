@@ -47,7 +47,8 @@ Move from the subject to the action. If that hides the target or price, keep it 
 | What happened after input | The changed result, selection or destination | Show pending, failure and recovery when the result is delayed, hidden or ambiguous. An enabled control is no receipt. |
 | Extra explanation | Optional tooltip or reachable help | Keep required information available without hover. Provide a focusable route for longer help. |
 
-Read the action label literally. Name the scope or destination if a player might affect someone else's items. Check whether closing the window actually performs any further action.
+Ask what changes on the first press. Can the player [tell a review step from a commitment](https://github.com/sya-ri/strata/blob/master/docs/guides/screen-design.md#predict-the-next-action)?
+Name the scope or destination if a player might affect someone else's items. Check whether closing the window actually performs any further action.
 Remove a sentence and render again. If the same decision is still safe and obvious, leave it out.
 Do the same for symbols. A lock implies an access restriction. A familiar unfinished frame can already show that a goal remains.
 Check the actual pack, including lightness differences. When the distinction is hard to see or a mistake is costly, add a second cue that expresses the same fact.
