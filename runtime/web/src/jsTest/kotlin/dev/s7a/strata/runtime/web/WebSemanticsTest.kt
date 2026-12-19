@@ -1,6 +1,9 @@
 package dev.s7a.strata.runtime.web
 
+import dev.s7a.strata.component.Button
 import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.Row
+import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.component.Stack
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.component.TextArea
@@ -269,6 +272,33 @@ internal class WebSemanticsTest {
             host.close()
             assertFalse(root.hasChildNodes())
             root.remove()
+        }
+    }
+
+    @Test
+    fun anUnpaintedButtonAndItsNativeNeighborKeepIndependentNamesAndActions() {
+        val root = document.createElement("div") as HTMLElement
+        val pressed = mutableListOf<String>()
+        val screen =
+            UiDefinition {
+                Row(spacing = 8) {
+                    Spacer(
+                        Modifier
+                            .size(20, 20)
+                            .semantics(Semantics(UiText.Literal("First"), SemanticsRole.Button))
+                            .onActivate { pressed.add("first") },
+                    )
+                    Button("Second", width = 60, modifier = Modifier.onActivate { pressed.add("second") })
+                }
+            }
+        mountWeb(screen, root, IntSize(88, 20)).use {
+            val first = checkNotNull(root.querySelector("[aria-label='First']") as? HTMLButtonElement)
+            val second = checkNotNull(root.querySelector("[aria-label='Second']") as? HTMLButtonElement)
+            assertEquals("0px", first.style.left)
+            assertEquals("28px", second.style.left)
+            first.click()
+            second.click()
+            assertEquals(listOf("first", "second"), pressed)
         }
     }
 
