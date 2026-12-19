@@ -329,9 +329,19 @@ internal class WebDomRenderer(
         }
         check(clips.isEmpty()) { "Unterminated web clip." }
         check(entries.map(Entry::identity).distinct().size == entries.size) { "Duplicate web presentation identity." }
-        WebSemanticsDom.entries(frame.semantics).forEach { semantic ->
+        val surfaces = WebSemanticsDom.entries(frame.semantics)
+        surfaces.forEachIndexed { index, semantic ->
             val owner = checkNotNull(semantic.owner)
-            val native = entries.indexOfFirst { it.order == owner.contentPaintOrder.toLong() * 2 + 1 && nativeRole(it) == semantic.semantics.role }
+            val role = semantic.semantics.role
+            // Empty siblings and ancestors share the next command's insertion point.
+            // In tree order the native component emits its own semantics last at that point.
+            val nextOrder = surfaces.getOrNull(index + 1)?.owner?.contentPaintOrder
+            val native =
+                if (role != null && owner.contentPaintOrder != nextOrder) {
+                    entries.indexOfFirst { it.order == owner.contentPaintOrder.toLong() * 2 + 1 && nativeRole(it) == role }
+                } else {
+                    -1
+                }
             if (0 <= native) {
                 entries[native] = entries[native].copy(semantic = semantic)
             } else {
