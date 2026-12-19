@@ -77,6 +77,12 @@ Mojang's declared client, index, and object checksums require SHA-1 for format c
 Receipts record consumed asset/source identities, logical paths, viewports, GUI scales, output dimensions, origins, and hashes without absolute paths or timestamps.
 Unrelated asset-index entries do not invalidate unchanged consumed identities.
 
+The release gallery uses the overview, inventory and progress images from the showcase.
+After regenerating any of these images or replacing the project icon, run `./gradlew :checkModrinthProjectAssets`.
+Review the changed images at their intended size before copying the reported SHA-256 values into the matching entries in [the project metadata](../../release/modrinth-project.json).
+The showcase and skill checks run this comparison without building release artifacts.
+Release preparation repeats it on the signed source.
+
 The inventory example additionally requires `docs/evidence/minecraft-26.3-inventory.png` and its receipt.
 Its original source is compiled with the native Slot verification suite and remains an explicit documentation input without joining the documentation compiler.
 Generation checks dimensions, game version, PNG hash, and the current example's LF-normalized source hash before copying it; refreshing that evidence requires the native task below.

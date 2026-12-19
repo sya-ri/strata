@@ -23,6 +23,31 @@ internal class StrataReleasePluginFunctionalTest {
     lateinit var projectDirectory: Path
 
     @Test
+    fun `documentation checks all changed project images together without building release artifacts`() {
+        prepareFixture()
+        Files.writeString(projectDirectory.resolve("build.gradle.kts"), buildScript())
+        Files.delete(projectDirectory.resolve("project-body.md"))
+        val runner =
+            GradleRunner
+                .create()
+                .withProjectDir(projectDirectory.toFile())
+                .withPluginClasspath()
+                .withArguments("checkModrinthProjectAssets", "--offline")
+        val initial = runner.build()
+        assertEquals(TaskOutcome.SUCCESS, initial.task(":checkModrinthProjectAssets")?.outcome)
+        assertEquals(listOf(":checkModrinthProjectAssets"), initial.tasks.map { task -> task.path })
+
+        val changed = listOf("icon.png", "docs/components/overview.png", "docs/components/progress.png")
+        val hashes = changed.associateWith { path -> write(path, "new-$path").hash() }
+        val failed = runner.buildAndFail()
+        assertEquals(TaskOutcome.FAILED, failed.task(":checkModrinthProjectAssets")?.outcome)
+        hashes.forEach { (path, hash) ->
+            assertTrue(failed.output.contains("$path (actual SHA-256 $hash)"), failed.output)
+        }
+        assertFalse(failed.output.contains("docs/components/inventory.png"))
+    }
+
+    @Test
     fun `generates and caches the configured versionless Maven artifact inventory`() {
         prepareFixture()
         Files.writeString(projectDirectory.resolve("build.gradle.kts"), buildScript())

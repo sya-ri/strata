@@ -322,6 +322,7 @@ val generateComponentShowcase =
 
 val checkComponentShowcase =
     tasks.register<JavaExec>("checkComponentShowcase") {
+        dependsOn(":checkModrinthProjectAssets")
         group = "verification"
         description = "Renders the compiled component showcase on the CPU and checks documentation without Minecraft or source changes."
         configureShowcaseLauncher("dev.s7a.strata.integration.docs.ComponentShowcaseChecker", checkStaging, false)
@@ -431,6 +432,7 @@ val generateStrataSkill =
 
 val checkStrataSkill =
     tasks.register<JavaExec>("checkStrataSkill") {
+        dependsOn(":checkModrinthProjectAssets")
         group = "verification"
         description = "Checks the public Strata skill without changing tracked files."
         configureStrataSkillLauncher("dev.s7a.strata.integration.docs.StrataSkillChecker", skillCheckStaging, false)
