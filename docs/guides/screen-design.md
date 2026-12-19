@@ -90,6 +90,11 @@ Compare both with two levels, exactly three and the widest balance.
 A label such as “Need 1 more level” explains how to recover.
 An extra heading, a red rectangle and a repeated price may take space away from that message.
 
+Follow the pointer from the item to the repair button.
+If the price was in the item's tooltip, it disappears just as the player is about to spend levels.
+Put it beside the action or include it in the button label.
+If the target and price stay in view, a short “Repair” is enough.
+
 Fit the longest useful state while keeping the action under the pointer and avoiding an empty status panel.
 Bind enabled appearance and activation to the same condition, and have the action owner check the actual transaction.
 Choose a safe initial target for keyboard confirmation and preserve a way back.
