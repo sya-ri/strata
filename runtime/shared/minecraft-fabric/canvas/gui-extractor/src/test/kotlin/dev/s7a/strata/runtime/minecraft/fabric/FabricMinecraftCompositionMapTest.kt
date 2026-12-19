@@ -30,6 +30,17 @@ import kotlin.math.roundToInt
  */
 internal class FabricMinecraftCompositionMapTest {
     @Test
+    fun compositionUsesOriginalPhysicalCentersOnTranslatedAxes() {
+        val image = createDrawImage(IntSize(32, 32), IntArray(32 * 32) { 0xFF000000.toInt() or it })
+        val source = FloatRect(0f, 0f, 32f, 32f)
+        val destination = FloatRect(296f / 3, 60f, 112f, 220f / 3)
+        for (orientation in SampledImageOrientation.entries) {
+            val command = DrawCommand.SampledImage(image, source, destination, ArgbColor(0xC0FFFFFF.toInt()), 0f, orientation)
+            compare(listOf(command), IntSize(24, 24), 3, IntOffset(96, 56))
+        }
+    }
+
+    @Test
     fun everySourceAndDestinationAlphaMatchesThroughArbitraryTintAndCutoff() {
         val size = IntSize(256, 256)
         val bounds = IntRect(0, 0, 256, 256)

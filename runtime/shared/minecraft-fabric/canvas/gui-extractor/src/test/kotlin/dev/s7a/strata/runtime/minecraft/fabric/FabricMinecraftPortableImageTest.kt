@@ -125,12 +125,19 @@ internal class FabricMinecraftPortableImageTest {
 
     @Test
     fun changedSamplingCoverageSourceIdentityAndExhaustedProofsRetainRasterization() {
-        val image = createDrawImage(IntSize(6, 4), IntArray(24) { -1 })
+        val image = createDrawImage(IntSize(6, 4), IntArray(24) { 0xFF000000.toInt() or it })
         val local = DrawCommand.SampledImage(image, FloatRect(0f, 0f, 6f, 4f), FloatRect(1f, 1f, 6f, 6f), alphaCutoff = 0f)
         val moved = local.copy(destination = FloatRect(180f, 70f, 185f, 75f))
         val before = FabricMinecraftPortableImage(listOf(local), IntSize(7, 8), 3)
         val after = FabricMinecraftPortableImage(listOf(moved), IntSize(7, 8), 3, IntOffset(179, 69))
-        assertFalse(before.equivalent(after))
+        assertTrue(before.equivalent(after))
+        assertArrayEquals(before.rasterize().copyArgb(), after.rasterize().copyArgb())
+        val fractional = local.copy(destination = FloatRect(1.5f, 1f, 6.5f, 6f))
+        val translated = local.copy(destination = FloatRect(180.5f, 70f, 185.5f, 75f))
+        val left = FabricMinecraftPortableImage(listOf(fractional), before.size, 3)
+        val right = FabricMinecraftPortableImage(listOf(translated), after.size, 3, after.origin)
+        assertFalse(left.equivalent(right))
+        assertFalse(left.rasterize().copyArgb().contentEquals(right.rasterize().copyArgb()))
         val small = DrawCommand.SampledImage(image, FloatRect(0f, 0f, 6f, 4f), FloatRect(0f, 0f, 12f, 8f), alphaCutoff = 0f)
         val shifted = small.copy(destination = FloatRect(180f, 70f, 192f, 78f))
         val first = FabricMinecraftPortableImage(listOf(small), IntSize(12, 8), 1)

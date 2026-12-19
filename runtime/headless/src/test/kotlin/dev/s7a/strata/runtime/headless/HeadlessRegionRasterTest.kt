@@ -11,6 +11,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import kotlin.math.nextUp
 
 /**
  * Verifies exact original-coordinate sampling with storage bounded to a visible region.
@@ -22,12 +23,18 @@ internal class HeadlessRegionRasterTest {
     private val sampled = DrawCommand.SampledImage(image, FloatRect(0f, 0.25f, 6f, 1.75f), FloatRect(180f, 60f, 185f, 65f), alphaCutoff = 0f)
 
     @Test
-    fun fractionalBoundaryKeepsGlobalFloatSelectionAtNonPowerOfTwoDensity() {
+    fun physicalBoundaryAndItsNeighborStayDistinctAtTripleDensity() {
         val commands = listOf(DrawCommand.FillRectangle(region, ArgbColor(0xFF000000.toInt())), sampled)
         val output = rasterizeHeadlessRegion(commands, region, 3)
         assertEquals(IntSize(15, 15), output.size)
-        assertEquals(0xFFFF0000.toInt(), output.argbAt(2, 0))
+        // (2 + 0.5) * 6 / 15 selects the second texel exactly, blended over opaque black.
+        assertEquals(0xFF008000.toInt(), output.argbAt(2, 0))
         assertMatchesFullCrop(commands, region, 3)
+
+        val shifted = sampled.copy(destination = FloatRect(180f.nextUp(), 60f, 185f, 65f))
+        val adjacent = listOf(commands.first(), shifted)
+        assertEquals(0xFFFF0000.toInt(), rasterizeHeadlessRegion(adjacent, region, 3).argbAt(2, 0))
+        assertMatchesFullCrop(adjacent, region, 3)
     }
 
     @Test

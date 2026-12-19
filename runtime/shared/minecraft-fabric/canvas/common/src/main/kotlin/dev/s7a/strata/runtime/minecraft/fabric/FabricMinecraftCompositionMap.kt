@@ -9,6 +9,7 @@ import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.render.createOwnedDrawImage
+import dev.s7a.strata.runtime.headless.sampledImageFraction
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import java.math.BigInteger
@@ -289,8 +290,7 @@ internal class FabricMinecraftCompositionMap private constructor(
             val from = if (horizontal) destination.left else destination.top
             val to = if (horizontal) destination.right else destination.bottom
             val extent = if (horizontal) command.image.size.width else command.image.size.height
-            val center = (position.toFloat() + 0.5f) / scale.toFloat()
-            val relative = (center - from) / (to - from)
+            val relative = sampledImageFraction(position, scale, from, to)
             val sample = (if (reversed) end else start) * (1f - relative) + (if (reversed) start else end) * relative
             return floor(sample).toInt().coerceIn(0, extent - 1)
         }

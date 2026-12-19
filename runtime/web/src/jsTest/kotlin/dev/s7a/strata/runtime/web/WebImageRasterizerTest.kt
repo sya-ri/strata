@@ -28,6 +28,32 @@ import kotlin.test.assertTrue
  */
 internal class WebImageRasterizerTest {
     @Test
+    fun translatedTexelTiesSurviveCroppingAtTripleDensity() {
+        val image = createDrawImage(IntSize(6, 6), IntArray(36) { 0xff000000.toInt() or ((it % 6) shl 16) or ((it / 6) shl 8) })
+        val canvas = document.createElement("canvas") as HTMLCanvasElement
+        val viewport = IntSize(10, 10)
+        val clip = FloatRect(4.5f, 4.5f, 5f, 5f)
+        withDensity(3) {
+            fun sample(
+                start: Float,
+                physical: Boolean,
+            ): List<Int> {
+                val target = FloatRect(start, start, start + 5f, start + 5f)
+                WebImageRasterizer.draw(canvas, image, FloatRect(0f, 0f, 6f, 6f), target, viewport, clip, ArgbColor(-1), 0f, SampledImageOrientation.Normal, physicalSampling = physical)
+                assertEquals(2, canvas.width)
+                assertEquals(2, canvas.height)
+                val context = canvas.getContext("2d") as CanvasRenderingContext2D
+                val pixel = context.getImageData(1.0, 1.0, 1.0, 1.0).data
+                return (0..3).map { pixel[it].toInt() }
+            }
+            // The final visible center is 14.5 on both axes, exactly one texel from the original edge at 12.
+            assertEquals(listOf(1, 1, 0, 255), sample(4f, physical = true))
+            assertEquals(listOf(0, 0, 0, 255), sample(4.001f, physical = true))
+            assertEquals(listOf(0, 0, 0, 255), sample(4f, physical = false))
+        }
+    }
+
+    @Test
     fun legacyPhysicalBlitsUseTheSameVisibleRegionAndSourceMapping() {
         val image = createDrawImage(IntSize(2, 2), intArrayOf(0xffff0000.toInt(), 0xff00ff00.toInt(), 0xff0000ff.toInt(), 0xffffff00.toInt()))
         val command = DrawCommand.BlitImagePixels(image, IntRect(0, 0, 2, 2), IntRect(-10000, -10000, 10000, 10000))

@@ -7170,6 +7170,8 @@
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun rasterizeHeadlessOrNull$default (Ljava/util/List;Ldev/s7a/strata/geometry/IntSize;IIILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessImage;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun renderHeadless$default (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;IILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 :runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/HeadlessRendering#public static synthetic fun renderHeadlessOrNull$default (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;IIILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
+:runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/SampledImageFractionKt#public final class dev/s7a/strata/runtime/headless/SampledImageFractionKt {
+:runtime:headless@Jvm	:runtime:headless@Jvm	jvm:dev/s7a/strata/runtime/headless/SampledImageFractionKt#public static final synthetic fun sampledImageFraction (IIFF)F
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun close ()V
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun dispatchPointer (Ldev/s7a/strata/input/PointerEvent;)Ldev/s7a/strata/input/InputResult;
 :runtime:minecraft@Jvm	:runtime:minecraft@Jvm	jvm:dev/s7a/strata/runtime/minecraft/MinecraftInventorySlotBinding#public abstract fun drawCommand ()Ldev/s7a/strata/render/PlatformDrawCommand;
