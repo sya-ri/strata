@@ -178,8 +178,7 @@ internal object SampledImageRasterizer {
         sourceEnd: Float,
         sourceSize: Int,
     ): Int {
-        val center = (physical.toFloat() + 0.5f) / scale.toFloat()
-        val relative = (center - destinationStart) / (destinationEnd - destinationStart)
+        val relative = sampledImageFraction(physical, scale, destinationStart, destinationEnd)
         val sample = sourceStart * (1f - relative) + sourceEnd * relative
         return floor(sample).toInt().coerceIn(0, sourceSize - 1)
     }

@@ -6,6 +6,7 @@ import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.runtime.headless.HeadlessRasterScratch
 import dev.s7a.strata.runtime.headless.rasterizeHeadlessInto
+import dev.s7a.strata.runtime.headless.sampledImageFraction
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlin.math.ceil
@@ -231,8 +232,7 @@ internal class FabricMinecraftPortableImage(
         sourceEnd: Float,
         sourceSize: Int,
     ): Int {
-        val center = (physical.toFloat() + 0.5f) / scale.toFloat()
-        val relative = (center - start) / (end - start)
+        val relative = sampledImageFraction(physical, scale, start, end)
         return floor(sourceStart * (1f - relative) + sourceEnd * relative).toInt().coerceIn(0, sourceSize - 1)
     }
 

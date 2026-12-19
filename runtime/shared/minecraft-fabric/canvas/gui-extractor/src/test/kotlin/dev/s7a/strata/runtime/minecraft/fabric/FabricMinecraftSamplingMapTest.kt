@@ -26,6 +26,21 @@ import kotlin.math.nextDown
  */
 internal class FabricMinecraftSamplingMapTest {
     @Test
+    fun translatedGridKeepsTheSamePhysicalTexelsAtTripleDensity() {
+        val image = createDrawImage(IntSize(32, 32), IntArray(32 * 32) { 0xFF000000.toInt() or it })
+        val source = FloatRect(0f, 0f, 32f, 32f)
+        val bounds = IntRect(98, 60, 113, 74)
+        val destination = FloatRect(296f / 3, 60f, 112f, 220f / 3)
+        for (orientation in SampledImageOrientation.entries) {
+            val command = DrawCommand.SampledImage(image, source, destination, alphaCutoff = 0f, orientation = orientation)
+            val physical = command.copy(destination = FloatRect(296f, 180f, 336f, 220f))
+            val expected = rasterizeHeadlessRegion(listOf(physical), IntRect(294, 180, 339, 222), 1)
+            val map = FabricMinecraftSamplingMap(command, bounds, 3)
+            assertArrayEquals(expected.copyArgb(), decodePixels(map, image), orientation.name)
+        }
+    }
+
+    @Test
     fun mirroredFractionalSelectionsMatchTheOracle() {
         val image = createDrawImage(IntSize(6, 4), IntArray(24) { 0xFF000000.toInt() or (it * 1237) })
         val bounds = IntRect(179, 69, 186, 77)
@@ -120,12 +135,21 @@ internal class FabricMinecraftSamplingMapTest {
             val replaced = movedCommand.copy(image = createDrawImage(image.size, image.copyArgb()))
             assertFalse(first.equivalent(FabricMinecraftSamplingMap(replaced, moved.bounds, scale)))
         }
-        // These equal-looking translations select different texels because the original Float arithmetic differs.
+        // Integral physical translations now keep every index, including exact texel boundaries.
         val local = DrawCommand.SampledImage(image, FloatRect(0f, 0f, 6f, 4f), FloatRect(1f, 1f, 6f, 6f), alphaCutoff = 0f)
         val global = local.copy(destination = FloatRect(180f, 70f, 185f, 75f))
         val before = FabricMinecraftSamplingMap(local, IntRect(0, 0, 7, 8), 3)
         val after = FabricMinecraftSamplingMap(global, IntRect(179, 69, 186, 77), 3)
-        assertFalse(before.equivalent(after))
+        assertTrue(before.equivalent(after))
+        assertArrayEquals(decodePixels(before, image), decodePixels(after, image))
+
+        // Non-integral physical origins can still select different texels after a translation.
+        val fractional = local.copy(destination = FloatRect(1.5f, 1f, 6.5f, 6f))
+        val moved = local.copy(destination = FloatRect(180.5f, 70f, 185.5f, 75f))
+        val first = FabricMinecraftSamplingMap(fractional, before.bounds, 3)
+        val second = FabricMinecraftSamplingMap(moved, after.bounds, 3)
+        assertFalse(first.equivalent(second))
+        assertFalse(decodePixels(first, image).contentEquals(decodePixels(second, image)))
     }
 
     @Test

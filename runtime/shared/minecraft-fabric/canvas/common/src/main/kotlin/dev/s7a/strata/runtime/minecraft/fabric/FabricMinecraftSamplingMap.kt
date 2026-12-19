@@ -1,10 +1,14 @@
+@file:OptIn(InternalStrataRuntimeApi::class)
+
 package dev.s7a.strata.runtime.minecraft.fabric
 
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
+import dev.s7a.strata.runtime.headless.sampledImageFraction
 import dev.s7a.strata.runtime.render.DrawCommand
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -97,8 +101,7 @@ internal class FabricMinecraftSamplingMap(
         val first = ceil(destinationStart.toDouble() * scale - 0.5)
         val last = ceil(destinationEnd.toDouble() * scale - 0.5)
         if ((physical.toDouble() in first..<last).not()) return 0
-        val center = (physical.toFloat() + 0.5f) / scale.toFloat()
-        val relative = (center - destinationStart) / (destinationEnd - destinationStart)
+        val relative = sampledImageFraction(physical, scale, destinationStart, destinationEnd)
         val sample = sourceStart * (1f - relative) + sourceEnd * relative
         return floor(sample).toInt().coerceIn(0, sourceSize - 1) + 1
     }

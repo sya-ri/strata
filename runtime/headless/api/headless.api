@@ -33,3 +33,7 @@ public final class dev/s7a/strata/runtime/headless/HeadlessRendering {
 	public static synthetic fun renderHeadlessOrNull$default (Ldev/s7a/strata/element/Element;Ldev/s7a/strata/geometry/IntSize;IIILjava/lang/Object;)Ldev/s7a/strata/runtime/headless/HeadlessFrame;
 }
 
+public final class dev/s7a/strata/runtime/headless/SampledImageFractionKt {
+	public static final synthetic fun sampledImageFraction (IIFF)F
+}
+
