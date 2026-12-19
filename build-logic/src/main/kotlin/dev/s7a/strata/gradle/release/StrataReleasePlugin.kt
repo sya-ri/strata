@@ -27,6 +27,12 @@ public class StrataReleasePlugin : Plugin<Project> {
             }
         val generatedMavenCoordinatesFile = mavenArtifactInventory.flatMap(GenerateMavenArtifactInventory::outputFile)
 
+        project.tasks.register("checkModrinthProjectAssets", CheckModrinthProjectAssets::class.java) {
+            group = "verification"
+            description = "Checks the release icon and gallery against the tracked Modrinth metadata."
+            projectMetadataFile.set(extension.modrinthProjectMetadataFile)
+            projectAssetFiles.from(extension.projectAssetFiles)
+        }
         val manifest =
             project.tasks.register("modrinthReleaseManifest", GenerateModrinthManifest::class.java) {
                 group = "release"

@@ -81,7 +81,7 @@ plugins {
 }
 
 group = "dev.s7a.strata"
-version = "0.4.2"
+version = "0.4.3"
 providers.gradleProperty("strataLocalVersion").orNull?.let { version = it }
 
 plugins.withType<YarnPlugin> {

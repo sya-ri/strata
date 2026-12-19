@@ -10,7 +10,7 @@
 Each version below summarizes the release and links to its detailed changes and upgrade notes.
 Keep all Strata artifacts on the same release version.
 
-## 0.4.2 - 2026-12-19
+## 0.4.3 - 2026-12-19
 
 - Enabled Minecraft buttons use their highlighted sprite when focused.
   Where tooltip targets overlap, only the foremost target starts its delay.
@@ -18,7 +18,7 @@ Keep all Strata artifacts on the same release version.
 - Scaled images with whole-pixel destination edges sample consistently across GUI scales on Fabric, Web and the headless renderer.
 - The [screen design guide](docs/guides/screen-design.md) and rebuilt generator and advancement examples show how to communicate state through placement and artwork.
 
-[Detailed changes and upgrade notes](docs/releases/v0.4.2.md)
+[Detailed changes and upgrade notes](docs/releases/v0.4.3.md)
 
 ## 0.4.1 - 2026-12-17
 

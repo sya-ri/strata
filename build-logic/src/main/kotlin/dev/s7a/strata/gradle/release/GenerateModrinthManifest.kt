@@ -145,7 +145,7 @@ internal abstract class GenerateModrinthManifest
                 "Configured Modrinth project ID differs from the immutable tracked project ID."
             }
             val resolvedProjectId = trackedProjectId.ifBlank { configuredProjectId }
-            verifyProjectAssets(projectMetadata)
+            verifyProjectAssets(projectMetadata, projectAssetFiles.files, project.rootDir)
             ModrinthManifest(
                 schemaVersion = ModrinthManifest.CURRENT_SCHEMA_VERSION,
                 projectId = resolvedProjectId,
@@ -171,25 +171,36 @@ internal abstract class GenerateModrinthManifest
             return sha256.hex() to sha512.hex()
         }
 
-        private fun verifyProjectAssets(metadata: ModrinthManifest.ProjectMetadata) {
-            val expected = listOf(metadata.icon) + metadata.gallery.map { asset -> ModrinthManifest.ProjectAsset(asset.path, asset.sha256) }
-            val supplied = projectAssetFiles.files.associateBy { file -> file.relativeTo(project.rootDir).invariantSeparatorsPath }
-            check(supplied.keys == expected.map(ModrinthManifest.ProjectAsset::path).toSet()) {
-                "Release project-asset inputs must match every tracked icon and gallery path exactly."
-            }
-            expected.forEach { asset ->
-                val file = supplied.getValue(asset.path)
-                check(file.isFile) { "Tracked Modrinth project asset is missing: ${asset.path}" }
-                check(file.hashes().first == asset.sha256) {
-                    "Tracked SHA-256 differs for Modrinth project asset ${asset.path}."
-                }
-            }
-        }
-
         /**
-         * Owns deterministic artifact hashing used by release task inputs.
+         * Shares the project image checks and file hashing between documentation and release builds.
          */
         companion object {
+            /**
+             * Checks the complete set of tracked image paths and reports all stale digests together.
+             */
+            internal fun verifyProjectAssets(
+                metadata: ModrinthManifest.ProjectMetadata,
+                files: Set<File>,
+                root: File,
+            ) {
+                val expected = listOf(metadata.icon) + metadata.gallery.map { asset -> ModrinthManifest.ProjectAsset(asset.path, asset.sha256) }
+                val supplied = files.associateBy { file -> file.relativeTo(root).invariantSeparatorsPath }
+                check(supplied.keys == expected.map(ModrinthManifest.ProjectAsset::path).toSet()) {
+                    "Release project-asset inputs must match every tracked icon and gallery path exactly."
+                }
+                val differences =
+                    expected.mapNotNull { asset ->
+                        val file = supplied.getValue(asset.path)
+                        check(file.isFile) { "Tracked Modrinth project asset is missing: ${asset.path}" }
+                        val actual = sha256(file)
+                        if (actual == asset.sha256) null else "${asset.path} (actual SHA-256 $actual)"
+                    }
+                check(differences.isEmpty()) {
+                    "Review the changed images and update their SHA-256 values in the Modrinth project metadata.\n" +
+                        differences.joinToString("\n")
+                }
+            }
+
             /**
              * Computes the artifact content hash used as one lazily realized, order-sensitive Gradle input.
              */

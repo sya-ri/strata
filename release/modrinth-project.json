@@ -29,7 +29,7 @@
     {
       "id": "overview",
       "path": "docs/components/overview.png",
-      "sha256": "0ed373c354ca1b7945da90f51afaca03bbca1b4c6dc7beeac824f28a5136a33f",
+      "sha256": "5cc3ceafdda8706b2f9bf5d2b825d5f4490e58dbc4b0289bdb77713efe143486",
       "featured": true,
       "title": "Confirmation screen",
       "description": "A vanilla-style confirmation screen rendered through Strata's production path.",
@@ -47,7 +47,7 @@
     {
       "id": "progress",
       "path": "docs/components/screen-progress.png",
-      "sha256": "e2bd1d1c7c1326a66634d80c65c3b0d62a0cd41878b6a8cab7887239f3db25a5",
+      "sha256": "5c627706e8e9d56ed4a9b2c79ce756f6126385a9706f6548f42b4700d6654ea2",
       "featured": false,
       "title": "Progress screen",
       "description": "A reusable progress interface rendered through Strata's production path.",
