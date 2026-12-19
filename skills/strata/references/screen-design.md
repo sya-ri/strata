@@ -71,7 +71,7 @@ Then compare the pixels and behavior to the reference.
 
 - Exercise minimum, maximum and an odd intermediate size. Use real localized text, a long name, zero, the widest value and a change across an action threshold in both directions.
 - Switch between neighboring screens that share an operation. Repeat the same clicks and key sequence. Check the result, including erase and back, against what the first screen taught the player.
-- Turn on the controls that appear together during play. Compare their painted bounds after scaling. A timer and a temporary choice can each fit alone and still overlap.
+- Turn on the controls that appear together during play. Compare their painted bounds after scaling. Keep the timer readable if the player needs it while choosing. For a [floating shortcut](https://github.com/sya-ri/strata/blob/master/docs/guides/screen-design.md#test-a-floating-shortcut), move an obscured row into view, try scrolling over the shortcut and check both ends of the list.
 - Try two states where an action stays available but the player's choice could change. Check which cue distinguishes them at game size. Keep an exact count visible when the picture or meter is too coarse. If goals differ, try both on the same frames.
 - Compare two frames at the same size. Check for jumps, clipped glyphs, unintended viewport paint and stale focus. Test the visible border of a hit target as well as its center. Capture Tab before activation. Check the route back. For a HUD, verify ignored input.
 - For a refactor, preserve the original capture and exercise the same interactions before and after. Fix the largest discrepancy first, render again and report any remaining untested condition. Compilation alone does not establish fit.

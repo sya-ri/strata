@@ -113,10 +113,25 @@ Trace a glyph through the layout scale, the host transform and the display densi
 For example, a 16-row glyph occupying eight logical units at a final 0.75 physical pixels per unit reaches only six rows of pixels.
 Widening its box alone cannot restore those strokes.
 
-Try a shorter line, a different allocation or a larger reading view using the active font.
-Check the ordinary view as well.
-If a player changes text size midway through a list, keep the passage visible by content identity and source position.
+Try a shorter line or give the text more room in the ordinary view.
+Check whether the player can read what they need while doing the task before adding an extra reading mode.
+If text size can change midway through a list, keep the passage visible by content identity and source position.
 A line number can refer to a different sentence after wrapping.
+
+### Test a floating shortcut
+
+A player who has scrolled away from the end of a list may want to return in one step.
+Try placing the shortcut near the destination edge.
+Keep it visually distinct from an action on the row underneath.
+Show it while it helps and remove it at the destination without moving the surrounding controls.
+
+Temporary overlap can work when the player controls what moves.
+Park a line under the shortcut, scroll it clear and read that same line.
+Try the wheel over the shortcut and a drag on a touch surface where supported.
+Check activation separately. It should never trigger an action underneath.
+Scroll to both limits and bring the last focusable item into view with the keyboard.
+If the player cannot expose an item, or needs two values visible at once, give them separate space.
+A countdown needed during a choice must stay readable throughout that choice.
 
 ## Compare the result with the reference
 

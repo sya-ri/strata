@@ -76,6 +76,8 @@ Keep the intended design and the acceptance checks separate from the task given 
    When comparing first impressions, give a viewer only one variant of a task. A second reading after comparison measures something else.
 5. Reveal the intended decision and compare each reading with the plan. Require a location and an observable reason for each verdict.
    Confirm predicted actions against event logs and compare actual draw bounds with hit targets.
+   For [temporary overlap](../guides/screen-design.md#test-a-floating-shortcut), retain a sequence showing the covered item, the same item in clear view after input and the boundary where further movement stops.
+   Record whether a reader mistook the shortcut for an action on the item, even if they picked the right target.
    Record alternate interpretations separately from wrong decisions. Check whether the ambiguity matters when the state changes, such as after inserting an item.
    If new and experienced players both use the screen, test each with their own prior knowledge.
    Record failures even when both candidates compile or the viewer guessed the right noun.
