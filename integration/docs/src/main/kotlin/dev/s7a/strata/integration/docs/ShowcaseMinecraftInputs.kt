@@ -92,7 +92,7 @@ internal class ShowcaseMinecraftInputs(
     ): ByteArray? {
         val path = "assets/" + id.namespace + "/" + id.path + if (metadata) ".mcmeta" else ""
         val selectedLimits = if (metadata) documentLimits else limits
-        return if (id == ShowcaseGuiAsset.CoalGenerator.id) {
+        return if (ShowcaseGuiAsset.entries.any { it.repositoryTexture && it.id == id }) {
             fixtures.read(path, selectedLimits)
         } else {
             officialSources.asReversed().firstNotNullOfOrNull { source -> source.read(path, selectedLimits) }

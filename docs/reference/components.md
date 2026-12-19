@@ -893,7 +893,7 @@ Present an action with activation supplied by modifiers.
 
 <details><summary>Usage and compiled example</summary>
 
-Button renders a label and enabled state. It owns no implicit focus or activation; reusable input actions live in modifiers.
+Button renders a label and enabled state. It owns no implicit focus or activation. In Strata, reusable input actions live in modifiers. An enabled Minecraft button uses its highlighted sprite for hover or focus supplied by a modifier such as `onActivate`.
 
 ### Compiled example
 
@@ -938,7 +938,7 @@ internal fun createButtonShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Compose `onActivate` with the component's enabled state when a primary pointer press and each focused Enter or Space press represent the same action; false adds no input or focus node. `onPointerEvent`, `onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll`, and `onHover` remain available for pointer-specific behavior without component callback parameters.
+Give `onActivate` and the button the same enabled value. The Boolean overload omits the action when false. The source overload follows the committed value. Use `onPointerEvent`, `onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll`, or `onHover` for pointer-specific behavior.
 
 ### Parent scope
 

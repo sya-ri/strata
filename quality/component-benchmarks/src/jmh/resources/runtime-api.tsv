@@ -2769,6 +2769,7 @@ api	Api	dev.s7a.strata.spi.ScreenPresenters#field:25:INSTANCE:Ldev/s7a/strata/sp
 api	Api	dev.s7a.strata.spi.ScreenPresenters#method:17:install:(Ldev/s7a/strata/spi/ScreenPresenter;)Ldev/s7a/strata/spi/ScreenPresenterRegistration;
 api	Api	dev.s7a.strata.spi.ScreenPresenters#method:17:present:(Ldev/s7a/strata/screen/ScreenDefinition;)V
 api	Api	dev.s7a.strata.spi.ScreenPresenters#type:17:java.lang.Object:
+api	Api	dev.s7a.strata.spi.TooltipHoverNode#type:1537::dev.s7a.strata.node.PointerHoverNode
 api	Api	dev.s7a.strata.spi.TooltipModifier#constructor:1:(Ldev/s7a/strata/element/Element;JLdev/s7a/strata/projection/DeclarationProjection;)V
 api	Api	dev.s7a.strata.spi.TooltipModifier#method:17:getDelayMillis:()J
 api	Api	dev.s7a.strata.spi.TooltipModifier#method:1:getContent:()Ldev/s7a/strata/element/Element;
@@ -3409,7 +3410,7 @@ core	Core	dev.s7a.strata.runtime.OwnerGuard#constructor:1:()V
 core	Core	dev.s7a.strata.runtime.OwnerGuard#method:17:check$dev_s7a_strata_core:()V
 core	Core	dev.s7a.strata.runtime.OwnerGuard#method:17:isCurrentOwner$dev_s7a_strata_core:()Z
 core	Core	dev.s7a.strata.runtime.OwnerGuard#type:17:java.lang.Object:
-core	Core	dev.s7a.strata.runtime.PaintPipeline#constructor:1:(Ldev/s7a/strata/runtime/OwnerGuard;)V
+core	Core	dev.s7a.strata.runtime.PaintPipeline#constructor:1:(Ldev/s7a/strata/runtime/OwnerGuard;Ldev/s7a/strata/runtime/FocusedInputPipeline;)V
 core	Core	dev.s7a.strata.runtime.PaintPipeline#method:17:paint:(Ldev/s7a/strata/runtime/RetainedEntry;)Ljava/util/List;
 core	Core	dev.s7a.strata.runtime.PaintPipeline#type:17:java.lang.Object:
 core	Core	dev.s7a.strata.runtime.PaintPipelineKt#type:17:java.lang.Object:
@@ -3978,6 +3979,11 @@ core	Core	dev.s7a.strata.runtime.spi.RuntimeDeclaration$Modifier#method:17:getEl
 core	Core	dev.s7a.strata.runtime.spi.RuntimeDeclaration$Modifier#method:17:getIdentity:()J
 core	Core	dev.s7a.strata.runtime.spi.RuntimeDeclaration$Modifier#method:17:getProjection:()Ldev/s7a/strata/projection/DeclarationProjection;
 core	Core	dev.s7a.strata.runtime.spi.RuntimeDeclaration$Modifier#type:25:java.lang.Object:
+core	Core	dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode#method:1025:paint:(Ldev/s7a/strata/render/PaintScope;Z)V
+core	Core	dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode#method:1:paint:(Ldev/s7a/strata/render/PaintScope;)V
+core	Core	dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode#type:1537::dev.s7a.strata.node.PaintNode
+core	Core	dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode$DefaultImpls#method:9:paint:(Ldev/s7a/strata/runtime/spi/RuntimeFocusPaintNode;Ldev/s7a/strata/render/PaintScope;)V
+core	Core	dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode$DefaultImpls#type:25:java.lang.Object:
 core	Core	dev.s7a.strata.runtime.spi.RuntimePointerTarget#constructor:1:(JZZ)V
 core	Core	dev.s7a.strata.runtime.spi.RuntimePointerTarget#method:17:component1:()J
 core	Core	dev.s7a.strata.runtime.spi.RuntimePointerTarget#method:17:component2:()Z

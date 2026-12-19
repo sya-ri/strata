@@ -12,7 +12,7 @@ internal enum class ShowcaseGuiAsset(
     path: String,
     val size: IntSize,
     val metadata: ShowcaseGuiMetadata = ShowcaseGuiMetadata.None,
-    namespace: String = "minecraft",
+    val repositoryTexture: Boolean = false,
 ) {
     /**
      * Repeating menu texture used behind the root screen.
@@ -190,15 +190,30 @@ internal enum class ShowcaseGuiAsset(
     PlayerSkin("textures/entity/player/slim/efe.png", IntSize(64, 64)),
 
     /**
-     * Repository-owned Mod texture used by the industrial composition example.
+     * Original artwork drawn at its logical size in both the Image and industrial examples.
      */
-    CoalGenerator("textures/gui/coal_generator.png", IntSize(1229, 1280), namespace = "strata_test"),
+    CoalGenerator("textures/gui/coal_generator.png", IntSize(32, 32), repositoryTexture = true),
+
+    /**
+     * Raised nine-slice face with a one-pixel center.
+     */
+    MachinePanel("textures/gui/machine_panel.png", IntSize(9, 9), repositoryTexture = true),
+
+    /**
+     * Background that follows each slot's actual allocation.
+     */
+    SlotWell("textures/gui/slot_well.png", IntSize(18, 18), repositoryTexture = true),
+
+    /**
+     * Three milestone icons and the machine flow arrow in four equal cells.
+     */
+    PowerSymbols("textures/gui/power_symbols.png", IntSize(64, 16), repositoryTexture = true),
     ;
 
     /**
      * Canonical resource identifier shared by native and offline scene inputs.
      */
-    val id: ResourceId = ResourceId(namespace, path)
+    val id: ResourceId = ResourceId(if (repositoryTexture) "strata_test" else "minecraft", path)
 }
 
 private fun slice(border: Int): ShowcaseGuiMetadata.NineSlice = ShowcaseGuiMetadata.NineSlice(Insets(border, border, border, border))

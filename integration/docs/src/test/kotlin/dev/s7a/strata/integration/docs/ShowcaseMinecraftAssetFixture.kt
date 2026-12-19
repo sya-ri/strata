@@ -56,7 +56,7 @@ internal class ShowcaseMinecraftAssetFixture(
             val path = "assets/" + asset.id.namespace + "/" + asset.id.path
             val color = if (asset == ShowcaseGuiAsset.MenuBackground) 0x40243444 else 0xFF243444.toInt()
             val bytes = ShowcaseFixturePng.create(asset.size) { _, _ -> color }
-            if (asset == ShowcaseGuiAsset.CoalGenerator) {
+            if (asset.repositoryTexture) {
                 val target = testResources.resolve(path)
                 Files.createDirectories(target.parent)
                 Files.write(target, bytes)

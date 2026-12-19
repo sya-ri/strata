@@ -1,6 +1,6 @@
 ---
 name: strata
-description: Author, refactor, or review Strata UI declarations, choosing standard components and modifiers, reusable content slots, reactive ownership, and host boundaries. Use for Minecraft screens and previews of the same definitions; not unrelated web or vanilla screen code.
+description: Design, implement, refactor or review Strata Minecraft screens, menus, HUDs and previews. Use for visual fit, vanilla or custom art direction, layout, controls, state and host boundaries in Strata UI declarations.
 license: MIT
 ---
 
@@ -12,11 +12,22 @@ Write UI declarations against `strata-api`; keep host opening, platform services
 Use the same application definition factory for Minecraft, Web, and Headless.
 Check the project's selected Strata version and its public signatures before writing code; do not invent overloads or use runtime implementation APIs in ordinary UI.
 
+## Choose the screen before the colors
+
+- For a new screen, redesign or visual review, use the [screen design guide](references/screen-design.md). Start with the smallest layout and the real text. Identify what the player should notice first and one detail specific to this task. Keep that detail legible before adding decoration.
+- For names, amounts and instructions, test an exact reading at the smallest physical size. Budget for the glyph after every transform. For example, a 16-row bitmap drawn in 8 logical units at 0.75 physical pixels per unit has only 6 output rows. Strokes can disappear even when the label fits. Fit the critical reading into the task first. Test reflow and allocation before adding a control. Have a fresh reader transcribe unfamiliar values before revealing the source. Retest at the ordinary size.
+- Reconstruct the moment in play. What did the player just do, what do they already know, and what must they decide now? Pick the closest existing screen or resource-pack treatment. Preserve a requested theme and purposeful artwork.
+- For "Minecraft-like" or "vanilla", name a reference family. For an in-world transaction or tool, start with a compact [inventory-style panel](references/inventory-style.md), dark `TextStyle.ContainerLabel` labels and standard controls. Use the menu treatment for menus and keep a HUD local to its readout. A Minecraft host alone does not imply an inventory.
+- Decide separately what the host paints, what the window owns and what needs an inset. Leave the world visible outside a window unless the design calls for dimming. Check every large fill, including inner strips, against the brief or a named visual reference. For a vanilla workstation with no other reference, keep text on the neutral face and put subject colors in the art, items or meaningful state cues. A place name alone does not specify a theme.
+- Give each fact one clear home. Group related values, align comparisons and keep controls steady. Let familiar controls and state changes speak for themselves. Try moving a cue closer to its subject before adding text. Check a temporary overlay in motion. Can the player bring the covered content into view and still reach the last item? Remove a caption, frame or badge and retry the decision in play. Preserve useful art, names and units.
+- Check the blocked state with the pointer away. Make the cause and next step apparent from nearby values or one short message. Keep consequences, pending work and outcomes visible when the controls cannot convey them. Use hover for optional detail. Test focus visibility separately from keyboard activation.
+
 ## Choose components and modifiers
 
 - Start with the standard component that owns the required behavior. Use `Row` for horizontal siblings, `Column` for vertical siblings, `FlowRow` for wrapping siblings, `Grid` for repeated cells, and `Stack` for intentional overlap. A `Stack` is not a generic wrapper.
 - Express sibling relationships with spacing, arrangement, alignment, and weight. Use padding for local insets, not copied coordinates or sibling positioning. Do not add a one-child layout when the child's modifier or the existing parent's alignment expresses the same result.
 - Put a container's paint on its layout with a background modifier; use `Image` for an image that is itself a child. Keep clipping, hit areas, and modifier ordering deliberate.
+- For illustrations and icons, [fit the art independently](references/artwork.md). Name the shapes, joins and gaps that must survive. Check them first at the smallest actual size and again at a wider one. Recognizing the subject alone is insufficient.
 - Modifier operations return an immutable chain. Pass, assign, or return the result; calling an operation without using its result changes nothing.
 - Use parent-data modifiers such as `weight` and `align` only for the direct child of the scope that consumes them. Do not move them into a helper with an unrelated receiver.
 - Put actions on modifiers. Prefer standard controls and their state/appearance APIs; retain a custom composition when a theme or input contract needs it. Supply semantics, focus, and keyboard activation as well as pointer behavior.
@@ -46,12 +57,15 @@ See [custom components](references/custom-components.md) for compiled content-sl
 - Pass supported external `StateSource` arguments directly. Retain `source.map { ... }` projections outside reevaluation; do not replace changing sources with nonreactive snapshot literals or recreate projections in callbacks.
 - Use a narrow `Observe` for external-source structural changes or unsupported layout/style inputs. Do not observe a whole screen for independent labels. Do not publish state, fetch resources, or perform I/O from declarative evaluation.
 - Use managed source bindings for UI observation. Acquire manual subscriptions in their owner outside reevaluation and close their handles at the end of that owner's lifetime.
+- When eligibility changes, bind the control and its activation to the same retained condition. Let the action owner validate authoritative state. Opening a throwaway subscription on each click cannot make a transaction atomic.
 - Retain reusable images and appearance objects. Describe each cache's owner, key, invalidation, bound, and release path before adding it; caching a callback does not eliminate native composition work.
 - Keep keys, the owning session, input state, and scroll anchors stable through data updates. Do not reopen the screen or rebuild the host to refresh content.
 
 Read [patterns](references/patterns.md) when implementing reactive content, scrolling, resources, or editors.
 
 ## Review the resulting tree
+
+Inspect the rendered screen at the smallest and largest supported sizes, including its surroundings. Compare the reference's silhouette, edges, label contrast and control states. Check the longest real labels and a live state change with pointer and keyboard input. Fix the largest mismatch and render again. If rendering is unavailable, identify the unverified result.
 
 Check the actual component tree, not just file names: the router selects applications, the frame receives slots, application components own their states, and shared components apply modifiers at the intended boundary.
 Compare input, semantics, focus, scroll position, and clipping before and after a refactor at the real viewport and density, including fractional scaling.
@@ -76,7 +90,9 @@ Run the type-aware task for the changed source set, such as `detektMain`; a succ
 | Reusable content slots or a custom retained primitive | [custom components](references/custom-components.md) |
 | A primitive with its own measurement, drawing, input, or lifecycle | [retained components](references/retained-components.md) |
 | Remote custom projections, codecs, capabilities, input ownership | [remote extensions](references/remote-extensions.md) |
-| A requested vanilla inventory theme | [inventory styling](references/inventory-style.md) |
+| Visual direction, hierarchy and review of a screen or HUD | [screen design](references/screen-design.md) |
+| Icon silhouettes, artwork proportions, image fitting and small-size review | [artwork](references/artwork.md) |
+| Vanilla windows, workstations and recessed surfaces | [inventory styling](references/inventory-style.md) |
 
 Host-specific synchronous input and native drawing require the relevant installed implementation.
 Keep state access on the host's UI owner thread and check negotiated capabilities before opening remote screens.

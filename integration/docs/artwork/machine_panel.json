@@ -1,0 +1,20 @@
+{
+  "palette": {
+    ".": "#00000000",
+    "K": "#000000",
+    "W": "#FFFFFF",
+    "F": "#C6C6C6",
+    "S": "#555555"
+  },
+  "rows": [
+    "..KKKK...",
+    ".KWWWWK..",
+    "KWWWWWFK.",
+    "KWWWFFSSK",
+    "KWWFFFSSK",
+    "KWWFFSSSK",
+    ".KFSSSSSK",
+    "..KSSSSK.",
+    "...KKKK.."
+  ]
+}

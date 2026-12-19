@@ -13,6 +13,7 @@ import dev.s7a.strata.node.FocusTargetNode
 import dev.s7a.strata.node.KeyboardInputNode
 import dev.s7a.strata.node.Node
 import dev.s7a.strata.node.TextInputNode
+import dev.s7a.strata.runtime.spi.RuntimeFocusPaintNode
 import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
@@ -44,7 +45,7 @@ internal class FocusedInputPipeline(
     ): Boolean = isTraversalCandidate(root, owner)
 
     /**
-     * Reads detached semantic focus without exposing the live owner.
+     * Supplies the same current focus to semantics and local painting.
      */
     fun isFocused(owner: RetainedNode): Boolean = focusedOwner === owner && focusedTargets.isNotEmpty()
 
@@ -76,6 +77,8 @@ internal class FocusedInputPipeline(
         val owners = logicalOwners(root)
         val current = focusedOwner
         if (current != null && owners.contains(current).not()) {
+            // An unplaced owner can return with its previous local paint commands.
+            if (current.cleanupStarted.not() && current.node is RuntimeFocusPaintNode) invalidateFocusPresentation(current)
             releaseRetainedReferences()
         }
         if (focusedOwner == null) {
@@ -155,7 +158,7 @@ internal class FocusedInputPipeline(
         val previousTargets = focusedTargets
         val retainedTargets = focusTargets(previous)
         releaseRetainedReferences()
-        invalidateSemantics(previous)
+        invalidateFocusPresentation(previous)
         val failures = FailureAccumulator()
         previousTargets.forEach { target ->
             if (retainedTargets.any { it === target }) {
@@ -187,15 +190,17 @@ internal class FocusedInputPipeline(
             if (retainedTargets.any { it === target }) target.onFocusChanged(false)
         }
         focusedOwner = owner
-        previous?.let(::invalidateSemantics)
-        owner?.let(::invalidateSemantics)
+        previous?.let(::invalidateFocusPresentation)
         owner?.let(::reconcileFocusTargets)
     }
 
-    private fun invalidateSemantics(owner: RetainedNode) {
+    private fun invalidateFocusPresentation(owner: RetainedNode) {
+        var phases = DirtyMask.None
+        if (owner.node is RuntimeFocusPaintNode) phases += DirtyMask.of(DirtyPhase.Paint)
         if (owner.localSemantics?.isNotEmpty() == true || owner.modifiers.any { it.localSemantics?.isNotEmpty() == true }) {
-            dirtyTracker.record(owner, DirtyMask.of(DirtyPhase.Semantics))
+            phases += DirtyMask.of(DirtyPhase.Semantics)
         }
+        if (phases != DirtyMask.None) dirtyTracker.record(owner, phases)
     }
 
     private fun reconcileFocusTargets(owner: RetainedNode) {
@@ -207,6 +212,7 @@ internal class FocusedInputPipeline(
                 .filter { entry -> entry.retained.placed && entry.target.acceptsFocus }
                 .map(FocusTargetEntry::target)
         focusedTargets = accepting
+        if (previous.isEmpty() != accepting.isEmpty()) invalidateFocusPresentation(owner)
         previous.forEach { target ->
             if (retained.any { it === target } && accepting.none { it === target }) target.onFocusChanged(false)
         }

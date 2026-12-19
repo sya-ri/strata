@@ -55,6 +55,10 @@ The common host exposes lifecycle, frames, and typed input through an opt-in run
 
 The engine reconciles descriptions into retained capability-bearing nodes.
 Measurement, layout, paint, and semantics have independent invalidation contracts, and input uses the committed tree and current retained geometry.
+For a runtime component that needs a visible focus cue without becoming an input target, `RuntimeFocusPaintNode` receives the same committed logical focus used by semantics.
+Core repaints those components on owner or acceptance changes and on loss of placement.
+The Minecraft button can therefore use the pack's highlighted sprite for a modifier's focus while leaving activation and traversal eligibility with the modifier.
+The capability applies to the component's local paint pass. It does not change measurement or expose the retained owner to a painter.
 Modifiers are active nodes in an effective pipeline ancestry; they preserve the component's logical identity and subtree.
 Parent data is exposed only through the layout scope that consumes it.
 

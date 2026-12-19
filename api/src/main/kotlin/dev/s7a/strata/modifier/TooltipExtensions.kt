@@ -14,6 +14,8 @@ import kotlin.jvm.JvmName
  * Shows a profile-backed root tooltip while the modified element remains hovered.
  *
  * The tooltip is painted after the complete screen, escapes ancestor child clips, and is clamped to the root viewport.
+ * Where anchors overlap, only the first hit in pointer order starts its delay.
+ * A child takes precedence over its ancestor and a later painted sibling over an earlier one.
  *
  * @receiver immutable modifier chain built during an active screen evaluation.
  * @param text unresolved single-line tooltip text.

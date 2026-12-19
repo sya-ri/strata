@@ -2905,6 +2905,9 @@ public final class dev/s7a/strata/spi/ScreenPresenters {
 	public final fun present (Ldev/s7a/strata/screen/ScreenDefinition;)V
 }
 
+public abstract interface class dev/s7a/strata/spi/TooltipHoverNode : dev/s7a/strata/node/PointerHoverNode {
+}
+
 public final class dev/s7a/strata/spi/TooltipModifier : dev/s7a/strata/modifier/RootOverlayModifierElement {
 	public fun <init> (Ldev/s7a/strata/element/Element;JLdev/s7a/strata/projection/DeclarationProjection;)V
 	public synthetic fun <init> (Ldev/s7a/strata/element/Element;JLdev/s7a/strata/projection/DeclarationProjection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

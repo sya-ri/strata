@@ -101,8 +101,9 @@ See [loaded-client verification](build.md#loaded-client-verification) and [font 
 ./gradlew :integration:docs:checkStrataSkill :integration:docs:checkDocumentationLinks
 ```
 
-Generation owns the six API and workflow skill references, README installation/opening-example regions, and Modrinth, CurseForge, and Hangar project bodies.
-The skill entrypoint owns everyday component selection, content-slot composition, modifier placement, state ownership, and review decisions; inventory styling and retained-component guidance are separate maintained references.
+Generation owns the eight skill references registered in `StrataGeneratedDocument`, including the inventory frame and artwork recipes, the README installation and opening-example regions, and the Modrinth, CurseForge and Hangar project bodies.
+The skill entrypoint owns everyday screen and component selection, content-slot composition, modifier placement, state ownership and review decisions.
+The standalone screen design and retained-component references are maintained separately.
 The checker pairs source declarations with compiled API inventories, validates state/binding fingerprints, and checks byte-exact freshness and repository-local links.
 Skill and README examples compile against `:api` alone.
 README rendering consumes that compilation's output through a Kotlin compilation association instead of compiling its sources again.

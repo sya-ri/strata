@@ -53,7 +53,14 @@ Apply them directly to the component or layout that owns the surface.
 ## Activation
 
 Use `onActivate(enabled, action)` for primary pointer presses and focused Enter or Space presses, including repeated key presses.
-Pass the same enabled value to the control and modifier: a disabled activation adds no action or focus target.
+An enabled Minecraft `Button` uses its highlighted sprite while hovered or while its logical component owns focus through a modifier.
+Painting this cue does not add a Tab stop or an action.
+Inspect the highlighted sprite in the active pack with the pointer away from the controls.
+
+Pass the same enabled value to the control and modifier.
+The Boolean overload adds no handler or focus target when false.
+The source overload retains the binding and accepts input only while the committed value is true.
+Other focus modifiers on the same component can still participate in traversal.
 Do not also register a simple `onPress` for the same action, because consuming handlers shadow each other.
 Use `onPress` when the behavior is pointer-specific.
 
@@ -98,6 +105,13 @@ See [UI sessions](../development/ui-sessions.md#frames-and-input) for dispatch o
 
 ## Tooltips
 
+Use a tooltip for optional detail, such as a full item description.
+Check the [decision without hover](screen-design.md#decide-what-needs-words) before moving a condition into a tooltip.
+An unavailable action with only `onActivate(false)` adds no focus target.
+A tooltip on that control can still respond to the pointer, but Tab cannot reveal the reason this way.
+An explicit `onFocusChanged` or `focusable` adds a focus target of its own.
+Choose that behavior deliberately and keep any essential explanation available to players who never hover.
+
 Use `Modifier.tooltip("Explanation")` or the `UiText` overload for a label.
 Use `Modifier.tooltip { ... }` for a component tree, such as a title with an image preview.
 The callback runs during declaration and must emit exactly one root; group multiple components in a `Column`, `Row`, or `Stack`.
@@ -118,6 +132,10 @@ Minecraft uses its native tooltip design; Web uses the active theme's standard s
 `decorated = false` displays only the supplied text or component tree, without the background, frame, or inset.
 The four-pixel gap from the target remains in either mode.
 The default `delayMillis` is 500; zero shows the tooltip immediately on hover.
+Where several anchors overlap, only the first hit in pointer order starts its delay.
+For example, a marker on a map takes priority over the map beneath it, even if the map has a shorter delay.
+Moving from the marker to the map starts a fresh delay for the map.
+This rule applies to tooltips in the same input tree. Ordinary `onHover` observers still track their own bounds.
 The tooltip appears below the target, moves above it when needed, and is constrained and clipped to the viewport independently of ancestor clips.
 It does not change the target's layout size.
 

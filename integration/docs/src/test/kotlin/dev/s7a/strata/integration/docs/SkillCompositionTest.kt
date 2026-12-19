@@ -6,6 +6,7 @@ import dev.s7a.strata.component.SlotBinding
 import dev.s7a.strata.component.Slots
 import dev.s7a.strata.component.TextAreaState
 import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
@@ -15,6 +16,8 @@ import dev.s7a.strata.integration.docs.skill.openConfirmationScreen
 import dev.s7a.strata.integration.docs.skill.powerScreen
 import dev.s7a.strata.integration.docs.skill.reactiveScreen
 import dev.s7a.strata.integration.docs.skill.storageScreen
+import dev.s7a.strata.integration.minecraft.fabric.createIndustrialScreenDefinition
+import dev.s7a.strata.integration.minecraft.fabric.createProgressScreenDefinition
 import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.PlatformDrawCommand
 import dev.s7a.strata.resource.ResourceId
@@ -38,6 +41,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.math.abs
 
 /**
  * Exercises compiled API-only documentation compositions through the CPU runtime and actual input dispatch.
@@ -122,6 +126,101 @@ internal class SkillCompositionTest {
     }
 
     @Test
+    fun machineWellsFollowTheBoundSlotsAndKeepTheReserveApartFromTheFlow() {
+        val assets = ShowcaseMinecraftAssetFixture(temporary).assets()
+        val platform = InventoryPlatform(assets)
+        val expected =
+            buildList {
+                add(Slots.container(0))
+                add(Slots.container(1))
+                (9..35).mapTo(this, Slots::playerInventory)
+                (0..8).mapTo(this, Slots::playerInventory)
+            }
+        createMinecraftUiHost(createIndustrialScreenDefinition(), assets.profile, platform, LwjglMinecraftFontBackendFactory).use { host ->
+            host.attach()
+            for (size in listOf(IntSize(320, 180), IntSize(357, 241))) {
+                val frame = host.frame(size)
+                assertEquals(expected, platform.requested)
+                val wells = frame.placements(assets.image(ShowcaseGuiAsset.SlotWell.id))
+                assertEquals(expected.size, wells.distinct().size)
+                assertTrue(wells.all { it.size == IntSize(18, 18) })
+                val machine = frame.placements(assets.image(ShowcaseGuiAsset.CoalGenerator.id)).single()
+                assertEquals(IntSize(32, 32), machine.size)
+                val arrows = frame.placements(assets.image(ShowcaseGuiAsset.PowerSymbols.id))
+                assertEquals(2, arrows.size)
+                assertTrue(wells.first().right <= arrows.first().left && arrows.first().right <= machine.left)
+                assertTrue(machine.right <= arrows.last().left && arrows.last().right <= wells[1].left)
+                arrows.zip(wells).forEach { (arrow, well) ->
+                    assertTrue(abs(well.top + well.bottom - arrow.top - arrow.bottom) <= 1)
+                }
+                val gauge = frame.semantics.single { it.semantics.role == SemanticsRole.ProgressBar }.bounds
+                val reserve = frame.semantics.single { it.semantics.label == UiText.Literal("Stored energy") }
+                assertEquals(UiText.Literal("3,072 / 4,096 E"), reserve.semantics.value)
+                assertEquals(machine.left, gauge.left)
+                assertEquals(machine.right, gauge.right)
+                assertEquals(gauge, reserve.bounds)
+                assertTrue(machine.bottom <= gauge.top && gauge.bottom <= wells[2].top)
+            }
+        }
+        assertEquals(expected.size, platform.released)
+        assertEquals(0, platform.activeSubscriptions)
+    }
+
+    @Test
+    fun milestonesKeepCompletionWithEachFrameAndLeaveDoneClearOfTheWindow() {
+        val assets = ShowcaseMinecraftAssetFixture(temporary).assets()
+        val platform = InventoryPlatform(assets)
+        createMinecraftUiHost(createProgressScreenDefinition(), assets.profile, platform, LwjglMinecraftFontBackendFactory).use { host ->
+            host.attach()
+            val size = IntSize(320, 180)
+            val frame = host.frame(size)
+            val window = frame.placements(assets.image(ShowcaseGuiAsset.AdvancementWindow.id)).single()
+            val marks = frame.placements(assets.image(ShowcaseGuiAsset.PowerSymbols.id))
+            assertEquals(List(3) { IntSize(16, 16) }, marks.map { it.size })
+            val obtained = frame.placements(assets.image(ShowcaseGuiAsset.AdvancementObtained.id))
+            val remaining = frame.placements(assets.image(ShowcaseGuiAsset.AdvancementUnobtained.id))
+            assertEquals(2, obtained.size)
+            assertEquals(1, remaining.size)
+            val goals = listOf("Generator", "Battery", "Automation")
+            (obtained + remaining).forEachIndexed { index, node ->
+                val mark = marks[index]
+                assertEquals(node.left + node.right, mark.left + mark.right)
+                assertEquals(node.top + node.bottom, mark.top + mark.bottom)
+                val label = frame.semantics.single { it.semantics.label == UiText.Literal(goals[index]) && it.semantics.role == SemanticsRole.Text }
+                assertTrue(node.bottom < label.bounds.top)
+                assertTrue(abs(node.left + node.right - label.bounds.left - label.bounds.right) <= 1)
+                val status = frame.semantics.single { it.bounds == node && it.semantics.value != null }
+                assertEquals(UiText.Literal(goals[index]), status.semantics.label)
+                assertEquals(UiText.Literal(if (node in obtained) "Completed" else "Incomplete"), status.semantics.value)
+                assertTrue(status.semantics.disabled.not())
+            }
+            val done = frame.semantics.single { it.semantics.role == SemanticsRole.Button }.bounds
+            assertTrue(window.bottom < done.top && done.bottom <= size.height)
+            press(host, frame, "Done")
+            assertThrows(IllegalStateException::class.java) { host.frame(size) }
+        }
+    }
+
+    private fun RuntimeUiFrame.placements(image: DrawImage): List<IntRect> =
+        drawCommands.mapNotNull { command ->
+            when (command) {
+                is DrawCommand.BlitImage -> {
+                    command.destination.takeIf { command.image === image }
+                }
+
+                is DrawCommand.SampledImage -> {
+                    if (command.image !== image) return@mapNotNull null
+                    val rect = command.destination
+                    IntRect(rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt())
+                }
+
+                else -> {
+                    null
+                }
+            }
+        }
+
+    @Test
     fun confirmationOffersItsDefinitionToTheInstalledPresenterAndInvokesItsAction() {
         val offered = ArrayList<UiDefinition>()
         val rejection = IllegalStateException("Capture before ownership transfer")
@@ -137,12 +236,15 @@ internal class SkillCompositionTest {
             val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
             createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
                 host.attach()
-                assertEquals(UiText.Literal("Confirm action"), host.title)
+                assertEquals(UiText.Literal("Walk to camp?"), host.title)
                 val frame = host.frame(IntSize(320, 180))
-                assertTrue(frame.hasLabel("Continue with this action?"))
+                assertTrue(frame.hasLabel("Your boat will stay at the dock."))
+                val initial = frame.semantics.single { it.owner?.focused == true }
+                assertEquals(UiText.Literal("Stay here"), initial.semantics.label)
                 assertEquals(0, confirmed)
-                activate(host, frame, "Yes")
+                press(host, frame, "Walk to camp")
                 assertEquals(1, confirmed)
+                assertThrows(IllegalStateException::class.java) { host.frame(IntSize(320, 180)) }
             }
         }
     }
@@ -154,10 +256,19 @@ internal class SkillCompositionTest {
         frame: RuntimeUiFrame,
         label: String,
     ) {
+        val point = press(host, frame, label)
+        host.dispatchPointer(PointerEvent.Release(point, PointerButton.Primary))
+    }
+
+    private fun press(
+        host: MinecraftUiHost,
+        frame: RuntimeUiFrame,
+        label: String,
+    ): IntOffset {
         val button = frame.semantics.single { it.semantics.role == SemanticsRole.Button && it.semantics.label == UiText.Literal(label) }
         val point = IntOffset(button.bounds.left + button.bounds.width / 2, button.bounds.top + button.bounds.height / 2)
         host.dispatchPointer(PointerEvent.Press(point, PointerButton.Primary))
-        host.dispatchPointer(PointerEvent.Release(point, PointerButton.Primary))
+        return point
     }
 
     /**

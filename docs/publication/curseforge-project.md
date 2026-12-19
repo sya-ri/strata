@@ -40,34 +40,41 @@ The following exact example is compiled against `strata-api` alone and is also u
 ```kotlin
 import dev.s7a.strata.component.Button
 import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.Row
 import dev.s7a.strata.component.Text
+import dev.s7a.strata.layout.Arrangement
 import dev.s7a.strata.layout.HorizontalAlignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.fillMaxSize
+import dev.s7a.strata.modifier.initialFocus
 import dev.s7a.strata.modifier.menuBackground
 import dev.s7a.strata.modifier.onActivate
-import dev.s7a.strata.modifier.padding
-import dev.s7a.strata.modifier.size
 import dev.s7a.strata.ui.UiDefinition
 
 /**
  * Opens a confirmation screen on the installed runtime's owner thread.
  */
 internal fun openConfirmationScreen(onConfirm: () -> Unit) {
-    UiDefinition("Confirm action") {
+    UiDefinition("Walk to camp?") {
         Column(
-            modifier =
-                Modifier
-                    .size(320, 180)
-                    .menuBackground()
-                    .padding(12),
-            spacing = 8,
+            modifier = Modifier.fillMaxSize().menuBackground(),
+            spacing = 16,
             horizontalAlignment = HorizontalAlignment.Center,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text("Continue with this action?")
-            Button(
-                "Yes",
-                modifier = Modifier.onActivate { onConfirm() },
-            )
+            Text("Your boat will stay at the dock.")
+            Row(spacing = 4) {
+                Button(
+                    "Walk to camp",
+                    width = 104,
+                    modifier =
+                        Modifier.onActivate {
+                            onConfirm()
+                            close()
+                        },
+                )
+                Button("Stay here", width = 104, modifier = Modifier.initialFocus().onActivate { close() })
+            }
         }
     }.open()
 }

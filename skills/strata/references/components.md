@@ -217,10 +217,10 @@ fun UiScope.TextArea(state: TextAreaState, viewport: TextAreaViewport, font: Res
 
 ## Button
 
-Button renders a label and enabled state. It owns no implicit focus or activation; reusable input actions live in modifiers.
+Button renders a label and enabled state. It owns no implicit focus or activation. In Strata, reusable input actions live in modifiers. An enabled Minecraft button uses its highlighted sprite for hover or focus supplied by a modifier such as `onActivate`.
 
 - Compiled overloads: 8
-- Modifiers: Compose `onActivate` with the component's enabled state when a primary pointer press and each focused Enter or Space press represent the same action; false adds no input or focus node. `onPointerEvent`, `onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll`, and `onHover` remain available for pointer-specific behavior without component callback parameters.
+- Modifiers: Give `onActivate` and the button the same enabled value. The Boolean overload omits the action when false. The source overload follows the committed value. Use `onPointerEvent`, `onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll`, or `onHover` for pointer-specific behavior.
 - Parent scope: The screen runtime installs its selected Minecraft profile only for the definition callback. Button has no child scope.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#button)
 

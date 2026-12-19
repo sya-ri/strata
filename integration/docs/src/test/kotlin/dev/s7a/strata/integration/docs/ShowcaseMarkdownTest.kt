@@ -67,8 +67,12 @@ internal class ShowcaseMarkdownTest {
     @Test
     fun rootPreviewLinksToTheCatalogWithoutDuplicatingExampleSource() {
         val root = ShowcaseMarkdown.rootReadme()
-        assertTrue(root.contains("## A screen built from components"))
-        assertTrue(root.contains("![Strata component showcase](docs/components/overview.png)"))
+        assertTrue(root.contains("## Two screens built from components"))
+        listOf(DocumentedScreen.IndustrialController, DocumentedScreen.PowerMilestones).forEach { screen ->
+            assertTrue(root.contains("(docs/components/screen-${screen.slug}.png)"))
+            assertTrue(root.contains("(docs/examples/screens.md#screen-${screen.slug})"))
+        }
+        assertTrue(root.contains("(docs/guides/screen-design.md)"))
         assertTrue(root.contains("```kotlin").not())
         assertTrue(root.contains("GameTest").not())
         assertTrue(root.contains("(docs/reference/components.md)"))
@@ -238,6 +242,7 @@ internal class ShowcaseMarkdownTest {
         val buttonPage = ShowcaseMarkdown.section(buttonScenario, "import sample\ninternal fun button() {}")
         assertTrue(buttonPage.contains("## Button"))
         assertTrue(buttonPage.contains("reusable input actions live in modifiers"))
+        assertTrue(buttonPage.contains("highlighted sprite for hover or focus"))
         assertTrue(buttonPage.contains("screen runtime installs its selected Minecraft profile only for the definition callback"))
         assertTrue(buttonPage.indexOf("## Button") < buttonPage.indexOf("![Button headless showcase]"))
     }

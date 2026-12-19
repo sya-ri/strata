@@ -1,0 +1,23 @@
+{
+  "subject": "Coal generator with a flue, copper return and a supported dynamo",
+  "parts": {
+    "generator": {"box": [0,0,32,32], "centerTolerance": [0,0], "components": 1, "holes": 1},
+    "flue": {"box": [3,0,13,9], "components": 1},
+    "stove": {"box": [1,9,19,26], "components": 1},
+    "pipe": {"box": [13,5,28,9], "components": 1},
+    "wheel": {"box": [19,13,31,26], "components": 1},
+    "base": {"box": [0,26,32,29], "components": 1},
+    "feet": {"box": [0,29,32,32], "components": 2, "symmetry": "mirrorX"},
+    "returnPipe": {"box": [22,9,29,13], "components": 1}
+  },
+  "relations": [
+    {"kind": "touch", "a": "flue", "b": "stove"},
+    {"kind": "touch", "a": "stove", "b": "pipe"},
+    {"kind": "touch", "a": "pipe", "b": "returnPipe"},
+    {"kind": "touch", "a": "returnPipe", "b": "wheel"},
+    {"kind": "touch", "a": "stove", "b": "base"},
+    {"kind": "touch", "a": "wheel", "b": "base"},
+    {"kind": "touch", "a": "base", "b": "feet"},
+    {"kind": "alignX", "a": "base", "b": "feet"}
+  ]
+}

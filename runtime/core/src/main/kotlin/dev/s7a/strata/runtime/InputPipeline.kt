@@ -13,6 +13,8 @@ import dev.s7a.strata.node.PointerButtonFilterNode
 import dev.s7a.strata.node.PointerCaptureNode
 import dev.s7a.strata.node.PointerHoverNode
 import dev.s7a.strata.node.PointerInputNode
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.spi.TooltipHoverNode
 import kotlin.math.abs
 
 /**
@@ -386,22 +388,32 @@ internal class InputPipeline(
         failures.throwIfPresent()
     }
 
+    // Carry the first tooltip hit across siblings. Every other observer still needs its own enter or exit.
+    @OptIn(InternalStrataRuntimeApi::class)
     private fun visitHover(
         retained: RetainedEntry,
         position: IntOffset?,
         failures: FailureAccumulator? = null,
-    ) {
+        tooltipClaimed: Boolean = false,
+    ): Boolean {
+        var claimed = tooltipClaimed
         val childPosition = position?.takeIf { retained.node !is ClipChildrenNode || retained.containsBounds(it) }
         for (index in (0 until retained.effectiveChildCount).reversed()) {
             val child = retained.effectiveChildAt(index)
-            if (child.placed || failures != null) visitHover(child, childPosition, failures)
+            if (child.placed || failures != null) claimed = visitHover(child, childPosition, failures, claimed)
         }
-        val hover = retained.node as? PointerHoverNode ?: return
+        val hover = retained.node as? PointerHoverNode ?: return claimed
         if (failures != null) {
             failures.capture { hover.onPointerHover(false) }
         } else if (retained.placed) {
-            hover.onPointerHover(position != null && retained.hitsPointer(position))
+            val hit = position != null && retained.hitsPointer(position)
+            if (hover is TooltipHoverNode) {
+                hover.onPointerHover(hit && claimed.not())
+                return claimed || hit
+            }
+            hover.onPointerHover(hit)
         }
+        return claimed
     }
 
     private fun dispatchHits(

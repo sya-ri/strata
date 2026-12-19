@@ -735,10 +735,10 @@ internal class StrataMinecraftClientGameTest {
         private val directJoinAddress = "play.example.net"
 
         @Suppress("MayBeConstant")
-        private val confirmTitle = "Confirm action"
+        private val confirmTitle = "Walk to camp?"
 
         @Suppress("MayBeConstant")
-        private val confirmMessage = "Continue with this action?"
+        private val confirmMessage = "Your boat will stay at the dock."
         private val listEntries =
             listOf(
                 "Entry 01",

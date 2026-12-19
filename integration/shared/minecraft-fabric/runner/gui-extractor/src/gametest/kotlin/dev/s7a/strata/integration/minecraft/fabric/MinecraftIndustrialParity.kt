@@ -6,7 +6,6 @@ import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.integration.minecraft.fabric.MinecraftParityPresentation.closeFabricScreen
 import dev.s7a.strata.integration.minecraft.fabric.MinecraftParityRendering.renderHeadless
-import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.runtime.headless.HeadlessImage
 import dev.s7a.strata.runtime.minecraft.MinecraftUiProfile
@@ -41,8 +40,6 @@ internal object MinecraftIndustrialParity {
         profile: MinecraftUiProfile,
         output: Path,
     ): HeadlessImage {
-        val panel = loadPanel(context)
-        require(panel.size == industrialAssetSize) { "The test Mod industrial resource has an unexpected size." }
         resizeMinecraftTestWindow(context, IntSize(industrialViewport.width, industrialViewport.height))
         context.runOnClient { minecraft -> minecraft.resizeGui() }
         val headless =
@@ -50,7 +47,11 @@ internal object MinecraftIndustrialParity {
                 renderHeadless(
                     profile,
                     createIndustrialScreenDefinition(
-                        panel = ImageSource.Pixels(panel),
+                        image = { id ->
+                            val pixels = loadMinecraftUiImage(id)
+                            require(pixels.size == industrialAssets.getValue(id)) { "Unexpected size for $id." }
+                            ImageSource.Pixels(pixels)
+                        },
                         fuelBinding = null,
                         chargeBinding = null,
                         playerInventory = { null },
@@ -68,6 +69,7 @@ internal object MinecraftIndustrialParity {
                     fuelBinding = null,
                     chargeBinding = null,
                     playerInventory = { null },
+                    modifier = MinecraftParityRendering.captureBackdrop,
                 ),
                 profile,
                 parent = null,
@@ -87,17 +89,13 @@ internal object MinecraftIndustrialParity {
         return headless
     }
 
-    private fun loadPanel(context: MinecraftLoadedTestContext): DrawImage =
-        context.computeOnClient {
-            loadMinecraftUiImage(
-                ResourceId(
-                    "strata_test",
-                    "textures/gui/coal_generator.png",
-                ),
-            )
-        }
-
     private val industrialViewport = IntSize(320, 180)
     private val industrialPointer = IntOffset.Zero
-    private val industrialAssetSize = IntSize(1229, 1280)
+    private val industrialAssets =
+        mapOf(
+            ResourceId("strata_test", "textures/gui/machine_panel.png") to IntSize(9, 9),
+            ResourceId("strata_test", "textures/gui/slot_well.png") to IntSize(18, 18),
+            ResourceId("strata_test", "textures/gui/coal_generator.png") to IntSize(32, 32),
+            ResourceId("strata_test", "textures/gui/power_symbols.png") to IntSize(64, 16),
+        )
 }

@@ -55,13 +55,14 @@ See [documentation maintenance](../development/documentation.md) for regeneratio
         markdown(
             """<!-- Generated file. Do not edit. -->
 
-## A screen built from components
+## Two screens built from components
 
-A confirmation screen combines text, buttons, and layout components into a reusable UI definition.
+The [generator](docs/examples/screens.md#screen-industrial) pairs a machine illustration with inventory slots and an energy gauge.
+The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller icons from the same set in the active pack's advancement frames.
 
-![Strata component showcase](docs/components/overview.png)
+![Fuel and charge slots around a coal generator](docs/components/screen-industrial.png) ![Generator and battery completed with automation still to do](docs/components/screen-progress.png)
 
-[Compare components and browse their examples](docs/reference/components.md).
+[Browse the components](docs/reference/components.md) or [design a screen for your game](docs/guides/screen-design.md).
 """,
         )
 

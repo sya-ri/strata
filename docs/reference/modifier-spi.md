@@ -85,6 +85,9 @@ The runtime can repeat these tests before dispatch, so read the current filter w
 An existing capture still receives its matching release.
 Changing primary press or release eligibility during a pending tap or a slider handoff cancels replay, even if the modifier retains its identity.
 Hover observation independently visits every placed capable node deepest and latest-painted first, so ordinary move consumption does not hide enter or exit state from another overlapping observer.
+Within this traversal the runtime SPI `TooltipHoverNode` opts into a single tooltip target per tree.
+Only the first hit with that capability receives true. Other tooltip anchors receive false on the same move or drag, even during the winning anchor's delay.
+Ordinary hover observers and unrelated root overlays keep their own hit and visibility rules.
 Keyboard and text input visit only the focused logical component and its effective modifier ancestry.
 Semantics are emitted in effective parent-before-child order and remain unresolved until an adapter consumes them.
 Future modifier-specific capabilities can add typed contracts without changing the component child scope.

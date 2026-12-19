@@ -12,6 +12,7 @@ For published artifacts, use the documentation at the matching [release tag](htt
 | Read | Use it to |
 | --- | --- |
 | [Screens and state](guides/screens-and-state.md) | Declare a UI, switch Screen/HUD presentation, control input, own state, and connect resources. |
+| [Screen design](guides/screen-design.md) | Choose a visual reference, separate window and host backgrounds, and review the rendered result. |
 | [Fabric server screens](guides/fabric-server.md) | Open server-owned interfaces from dedicated and integrated Fabric servers. |
 | [Paper and Folia screens](guides/paper.md) | Install the server plugin, open player screens, and register matching client extensions. |
 | [Velocity screens](guides/velocity.md) | Own screens on a proxy, queue UI state changes, and coexist with Paper backends. |

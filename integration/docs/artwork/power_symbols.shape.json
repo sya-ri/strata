@@ -1,0 +1,20 @@
+{
+  "subject": "Power milestones and machine flow",
+  "parts": {
+    "generator": {"box": [0,0,16,16], "centerTolerance": [0,0], "components": 1, "holes": 1},
+    "pipeInlet": {"box": [5,4,10,6], "colors": ["#B96638","#8D472B"], "components": 1},
+    "roof": {"box": [4,6,10,7], "components": 1},
+    "pipeOutlet": {"box": [10,4,14,6], "colors": ["#B96638","#8D472B"], "components": 1},
+    "coupling": {"box": [10,6,14,7], "colors": ["#A6A39C","#807E7B"], "components": 1},
+    "axle": {"box": [8,8,15,13], "colors": ["#FFF59A","#CEC8B6"], "components": 1, "centerTolerance": [0,0]},
+    "cell": {"box": [16,0,32,16], "centerTolerance": [0,0], "components": 1, "holes": 0, "symmetry": "mirrorX"},
+    "gear": {"box": [32,0,48,16], "centerTolerance": [0,0], "components": 1, "holes": 1, "symmetry": "quarterTurn"},
+    "flow": {"box": [50,3,62,12], "centerTolerance": [0,0], "components": 1, "holes": 0, "symmetry": "mirrorY"}
+  },
+  "relations": [
+    {"kind": "touch", "a": "pipeInlet", "b": "roof"},
+    {"kind": "touch", "a": "pipeOutlet", "b": "coupling"},
+    {"kind": "alignX", "a": "pipeOutlet", "b": "axle"},
+    {"kind": "alignX", "a": "coupling", "b": "axle"}
+  ]
+}

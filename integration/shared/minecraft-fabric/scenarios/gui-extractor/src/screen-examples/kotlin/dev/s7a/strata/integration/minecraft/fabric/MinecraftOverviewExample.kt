@@ -9,6 +9,7 @@ import dev.s7a.strata.component.Text
 import dev.s7a.strata.layout.Alignment
 import dev.s7a.strata.layout.HorizontalAlignment
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.fillMaxWidth
 import dev.s7a.strata.modifier.menuBackground
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.size
@@ -17,10 +18,11 @@ import dev.s7a.strata.ui.UiDefinition
 /**
  * Builds the deterministic Minecraft ConfirmScreen content used by the Fabric and headless parity paths.
  *
+ * @param onReturn runs only for an affirmative answer.
  * @return one-shot screen definition reproducing the native title, message, and button-row geometry.
  */
-internal fun createConfirmScreenDefinition(): UiDefinition =
-    UiDefinition("Strata parity") {
+internal fun createConfirmScreenDefinition(onReturn: () -> Unit = {}): UiDefinition =
+    UiDefinition("Walk to camp?") {
         Stack(
             modifier = Modifier.size(320, 180).menuBackground(),
             contentAlignment = Alignment.Center,
@@ -30,20 +32,25 @@ internal fun createConfirmScreenDefinition(): UiDefinition =
                 horizontalAlignment = HorizontalAlignment.Center,
             ) {
                 Column(
+                    modifier = Modifier.fillMaxWidth(),
                     spacing = 8,
                     horizontalAlignment = HorizontalAlignment.Center,
                 ) {
-                    Text("Confirm action")
-                    Text("Continue with this action?")
+                    Text("Walk to camp?")
+                    Text("Your boat will stay at the dock.")
                 }
                 Row(spacing = 4) {
                     Button(
                         "Yes",
-                        modifier = Modifier.onActivate {},
+                        modifier =
+                            Modifier.onActivate {
+                                onReturn()
+                                close()
+                            },
                     )
                     Button(
                         "No",
-                        modifier = Modifier.onActivate {},
+                        modifier = Modifier.onActivate { close() },
                     )
                 }
             }
