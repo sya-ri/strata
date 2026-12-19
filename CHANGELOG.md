@@ -10,6 +10,16 @@
 Each version below summarizes the release and links to its detailed changes and upgrade notes.
 Keep all Strata artifacts on the same release version.
 
+## 0.4.2 - 2026-12-19
+
+- Enabled Minecraft buttons use their highlighted sprite when focused.
+  Where tooltip targets overlap, only the foremost target starts its delay.
+- Web keeps accessible names, bounds and actions with their owners while an image loads or an adjacent control draws first.
+- Scaled images with whole-pixel destination edges sample consistently across GUI scales on Fabric, Web and the headless renderer.
+- The [screen design guide](docs/guides/screen-design.md) and rebuilt generator and advancement examples show how to communicate state through placement and artwork.
+
+[Detailed changes and upgrade notes](docs/releases/v0.4.2.md)
+
 ## 0.4.1 - 2026-12-17
 
 - Minecraft 26.4 gains a Fabric runtime for clients and servers on Java 25.
