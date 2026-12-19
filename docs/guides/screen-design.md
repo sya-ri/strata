@@ -108,6 +108,16 @@ Using a local `#1A1A1A` foreground without a shadow on that well gives about 5.1
 These estimates use the [W3C contrast calculation](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) on flat colors.
 Check the actual glyphs after scaling and compositing, especially with fine strokes, artwork or translucency.
 
+A line can fit while the strokes that distinguish two names disappear.
+Trace a glyph through the layout scale, the host transform and the display density.
+For example, a 16-row glyph occupying eight logical units at a final 0.75 physical pixels per unit reaches only six rows of pixels.
+Widening its box alone cannot restore those strokes.
+
+Try a shorter line, a different allocation or a larger reading view using the active font.
+Check the ordinary view as well.
+If a player changes text size midway through a list, keep the passage visible by content identity and source position.
+A line number can refer to a different sentence after wrapping.
+
 ## Compare the result with the reference
 
 1. Capture the same state before and after the change at the same logical size, GUI scale, language and pack. Give a reviewer the situation in play, show the whole viewport and ask for their next action and the evidence for it. Keep the intended answer and any alternatives out of the first reading.

@@ -70,6 +70,9 @@ Keep the intended design and the acceptance checks separate from the task given 
    Give each independent viewer the same short [task scenario](https://www.nngroup.com/articles/task-scenarios-usability-testing/). Include the preceding action, relevant knowledge and goal.
    For example, a player knows that a machine retains power and has returned from a trip to charge a tool. Leave the position and meaning of the meter for them to discover.
    Ask what they would do next, where, what they expect to happen and which details support that reading. Save the first answer before showing criteria, zooms, source or alternatives.
+   If exact text matters, have the viewer transcribe an unfamiliar value or name at its physical display size. Choose a case where misreading one character would change the decision. Withhold the answer and plausible alternatives.
+   Record omissions and substitutions separately from the chosen action. A correct count can accompany a wrong destination.
+   Use a new reader for a different scale of the same content, or rotate equivalent content across scales and record the assignment.
    When comparing first impressions, give a viewer only one variant of a task. A second reading after comparison measures something else.
 5. Reveal the intended decision and compare each reading with the plan. Require a location and an observable reason for each verdict.
    Confirm predicted actions against event logs and compare actual draw bounds with hit targets.
