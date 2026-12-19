@@ -129,7 +129,13 @@ internal class SkillCompositionTest {
     fun machineWellsFollowTheBoundSlotsAndKeepTheReserveApartFromTheFlow() {
         val assets = ShowcaseMinecraftAssetFixture(temporary).assets()
         val platform = InventoryPlatform(assets)
-        val expected = listOf(Slots.container(0), Slots.container(1)) + (9..35).map(Slots::playerInventory) + List(9, Slots::playerInventory)
+        val expected =
+            buildList {
+                add(Slots.container(0))
+                add(Slots.container(1))
+                (9..35).mapTo(this, Slots::playerInventory)
+                (0..8).mapTo(this, Slots::playerInventory)
+            }
         createMinecraftUiHost(createIndustrialScreenDefinition(), assets.profile, platform, LwjglMinecraftFontBackendFactory).use { host ->
             host.attach()
             for (size in listOf(IntSize(320, 180), IntSize(357, 241))) {
@@ -197,12 +203,13 @@ internal class SkillCompositionTest {
 
     private fun RuntimeUiFrame.placements(image: DrawImage): List<IntRect> =
         drawCommands.mapNotNull { command ->
-            when {
-                command is DrawCommand.BlitImage && command.image === image -> {
-                    command.destination
+            when (command) {
+                is DrawCommand.BlitImage -> {
+                    command.destination.takeIf { command.image === image }
                 }
 
-                command is DrawCommand.SampledImage && command.image === image -> {
+                is DrawCommand.SampledImage -> {
+                    if (command.image !== image) return@mapNotNull null
                     val rect = command.destination
                     IntRect(rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt())
                 }

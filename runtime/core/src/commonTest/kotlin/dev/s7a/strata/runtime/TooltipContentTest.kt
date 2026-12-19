@@ -66,8 +66,8 @@ internal class TooltipContentTest {
                 .filterIsInstance<DrawCommand.FillRectangle>()
                 .map { it.color }
 
-        session.attach()
-        try {
+        session.use {
+            session.attach()
             colors(0)
             session.dispatchPointer(PointerEvent.Move(IntOffset(2, 2)))
             assertTrue(colors(0).isEmpty())
@@ -85,8 +85,6 @@ internal class TooltipContentTest {
             session.dispatchPointer(PointerEvent.Move(IntOffset(18, 2)))
             assertTrue(colors(1103).isEmpty())
             assertEquals(listOf(PointerHoverEvent.Enter, PointerHoverEvent.Exit), events)
-        } finally {
-            session.close()
         }
         assertEquals(1, front.disposeCalls)
         assertEquals(1, back.disposeCalls)
@@ -105,8 +103,8 @@ internal class TooltipContentTest {
                 }
             }
         val viewport = Constraints.fixed(40, 30)
-        session.attach()
-        try {
+        session.use {
+            session.attach()
             session.frame(viewport, FrameTime(0))
             session.dispatchPointer(PointerEvent.Move(IntOffset(2, 2)))
             session.frame(viewport, FrameTime(1))
@@ -119,8 +117,6 @@ internal class TooltipContentTest {
             session.attach()
             session.frame(viewport, FrameTime(3))
             assertEquals(1, outer.paintCalls)
-        } finally {
-            session.close()
         }
     }
 

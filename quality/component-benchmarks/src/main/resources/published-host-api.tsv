@@ -2305,6 +2305,7 @@
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ScreenPresenters#public final fun install (Ldev/s7a/strata/spi/ScreenPresenter;)Ldev/s7a/strata/spi/ScreenPresenterRegistration;
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ScreenPresenters#public final fun present (Ldev/s7a/strata/screen/ScreenDefinition;)V
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/ScreenPresenters#public static final field INSTANCE Ldev/s7a/strata/spi/ScreenPresenters;
+:api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/TooltipHoverNode#public abstract interface class dev/s7a/strata/spi/TooltipHoverNode : dev/s7a/strata/node/PointerHoverNode {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/TooltipModifier#public final class dev/s7a/strata/spi/TooltipModifier : dev/s7a/strata/modifier/RootOverlayModifierElement {
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/TooltipModifier#public final fun getDelayMillis ()J
 :api@Jvm	:api@Jvm	jvm:dev/s7a/strata/spi/TooltipModifier#public fun <init> (Ldev/s7a/strata/element/Element;JLdev/s7a/strata/projection/DeclarationProjection;)V
@@ -4691,6 +4692,7 @@
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/ScreenPresenters.present|present(dev.s7a.strata.screen.ScreenDefinition){}[0]#final fun present(dev.s7a.strata.screen/ScreenDefinition)
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/ScreenPresenters|null[0]#final object dev.s7a.strata.spi/ScreenPresenters {
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/ScreenPresenter|null[0]#abstract fun interface dev.s7a.strata.spi/ScreenPresenter {
+:api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipHoverNode|null[0]#abstract interface dev.s7a.strata.spi/TooltipHoverNode : dev.s7a.strata.node/PointerHoverNode
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier.<init>|<init>(dev.s7a.strata.element.Element;kotlin.Long;dev.s7a.strata.projection.DeclarationProjection<*>?){}[0]#constructor <init>(dev.s7a.strata.element/Element, kotlin/Long, dev.s7a.strata.projection/DeclarationProjection<*>? = ...)
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier.content.<get-content>|<get-content>(){}[0]#final fun <get-content>(): dev.s7a.strata.element/Element
 :api@Web	:api@Web	klib:dev.s7a.strata.spi/TooltipModifier.content|{}content[0]#final val content
@@ -6030,6 +6032,11 @@
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getElement ()Ldev/s7a/strata/modifier/ModifierElement;
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getIdentity ()J
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeDeclaration$Modifier#public final fun getProjection ()Ldev/s7a/strata/projection/DeclarationProjection;
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode#public abstract fun paint (Ldev/s7a/strata/render/PaintScope;Z)V
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode#public abstract interface class dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode : dev/s7a/strata/node/PaintNode {
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode#public fun paint (Ldev/s7a/strata/render/PaintScope;)V
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode$DefaultImpls#public final class dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode$DefaultImpls {
+:runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimeFocusPaintNode$DefaultImpls#public static fun paint (Ldev/s7a/strata/runtime/spi/RuntimeFocusPaintNode;Ldev/s7a/strata/render/PaintScope;)V
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final class dev/s7a/strata/runtime/spi/RuntimePointerTarget {
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component1 ()J
 :runtime:core@Jvm	:runtime:core@Jvm	jvm:dev/s7a/strata/runtime/spi/RuntimePointerTarget#public final fun component2 ()Z
@@ -6267,6 +6274,9 @@
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration.projection.<get-projection>|<get-projection>(){}[0]#final fun <get-projection>(): dev.s7a.strata.projection/DeclarationProjection<*>?
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration.projection|{}projection[0]#final val projection
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeDeclaration|null[0]#final class dev.s7a.strata.runtime.spi/RuntimeDeclaration {
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode.paint|paint(dev.s7a.strata.render.PaintScope){}[0]#open fun paint(dev.s7a.strata.render/PaintScope)
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode.paint|paint(dev.s7a.strata.render.PaintScope;kotlin.Boolean){}[0]#abstract fun paint(dev.s7a.strata.render/PaintScope, kotlin/Boolean)
+:runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode|null[0]#abstract interface dev.s7a.strata.runtime.spi/RuntimeFocusPaintNode : dev.s7a.strata.node/PaintNode {
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.<init>|<init>(kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]#constructor <init>(kotlin/Long, kotlin/Boolean, kotlin/Boolean)
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress.<get-acceptsPress>|<get-acceptsPress>(){}[0]#final fun <get-acceptsPress>(): kotlin/Boolean
 :runtime:core@Web	:runtime:core@Web	klib:dev.s7a.strata.runtime.spi/RuntimePointerTarget.acceptsPress|{}acceptsPress[0]#final val acceptsPress
