@@ -26,6 +26,13 @@ internal object DokkaPublicationAssets {
             "ui-kit/fonts/inter-latin-400-italic.woff2",
         )
 
+    private val checkedAssets =
+        buildSet {
+            addAll(unused)
+            addAll(replacements.keys)
+            addAll(replacements.values)
+        }
+
     /**
      * Vanniktech prefixes the task name with the publication target on multiplatform projects.
      */
@@ -47,7 +54,7 @@ internal object DokkaPublicationAssets {
 
     private fun verifyLinks(zip: ZipFile) {
         // A template upgrade can start using an omitted resource or stop supplying a minified equivalent.
-        val absent = (unused + replacements.keys + replacements.values).filter { zip.getEntry(it) == null }
+        val absent = checkedAssets.filter { zip.getEntry(it) == null }
         val references =
             absent.associateWith { asset ->
                 val path = Regex.escape(asset.substringAfter('/'))

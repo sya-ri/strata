@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.zip.ZipFile
+import java.util.jar.JarFile
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.writeText
@@ -18,8 +18,7 @@ internal class DokkaPublicationAssetsTest {
     @TempDir
     lateinit var directory: Path
 
-    @Test
-    fun `only documentation jars compact bundled assets and all linked files remain available`() {
+    private fun prepareLibrary(): Path {
         directory.resolve("settings.gradle").writeText("rootProject.name = 'fixture'\ninclude 'library'")
         directory.resolve("build.gradle").writeText("plugins { id 'dev.s7a.strata.release' }")
         val library = directory.resolve("library").createDirectories()
@@ -35,6 +34,12 @@ internal class DokkaPublicationAssetsTest {
             }
             """.trimIndent(),
         )
+        return library
+    }
+
+    @Test
+    fun `only documentation jars compact bundled assets and all linked files remain available`() {
+        val library = prepareLibrary()
         val docs = library.resolve("docs")
         val files =
             mapOf(
@@ -88,13 +93,13 @@ internal class DokkaPublicationAssetsTest {
     }
 
     private fun contents(archive: Path): Map<String, String> =
-        ZipFile(archive.toFile()).use { zip ->
-            zip
+        JarFile(archive.toFile()).use { jar ->
+            jar
                 .entries()
                 .asSequence()
-                .filter { it.isDirectory.not() && it.name != "META-INF/MANIFEST.MF" }
+                .filter { it.isDirectory.not() && it.name != JarFile.MANIFEST_NAME }
                 .associate { entry ->
-                    entry.name to zip.getInputStream(entry).bufferedReader().use { it.readText() }
+                    entry.name to jar.getInputStream(entry).bufferedReader().use { it.readText() }
                 }
         }
 }
