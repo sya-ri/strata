@@ -127,7 +127,8 @@ See [Authoring patterns](patterns.md) for state, input, and resource ownership.
 
 ## Paper, Folia, and Velocity installation
 
-Install the chosen host's `plugin` classifier JAR in its `plugins` directory.
+Get `strata-runtime-paper-0.4.2-plugin.jar` for Paper or Folia, or `strata-runtime-velocity-0.4.2-plugin.jar` for Velocity, from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata).
+Place it in the host's `plugins` directory and use the matching Strata version on the client.
 Consumer plugins compile against `dev.s7a.strata:strata-paper-api:0.4.2` or `dev.s7a.strata:strata-velocity-api:0.4.2` and the host API with `compileOnly` dependencies.
 Declare `depend: [Strata]` for Paper or a required dependency on plugin ID `strata` for Velocity; do not package another Strata runtime in the consumer.
 Players install their matching Fabric runtime, Fabric API, and Fabric Language Kotlin.

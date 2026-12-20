@@ -80,14 +80,14 @@ Declare it as a required dependency in the consuming Mod so `UiDefinition.open()
 
 ### Paper, Folia, and Velocity
 
-Install the appropriate Strata plugin JAR with the `plugin` classifier in the server or proxy's `plugins` directory.
+Download the plugin JAR for your platform from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server or proxy's `plugins` directory.
 Keep the client and server/proxy on the same Strata release.
 The matching Fabric client Mod is required for every player using the UI.
 
 | Platform | Installed Strata plugin | Consumer dependency (`compileOnly`) |
 | --- | --- | --- |
-| [Paper / Folia](docs/guides/paper.md) | `strata-runtime-paper` | `dev.s7a.strata:strata-paper-api:0.4.2` |
-| [Velocity](docs/guides/velocity.md) | `strata-runtime-velocity` | `dev.s7a.strata:strata-velocity-api:0.4.2` |
+| [Paper / Folia](docs/guides/paper.md) | `strata-runtime-paper-0.4.2-plugin.jar` | `dev.s7a.strata:strata-paper-api:0.4.2` |
+| [Velocity](docs/guides/velocity.md) | `strata-runtime-velocity-0.4.2-plugin.jar` | `dev.s7a.strata:strata-velocity-api:0.4.2` |
 
 Add these repositories to either plugin's `build.gradle.kts`:
 

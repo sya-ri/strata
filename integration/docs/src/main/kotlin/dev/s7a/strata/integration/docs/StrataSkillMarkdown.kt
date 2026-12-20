@@ -332,7 +332,8 @@ Read [remote extensions](remote-extensions.md) only when sharing custom projecti
     private const val REMOTE_SETUP: String =
         """## Paper, Folia, and Velocity installation
 
-Install the chosen host's `plugin` classifier JAR in its `plugins` directory.
+Get `strata-runtime-paper-$RELEASE_VERSION_PLACEHOLDER-plugin.jar` for Paper or Folia, or `strata-runtime-velocity-$RELEASE_VERSION_PLACEHOLDER-plugin.jar` for Velocity, from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata).
+Place it in the host's `plugins` directory and use the matching Strata version on the client.
 Consumer plugins compile against `dev.s7a.strata:strata-paper-api:$RELEASE_VERSION_PLACEHOLDER` or `dev.s7a.strata:strata-velocity-api:$RELEASE_VERSION_PLACEHOLDER` and the host API with `compileOnly` dependencies.
 Declare `depend: [Strata]` for Paper or a required dependency on plugin ID `strata` for Velocity; do not package another Strata runtime in the consumer.
 Players install their matching Fabric runtime, Fabric API, and Fabric Language Kotlin.

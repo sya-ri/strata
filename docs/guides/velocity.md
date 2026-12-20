@@ -4,7 +4,8 @@ This guide covers the development sources; use the [matching release documentati
 
 ## Installation
 
-Install `strata-runtime-velocity` with the `plugin` classifier in Velocity's `plugins` directory.
+Download `strata-runtime-velocity-<strata-version>-plugin.jar` from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in Velocity's `plugins` directory.
+If your installer previously resolved the `plugin` classifier from Maven Central, switch it to the matching release asset for versions after 0.4.2.
 Players need their Minecraft version's Strata Fabric runtime, Fabric API, and Fabric Language Kotlin.
 Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#loaded-client-verification).
 Backends that also own screens install either the [Paper runtime](paper.md) or the [Fabric server runtime](fabric-server.md), depending on their platform.
