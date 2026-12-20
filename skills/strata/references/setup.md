@@ -49,10 +49,9 @@ Install exactly one matching Strata Fabric runtime as a separate Mod together wi
 The same runtime also supports dedicated and integrated servers; see [the Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) for `Strata`.
 Use the component catalog for available primitives and the guides for composition and resource ownership.
 
-Get the API from Maven Central and the runtime from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
+Get the API from Maven Central and the versioned Mod from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
 Replace `<minecraft-version>` with the exact game version.
-Use `runtimeOnly` for [Minecraft 26.1 and later](https://www.fabricmc.net/2026/03/14/261.html).
-On earlier targets with remapping Loom, change all three runtime entries to `modRuntimeOnly`.
+For [Minecraft 26.1 and later](https://www.fabricmc.net/2026/03/14/261.html), use the following setup.
 
 ```kotlin
 repositories {
@@ -68,6 +67,22 @@ dependencies {
     runtimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
     runtimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     runtimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+}
+```
+
+For Minecraft 1.20 through 1.21.11 with remapping Loom, keep the repositories above and use this dependencies block instead.
+[Loom removes nested JAR declarations during remapping](https://docs.fabricmc.net/develop/loom/).
+The three `localRuntime` dependencies supply all six shared Strata libraries for development without adding them to your Mod's published dependencies.
+
+```kotlin
+dependencies {
+    compileOnly("dev.s7a.strata:strata-api:0.4.2")
+    modRuntimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    modRuntimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
+    modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-headless:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-remote:0.4.2")
 }
 ```
 
