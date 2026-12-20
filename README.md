@@ -53,20 +53,50 @@ The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller ic
 <!-- strata-installation:start -->
 ### Fabric client and server
 
-Players need the Strata Fabric runtime, Fabric API, and Fabric Language Kotlin for both client-defined and server-driven UIs.
-Client Mod UI source needs only `strata-api` on its compile classpath.
-Install exactly one version-matched runtime as a separate Fabric Mod together with Fabric API and Fabric Language Kotlin; do not bundle multiple versioned Strata runtimes.
+Install one Strata runtime matching your game version from [Modrinth](https://modrinth.com/mod/strata-ui), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/strata-ui) or [GitHub Releases](https://github.com/sya-ri/strata/releases).
+Players need Fabric API and Fabric Language Kotlin alongside Strata for client-defined and server-driven UIs.
+Client Mod UI source compiles against `strata-api` alone.
+
+Get the API from Maven Central and the versioned Mod from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
+Replace `<minecraft-version>` with the exact game version.
+For [Minecraft 26.1 and later](https://www.fabricmc.net/2026/03/14/261.html), use the following setup.
+
+```kotlin
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeModule("maven.modrinth", "strata-ui") }
+    }
+}
+
+dependencies {
+    compileOnly("dev.s7a.strata:strata-api:0.4.2")
+    runtimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    runtimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
+    runtimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+}
+```
+
+For Minecraft 1.20 through 1.21.11 with remapping Loom, keep the repositories above and use this dependencies block instead.
+[Loom removes nested JAR declarations during remapping](https://docs.fabricmc.net/develop/loom/).
+The three `localRuntime` dependencies supply all six shared Strata libraries for development without adding them to your Mod's published dependencies.
 
 ```kotlin
 dependencies {
     compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    modRuntimeOnly("dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>:0.4.2")
+    modRuntimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
     modRuntimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-headless:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-remote:0.4.2")
 }
 ```
 
-The version-matched runtimes are also available from [Modrinth](https://modrinth.com/mod/strata-ui).
+When upgrading from 0.4.2 or earlier, replace the old `dev.s7a.strata` Fabric runtime dependency with this one.
+Keep existing Fabric API and Fabric Language Kotlin dependencies if your Mod already declares them.
+
 For Fabric servers, install the same runtime and dependencies on the server and follow the [server guide](docs/guides/fabric-server.md).
 Declare it as a required dependency in the consuming Mod so `UiDefinition.open()` always has a presenter in production:
 
@@ -80,14 +110,14 @@ Declare it as a required dependency in the consuming Mod so `UiDefinition.open()
 
 ### Paper, Folia, and Velocity
 
-Install the appropriate Strata plugin JAR with the `plugin` classifier in the server or proxy's `plugins` directory.
+Download the plugin JAR for your platform from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server or proxy's `plugins` directory.
 Keep the client and server/proxy on the same Strata release.
 The matching Fabric client Mod is required for every player using the UI.
 
 | Platform | Installed Strata plugin | Consumer dependency (`compileOnly`) |
 | --- | --- | --- |
-| [Paper / Folia](docs/guides/paper.md) | `strata-runtime-paper` | `dev.s7a.strata:strata-paper-api:0.4.2` |
-| [Velocity](docs/guides/velocity.md) | `strata-runtime-velocity` | `dev.s7a.strata:strata-velocity-api:0.4.2` |
+| [Paper / Folia](docs/guides/paper.md) | `strata-runtime-paper-0.4.2-plugin.jar` | `dev.s7a.strata:strata-paper-api:0.4.2` |
+| [Velocity](docs/guides/velocity.md) | `strata-runtime-velocity-0.4.2-plugin.jar` | `dev.s7a.strata:strata-velocity-api:0.4.2` |
 
 Add these repositories to either plugin's `build.gradle.kts`:
 

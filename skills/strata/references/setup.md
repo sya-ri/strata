@@ -49,14 +49,45 @@ Install exactly one matching Strata Fabric runtime as a separate Mod together wi
 The same runtime also supports dedicated and integrated servers; see [the Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) for `Strata`.
 Use the component catalog for available primitives and the guides for composition and resource ownership.
 
+Get the API from Maven Central and the versioned Mod from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
+Replace `<minecraft-version>` with the exact game version.
+For [Minecraft 26.1 and later](https://www.fabricmc.net/2026/03/14/261.html), use the following setup.
+
+```kotlin
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeModule("maven.modrinth", "strata-ui") }
+    }
+}
+
+dependencies {
+    compileOnly("dev.s7a.strata:strata-api:0.4.2")
+    runtimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    runtimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
+    runtimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+}
+```
+
+For Minecraft 1.20 through 1.21.11 with remapping Loom, keep the repositories above and use this dependencies block instead.
+[Loom removes nested JAR declarations during remapping](https://docs.fabricmc.net/develop/loom/).
+The three `localRuntime` dependencies supply all six shared Strata libraries for development without adding them to your Mod's published dependencies.
+
 ```kotlin
 dependencies {
     compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    modRuntimeOnly("dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>:0.4.2")
+    modRuntimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
     modRuntimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-headless:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-remote:0.4.2")
 }
 ```
+
+When upgrading from 0.4.2 or earlier, replace the old `dev.s7a.strata` Fabric runtime dependency with this one.
+Keep existing Fabric API and Fabric Language Kotlin dependencies if your Mod already declares them.
 
 Declare the runtime as a required Mod dependency so a production instance cannot start without the presenter used by `UiDefinition.open()`:
 
@@ -127,7 +158,8 @@ See [Authoring patterns](patterns.md) for state, input, and resource ownership.
 
 ## Paper, Folia, and Velocity installation
 
-Install the chosen host's `plugin` classifier JAR in its `plugins` directory.
+Get `strata-runtime-paper-0.4.2-plugin.jar` for Paper or Folia, or `strata-runtime-velocity-0.4.2-plugin.jar` for Velocity, from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata).
+Place it in the host's `plugins` directory and use the matching Strata version on the client.
 Consumer plugins compile against `dev.s7a.strata:strata-paper-api:0.4.2` or `dev.s7a.strata:strata-velocity-api:0.4.2` and the host API with `compileOnly` dependencies.
 Declare `depend: [Strata]` for Paper or a required dependency on plugin ID `strata` for Velocity; do not package another Strata runtime in the consumer.
 Players install their matching Fabric runtime, Fabric API, and Fabric Language Kotlin.
@@ -204,29 +236,29 @@ Report missing profile assets and unsupported capabilities instead of substituti
 
 ## Supported Minecraft versions
 
-- `1.20`: `strata-runtime-minecraft-fabric-1.20`
-- `1.20.1`: `strata-runtime-minecraft-fabric-1.20.1`
-- `1.20.2`: `strata-runtime-minecraft-fabric-1.20.2`
-- `1.20.3`: `strata-runtime-minecraft-fabric-1.20.3`
-- `1.20.4`: `strata-runtime-minecraft-fabric-1.20.4`
-- `1.20.5`: `strata-runtime-minecraft-fabric-1.20.5`
-- `1.20.6`: `strata-runtime-minecraft-fabric-1.20.6`
-- `1.21`: `strata-runtime-minecraft-fabric-1.21`
-- `1.21.1`: `strata-runtime-minecraft-fabric-1.21.1`
-- `1.21.2`: `strata-runtime-minecraft-fabric-1.21.2`
-- `1.21.3`: `strata-runtime-minecraft-fabric-1.21.3`
-- `1.21.4`: `strata-runtime-minecraft-fabric-1.21.4`
-- `1.21.5`: `strata-runtime-minecraft-fabric-1.21.5`
-- `1.21.6`: `strata-runtime-minecraft-fabric-1.21.6`
-- `1.21.7`: `strata-runtime-minecraft-fabric-1.21.7`
-- `1.21.8`: `strata-runtime-minecraft-fabric-1.21.8`
-- `1.21.9`: `strata-runtime-minecraft-fabric-1.21.9`
-- `1.21.10`: `strata-runtime-minecraft-fabric-1.21.10`
-- `1.21.11`: `strata-runtime-minecraft-fabric-1.21.11`
-- `26.1`: `strata-runtime-minecraft-fabric-26.1`
-- `26.2`: `strata-runtime-minecraft-fabric-26.2`
-- `26.3`: `strata-runtime-minecraft-fabric-26.3`
-- `26.4`: `strata-runtime-minecraft-fabric-26.4`
+- `1.20` → `maven.modrinth:strata-ui:0.4.2+mc1.20`
+- `1.20.1` → `maven.modrinth:strata-ui:0.4.2+mc1.20.1`
+- `1.20.2` → `maven.modrinth:strata-ui:0.4.2+mc1.20.2`
+- `1.20.3` → `maven.modrinth:strata-ui:0.4.2+mc1.20.3`
+- `1.20.4` → `maven.modrinth:strata-ui:0.4.2+mc1.20.4`
+- `1.20.5` → `maven.modrinth:strata-ui:0.4.2+mc1.20.5`
+- `1.20.6` → `maven.modrinth:strata-ui:0.4.2+mc1.20.6`
+- `1.21` → `maven.modrinth:strata-ui:0.4.2+mc1.21`
+- `1.21.1` → `maven.modrinth:strata-ui:0.4.2+mc1.21.1`
+- `1.21.2` → `maven.modrinth:strata-ui:0.4.2+mc1.21.2`
+- `1.21.3` → `maven.modrinth:strata-ui:0.4.2+mc1.21.3`
+- `1.21.4` → `maven.modrinth:strata-ui:0.4.2+mc1.21.4`
+- `1.21.5` → `maven.modrinth:strata-ui:0.4.2+mc1.21.5`
+- `1.21.6` → `maven.modrinth:strata-ui:0.4.2+mc1.21.6`
+- `1.21.7` → `maven.modrinth:strata-ui:0.4.2+mc1.21.7`
+- `1.21.8` → `maven.modrinth:strata-ui:0.4.2+mc1.21.8`
+- `1.21.9` → `maven.modrinth:strata-ui:0.4.2+mc1.21.9`
+- `1.21.10` → `maven.modrinth:strata-ui:0.4.2+mc1.21.10`
+- `1.21.11` → `maven.modrinth:strata-ui:0.4.2+mc1.21.11`
+- `26.1` → `maven.modrinth:strata-ui:0.4.2+mc26.1`
+- `26.2` → `maven.modrinth:strata-ui:0.4.2+mc26.2`
+- `26.3` → `maven.modrinth:strata-ui:0.4.2+mc26.3`
+- `26.4` → `maven.modrinth:strata-ui:0.4.2+mc26.4`
 
 Minecraft 1.20 is the support floor.
 Select one exact runtime matching the active game version; multiple versioned runtimes contain duplicate Strata classes.

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+from xml.etree import ElementTree
 from zipfile import ZipFile, ZIP_DEFLATED
 
 
@@ -67,41 +68,148 @@ def validate(root, tag, commit, *, scope="production"):
     return manifest
 
 
+def installable_plugins(release, version, records):
+    """Route only the two installable server JARs declared by the tagged Hangar manifest."""
+    path = release / "hangar/manifest.json"
+    if not path.is_file():
+        return None, {}
+    manifest = read_json(path)
+    require(manifest["version"] == version and set(manifest["artifacts"]) == {"PAPER", "VELOCITY"},
+            "Hangar must declare both plugins for the selected version.")
+    plugins = {}
+    for platform, artifact in manifest["artifacts"].items():
+        name = f"strata-runtime-{platform.lower()}"
+        record = f"dev.s7a.strata:{name}:-plugin.jar"
+        require(record in records and artifact["fileName"] == f"{name}-{version}-plugin.jar",
+                "Hangar must reference a signed plugin classifier from the release inventory.")
+        plugins[record] = artifact
+    return manifest, plugins
+
+
+def central_inventory(policy, release, records, version):
+    """Require one destination for each module in the tagged build, including every Fabric target."""
+    selected = policy.read_text(encoding="utf-8").splitlines()
+    coordinates = (release / "maven-coordinates.txt").read_text(encoding="utf-8").splitlines()
+    require(selected and len(selected) == len(set(selected)) and all(selected), "Invalid Central module list.")
+    require(len(coordinates) == len(set(coordinates)) and
+            set(coordinates) == {record.rsplit(":", 1)[0] for record in records},
+            "Maven coordinates and file inventory differ.")
+    fabric = set()
+    for target in read_json(release / "modrinth/manifest.json")["artifacts"]:
+        game = target["gameVersion"]
+        name = f"strata-runtime-minecraft-fabric-{game}"
+        coordinate = f"dev.s7a.strata:{name}"
+        filename = f"{name}-{version}.jar"
+        require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", game) and coordinate not in fabric and
+                target["versionNumber"] == f"{version}+mc{game}" and
+                target["mavenCoordinate"] == f"{coordinate}:{version}" and f"{coordinate}:.jar" in records and
+                target["fileName"] == target["githubAssetName"] == filename and
+                target["relativePath"] == f"artifacts/{filename}", "Invalid Fabric distribution target.")
+        fabric.add(coordinate)
+    expected = {name for name in coordinates if name.startswith("dev.s7a.strata:strata-runtime-minecraft-fabric-")}
+    require(fabric and fabric == expected, "Fabric targets and Maven inventory differ.")
+    remaining = set(coordinates) - fabric
+    require(set(selected) == remaining,
+            f"Review Central module selection for {sorted(remaining.symmetric_difference(selected))}.")
+    return remaining
+
+
+def check_central_dependencies(path, selected):
+    """Stop before upload if a library redirects to, or depends on, a missing Strata module."""
+    references = []
+    if path.suffix == ".pom":
+        for dep in ElementTree.parse(path).findall(".//{*}dependency"):
+            references.append((dep.findtext("{*}groupId"), dep.findtext("{*}artifactId")))
+    elif path.suffix == ".module":
+        metadata = read_json(path)
+        if "component" in metadata:
+            owner = metadata["component"]
+            references.append((owner["group"], owner["module"]))
+        for variant in metadata["variants"]:
+            if "available-at" in variant:
+                redirect = variant["available-at"]
+                references.append((redirect["group"], redirect["module"]))
+            for dep in variant.get("dependencies", []):
+                references.append((dep["group"], dep["module"]))
+    for group, artifact in references:
+        if group == "dev.s7a.strata":
+            require(f"{group}:{artifact}" in selected, f"{path.name} requires missing Central module {artifact}.")
+
+
+def stage_publications(release, repository, output, version, *, policy=None):
+    """Separate installers before building the Central archive and its verification inventory."""
+    records = (release / "maven-files.txt").read_text(encoding="utf-8").splitlines()
+    require(records and len(records) == len(set(records)), "Publication inventory is empty or duplicated.")
+    hangar, plugins = installable_plugins(release, version, records)
+    selected = central_inventory(policy, release, records, version) if policy else None
+    if selected is None:
+        shutil.copyfile(release / "maven-coordinates.txt", output / "maven-coordinates.txt")
+    else:
+        require(hangar is not None, "A tagged Central selection requires both Hangar installers.")
+        shutil.copyfile(policy, output / "maven-coordinates.txt")
+    github_files = []
+    signatures = []
+    central_records = []
+    for record in records:
+        group, artifact, suffix = record.split(":")
+        require(re.fullmatch(r"[a-zA-Z0-9_.-]+", group) and re.fullmatch(r"[a-zA-Z0-9_.-]+", artifact)
+                and re.fullmatch(r"(?:-[A-Za-z0-9_-]+)?\.[A-Za-z0-9]+", suffix), "Unsafe Maven coordinate.")
+        if selected is not None and f"{group}:{artifact}" not in selected:
+            continue
+        relative = Path(group.replace(".", "/")) / artifact / version / f"{artifact}-{version}{suffix}"
+        plugin = plugins.get(record)
+        target = output / "maven" / relative if plugin is None else output / "hangar/artifacts" / relative.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        for extension in ("", ".asc"):
+            source = repository / (str(relative) + extension)
+            require(source.is_file() and not source.is_symlink(), "A signed publication file is missing.")
+            shutil.copyfile(source, target.with_name(target.name + extension))
+        signatures.append(target.with_name(target.name + ".asc"))
+        if plugin is not None:
+            require(target.stat().st_size == plugin["size"] and sha256(target) == plugin["sha256"],
+                    "Hangar and signed plugin JARs differ.")
+            plugin["path"] = plugin["canonicalPath"] = target.relative_to(output).as_posix()
+            github_files.append(plugin["path"])
+            continue
+        if selected is not None:
+            check_central_dependencies(target, selected)
+        central_records.append(record)
+        for algorithm in ("md5", "sha1", "sha256", "sha512"):
+            with target.open("rb") as stream:
+                checksum = hashlib.file_digest(stream, algorithm).hexdigest()
+            target.with_name(target.name + "." + algorithm).write_text(checksum, encoding="ascii")
+    (output / "maven-files.txt").write_text("".join(record + "\n" for record in central_records), encoding="utf-8")
+    if hangar is not None:
+        write_json(output / "hangar/manifest.json", hangar)
+    return github_files, signatures
+
+
 def prepare(product, repository, output, tag, commit, tag_object, *, scope="production", notes=None, verification=None):
     """Copy only publication-owned files, preserving the original signatures."""
     require(not output.exists(), "Prepared release output already exists.")
     output.mkdir(parents=True)
     release = product / "build/release"
     version = tag.removeprefix("v")
-    for name in ("maven-coordinates.txt", "maven-files.txt"):
-        shutil.copyfile(release / name, output / name)
-    records = (output / "maven-files.txt").read_text().splitlines()
-    require(records and len(records) == len(set(records)), "Publication inventory is empty or duplicated.")
-    for record in records:
-        group, artifact, suffix = record.split(":")
-        require(re.fullmatch(r"[a-zA-Z0-9_.-]+", group) and re.fullmatch(r"[a-zA-Z0-9_.-]+", artifact)
-                and re.fullmatch(r"(?:-[A-Za-z0-9_-]+)?\.[A-Za-z0-9]+", suffix), "Unsafe Maven coordinate.")
-        relative = Path(group.replace(".", "/")) / artifact / version / f"{artifact}-{version}{suffix}"
-        for extension in ("", ".asc"):
-            source = repository / (str(relative) + extension)
-            target = output / "maven" / (str(relative) + extension)
-            require(source.is_file() and not source.is_symlink(), "A signed publication file is missing.")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
-            for algorithm in ("md5", "sha1", "sha256", "sha512"):
-                with target.open("rb") as stream:
-                    checksum = hashlib.file_digest(stream, algorithm).hexdigest()
-                target.with_name(target.name + "." + algorithm).write_text(checksum, encoding="ascii")
+    policy = product / "release/central-modules.txt"
+    # Older tagged products supplied a single Maven inventory. Retries always use their saved preparation.
+    separate_fabric = policy.is_file()
+    github_files, signatures = stage_publications(release, repository, output, version,
+                                                 policy=policy if separate_fabric else None)
     shutil.copytree(release / "modrinth", output / "modrinth")
-    github_files = []
     for artifact in read_json(output / "modrinth/manifest.json")["artifacts"]:
         group, name, artifact_version = artifact["mavenCoordinate"].split(":")
-        canonical = output / "maven" / group.replace(".", "/") / name / artifact_version / artifact["fileName"]
+        source = repository if separate_fabric else output / "maven"
+        canonical = source / group.replace(".", "/") / name / artifact_version / artifact["fileName"]
         distribution = output / "modrinth" / artifact["relativePath"]
-        require(artifact_version == version and sha256(canonical) == artifact["sha256"] == sha256(distribution),
+        require(artifact_version == version and canonical.is_file() and not canonical.is_symlink() and
+                sha256(canonical) == artifact["sha256"] == sha256(distribution),
                 "The distribution manifest and signed Maven artifact differ.")
         require(distribution.stat().st_size == artifact["size"], "The distribution manifest size differs.")
-        github_files.append(canonical.relative_to(output).as_posix())
+        if separate_fabric:
+            signature = canonical.with_suffix(".jar.asc")
+            require(signature.is_file() and not signature.is_symlink(), "Missing Fabric signature.")
+            signatures.append(shutil.copyfile(signature, distribution.with_suffix(".jar.asc")))
+        github_files.append((distribution if separate_fabric else canonical).relative_to(output).as_posix())
     shutil.copyfile(notes or product / f"docs/releases/{tag}.md", output / "release-notes.md")
     with tempfile.TemporaryDirectory() as keyring:
         command = ["gpg", "--batch", "--homedir", gpg_home_path(keyring)]
@@ -109,19 +217,9 @@ def prepare(product, repository, output, tag, commit, tag_object, *, scope="prod
         public_key = subprocess.check_output(command + ["--armor", "--export"])
         require(public_key, "Release signing public key is missing.")
         (output / "signing-key.asc").write_bytes(public_key)
-        for signature in sorted((output / "maven").rglob("*.asc")):
+        for signature in signatures:
             subprocess.run(command + ["--verify", str(signature), str(signature.with_suffix(""))],
                            capture_output=True, check=True)
-    hangar_path = release / "hangar/manifest.json"
-    if hangar_path.is_file():
-        hangar = read_json(hangar_path)
-        for platform, artifact in hangar["artifacts"].items():
-            relative = f"maven/dev/s7a/strata/strata-runtime-{platform.lower()}/{version}/{artifact['fileName']}"
-            require(sha256(output / relative) == artifact["sha256"], "Hangar and Maven plugin JARs differ.")
-            artifact["path"] = relative
-            artifact["canonicalPath"] = relative
-            github_files.append(relative)
-        write_json(output / "hangar/manifest.json", hangar)
     require(len(github_files) == len({PurePosixPath(path).name for path in github_files}),
             "GitHub release asset names collide.")
     (output / "github-files.txt").write_text("".join(path + "\n" for path in sorted(github_files)), encoding="utf-8")

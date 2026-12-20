@@ -1039,7 +1039,7 @@ val compatibilityMarkdown = providers.provider {
         appendLine("Install exactly one versioned runtime together with Fabric API and Fabric Language Kotlin; each runtime includes the common Strata libraries.")
         appendLine("The table is generated from the build's target matrix and describes supported artifacts and Java requirements.")
         appendLine()
-        appendLine("| Minecraft | Fabric runtime artifact | Required Java | Paper distribution |")
+        appendLine("| Minecraft | Fabric JAR base name | Required Java | Paper distribution |")
         appendLine("| --- | --- | --- | --- |")
         minecraftFabricTargets.forEach { target ->
             val artifact = releaseArtifactByProjectPath.getValue(target.runtimeProjectPath).substringAfter(':')
@@ -1072,6 +1072,7 @@ val checkCompatibilityDocumentation = tasks.register("checkCompatibilityDocument
     group = "verification"
     description = "Checks the generated compatibility reference without changing tracked documentation."
     dependsOn(verifyMinecraftFabricTargetMatrix)
+    mustRunAfter(generateCompatibilityDocumentation)
     inputs.property("markdown", compatibilityMarkdown)
     inputs.file(compatibilityDocumentation)
     doLast {

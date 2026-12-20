@@ -13,6 +13,12 @@ public class StrataReleasePlugin : Plugin<Project> {
     // Task registrations remain together so the protected workflow graph can be audited as one unit.
     @Suppress("LongMethod")
     override fun apply(project: Project) {
+        project.subprojects {
+            val publication = this
+            pluginManager.withPlugin("maven-publish") {
+                DokkaPublicationAssets.configure(publication)
+            }
+        }
         val extension = project.extensions.create("strataRelease", StrataReleaseExtension::class.java)
         extension.releaseVersion.convention(project.provider { project.version.toString() })
         extension.outputDirectory.convention(project.layout.buildDirectory.dir("release/modrinth"))

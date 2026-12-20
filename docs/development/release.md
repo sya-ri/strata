@@ -42,16 +42,37 @@ This keeps the host's browser sandbox in effect.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.
 It applies the tagged runtime's declared Loom plugin before the root build configures that publication, so Maven and Gradle sources metadata refer to the same remapped JAR.
 It removes only that exact duplicate pair; an unexpected sources inventory fails preparation.
-It saves the generated Maven inventory, original artifacts and signatures, destination manifests, release notes, public signing key, and a file-by-file SHA-256 inventory in `release-prepared.tar.gz`.
+It saves the Central inventory, selected artifacts and signatures, distribution manifests, release notes, public signing key, and a file-by-file SHA-256 inventory in `release-prepared.tar.gz`.
 The manifest binds these bytes and the quality-gate receipt to the signed tag object, product commit, controller commit, workflow run, and attempt.
+Preparation and rehearsal report the module count, file count and total size in the job summary.
+Compare these figures with the remaining monthly allowance in the [Central Usage Center](https://central.sonatype.org/publish/publish-portal-usage-center/).
+Central counts the files inside the upload ZIP at their stored sizes before transport compression.
+Each Central payload has four checksums and a detached signature.
+New bundles omit the [optional checksums of the signatures](https://central.sonatype.org/publish/reducing-publishing-usage/).
 `prepared-<tag>-<attempt>` retains this archive in Actions for 90 days.
 Preparation succeeds before any publication job consumes it.
+
+## Choose publication destinations
+
+The tagged product's [Central module list](../../release/central-modules.txt) selects libraries for compilation, tests, tooling and embedding.
+Review an addition with a concrete consumer and include the full set of target modules required by its Gradle metadata.
+The ordinary Paper and Velocity runtime JARs still expose compatibility entry points.
+Preparation stops on an unclassified module, a missing or duplicate target, or a POM dependency, Gradle dependency or target redirect to an omitted Strata module.
+The prepared `maven-coordinates.txt`, `maven-files.txt` and Central ZIP describe only that selection.
+
+The [Fabric installation example](../../README.md#fabric-client-and-server) uses Modrinth Maven for each versioned runtime.
+Preparation matches every Fabric target to its signed local JAR and saves that JAR once in `modrinth/artifacts/` with its original detached signature.
+GitHub, Modrinth and CurseForge use the same JAR.
+Fabric sources and metadata remain available to local build checks and stay out of the Central upload.
 
 Maven Central, GitHub, Modrinth, CurseForge, and Hangar run as independent parallel jobs after preparation.
 Only selected destinations run, so one service's outage does not block or restart the others.
 An exact existing publication is reused, an absent publication can be added, and a partial or conflicting publication stops that destination.
 Publication and verification run from the saved bundle using isolated controller tools; they do not configure, build, test, or sign the product again.
-GitHub receives the Fabric JARs and installable Paper/Folia and Velocity plugin JARs, their original signatures from the saved Maven inventory, and the preparation archive before its release becomes public and immutable.
+GitHub receives the Fabric JARs and installable Paper/Folia and Velocity plugin JARs, their original signatures, and the preparation archive before its release becomes public and immutable.
+When the product supplies a Hangar manifest, preparation matches both installable `plugin` classifiers against the signed build inventory and checks their names, sizes and SHA-256 digests.
+It saves those JARs and signatures under `hangar/artifacts/` for GitHub and Hangar.
+Older product tags without a Central module list keep their original Fabric coordinates during preparation.
 Preparation saves this destination inventory in `github-files.txt`; historical preparations without it retain their original Fabric-only asset inventory for retries and verification.
 After creating a draft, the controller retries its read-only lookup briefly; if it stays invisible, publication stops and can resume from the same preparation.
 It does not fetch signatures from Maven Central or wait for Central publication.
@@ -75,7 +96,7 @@ A retry downloads the original Actions artifact or, after expiry, the matching i
 Both paths validate its producer, source identity, complete inventory, and hashes.
 Missing archives, mismatched tag objects, or unsuccessful preparation stop the run instead of silently rebuilding a supposedly identical release.
 Published Maven downloads are compared with the saved inventory and their original detached signatures.
-Portal verification also requires and checks the signature checksum sidecars when the saved preparation contains them; historical base-only inventories retain their original verification contract.
+Portal verification still requires and checks every signature checksum when the saved preparation contains them.
 Final Central verification writes the canonical base files and detached signatures from the same successful inspection instead of downloading them again for evidence assembly.
 Every base-byte/checksum/signature requirement and bounded read/propagation retry remains enabled; failed or cancelled verification removes its partial staging directory.
 This reduces duplicate read requests in the local complete-inventory fixture; it does not measure Sonatype processing or public propagation time.

@@ -44,21 +44,23 @@ class PublishPreparedTest(unittest.TestCase):
                 opener.assert_not_called()
 
     def test_github_resumes_only_missing_assets_and_preserves_original_preparation_bytes(self):
-        for include_plugins, (already_exists, delayed_reads) in product((False, True), ((False, 0), (False, 2), (False, 5), (True, 0))):
-            with self.subTest(include_plugins=include_plugins, already_exists=already_exists, delayed_reads=delayed_reads), tempfile.TemporaryDirectory() as temporary:
+        inventories = ((False, False), (True, False), (True, True))
+        for (include_plugins, split), (already_exists, delayed_reads) in product(inventories, ((False, 0), (False, 2), (False, 5), (True, 0))):
+            with self.subTest(plugins=include_plugins, split=split, exists=already_exists, delay=delayed_reads), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary) / "prepared"
                 (root / "modrinth/artifacts").mkdir(parents=True)
                 name = "strata-runtime-minecraft-fabric-1.20-7.8.9.jar"
                 (root / "modrinth/artifacts" / name).write_bytes(b"canonical jar")
-                canonical = root / "maven/dev/s7a/strata/strata-runtime-minecraft-fabric-1.20/7.8.9"
-                canonical.mkdir(parents=True)
+                canonical = root / ("modrinth/artifacts" if split else "maven/dev/s7a/strata/strata-runtime-minecraft-fabric-1.20/7.8.9")
+                canonical.mkdir(parents=True, exist_ok=True)
                 (canonical / name).write_bytes(b"canonical jar")
                 (canonical / (name + ".asc")).write_bytes(b"original prepared signature")
                 files = [canonical / name]
                 plugins = {}
                 for platform in ("paper", "velocity"):
-                    plugin = root / f"maven/dev/s7a/strata/strata-runtime-{platform}/7.8.9/strata-runtime-{platform}-7.8.9-plugin.jar"
-                    plugin.parent.mkdir(parents=True)
+                    parent = "hangar/artifacts" if split else f"maven/dev/s7a/strata/strata-runtime-{platform}/7.8.9"
+                    plugin = root / parent / f"strata-runtime-{platform}-7.8.9-plugin.jar"
+                    plugin.parent.mkdir(parents=True, exist_ok=True)
                     plugin.write_bytes((platform + " installable plugin").encode())
                     plugin.with_name(plugin.name + ".asc").write_bytes((platform + " original signature").encode())
                     plugins[platform.upper()] = {"path": plugin.relative_to(root).as_posix()}

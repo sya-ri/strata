@@ -8,8 +8,9 @@ Install the Strata runtime matching the exact Minecraft version, Fabric API, and
 The same versioned Strata Mod supports dedicated servers, integrated singleplayer/LAN servers, and clients.
 Vanilla clients may join, but cannot display Strata interfaces.
 
-A consumer Mod compiles against `strata-api` and the version-matched Fabric runtime without bundling either.
-Use the target's Loom dependency configuration (`modCompileOnly` for remapped targets, `compileOnly` for unobfuscated targets), and declare Strata as a required Mod dependency.
+A server Mod using `Strata.open` needs both `strata-api` from Maven Central and the exact Fabric runtime from Modrinth Maven on its compile classpath.
+Follow the [repository and dependency example](../../README.md#fabric-client-and-server) and add the same `maven.modrinth:strata-ui` coordinate to `compileOnly` for unobfuscated targets or `modCompileOnly` for remapped targets.
+Declare Strata as a required Mod dependency and keep both Strata artifacts out of your Mod JAR.
 Keep both ends on the same Strata release.
 
 Import `dev.s7a.strata.runtime.minecraft.fabric.Strata` as the platform entry point.

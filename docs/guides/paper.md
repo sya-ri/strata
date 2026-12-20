@@ -4,7 +4,8 @@ This guide covers the development sources; use the [matching release documentati
 
 ## Installation
 
-Install `strata-runtime-paper` with the `plugin` classifier in the server's `plugins` directory.
+Download `strata-runtime-paper-<strata-version>-plugin.jar` from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server's `plugins` directory.
+If your installer previously resolved the `plugin` classifier from Maven Central, switch it to the matching release asset for versions after 0.4.2.
 Players need the exact Minecraft version's Strata Fabric runtime, Fabric API, and Fabric Language Kotlin; vanilla clients cannot render these screens.
 Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#loaded-client-verification).
 The [compatibility reference](../reference/compatibility.md) lists available client artifacts and Paper distributions.

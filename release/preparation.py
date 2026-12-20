@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tarfile
+from zipfile import ZipFile
 
 import verification
 
@@ -82,6 +83,20 @@ def build(tag, commit, scope):
     return verification.phase("signing", Path("product"), command, Path("build/preparation-diagnostics"))
 
 
+def report_central_usage(bundle):
+    """Measure published files before upload, excluding transport compression and other destinations."""
+    with ZipFile(bundle) as archive:
+        files = [entry for entry in archive.infolist() if not entry.is_dir()]
+    modules = {entry.filename.rpartition("/")[0] for entry in files}
+    size = sum(entry.file_size for entry in files)
+    message = (f"The Maven Central bundle contains {len(files):,} files across {len(modules):,} modules "
+               f"totaling {size / 1_000_000:.2f} MB ({size:,} bytes).")
+    print(message)
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a", encoding="utf-8") as stream:
+            print(message, file=stream)
+
+
 def assemble(tag, commit, tag_object, scope, repository):
     """Package original signatures and bind the complete quality gate into the saved inventory."""
     current = verification.identity(Path("product"))
@@ -93,6 +108,7 @@ def assemble(tag, commit, tag_object, scope, repository):
     prepared.prepare(Path("product"), repository, output, tag, commit, tag_object, scope=scope,
                      notes=Path("build/rehearsal-notes.md") if rehearsal else None,
                      verification=Path("build/verification-gate.json"))
+    report_central_usage(output / "central-bundle.zip")
     archive_path = Path(f"build/{name}.tar.gz")
     with tarfile.open(archive_path, "w:gz") as archive:
         for path in sorted(output.iterdir()):

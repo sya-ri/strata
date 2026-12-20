@@ -163,7 +163,19 @@ internal class StrataSkillPipelineTest {
         releaseVersion: String,
     ) {
         assertTrue(document.contains("dev.s7a.strata:strata-api:$releaseVersion"))
-        assertTrue(document.contains("dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>:$releaseVersion"))
+        val adapter = "maven.modrinth:strata-ui:$releaseVersion+mc<minecraft-version>"
+        val current = "runtimeOnly(\"$adapter\")"
+        val remapped = "modRuntimeOnly(\"$adapter\")"
+        assertTrue(document.contains(current))
+        assertTrue(document.contains(remapped))
+        val currentBlock = document.substringAfter(current).substringBefore("```")
+        val remappedBlock = document.substringAfter(remapped).substringBefore("```")
+        assertTrue(currentBlock.contains("localRuntime(").not())
+        listOf("minecraft-fonts-lwjgl", "headless", "remote").forEach { module ->
+            assertTrue(remappedBlock.contains("localRuntime(\"dev.s7a.strata:strata-runtime-$module:$releaseVersion\")"))
+        }
+        assertTrue(document.contains("https://api.modrinth.com/maven"))
+        assertTrue(document.contains("dev.s7a.strata:strata-runtime-minecraft-fabric-").not())
         assertTrue(document.contains("<strata-version>").not())
     }
 
