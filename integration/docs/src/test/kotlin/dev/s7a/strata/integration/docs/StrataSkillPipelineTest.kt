@@ -163,7 +163,9 @@ internal class StrataSkillPipelineTest {
         releaseVersion: String,
     ) {
         assertTrue(document.contains("dev.s7a.strata:strata-api:$releaseVersion"))
-        assertTrue(document.contains("dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>:$releaseVersion"))
+        assertTrue(document.contains("maven.modrinth:strata-ui:$releaseVersion+mc<minecraft-version>"))
+        assertTrue(document.contains("https://api.modrinth.com/maven"))
+        assertTrue(document.contains("dev.s7a.strata:strata-runtime-minecraft-fabric-").not())
         assertTrue(document.contains("<strata-version>").not())
     }
 

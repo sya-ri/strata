@@ -25,14 +25,30 @@ Browse the [component catalog](https://github.com/sya-ri/strata/blob/master/docs
 Compile ordinary Mod source against the API only, then install the runtime matching the active Minecraft version together with Fabric Language Kotlin and Fabric API.
 Install the same runtime and dependencies on a Fabric server to use `Strata`; see the [Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md).
 
+Get the API from Maven Central and the runtime from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
+Replace `<minecraft-version>` with the exact game version.
+Use `runtimeOnly` for [Minecraft 26.1 and later](https://www.fabricmc.net/2026/03/14/261.html).
+On earlier targets with remapping Loom, change all three runtime entries to `modRuntimeOnly`.
+
 ```kotlin
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeModule("maven.modrinth", "strata-ui") }
+    }
+}
+
 dependencies {
     compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    modRuntimeOnly("dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>:0.4.2")
-    modRuntimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
-    modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
+    runtimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    runtimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
+    runtimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
 }
 ```
+
+When upgrading from 0.4.2 or earlier, replace the old `dev.s7a.strata` Fabric runtime dependency with this one.
+Keep existing Fabric API and Fabric Language Kotlin dependencies if your Mod already declares them.
 
 Declare `strata` as a required dependency in the consuming Mod's `fabric.mod.json`.
 The following exact example is compiled against `strata-api` alone and is also used by the README and public Strata skill:

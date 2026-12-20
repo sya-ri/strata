@@ -6,7 +6,7 @@ Choose the Strata runtime that matches the Minecraft version of your client or F
 Install exactly one versioned runtime together with Fabric API and Fabric Language Kotlin; each runtime includes the common Strata libraries.
 The table is generated from the build's target matrix and describes supported artifacts and Java requirements.
 
-| Minecraft | Fabric runtime artifact | Required Java | Paper distribution |
+| Minecraft | Fabric JAR base name | Required Java | Paper distribution |
 | --- | --- | --- | --- |
 | 1.20 | `strata-runtime-minecraft-fabric-1.20` | 17 | ✅ |
 | 1.20.1 | `strata-runtime-minecraft-fabric-1.20.1` | 17 | ✅ |
