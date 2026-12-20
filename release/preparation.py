@@ -87,8 +87,10 @@ def report_central_usage(bundle):
     """Measure published files before upload, excluding transport compression and other destinations."""
     with ZipFile(bundle) as archive:
         files = [entry for entry in archive.infolist() if not entry.is_dir()]
+    modules = {entry.filename.rpartition("/")[0] for entry in files}
     size = sum(entry.file_size for entry in files)
-    message = f"The Maven Central bundle contains {len(files):,} files totaling {size / 1_000_000:.2f} MB ({size:,} bytes)."
+    message = (f"The Maven Central bundle contains {len(files):,} files across {len(modules):,} modules "
+               f"totaling {size / 1_000_000:.2f} MB ({size:,} bytes).")
     print(message)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as stream:

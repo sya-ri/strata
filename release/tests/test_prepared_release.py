@@ -17,9 +17,9 @@ spec.loader.exec_module(prepared)
 
 
 class PreparedReleaseTest(unittest.TestCase):
-    def test_preparation_preserves_signatures_and_routes_only_hangar_installers_away_from_central(self):
-        for with_hangar in (False, True):
-            with self.subTest(with_hangar=with_hangar), tempfile.TemporaryDirectory() as temporary:
+    def test_signed_destinations_follow_the_tagged_module_selection(self):
+        for with_hangar, split in ((False, False), (True, False), (True, True)):
+            with self.subTest(with_hangar=with_hangar, split=split), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 product, repository, output = root / "product", root / "repository", root / "prepared"
                 release = product / "build/release"
@@ -35,7 +35,8 @@ class PreparedReleaseTest(unittest.TestCase):
                         records.append(f"dev.s7a.strata:{coordinate}:{suffix}")
                         artifact = repository / f"dev/s7a/strata/{coordinate}/7.8.9/{coordinate}-7.8.9{suffix}"
                         artifact.parent.mkdir(parents=True, exist_ok=True)
-                        artifact.write_bytes(artifact.name.encode())
+                        contents = {".pom": "<project/>", ".module": '{"variants":[]}'}
+                        artifact.write_text(contents.get(suffix, artifact.name), encoding="utf-8")
                         artifact.with_name(artifact.name + ".asc").write_bytes((artifact.name + " original signature").encode())
                         if suffix == "-plugin.jar" and coordinate != "strata-api":
                             plugins[coordinate.removeprefix("strata-runtime-").upper()] = {
@@ -46,11 +47,17 @@ class PreparedReleaseTest(unittest.TestCase):
                 distribution.parent.mkdir(parents=True)
                 distribution.write_bytes(distribution.name.encode())
                 prepared.write_json(release / "modrinth/manifest.json", {"artifacts": [{
+                    "gameVersion": "1.20", "versionNumber": "7.8.9+mc1.20", "githubAssetName": distribution.name,
                     "mavenCoordinate": f"dev.s7a.strata:{fabric}:7.8.9", "fileName": distribution.name,
                     "relativePath": "artifacts/" + distribution.name, "sha256": prepared.sha256(distribution),
                     "size": distribution.stat().st_size}]})
                 if with_hangar:
                     prepared.write_json(release / "hangar/manifest.json", {"version": "7.8.9", "artifacts": plugins})
+                expected_modules = release / "maven-coordinates.txt"
+                if split:
+                    expected_modules = product / "release/central-modules.txt"
+                    expected_modules.parent.mkdir()
+                    expected_modules.write_text("".join(f"dev.s7a.strata:{name}\n" for name in coordinates if name != fabric))
                 notes = root / "notes.md"
                 notes.write_text("Release notes")
                 environment = {"ORG_GRADLE_PROJECT_signingInMemoryKey": "fixture key", "GITHUB_SHA": "b" * 40,
@@ -64,14 +71,18 @@ class PreparedReleaseTest(unittest.TestCase):
                 self.assertIn("github-files.txt", identity["files"])
                 moved = {"dev.s7a.strata:strata-runtime-paper:-plugin.jar",
                          "dev.s7a.strata:strata-runtime-velocity:-plugin.jar"} if with_hangar else set()
-                central_records = [record for record in records if record not in moved]
-                self.assertEqual((release / "maven-coordinates.txt").read_bytes(), (output / "maven-coordinates.txt").read_bytes())
+                central_records = [record for record in records if record not in moved and
+                                   not (split and record.startswith(f"dev.s7a.strata:{fabric}:"))]
+                self.assertEqual(expected_modules.read_bytes(), (output / "maven-coordinates.txt").read_bytes())
                 self.assertEqual(central_records, (output / "maven-files.txt").read_text().splitlines())
                 with ZipFile(output / "central-bundle.zip") as central:
                     self.assert_central_files(central, repository, central_records)
                     self.assertCountEqual(central.namelist(), (path.removeprefix("maven/") for path in identity["files"] if path.startswith("maven/")))
                 verified = {Path(call.args[0][-1]) for call in run.call_args_list if "--verify" in call.args[0]}
-                self.assertEqual(len(records), len(verified))
+                self.assertEqual(len(central_records) + len(moved) + int(split), len(verified))
+                if split:
+                    self.assertIn(f"modrinth/artifacts/{distribution.name}", files)
+                    self.assertFalse(any(path.startswith(f"maven/dev/s7a/strata/{fabric}/") for path in identity["files"]))
                 if with_hangar:
                     for item in prepared.read_json(output / "hangar/manifest.json")["artifacts"].values():
                         self.assertEqual(item["path"], item["canonicalPath"])
@@ -86,6 +97,58 @@ class PreparedReleaseTest(unittest.TestCase):
                 (output / "github-files.txt").write_text("")
                 with self.assertRaisesRegex(ValueError, "files differ"):
                     prepared.validate(output, "v7.8.9", "a" * 40)
+                if split:
+                    jar, = repository.rglob(distribution.name)
+                    jar.with_suffix(".jar.asc").unlink()
+                    with self.assertRaisesRegex(ValueError, "Missing Fabric signature"):
+                        prepared.prepare(product, repository, root / "unsigned", "v7.8.9", "a" * 40, "c" * 40, notes=notes)
+                    jar.write_bytes(b"changed binary")
+                    with self.assertRaisesRegex(ValueError, "signed Maven artifact differ"):
+                        prepared.prepare(product, repository, root / "changed", "v7.8.9", "a" * 40, "c" * 40, notes=notes)
+
+    def test_new_modules_and_inconsistent_fabric_targets_require_review(self):
+        policy = Path(__file__).parents[1] / "central-modules.txt"
+        public = policy.read_text(encoding="utf-8").splitlines()
+        self.assertIn("dev.s7a.strata:strata-api", public)
+        fabric = "dev.s7a.strata:strata-runtime-minecraft-fabric-1.20"
+        name = "strata-runtime-minecraft-fabric-1.20-7.8.9.jar"
+        target = {"gameVersion": "1.20", "versionNumber": "7.8.9+mc1.20", "mavenCoordinate": f"{fabric}:7.8.9",
+                  "fileName": name, "githubAssetName": name, "relativePath": f"artifacts/{name}"}
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary)
+            manifest = release / "modrinth/manifest.json"
+
+            def select(modules, targets):
+                (release / "maven-coordinates.txt").write_text("\n".join(modules))
+                prepared.write_json(manifest, {"artifacts": targets})
+                return prepared.central_inventory(policy, release, [f"{m}:.jar" for m in modules], "7.8.9")
+
+            modules = public + [fabric]
+            self.assertEqual(set(public), select(modules, [target]))
+            for changed in (modules + ["dev.s7a.strata:strata-experiment"], modules[1:]):
+                with self.assertRaisesRegex(ValueError, "Review Central module selection"):
+                    select(changed, [target])
+            for targets in ([], [target, target], [{**target, "relativePath": "../other.jar"}],
+                            [{**target, "versionNumber": "other"}], [{**target, "mavenCoordinate": public[0] + ":7.8.9"}]):
+                with self.subTest(targets=targets), self.assertRaisesRegex(ValueError, "Fabric"):
+                    select(modules, targets)
+
+    def test_central_metadata_cannot_refer_to_an_omitted_strata_module(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            pom = directory / "example.pom"
+            pom.write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><dependencies><dependency>'
+                           '<groupId>dev.s7a.strata</groupId><artifactId>strata-api</artifactId>'
+                           '</dependency></dependencies></project>')
+            module = directory / "example.module"
+            ref = {"group": "dev.s7a.strata", "module": "strata-api"}
+            for metadata in ({"variants": [{"dependencies": [ref]}]}, {"variants": [{"available-at": ref}]},
+                             {"component": ref, "variants": []}):
+                prepared.write_json(module, metadata)
+                for path in (pom, module):
+                    prepared.check_central_dependencies(path, {"dev.s7a.strata:strata-api"})
+                    with self.assertRaisesRegex(ValueError, "missing Central module strata-api"):
+                        prepared.check_central_dependencies(path, set())
 
     def assert_central_files(self, central, repository, records):
         expected = {}

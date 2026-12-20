@@ -272,13 +272,13 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
             summary.write_text("Earlier step\n", encoding="utf-8")
             with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as archive:
                 archive.writestr("module/", b"")
-                archive.writestr("module/a.jar", b"B" * 1_234_567)
-                archive.writestr("module/a.jar.asc", b"signature")
-                archive.writestr("module/a.jar.sha256", b"0" * 64)
+                archive.writestr("group/module/1.0/module-1.0.jar", b"B" * 1_234_567)
+                archive.writestr("group/module/1.0/module-1.0.jar.asc", b"signature")
+                archive.writestr("group/other/1.0/other-1.0.pom.sha256", b"0" * 64)
             with patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)), contextlib.redirect_stdout(io.StringIO()) as log:
                 preparation.report_central_usage(bundle)
             self.assertIn("1.23 MB (1,234,640 bytes)", log.getvalue())
-            self.assertIn("3 files", log.getvalue())
+            self.assertIn("3 files across 2 modules", log.getvalue())
             self.assertEqual("Earlier step\n" + log.getvalue(), summary.read_text(encoding="utf-8"))
 
     def test_preparation_keeps_consumer_and_manifests_for_current_and_historical_projects(self):
