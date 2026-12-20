@@ -88,6 +88,9 @@ def prepare(product, repository, output, tag, commit, tag_object, *, scope="prod
             require(source.is_file() and not source.is_symlink(), "A signed publication file is missing.")
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
+            if extension == ".asc":
+                # Central verifies the signature itself. Keep checksum files only for the signed payload.
+                continue
             for algorithm in ("md5", "sha1", "sha256", "sha512"):
                 with target.open("rb") as stream:
                     checksum = hashlib.file_digest(stream, algorithm).hexdigest()

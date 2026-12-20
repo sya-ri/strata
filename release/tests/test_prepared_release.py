@@ -1,4 +1,5 @@
 """Exercise immutable preparation reuse and archive boundaries without network writes."""
+import hashlib
 import importlib.util
 import io
 import json
@@ -61,6 +62,8 @@ class PreparedReleaseTest(unittest.TestCase):
                 self.assertEqual(expected, {Path(path).name for path in files})
                 identity = prepared.validate(output, "v7.8.9", "a" * 40)
                 self.assertIn("github-files.txt", identity["files"])
+                with ZipFile(output / "central-bundle.zip") as central:
+                    self.assert_central_files(central, repository, records)
                 for path in files:
                     relative = Path(path).relative_to("maven")
                     self.assertEqual((repository / relative).read_bytes(), (output / path).read_bytes())
@@ -69,6 +72,19 @@ class PreparedReleaseTest(unittest.TestCase):
                 (output / "github-files.txt").write_text("")
                 with self.assertRaisesRegex(ValueError, "files differ"):
                     prepared.validate(output, "v7.8.9", "a" * 40)
+
+    def assert_central_files(self, central, repository, records):
+        expected = {}
+        for record in records:
+            group, artifact, suffix = record.split(":")
+            name = f"{group.replace('.', '/')}/{artifact}/7.8.9/{artifact}-7.8.9{suffix}"
+            expected[name] = (repository / name).read_bytes()
+            expected[name + ".asc"] = (repository / (name + ".asc")).read_bytes()
+            for algorithm in ("md5", "sha1", "sha256", "sha512"):
+                expected[name + "." + algorithm] = hashlib.new(algorithm, expected[name]).hexdigest().encode("ascii")
+        self.assertCountEqual(expected.keys(), central.namelist())
+        for name, data in expected.items():
+            self.assertEqual(data, central.read(name), name)
 
     def test_reuse_requires_every_original_byte_and_source_identity(self):
         with tempfile.TemporaryDirectory() as temporary:

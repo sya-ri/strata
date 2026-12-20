@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 RELEASE = Path(__file__).parents[1]
 sys.path.insert(0, str(RELEASE))
@@ -264,6 +264,22 @@ A problem occurred configuring project ':runtime:minecraft-fabric-1.21.4'.
             (root / "signed.jar").write_bytes(b"tampered")
             with self.assertRaises(ValueError):
                 prepared.validate(root, "v7.8.9", "a" * 40, scope="rehearsal")
+
+    def test_preparation_reports_published_bytes_and_file_count_before_upload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "central-bundle.zip"
+            summary = Path(directory) / "summary.md"
+            summary.write_text("Earlier step\n", encoding="utf-8")
+            with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as archive:
+                archive.writestr("module/", b"")
+                archive.writestr("module/a.jar", b"B" * 1_234_567)
+                archive.writestr("module/a.jar.asc", b"signature")
+                archive.writestr("module/a.jar.sha256", b"0" * 64)
+            with patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)), contextlib.redirect_stdout(io.StringIO()) as log:
+                preparation.report_central_usage(bundle)
+            self.assertIn("1.23 MB (1,234,640 bytes)", log.getvalue())
+            self.assertIn("3 files", log.getvalue())
+            self.assertEqual("Earlier step\n" + log.getvalue(), summary.read_text(encoding="utf-8"))
 
     def test_preparation_keeps_consumer_and_manifests_for_current_and_historical_projects(self):
         commit = self.identity["sourceCommit"]

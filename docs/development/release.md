@@ -44,6 +44,11 @@ It applies the tagged runtime's declared Loom plugin before the root build confi
 It removes only that exact duplicate pair; an unexpected sources inventory fails preparation.
 It saves the generated Maven inventory, original artifacts and signatures, destination manifests, release notes, public signing key, and a file-by-file SHA-256 inventory in `release-prepared.tar.gz`.
 The manifest binds these bytes and the quality-gate receipt to the signed tag object, product commit, controller commit, workflow run, and attempt.
+Preparation and rehearsal report the number of files and their total size in the job summary.
+Compare these figures with the remaining monthly allowance in the [Central Usage Center](https://central.sonatype.org/publish/publish-portal-usage-center/).
+Central counts the files inside the upload ZIP at their stored sizes before transport compression.
+Each signed file has four checksums and a detached signature.
+New bundles omit the [optional checksums of the signatures](https://central.sonatype.org/publish/reducing-publishing-usage/).
 `prepared-<tag>-<attempt>` retains this archive in Actions for 90 days.
 Preparation succeeds before any publication job consumes it.
 
@@ -75,7 +80,7 @@ A retry downloads the original Actions artifact or, after expiry, the matching i
 Both paths validate its producer, source identity, complete inventory, and hashes.
 Missing archives, mismatched tag objects, or unsuccessful preparation stop the run instead of silently rebuilding a supposedly identical release.
 Published Maven downloads are compared with the saved inventory and their original detached signatures.
-Portal verification also requires and checks the signature checksum sidecars when the saved preparation contains them; historical base-only inventories retain their original verification contract.
+Portal verification still requires and checks every signature checksum when the saved preparation contains them.
 Final Central verification writes the canonical base files and detached signatures from the same successful inspection instead of downloading them again for evidence assembly.
 Every base-byte/checksum/signature requirement and bounded read/propagation retry remains enabled; failed or cancelled verification removes its partial staging directory.
 This reduces duplicate read requests in the local complete-inventory fixture; it does not measure Sonatype processing or public propagation time.
