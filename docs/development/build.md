@@ -123,6 +123,10 @@ Controller-only changes use isolated publication fixtures and do not rebuild the
 Remapped Fabric publications remove the raw sources artifact from the Java component and retain the remapped artifact attached by Loom; the Maven publishing plugin must not attach a second raw sources JAR.
 The release inventory preserves every configured artifact suffix so its validator rejects classifier collisions and missing binary, sources or Javadoc artifacts before publication.
 Source archive verification also requires source files and rejects compiled classes.
+Published Dokka JARs use the bundled minified jQuery UI script and stylesheet at the URLs already linked by JVM pages.
+The archive task omits unused library copies, theme variants and italic font files and checks the packaged pages for references to the removed paths.
+After a Dokka template change, inspect a JVM and a multiplatform Javadoc JAR offline and check navigation, search and fonts.
+The generated Pages site keeps Dokka's original output.
 The published `detekt-rules` module uses the same signed binary, sources, Javadoc, license, metadata, and ABI checks as other JVM publications.
 Run `./gradlew verifyPublishedAuthoringChecks` to resolve the plugin through `detektPlugins` and compile and analyze the [authoring guide](../guides/authoring-checks.md) examples in a standalone build.
 This check is also part of the release's `verifyPublishedConsumer` gate.
