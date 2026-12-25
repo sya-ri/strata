@@ -7,8 +7,9 @@ import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.ArgbColor
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
-import dev.s7a.strata.runtime.minecraft.fabric.displayInWorld
+import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.client.CloudStatus
 import net.minecraft.client.Minecraft
@@ -37,17 +38,7 @@ internal object MinecraftWorldDisplayGameTest {
                 Triple(player.yRot, player.xRot, client.options.bobView().get())
             }
         try {
-            context.onClient {
-                val client = Minecraft.getInstance()
-                val player = checkNotNull(client.player)
-                client.options.bobView().set(false)
-                player.yRot = 0f
-                player.xRot = 0f
-                val fixed = player.eyePosition.add(0.0, 0.6, 5.0)
-                val offset = Vec3(0.0, player.eyeHeight - 0.6, 5.0)
-                panels.add(marker(0xFFFF00FF.toInt()).displayInWorld(fixed, size, style))
-                panels.add(marker(0xFF00FFFF.toInt()).displayInWorld(player, size, offset, style.copy(seeThrough = true)))
-            }
+            val label = context.onClient { openMarkers(panels) }
             context.waitTicks(4)
             val before = capture(context, "start")
             check(abs(before.first - 319.5) <= 1.0)
@@ -62,19 +53,91 @@ internal object MinecraftWorldDisplayGameTest {
             listOf(before, moving, stopped).forEach { (_, follow) ->
                 check(abs(follow - 319.5) <= 1.0) { "Player-relative marker drifted: $before, $moving, $stopped" }
             }
+            verifyRelocation(context, label)
+            verifyReturnStrafe(context, stopped.first)
             verifyOcclusion(context, panels)
+            context.onClient {
+                label.close()
+                check(runCatching { label.moveTo(Vec3.ZERO) }.exceptionOrNull() is IllegalStateException)
+            }
             verifyEdgeFiltering(context, panels)
             verifyCloudOcclusion(context, panels)
         } finally {
             context.onClient {
                 val client = Minecraft.getInstance()
                 client.options.keyLeft.isDown = false
+                client.options.keyRight.isDown = false
                 client.options.bobView().set(previous.third)
                 client.player?.yRot = previous.first
                 client.player?.xRot = previous.second
                 panels.forEach(AutoCloseable::close)
             }
         }
+    }
+
+    private fun openMarkers(panels: MutableList<AutoCloseable>): WorldDisplay {
+        val client = Minecraft.getInstance()
+        val player = checkNotNull(client.player)
+        client.options.bobView().set(false)
+        player.yRot = 0f
+        player.xRot = 0f
+        val fixed = player.eyePosition.add(0.0, 0.6, 5.0)
+        val offset = Vec3(0.0, player.eyeHeight - 0.6, 5.0)
+        val sign = marker(0xFFFF00FF.toInt())
+        panels.add(sign.open(position = fixed, viewport = size, style = style))
+        val ui = marker(0xFF00FFFF.toInt())
+        val follow = ui.open(entity = player, viewport = size, offset = offset, style = style.copy(seeThrough = true))
+        panels.add(follow)
+        return follow
+    }
+
+    private fun verifyRelocation(
+        context: MinecraftCanvasTestContext,
+        label: WorldDisplay,
+    ) {
+        context.onClient {
+            val player = checkNotNull(Minecraft.getInstance().player)
+            label.moveTo(player.eyePosition.add(1.0, -0.6, 5.0))
+            val invalid = runCatching { label.moveTo(Vec3(Double.NaN, 0.0, 0.0)) }
+            check(invalid.exceptionOrNull() is IllegalArgumentException)
+        }
+        context.waitTicks(2)
+        val moved = capture(context, "moved").second
+        check(moved < 280.0) { "Fixed position was lost after a rejected move: $moved" }
+        context.onClient {
+            val player = checkNotNull(Minecraft.getInstance().player)
+            label.follow(player, Vec3(-1.0, player.eyeHeight - 0.6, 5.0))
+        }
+        context.waitTicks(2)
+        val attached = capture(context, "attached").second
+        check(360.0 < attached) { "The new entity offset did not take effect: $attached" }
+        context.onClient {
+            val player = checkNotNull(Minecraft.getInstance().player)
+            label.follow(player, Vec3(0.0, player.eyeHeight - 0.6, 5.0))
+        }
+    }
+
+    private fun verifyReturnStrafe(
+        context: MinecraftCanvasTestContext,
+        start: Double,
+    ) {
+        context.onClient {
+            val options = Minecraft.getInstance().options
+            options.keyRight.isDown = true
+        }
+        // Screenshot extraction may run between camera updates with its own partial tick.
+        val samples =
+            List(4) { index ->
+                context.waitTicks(1)
+                capture(context, "return-$index")
+            }
+        context.onClient {
+            val options = Minecraft.getInstance().options
+            options.keyRight.isDown = false
+        }
+        check(samples.last().first + 5.0 < start) { "Player did not strafe back: $samples" }
+        check(samples.all { abs(it.second - 319.5) <= 1.0 }) { "Player-relative marker drifted on return: $samples" }
+        context.waitTicks(6)
     }
 
     private fun verifyCloudOcclusion(
@@ -97,7 +160,7 @@ internal object MinecraftWorldDisplayGameTest {
                 player.xRot = -90f
                 val sky = player.eyePosition.add(0.0, 5.0, 0.0)
                 val through = style.copy(seeThrough = true, blocksPerPixel = 0.3f)
-                panels.add(marker(0xFF000000.toInt()).displayInWorld(sky, size, through))
+                panels.add(marker(0xFF000000.toInt()).open(sky, size, through))
             }
             context.waitTicks(6)
             val frame = ImageIO.read(context.takeScreenshot("strata-world-clouds", IntSize(640, 480)).toFile())
@@ -133,7 +196,7 @@ internal object MinecraftWorldDisplayGameTest {
                             Spacer(Modifier.size(12, 12).background(ArgbColor(-1)))
                         }
                     }
-                panels.add(definition.displayInWorld(anchor, size, style.copy(seeThrough = through, blocksPerPixel = 0.05f)))
+                panels.add(definition.open(anchor, size, style.copy(seeThrough = through, blocksPerPixel = 0.05f)))
             }
         }
         context.waitTicks(3)
@@ -156,9 +219,9 @@ internal object MinecraftWorldDisplayGameTest {
             // All three markers sit under the flat world's opaque floor at equal depth.
             val origin = player.eyePosition.add(0.0, -3.25, 8.0)
             val through = style.copy(seeThrough = true)
-            panels.add(marker(0xFFFF00FF.toInt()).displayInWorld(origin.add(1.0, 0.0, 0.0), size, style))
-            panels.add(marker(0xFF00FFFF.toInt()).displayInWorld(origin, size, through))
-            panels.add(marker(0xFF00FFFF.toInt()).displayInWorld(origin.add(-1.0, 0.0, 0.0), size, through.copy(affectedByLight = true)))
+            panels.add(marker(0xFFFF00FF.toInt()).open(origin.add(1.0, 0.0, 0.0), size, style))
+            panels.add(marker(0xFF00FFFF.toInt()).open(origin, size, through))
+            panels.add(marker(0xFF00FFFF.toInt()).open(origin.add(-1.0, 0.0, 0.0), size, through.copy(affectedByLight = true)))
         }
         context.waitTicks(4)
         val frame = ImageIO.read(context.takeScreenshot("strata-world-depth", IntSize(640, 480)).toFile())

@@ -31,7 +31,7 @@ Use the host-specific opening boundary for [Paper and Folia](paper.md), [Velocit
 
 ## Place a UI in the world
 
-On a Fabric client with a loaded level, call `displayInWorld` on a fresh definition for each panel.
+On a Fabric client with a loaded level, import the Fabric `open` extension and pass the initial position or entity when opening a `UiDefinition`.
 The anchor locates the center of the viewport in blocks.
 For example, this sign is two blocks wide and half a block tall, regardless of GUI scale.
 
@@ -39,29 +39,46 @@ For example, this sign is two blocks wide and half a block tall, regardless of G
 import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
-import dev.s7a.strata.runtime.minecraft.fabric.displayInWorld
+import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
 
-fun sign(): AutoCloseable =
-    UiDefinition { Column { Text("Platform 2") } }.displayInWorld(
+fun sign(): WorldDisplay {
+    val ui = UiDefinition { Column { Text("Platform 2") } }
+    return ui.open(
         position = Vec3(10.5, 65.0, -3.5),
         viewport = IntSize(80, 20),
         style = WorldDisplayStyle(billboard = WorldDisplayStyle.Billboard.Fixed, yaw = 180f),
     )
+}
 
-fun label(target: Entity): AutoCloseable =
-    UiDefinition { Column { Text("Follow me") } }.displayInWorld(
+fun label(target: Entity): WorldDisplay {
+    val ui = UiDefinition { Column { Text("Follow me") } }
+    return ui.open(
         entity = target,
         viewport = IntSize(80, 20),
         offset = Vec3(0.0, 2.5, 0.0),
         style = WorldDisplayStyle(seeThrough = true, affectedByLight = false),
     )
+}
+
+fun attach(panel: WorldDisplay, target: Entity) {
+    panel.follow(target, offset = Vec3(0.0, 2.5, 0.0))
+}
+
+fun park(panel: WorldDisplay) {
+    panel.moveTo(Vec3(14.5, 65.0, -3.5))
+}
 ```
 
-Pass the actual client entity once.
+Keep the returned handle to move the same panel without recreating the UI or losing its state.
+`moveTo` detaches from any previous entity. Call `follow` again to change the target or offset.
+Both operations take effect on the next world frame and preserve the viewport and style.
+
+Pass the actual client entity to `follow`.
 The renderer interpolates its origin at the camera's render time and adds the offset along world axes.
 Turning the entity leaves the offset unchanged.
 Use `blocksPerPixel` to change the default scale of 0.025 blocks per logical pixel.
@@ -88,7 +105,7 @@ Set `affectedByLight = false` for full brightness in either mode.
 
 Panels display rasterizable content such as text, layouts, images and reactive values.
 Native inventory item drawing, GPU canvases and input are outside this passive presentation.
-Open and close panels on the Minecraft client thread.
+Open, move and close panels on the Minecraft client thread.
 Retain the returned handle and call `close()` to remove a panel early.
 Leaving the level or removing the tracked entity ends its lifetime automatically.
 

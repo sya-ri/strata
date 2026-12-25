@@ -17,7 +17,7 @@ import net.minecraft.world.level.LightLayer
  */
 internal class WorldPanel(
     private val level: ClientLevel,
-    private val anchor: WorldAnchor,
+    private var anchor: WorldAnchor,
     private val viewport: IntSize,
     private val style: WorldDisplayStyle,
     private val host: MinecraftUiHost,
@@ -32,6 +32,14 @@ internal class WorldPanel(
      * A panel belongs to exactly one client world.
      */
     fun valid(current: ClientLevel?): Boolean = current === level && anchor.valid(level)
+
+    /**
+     * Replaces only the anchor after checking the new entity against this panel's original level.
+     */
+    fun relocate(next: WorldAnchor) {
+        require(next.valid(level)) { "The anchor must belong to the current client level." }
+        anchor = next
+    }
 
     /**
      * Builds a detached submission with no dependency on the mutable entity during vertex emission.

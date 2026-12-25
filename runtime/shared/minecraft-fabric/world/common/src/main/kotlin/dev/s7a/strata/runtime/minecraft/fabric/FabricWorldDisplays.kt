@@ -9,6 +9,8 @@ import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFact
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
 import org.slf4j.LoggerFactory
 
 /**
@@ -17,7 +19,7 @@ import org.slf4j.LoggerFactory
  */
 internal object FabricWorldDisplays {
     private val logger = LoggerFactory.getLogger(FabricWorldDisplays::class.java)
-    private val active = linkedMapOf<Any, WorldPanel>()
+    private val active = linkedMapOf<Handle, WorldPanel>()
     private val retired = mutableListOf<WorldPanel>()
     private val slots = mutableSetOf<Int>()
     private val overlays = mutableListOf<() -> Unit>()
@@ -30,7 +32,7 @@ internal object FabricWorldDisplays {
         anchor: WorldAnchor,
         viewport: IntSize,
         style: WorldDisplayStyle,
-    ): AutoCloseable {
+    ): WorldDisplay {
         val client = Minecraft.getInstance()
         check(client.isSameThread)
         FabricMinecraftCanvasHooks.requireRunning()
@@ -46,7 +48,7 @@ internal object FabricWorldDisplays {
             }.onFailure { failure ->
                 runCatching { platform.close() }.exceptionOrNull()?.let { FabricMinecraftFailures.addSuppressed(failure, it) }
             }.getOrThrow()
-        val key = Any()
+        val key = Handle()
         runCatching {
             host.attach()
             check(client.level === level && anchor.valid(level))
@@ -57,9 +59,38 @@ internal object FabricWorldDisplays {
         }.onFailure { failure ->
             runCatching { host.close() }.exceptionOrNull()?.let { FabricMinecraftFailures.addSuppressed(failure, it) }
         }.getOrThrow()
-        return AutoCloseable {
+        return key
+    }
+
+    /**
+     * The registry owns all references to the level, target and UI. A closed handle retains none of them.
+     */
+    private class Handle : WorldDisplay {
+        override fun moveTo(position: Vec3) {
+            relocate(WorldAnchor(position))
+        }
+
+        override fun follow(
+            entity: Entity,
+            offset: Vec3,
+        ) {
+            relocate(WorldAnchor(offset, entity))
+        }
+
+        private fun relocate(anchor: WorldAnchor) {
+            val client = Minecraft.getInstance()
             check(client.isSameThread)
-            retire(key)
+            val panel = checkNotNull(active[this]) { "World display is closed." }
+            if (panel.valid(client.level).not()) {
+                retire(this)
+                error("World display lost its level or entity.")
+            }
+            panel.relocate(anchor)
+        }
+
+        override fun close() {
+            check(Minecraft.getInstance().isSameThread)
+            retire(this)
         }
     }
 
@@ -119,7 +150,7 @@ internal object FabricWorldDisplays {
         active.filterValues { it.valid(level).not() }.keys.forEach(::retire)
     }
 
-    private fun retire(key: Any) {
+    private fun retire(key: Handle) {
         active.remove(key)?.let(retired::add)
     }
 
