@@ -3,48 +3,54 @@ package dev.s7a.strata.runtime.minecraft.fabric
 import dev.s7a.strata.geometry.IntSize
 
 /**
- * Two texels per logical pixel keep a solid core in one-pixel strokes under linear filtering.
- * A transparent texel around the content lets the same filter cover the outer silhouette.
- * The expanded quad is centered on the original anchor and its visible content keeps the requested scale.
+ * Keep one texel per logical pixel. A transparent texel around the content allows the
+ * linear sampler to cover the outer silhouette without shifting the anchor.
  */
 internal class WorldSampling(
     private val viewport: IntSize,
 ) {
-    val size = IntSize(extent(viewport.width), extent(viewport.height))
-    val width = size.width * 0.5f
-    val height = size.height * 0.5f
+    val size = IntSize(Math.addExact(viewport.width, 2), Math.addExact(viewport.height, 2))
+    val width = size.width.toFloat()
+    val height = size.height.toFloat()
 
     init {
         Math.multiplyExact(size.width, size.height)
     }
 
     /**
-     * Reads a straight-alpha texel directly from the logical raster during upload.
-     * Extend the facing neighbor's RGB into transparent texels so fading edges do not turn black.
+     * Reads a straight-alpha texel from the logical raster during upload.
+     * The guard extends its nearest edge color. Empty pixels borrow adjacent RGB without
+     * changing alpha, preventing dark fringes when interpolated against visible pixels.
      */
     fun texel(
         pixels: IntArray,
         x: Int,
         y: Int,
     ): Int {
-        val column = (x - 1) shr 1
-        val row = (y - 1) shr 1
-        val color = read(pixels, column, row)
-        if (color ushr 24 != 0) return color
-        val nearX = if (x and 1 == 0) column + 1 else column - 1
-        val nearY = if (y and 1 == 0) row + 1 else row - 1
-        val horizontal = read(pixels, nearX, row)
-        if (horizontal ushr 24 != 0) return horizontal and 0xFFFFFF
-        val vertical = read(pixels, column, nearY)
-        if (vertical ushr 24 != 0) return vertical and 0xFFFFFF
-        return read(pixels, nearX, nearY) and 0xFFFFFF
+        val column = x - 1
+        val row = y - 1
+        val sourceX = column.coerceIn(0, viewport.width - 1)
+        val sourceY = row.coerceIn(0, viewport.height - 1)
+        val color = pixels[sourceY * viewport.width + sourceX]
+        if (color ushr 24 != 0) {
+            return if (column == sourceX && row == sourceY) color else color and 0xFFFFFF
+        }
+        return adjacentRgb(pixels, column, row)
     }
 
-    private fun read(
+    private fun adjacentRgb(
         pixels: IntArray,
         column: Int,
         row: Int,
-    ): Int = if (column in 0 until viewport.width && row in 0 until viewport.height) pixels[row * viewport.width + column] else 0
-
-    private fun extent(length: Int): Int = Math.addExact(Math.multiplyExact(length, 2), 2)
+    ): Int {
+        var neighbor = 0
+        for (dy in maxOf(0, row - 1)..minOf(viewport.height - 1, row + 1)) {
+            for (dx in maxOf(0, column - 1)..minOf(viewport.width - 1, column + 1)) {
+                val candidate = pixels[dy * viewport.width + dx]
+                if (candidate ushr 24 == 255) return candidate and 0xFFFFFF
+                if (neighbor ushr 24 < candidate ushr 24) neighbor = candidate
+            }
+        }
+        return neighbor and 0xFFFFFF
+    }
 }
