@@ -65,6 +65,9 @@ Pass the actual client entity once.
 The renderer interpolates its origin at the camera's render time and adds the offset along world axes.
 Turning the entity leaves the offset unchanged.
 Use `blocksPerPixel` to change the default scale of 0.025 blocks per logical pixel.
+World panels use linear filtering to reduce shimmer along glyphs and borders during motion.
+Each logical pixel occupies two texels per axis, with a one-texel transparent border around the texture.
+This keeps the visible size and anchor unchanged while increasing texture memory and upload size to `(2 × width + 2) × (2 × height + 2)` RGBA texels.
 
 | Billboard | Yaw | Pitch |
 | --- | --- | --- |

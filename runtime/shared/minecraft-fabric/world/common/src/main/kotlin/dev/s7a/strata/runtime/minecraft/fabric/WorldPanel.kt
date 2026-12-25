@@ -24,7 +24,8 @@ internal class WorldPanel(
     val slot: Int,
 ) : AutoCloseable {
     private val location = minecraftResourceLocation("strata", "world/panel_$slot")
-    private val texture = WorldTexture(Minecraft.getInstance().textureManager, location, viewport)
+    private val sampling = WorldSampling(viewport)
+    private val texture = WorldTexture(Minecraft.getInstance().textureManager, location, sampling)
     private val raster = WorldPanelRaster(viewport)
 
     /**
@@ -43,7 +44,7 @@ internal class WorldPanel(
         val commands = host.frame(viewport, time).drawCommands
         raster.present(commands, texture::upload)
         val pos = BlockPos.containing(center)
-        return WorldQuad(location, style.seeThrough, light(pos), tint(pos), viewport, view.transform(center, style))
+        return WorldQuad(location, style.seeThrough, light(pos), tint(pos), sampling, view.transform(center, style))
     }
 
     private fun light(pos: BlockPos): Int {

@@ -222,9 +222,9 @@ private data class MinecraftFabricTarget(
         Named("immediate", "tracker", "vertex", "dynamic", "named"),
         SubmitMixin("submit-mixin", "submit-type", "vertex", "dynamic", "named"),
         Submit("submit", "submit-type", "vertex", "dynamic", "named"),
-        World("submit", "world-camera", "submit-types", "vertex", "dynamic", "named"),
-        Extraction("extraction", "submit-types", "vertex", "dynamic", "named"),
-        Level("level", "submit-types", "vertex", "dynamic", "named"),
+        World("submit", "world-camera", "submit-types", "vertex", "dynamic", "sampler"),
+        Extraction("extraction", "submit-types", "vertex", "dynamic", "sampler"),
+        Level("level", "submit-types", "vertex", "dynamic", "pearl-sampler"),
         Provider("level", "submit-types", "vertex", "provider"),
     }
 

@@ -2,7 +2,6 @@ package dev.s7a.strata.runtime.minecraft.fabric
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import dev.s7a.strata.geometry.IntSize
 import org.joml.Matrix4f
 
 /**
@@ -13,7 +12,7 @@ internal class WorldQuad(
     val seeThrough: Boolean,
     private val light: Int,
     private val tint: Int,
-    private val viewport: IntSize,
+    private val sampling: WorldSampling,
     private val transform: Matrix4f,
 ) {
     /**
@@ -23,7 +22,7 @@ internal class WorldQuad(
         pose: PoseStack.Pose,
         vertices: VertexConsumer,
     ) {
-        val matrix = Matrix4f(pose.pose()).mul(transform).scale(viewport.width.toFloat(), viewport.height.toFloat(), 1f)
+        val matrix = Matrix4f(pose.pose()).mul(transform).scale(sampling.width, sampling.height, 1f)
         vertices.worldVertex(matrix, 0f, 0f, tint, light)
         vertices.worldVertex(matrix, 0f, 1f, tint, light)
         vertices.worldVertex(matrix, 1f, 1f, tint, light)

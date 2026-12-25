@@ -1,5 +1,6 @@
 package dev.s7a.strata.integration.minecraft.fabric
 
+import dev.s7a.strata.component.Row
 import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
@@ -61,6 +62,7 @@ internal object MinecraftWorldDisplayGameTest {
                 check(abs(follow - 319.5) <= 1.0) { "Player-relative marker drifted: $before, $moving, $stopped" }
             }
             verifyOcclusion(context, panels)
+            verifyEdgeFiltering(context, panels)
         } finally {
             context.onClient {
                 val client = Minecraft.getInstance()
@@ -70,6 +72,35 @@ internal object MinecraftWorldDisplayGameTest {
                 client.player?.xRot = previous.second
                 panels.forEach(AutoCloseable::close)
             }
+        }
+    }
+
+    private fun verifyEdgeFiltering(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<AutoCloseable>,
+    ) {
+        context.onClient {
+            panels.forEach(AutoCloseable::close)
+            panels.clear()
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            // Magnify an internal edge so a nearest-only sampler cannot produce intermediate values.
+            for (through in listOf(false, true)) {
+                val anchor = eye.add(0.0, if (through) -0.36 else 0.36, 2.0)
+                val definition =
+                    UiDefinition {
+                        Row {
+                            Spacer(Modifier.size(12, 12).background(ArgbColor(0xFF000000.toInt())))
+                            Spacer(Modifier.size(12, 12).background(ArgbColor(-1)))
+                        }
+                    }
+                panels.add(definition.displayInWorld(anchor, size, style.copy(seeThrough = through, blocksPerPixel = 0.05f)))
+            }
+        }
+        context.waitTicks(3)
+        val frame = ImageIO.read(context.takeScreenshot("strata-world-filter", IntSize(640, 480)).toFile())
+        for (y in listOf(180, 300)) {
+            val ramp = (312..327).map { frame.getRGB(it, y) and 0xFF }
+            check(ramp.first() < 25 && 210 < ramp.last() && ramp.any { it in 30..205 }) { "Unfiltered world edge at y=$y: $ramp" }
         }
     }
 
