@@ -1,0 +1,17 @@
+package dev.s7a.strata.runtime.minecraft.fabric
+
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+
+/**
+ * Submits geometry against this level pass's extracted camera, before feature rendering.
+ */
+@JvmSynthetic
+internal fun initializeWorldDisplays() {
+    LevelRenderEvents.COLLECT_SUBMITS.register { context ->
+        val camera = context.levelState().cameraRenderState
+        val view = WorldView(camera.pos, camera.yRot, camera.xRot, camera.cameraEntityPartialTicks)
+        FabricWorldDisplays.render(view) { quad ->
+            quad.submit(context.poseStack(), context.submitNodeCollector())
+        }
+    }
+}

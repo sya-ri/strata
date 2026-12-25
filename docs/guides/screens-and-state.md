@@ -29,6 +29,61 @@ Do not retain the callback's `UiScope` beyond that invocation.
 On Folia, use `Strata.open` to create state inside the player's owner, and `Strata.execute` for later external state or session access from that player's region.
 Use the host-specific opening boundary for [Paper and Folia](paper.md), [Velocity](velocity.md), or the [browser runtime](../../README.md#build-a-web-screen-from-source).
 
+## Place a UI in the world
+
+On a Fabric client with a loaded level, call `displayInWorld` on a fresh definition for each panel.
+The anchor locates the center of the viewport in blocks.
+For example, this sign is two blocks wide and half a block tall, regardless of GUI scale.
+
+```kotlin
+import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.Text
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
+import dev.s7a.strata.runtime.minecraft.fabric.displayInWorld
+import dev.s7a.strata.ui.UiDefinition
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
+
+fun sign(): AutoCloseable =
+    UiDefinition { Column { Text("Platform 2") } }.displayInWorld(
+        position = Vec3(10.5, 65.0, -3.5),
+        viewport = IntSize(80, 20),
+        style = WorldDisplayStyle(billboard = WorldDisplayStyle.Billboard.Fixed, yaw = 180f),
+    )
+
+fun label(target: Entity): AutoCloseable =
+    UiDefinition { Column { Text("Follow me") } }.displayInWorld(
+        entity = target,
+        viewport = IntSize(80, 20),
+        offset = Vec3(0.0, 2.5, 0.0),
+        style = WorldDisplayStyle(seeThrough = true, affectedByLight = false),
+    )
+```
+
+Pass the actual client entity once.
+The renderer interpolates its origin at the camera's render time and adds the offset along world axes.
+Turning the entity leaves the offset unchanged.
+Use `blocksPerPixel` to change the default scale of 0.025 blocks per logical pixel.
+
+| Billboard | Yaw | Pitch |
+| --- | --- | --- |
+| `Center` (default) | Follows camera | Follows camera |
+| `Vertical` | Follows camera | Configured |
+| `Horizontal` | Configured | Follows camera |
+| `Fixed` | Configured | Configured |
+
+Angles are in degrees. Zero yaw faces south and positive pitch tips the face downward.
+By default terrain occludes the panel and the center samples block and sky light.
+With `seeThrough = true`, the native see-through shader bypasses the lightmap, so Strata applies local brightness as a grayscale tint.
+Set `affectedByLight = false` for full brightness in either mode.
+
+Panels display rasterizable content such as text, layouts, images and reactive values.
+Native inventory item drawing, GPU canvases and input are outside this passive presentation.
+Open and close panels on the Minecraft client thread.
+Retain the returned handle and call `close()` to remove a panel early.
+Leaving the level or removing the tracked entity ends its lifetime automatically.
+
 ## Switch presentation and close
 
 `session.switch(UiPresentation.Hud)` and `session.switch(UiPresentation.Screen)` preserve the session identity, retained content, text, and scroll values.

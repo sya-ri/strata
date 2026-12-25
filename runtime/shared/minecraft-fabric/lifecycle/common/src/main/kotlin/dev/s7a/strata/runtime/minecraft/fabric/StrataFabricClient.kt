@@ -34,12 +34,14 @@ public class StrataFabricClient : ClientModInitializer {
         check(registration == null) { "The Strata Fabric client runtime is already initialized." }
         FabricRemoteTransport.initialize()
         FabricHud.initialize()
+        initializeWorldDisplays()
         ClientPlayConnectionEvents.JOIN.register { handler, _, _ -> FabricRemoteScreens.joined(handler) }
         ClientPlayConnectionEvents.DISCONNECT.register { handler, client -> client.execute { FabricRemoteScreens.disconnected(handler) } }
         ClientLifecycleEvents.CLIENT_STOPPING.register { FabricRemoteScreens.shutdown() }
         ClientTickEvents.END_CLIENT_TICK.register {
             FabricUiInput.tick()
             FabricUiSessions.tick()
+            FabricWorldDisplays.tick()
             FabricRemoteScreens.tick()
         }
         uiRegistration = UiPresenters.install { FabricUiSessions.open(it) }

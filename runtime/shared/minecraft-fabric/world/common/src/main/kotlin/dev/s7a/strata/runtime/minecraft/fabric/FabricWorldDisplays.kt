@@ -1,0 +1,124 @@
+@file:OptIn(InternalStrataRuntimeApi::class)
+
+package dev.s7a.strata.runtime.minecraft.fabric
+
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.runtime.FrameTime
+import dev.s7a.strata.runtime.minecraft.createMinecraftUiHost
+import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFactory
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.ui.UiDefinition
+import net.minecraft.client.Minecraft
+import org.slf4j.LoggerFactory
+
+/**
+ * Client-thread registry. Closing a handle immediately removes its panel from future submissions.
+ * Texture retirement waits for frame completion because the game may still hold the submitted identifier.
+ */
+internal object FabricWorldDisplays {
+    private val logger = LoggerFactory.getLogger(FabricWorldDisplays::class.java)
+    private val active = linkedMapOf<Any, WorldPanel>()
+    private val retired = mutableListOf<WorldPanel>()
+    private val slots = mutableSetOf<Int>()
+
+    /**
+     * Validates the world and viewport before consuming the one-shot UI.
+     */
+    fun open(
+        definition: UiDefinition,
+        anchor: WorldAnchor,
+        viewport: IntSize,
+        style: WorldDisplayStyle,
+    ): AutoCloseable {
+        val client = Minecraft.getInstance()
+        check(client.isSameThread)
+        FabricMinecraftCanvasHooks.requireRunning()
+        val level = checkNotNull(client.level) { "World displays require a loaded client level." }
+        require(anchor.valid(level)) { "The anchor must belong to the current client level." }
+        require(0 < viewport.width && 0 < viewport.height)
+        Math.multiplyExact(viewport.width, viewport.height)
+        val profile = cachedFabricMinecraftProfile(client.resourceManager, fabricMinecraftFontCompatibility(), fabricMinecraftFontOptions(client), ::extractMinecraftUiProfile)
+        val platform = FabricMinecraftInventoryBridge.create(client, ::lookupFabricMinecraftSkin)
+        val host =
+            runCatching {
+                createMinecraftUiHost(definition, profile, platform, LwjglMinecraftFontBackendFactory)
+            }.onFailure { failure ->
+                runCatching { platform.close() }.exceptionOrNull()?.let { FabricMinecraftFailures.addSuppressed(failure, it) }
+            }.getOrThrow()
+        val key = Any()
+        runCatching {
+            host.attach()
+            check(client.level === level && anchor.valid(level))
+            // Vanilla memoizes render types by texture identifier. Recycle names after the last queued use.
+            val slot = (0..slots.size).first { it !in slots }
+            active[key] = WorldPanel(level, anchor, viewport, style, host, slot)
+            check(slots.add(slot))
+        }.onFailure { failure ->
+            runCatching { host.close() }.exceptionOrNull()?.let { FabricMinecraftFailures.addSuppressed(failure, it) }
+        }.getOrThrow()
+        return AutoCloseable {
+            check(client.isSameThread)
+            retire(key)
+        }
+    }
+
+    /**
+     * Called by the selected native world pass, including frames between client ticks.
+     */
+    fun render(
+        view: WorldView,
+        submit: (WorldQuad) -> Unit,
+    ) {
+        if (active.isEmpty()) return
+        val time = FrameTime(System.nanoTime())
+        val level = Minecraft.getInstance().level
+        active.keys.toList().forEach { key ->
+            val panel = active[key] ?: return@forEach
+            if (panel.valid(level).not()) {
+                retire(key)
+                return@forEach
+            }
+            val quad =
+                runCatching { panel.frame(view, time) }.getOrElse { failure ->
+                    retire(key)
+                    if ((failure is Exception).not()) throw failure
+                    logger.warn("Strata closed a failed world display", failure)
+                    return@forEach
+                }
+            if (key in active) submit(quad)
+        }
+    }
+
+    /**
+     * Removes stale owners even when no world pass is drawn.
+     */
+    fun tick() {
+        val level = Minecraft.getInstance().level
+        active.filterValues { it.valid(level).not() }.keys.forEach(::retire)
+    }
+
+    private fun retire(key: Any) {
+        active.remove(key)?.let(retired::add)
+    }
+
+    /**
+     * Releases the previous frame's borrowed textures and retained trees.
+     */
+    fun afterFrame() {
+        if (retired.isEmpty()) return
+        val pending = retired.toList()
+        retired.clear()
+        pending.forEach { panel ->
+            slots.remove(panel.slot)
+            runCatching { panel.close() }.onFailure { logger.warn("Failed to release a world display", it) }
+        }
+    }
+
+    /**
+     * Ends all ownership before the native texture manager shuts down.
+     */
+    fun closeAll() {
+        active.keys.toList().forEach(::retire)
+        afterFrame()
+    }
+}

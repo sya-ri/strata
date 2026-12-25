@@ -121,6 +121,7 @@ private val sourceCommit =
 
 private data class MinecraftFabricTarget(
     val uiFamily: UiFamily,
+    val worldFamily: WorldFamily,
     val version: String,
     val javaVersion: Int,
     val remapped: Boolean,
@@ -178,8 +179,10 @@ private data class MinecraftFabricTarget(
             }
         }
 
+    val worldSourcePaths: List<String> =
+        (listOf("common") + worldFamily.sourceRoots).map { "runtime/shared/minecraft-fabric/world/$it" }
     val allSourceLinkPaths: List<String> =
-        (sourceLinkPaths + nativeApiPaths() + networkingDirectionSourcePath + canvasSourcePaths + inputSourcePaths + uiInputSourcePath + serverSourcePaths + hudSourcePath + "runtime/shared/minecraft-fabric/transport/${remoteNetworkFamily.sourceRoot}").distinct()
+        (sourceLinkPaths + nativeApiPaths() + networkingDirectionSourcePath + canvasSourcePaths + inputSourcePaths + uiInputSourcePath + serverSourcePaths + hudSourcePath + worldSourcePaths + "runtime/shared/minecraft-fabric/transport/${remoteNetworkFamily.sourceRoot}").distinct()
     /** Independent vanilla carried-item context selected by the verified native framebuffer API. */
     val tooltipReferenceSourcePath: String =
         when (canvasFamily) {
@@ -210,6 +213,19 @@ private data class MinecraftFabricTarget(
     /** Official HUD API generations, selected explicitly by each target. */
     enum class HudApi {
         Callback, Layer, Registry,
+    }
+
+    /** World pass, vertex emission and texture allocation evolve independently of HUD extraction. */
+    enum class WorldFamily(vararg val sourceRoots: String) {
+        Legacy("immediate", "float", "legacy-vertex", "dynamic", "unnamed"),
+        Tracker("immediate", "tracker", "vertex", "dynamic", "unnamed"),
+        Named("immediate", "tracker", "vertex", "dynamic", "named"),
+        SubmitMixin("submit-mixin", "submit-type", "vertex", "dynamic", "named"),
+        Submit("submit", "submit-type", "vertex", "dynamic", "named"),
+        World("submit", "world-camera", "submit-types", "vertex", "dynamic", "named"),
+        Extraction("extraction", "submit-types", "vertex", "dynamic", "named"),
+        Level("level", "submit-types", "vertex", "dynamic", "named"),
+        Provider("level", "submit-types", "vertex", "provider"),
     }
 
     /** Native HUD extraction signatures verified from the exact client archives. */
@@ -276,6 +292,7 @@ val guiGraphicsRuntimeSourceLinks =
 private fun renderPearlTarget(version: String, graphicsContext: Boolean = false): MinecraftFabricTarget =
     MinecraftFabricTarget(
         version = version,
+        worldFamily = if (graphicsContext) MinecraftFabricTarget.WorldFamily.Provider else MinecraftFabricTarget.WorldFamily.Level,
         graphicsContext = graphicsContext,
         nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
         hudApi = MinecraftFabricTarget.HudApi.Registry,
@@ -303,6 +320,7 @@ private val minecraftFabricTargets =
     listOf(
         MinecraftFabricTarget(
             version = libs.versions.minecraft120.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.IdentifierBuffer,
@@ -329,6 +347,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1201.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.IdentifierBuffer,
@@ -354,6 +373,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1202.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.CustomPayload,
@@ -381,6 +401,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1203.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             paperDistribution = MinecraftFabricTarget.PaperDistribution.Unavailable,
@@ -409,6 +430,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1204.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.CustomPayload,
@@ -435,6 +457,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1205.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             canvasFamily = MinecraftFabricTarget.CanvasFamily.OpenGlPlatformBuffers,
@@ -462,6 +485,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1206.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             canvasFamily = MinecraftFabricTarget.CanvasFamily.OpenGlPlatformBuffers,
@@ -489,6 +513,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft121.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
             canvasFamily = MinecraftFabricTarget.CanvasFamily.OpenGlPlatformBuffers,
@@ -516,6 +541,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1211.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
             canvasFamily = MinecraftFabricTarget.CanvasFamily.OpenGlPlatformBuffers,
@@ -543,6 +569,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1212.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Tracker,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
             paperDistribution = MinecraftFabricTarget.PaperDistribution.Unavailable,
@@ -571,6 +598,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1213.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Tracker,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
             canvasFamily = MinecraftFabricTarget.CanvasFamily.OpenGlBuffers,
@@ -598,6 +626,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1214.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Tracker,
             hudApi = MinecraftFabricTarget.HudApi.Layer,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -626,6 +655,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1215.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Named,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Layer,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -654,6 +684,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1216.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Named,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -681,6 +712,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1217.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Named,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -708,6 +740,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1218.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Named,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -735,6 +768,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1219.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.SubmitMixin,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -760,6 +794,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft12110.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Submit,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -785,6 +820,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft12111.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.World,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Reason,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -810,6 +846,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft261.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Extraction,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateGetter,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.ExtractGui,
@@ -837,6 +874,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft262.get(),
+            worldFamily = MinecraftFabricTarget.WorldFamily.Extraction,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.ExtractHud,
@@ -2114,7 +2152,7 @@ subprojects {
         val runtimeRoots = target.allSourceLinkPaths.map { sourcePath -> rootProject.file("$sourcePath/src/main") }.filter { sourceRoot -> sourceRoot != layout.projectDirectory.dir("src/main").asFile }
         val testRoots = target.allSourceLinkPaths.map { sourcePath -> rootProject.file("$sourcePath/src/test") }
             .filter { sourceRoot -> sourceRoot.isDirectory && sourceRoot != layout.projectDirectory.dir("src/test").asFile }
-        val nativeRoots = (target.canvasSourcePaths + target.inputSourcePaths + target.uiInputSourcePath + target.serverSourcePaths + target.hudSourcePath).map { sourcePath -> rootProject.file("$sourcePath/src/main") }
+        val nativeRoots = (target.canvasSourcePaths + target.inputSourcePaths + target.uiInputSourcePath + target.serverSourcePaths + target.hudSourcePath + target.worldSourcePaths).map { sourcePath -> rootProject.file("$sourcePath/src/main") }
         extensions.configure<SourceSetContainer> {
             named("main") {
                 resources.srcDirs(nativeRoots.map { sourceRoot -> sourceRoot.resolve("resources") })

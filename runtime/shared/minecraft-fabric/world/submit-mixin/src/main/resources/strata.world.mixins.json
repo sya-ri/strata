@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.s7a.strata.runtime.minecraft.fabric.mixin.world",
+  "client": ["WorldDisplayMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
