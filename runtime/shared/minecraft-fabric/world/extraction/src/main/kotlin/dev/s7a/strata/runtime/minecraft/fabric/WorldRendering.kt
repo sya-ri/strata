@@ -5,13 +5,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 
 /**
  * These camera snapshots predate cameraEntityPartialTicks.
- * Carry the extraction clock with its own level render state until geometry submission.
+ * Carry the camera's own interpolation fraction with the level state until geometry submission.
  */
 @JvmSynthetic
 internal fun initializeWorldDisplays() {
     val partialTick = RenderStateDataKey.create<Float>()
     WorldExtractionEvents.END_EXTRACTION.register { context ->
-        context.levelState().setData(partialTick, context.camera().getCameraEntityPartialTicks(context.deltaTracker()))
+        val camera = context.camera() as WorldCameraClock
+        context.levelState().setData(partialTick, camera.strataWorldPartialTick)
     }
     LevelRenderEvents.COLLECT_SUBMITS.register { context ->
         val state = context.levelState()
