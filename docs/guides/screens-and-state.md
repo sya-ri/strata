@@ -82,7 +82,8 @@ Detailed images with more than 1,024 horizontal color changes across distinct co
 
 Angles are in degrees. Zero yaw faces south and positive pitch tips the face downward.
 By default terrain occludes the panel and the center samples block and sky light.
-With `seeThrough = true`, the native see-through shader bypasses the lightmap, so Strata applies local brightness as a grayscale tint.
+With `seeThrough = true`, panels draw over terrain and clouds. Transparent areas still show the world behind them.
+The native see-through shader bypasses the lightmap, so Strata applies local brightness as a grayscale tint.
 Set `affectedByLight = false` for full brightness in either mode.
 
 Panels display rasterizable content such as text, layouts, images and reactive values.

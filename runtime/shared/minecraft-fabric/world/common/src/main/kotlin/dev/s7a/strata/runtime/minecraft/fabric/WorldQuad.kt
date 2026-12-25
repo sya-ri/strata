@@ -23,8 +23,16 @@ internal class WorldQuad(
     fun emit(
         pose: PoseStack.Pose,
         vertices: VertexConsumer,
+    ) = emit(Matrix4f(pose.pose()), vertices)
+
+    /**
+     * Consumes a private copy of the world pose, including when drawing after cloud compositing.
+     */
+    fun emit(
+        matrix: Matrix4f,
+        vertices: VertexConsumer,
     ) {
-        val matrix = Matrix4f(pose.pose()).mul(transform).translate(1f - sampling.width * 0.5f, sampling.height * 0.5f - 1f, 0f)
+        matrix.mul(transform).translate(1f - sampling.width * 0.5f, sampling.height * 0.5f - 1f, 0f)
         if (edges == null || 0.5f <= radius) {
             val right = sampling.width - 1f
             val bottom = sampling.height - 1f

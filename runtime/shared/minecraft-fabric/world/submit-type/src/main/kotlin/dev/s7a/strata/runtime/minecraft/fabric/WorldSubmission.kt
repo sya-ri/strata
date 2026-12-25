@@ -24,6 +24,9 @@ internal fun WorldQuad.submit(
     stack: PoseStack,
     collector: SubmitNodeCollector,
 ) {
-    val type = if (seeThrough) RenderType.textSeeThrough(location) else RenderType.text(location)
-    collector.submitCustomGeometry(stack, type, ::emit)
+    if (seeThrough) {
+        deferOverlay(stack)
+    } else {
+        collector.submitCustomGeometry(stack, RenderType.text(location), ::emit)
+    }
 }

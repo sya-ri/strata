@@ -7,7 +7,7 @@ package dev.s7a.strata.runtime.minecraft.fabric
  * @property billboard axes that turn toward the camera.
  * @property yaw fixed Minecraft yaw in degrees, with zero facing south.
  * @property pitch fixed Minecraft pitch in degrees, positive downward.
- * @property seeThrough bypass terrain depth testing.
+ * @property seeThrough composite over terrain and clouds while preserving the panel's own alpha.
  * @property affectedByLight sample block and sky light at the final center, or use full brightness when false.
  */
 public data class WorldDisplayStyle(

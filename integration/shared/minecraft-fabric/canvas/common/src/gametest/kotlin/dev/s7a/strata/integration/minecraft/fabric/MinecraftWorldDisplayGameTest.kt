@@ -10,6 +10,7 @@ import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
 import dev.s7a.strata.runtime.minecraft.fabric.displayInWorld
 import dev.s7a.strata.ui.UiDefinition
+import net.minecraft.client.CloudStatus
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 import java.awt.image.BufferedImage
@@ -63,6 +64,7 @@ internal object MinecraftWorldDisplayGameTest {
             }
             verifyOcclusion(context, panels)
             verifyEdgeFiltering(context, panels)
+            verifyCloudOcclusion(context, panels)
         } finally {
             context.onClient {
                 val client = Minecraft.getInstance()
@@ -71,6 +73,44 @@ internal object MinecraftWorldDisplayGameTest {
                 client.player?.yRot = previous.first
                 client.player?.xRot = previous.second
                 panels.forEach(AutoCloseable::close)
+            }
+        }
+    }
+
+    private fun verifyCloudOcclusion(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<AutoCloseable>,
+    ) {
+        val clouds =
+            context.onClient {
+                val options = Minecraft.getInstance().options
+                options.cloudStatus().get()
+            }
+        val hidden = context.onClient { context.exchangeHudHidden(true) }
+        try {
+            context.onClient {
+                panels.forEach(AutoCloseable::close)
+                panels.clear()
+                val client = Minecraft.getInstance()
+                client.options.cloudStatus().set(CloudStatus.FANCY)
+                val player = checkNotNull(client.player)
+                player.xRot = -90f
+                val sky = player.eyePosition.add(0.0, 5.0, 0.0)
+                val through = style.copy(seeThrough = true, blocksPerPixel = 0.3f)
+                panels.add(marker(0xFF000000.toInt()).displayInWorld(sky, size, through))
+            }
+            context.waitTicks(6)
+            val frame = ImageIO.read(context.takeScreenshot("strata-world-clouds", IntSize(640, 480)).toFile())
+            for (y in 145..335 step 5) {
+                for (x in 105..535 step 5) {
+                    check((frame.getRGB(x, y) and 0xE0E0E0) == 0) { "Sky visible through opaque world display at ($x, $y)." }
+                }
+            }
+        } finally {
+            context.onClient {
+                context.exchangeHudHidden(hidden)
+                val options = Minecraft.getInstance().options
+                options.cloudStatus().set(clouds)
             }
         }
     }

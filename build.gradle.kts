@@ -217,15 +217,17 @@ private data class MinecraftFabricTarget(
 
     /** World pass, vertex emission and texture allocation evolve independently of HUD extraction. */
     enum class WorldFamily(vararg val sourceRoots: String) {
-        Legacy("immediate", "float", "legacy-vertex", "dynamic", "unnamed"),
-        Tracker("immediate", "tracker", "vertex", "dynamic", "unnamed"),
-        Named("immediate", "tracker", "vertex", "dynamic", "named"),
-        SubmitMixin("submit-mixin", "submit-type", "vertex", "dynamic", "named"),
-        Submit("submit", "submit-type", "vertex", "dynamic", "named"),
-        World("submit", "world-camera", "submit-types", "vertex", "dynamic", "sampler"),
-        Extraction("extraction", "submit-types", "vertex", "dynamic", "sampler"),
-        Level("level", "submit-types", "vertex", "dynamic", "pearl-sampler"),
-        Provider("level", "submit-types", "vertex", "provider"),
+        Legacy("immediate", "last", "buffered", "gl-depth", "through-type", "float", "legacy-vertex", "dynamic", "unnamed"),
+        Tracker("immediate", "last", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
+        FrameGraph("immediate", "frame-graph", "overlay-mixin", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
+        Named("immediate", "frame-graph", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "tracker", "vertex", "dynamic", "named"),
+        SubmitMixin("submit-mixin", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
+        Submit("submit", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
+        World("submit", "world-camera", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Extraction("extraction", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Staged("extraction", "staged", "vertex", "dynamic", "sampler"),
+        Level("level", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
+        Provider("level", "always-on-top", "vertex", "provider"),
     }
 
     /** Native HUD extraction signatures verified from the exact client archives. */
@@ -569,7 +571,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1212.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
+            worldFamily = MinecraftFabricTarget.WorldFamily.FrameGraph,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Tracker,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
             paperDistribution = MinecraftFabricTarget.PaperDistribution.Unavailable,
@@ -598,7 +600,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1213.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
+            worldFamily = MinecraftFabricTarget.WorldFamily.FrameGraph,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Tracker,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
             canvasFamily = MinecraftFabricTarget.CanvasFamily.OpenGlBuffers,
@@ -626,7 +628,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1214.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Tracker,
+            worldFamily = MinecraftFabricTarget.WorldFamily.FrameGraph,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Tracker,
             hudApi = MinecraftFabricTarget.HudApi.Layer,
             uiFamily = MinecraftFabricTarget.UiFamily.Delta,
@@ -874,7 +876,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft262.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Extraction,
+            worldFamily = MinecraftFabricTarget.WorldFamily.Staged,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.GameStateAccessor,
             hudApi = MinecraftFabricTarget.HudApi.Registry,
             uiFamily = MinecraftFabricTarget.UiFamily.ExtractHud,

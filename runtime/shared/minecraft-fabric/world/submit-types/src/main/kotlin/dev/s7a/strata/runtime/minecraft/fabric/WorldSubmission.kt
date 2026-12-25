@@ -12,6 +12,15 @@ internal fun WorldQuad.submit(
     stack: PoseStack,
     collector: SubmitNodeCollector,
 ) {
-    val type = if (seeThrough) RenderTypes.textSeeThrough(location) else RenderTypes.text(location)
-    collector.submitCustomGeometry(stack, type, ::emit)
+    if (seeThrough) {
+        deferOverlay(stack)
+    } else {
+        collector.submitCustomGeometry(stack, RenderTypes.text(location), ::emit)
+    }
 }
+
+/**
+ * Selects the native unlit, depth-independent text pipeline.
+ */
+@JvmSynthetic
+internal fun WorldQuad.throughType() = RenderTypes.textSeeThrough(location)

@@ -20,6 +20,7 @@ internal object FabricWorldDisplays {
     private val active = linkedMapOf<Any, WorldPanel>()
     private val retired = mutableListOf<WorldPanel>()
     private val slots = mutableSetOf<Int>()
+    private val overlays = mutableListOf<() -> Unit>()
 
     /**
      * Validates the world and viewport before consuming the one-shot UI.
@@ -69,6 +70,7 @@ internal object FabricWorldDisplays {
         view: WorldView,
         submit: (WorldQuad) -> Unit,
     ) {
+        overlays.clear()
         if (active.isEmpty()) return
         val time = FrameTime(System.nanoTime())
         val level = Minecraft.getInstance().level
@@ -90,6 +92,26 @@ internal object FabricWorldDisplays {
     }
 
     /**
+     * Retains one detached draw per see-through panel until this world pass finishes.
+     */
+    fun deferOverlay(draw: () -> Unit) {
+        overlays.add(draw)
+    }
+
+    val hasOverlays: Boolean get() = overlays.isNotEmpty()
+
+    /**
+     * Composite after clouds while the world projection and camera transform are still active.
+     */
+    fun flushOverlays() {
+        try {
+            overlays.forEach { it() }
+        } finally {
+            overlays.clear()
+        }
+    }
+
+    /**
      * Removes stale owners even when no world pass is drawn.
      */
     fun tick() {
@@ -105,6 +127,7 @@ internal object FabricWorldDisplays {
      * Releases the previous frame's borrowed textures and retained trees.
      */
     fun afterFrame() {
+        overlays.clear()
         if (retired.isEmpty()) return
         val pending = retired.toList()
         retired.clear()
