@@ -66,24 +66,27 @@ internal object FabricWorldDisplays {
      * The registry owns all references to the level, target and UI. A closed handle retains none of them.
      */
     private class Handle : WorldDisplay {
+        override var style: WorldDisplayStyle
+            get() = activePanel().style
+            set(value) {
+                activePanel().style = value
+            }
+
         override fun moveTo(
             position: Vec3,
             durationTicks: Int,
         ) {
-            relocate(WorldAnchor(position), durationTicks)
+            activePanel().relocate(WorldAnchor(position), durationTicks)
         }
 
         override fun follow(
             entity: Entity,
             offset: Vec3,
         ) {
-            relocate(WorldAnchor(offset, entity), 0)
+            activePanel().relocate(WorldAnchor(offset, entity), 0)
         }
 
-        private fun relocate(
-            anchor: WorldAnchor,
-            durationTicks: Int,
-        ) {
+        private fun activePanel(): WorldPanel {
             val client = Minecraft.getInstance()
             check(client.isSameThread)
             val panel = checkNotNull(active[this]) { "World display is closed." }
@@ -91,7 +94,7 @@ internal object FabricWorldDisplays {
                 retire(this)
                 error("World display lost its level or entity.")
             }
-            panel.relocate(anchor, durationTicks)
+            return panel
         }
 
         override fun close() {

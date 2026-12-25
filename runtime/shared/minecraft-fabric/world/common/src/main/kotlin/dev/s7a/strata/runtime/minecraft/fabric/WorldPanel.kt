@@ -19,7 +19,7 @@ internal class WorldPanel(
     private val level: ClientLevel,
     anchor: WorldAnchor,
     private val viewport: IntSize,
-    private val style: WorldDisplayStyle,
+    var style: WorldDisplayStyle,
     private val host: MinecraftUiHost,
     val slot: Int,
 ) : AutoCloseable {

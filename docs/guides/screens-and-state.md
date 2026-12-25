@@ -72,6 +72,10 @@ fun attach(panel: WorldDisplay, target: Entity) {
 fun park(panel: WorldDisplay) {
     panel.moveTo(Vec3(14.5, 65.0, -3.5), durationTicks = 20)
 }
+
+fun highlight(panel: WorldDisplay) {
+    panel.style = panel.style.copy(seeThrough = true, affectedByLight = false)
+}
 ```
 
 Keep the returned handle to move the same panel without recreating the UI or losing its state.
@@ -82,6 +86,10 @@ A negative duration is rejected without interrupting the current move.
 Calling `moveTo` again during a move starts from the current interpolated position.
 Calling `follow` cancels the move and attaches the panel to the supplied entity and offset.
 Both operations preserve the viewport and style.
+
+Read or replace `panel.style` on the Minecraft client thread while the panel is open.
+Use `copy` to change selected settings or assign a new `WorldDisplayStyle` to replace them all.
+The next world frame uses the new style without resetting UI state, changing the anchor or interrupting a move.
 
 Pass the actual client entity to `follow`.
 The renderer interpolates its origin at the camera's render time and adds the offset along world axes.

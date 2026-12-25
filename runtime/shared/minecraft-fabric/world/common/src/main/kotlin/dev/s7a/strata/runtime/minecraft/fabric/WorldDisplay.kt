@@ -5,10 +5,17 @@ import net.minecraft.world.phys.Vec3
 
 /**
  * One passive panel in a loaded client level. Use the handle on the Minecraft client thread.
- * Changing the anchor preserves the UI tree, viewport and style. Changes apply on the next world frame.
+ * Changing the anchor or style preserves the UI tree and viewport. Changes apply on the next world frame.
  * Leaving the level or losing the current target closes the panel automatically.
  */
 public sealed interface WorldDisplay : AutoCloseable {
+    /**
+     * The current rendering settings. Replace them with a copy to change individual properties.
+     * Updating the style preserves the current anchor and any move in progress.
+     * Reading or writing after closure throws [IllegalStateException].
+     */
+    public var style: WorldDisplayStyle
+
     /**
      * Detaches from any entity and moves linearly to [position] over [durationTicks] unpaused client ticks.
      * Zero moves immediately. A new move starts at the current interpolated center and replaces the old move.

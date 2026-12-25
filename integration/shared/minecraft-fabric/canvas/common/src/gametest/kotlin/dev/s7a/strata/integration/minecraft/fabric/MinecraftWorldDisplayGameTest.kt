@@ -30,7 +30,7 @@ internal object MinecraftWorldDisplayGameTest {
      * Borrows the surrounding session suite's viewport, restoring camera options and input on exit.
      */
     fun run(context: MinecraftCanvasTestContext) {
-        val panels = mutableListOf<AutoCloseable>()
+        val panels = mutableListOf<WorldDisplay>()
         val previous =
             context.onClient {
                 val client = Minecraft.getInstance()
@@ -66,6 +66,8 @@ internal object MinecraftWorldDisplayGameTest {
             context.onClient {
                 label.close()
                 check(runCatching { label.moveTo(Vec3.ZERO) }.exceptionOrNull() is IllegalStateException)
+                check(runCatching { label.style }.exceptionOrNull() is IllegalStateException)
+                check(runCatching { label.style = style }.exceptionOrNull() is IllegalStateException)
             }
             verifyEdgeFiltering(context, panels)
             verifyCloudOcclusion(context, panels)
@@ -82,7 +84,7 @@ internal object MinecraftWorldDisplayGameTest {
         }
     }
 
-    private fun openMarkers(panels: MutableList<AutoCloseable>): WorldDisplay {
+    private fun openMarkers(panels: MutableList<WorldDisplay>): WorldDisplay {
         val client = Minecraft.getInstance()
         val player = checkNotNull(client.player)
         client.options.bobView().set(false)
@@ -106,6 +108,10 @@ internal object MinecraftWorldDisplayGameTest {
         context.onClient { label.moveTo(target, durationTicks = 20) }
         context.waitTicks(4)
         val early = capture(context, "move-early").second
+        context.onClient {
+            check(label.style == style.copy(seeThrough = true))
+            label.style = label.style.copy(blocksPerPixel = 0.04f)
+        }
         context.waitTicks(5)
         val middle = capture(context, "move-middle").second
         context.waitTicks(12)
@@ -113,7 +119,10 @@ internal object MinecraftWorldDisplayGameTest {
         check(end + 10 < middle && middle + 10 < early && early < 310) {
             "Expected intermediate positions while detaching from the player: $early, $middle, $end"
         }
-        context.onClient { label.moveTo(target) }
+        context.onClient {
+            check(label.style == style.copy(seeThrough = true, blocksPerPixel = 0.04f))
+            label.moveTo(target)
+        }
         context.waitTicks(2)
         val fixed = capture(context, "move-fixed").second
         check(abs(end - fixed) <= 1.0) { "Interpolated position missed the fixed target: $end, $fixed" }
@@ -171,7 +180,7 @@ internal object MinecraftWorldDisplayGameTest {
 
     private fun verifyCloudOcclusion(
         context: MinecraftCanvasTestContext,
-        panels: MutableList<AutoCloseable>,
+        panels: MutableList<WorldDisplay>,
     ) {
         val clouds =
             context.onClient {
@@ -209,7 +218,7 @@ internal object MinecraftWorldDisplayGameTest {
 
     private fun verifyEdgeFiltering(
         context: MinecraftCanvasTestContext,
-        panels: MutableList<AutoCloseable>,
+        panels: MutableList<WorldDisplay>,
     ) {
         context.onClient {
             panels.forEach(AutoCloseable::close)
@@ -239,7 +248,7 @@ internal object MinecraftWorldDisplayGameTest {
 
     private fun verifyOcclusion(
         context: MinecraftCanvasTestContext,
-        panels: MutableList<AutoCloseable>,
+        panels: MutableList<WorldDisplay>,
     ) {
         context.onClient {
             panels.forEach(AutoCloseable::close)
@@ -263,6 +272,17 @@ internal object MinecraftWorldDisplayGameTest {
         check((frame.getRGB(centerX - step, y) and 0xE0E0E0) != 0xE000E0) { "A depth-tested marker leaked through terrain." }
         val shaded = frame.getRGB(centerX + step, y) and 0xFF
         check(shaded < 100) { "The unlit underground marker stayed full-bright." }
+        context.onClient {
+            val (left, middle, right) = panels
+            left.style = left.style.copy(seeThrough = true)
+            middle.style = style
+            right.style = right.style.copy(affectedByLight = false)
+        }
+        context.waitTicks(2)
+        val updated = ImageIO.read(context.takeScreenshot("strata-world-restyled", IntSize(640, 480)).toFile())
+        check((updated.getRGB(centerX - step, y) and 0xE0E0E0) == 0xE000E0) { "Enabling see-through did not reveal the panel." }
+        check((updated.getRGB(centerX, y) and 0xE0E0E0) != 0x00E0E0) { "Disabling see-through did not hide the panel." }
+        check((updated.getRGB(centerX + step, y) and 0xE0E0E0) == 0x00E0E0) { "Disabling light did not restore full brightness." }
     }
 
     private fun marker(color: Int): UiDefinition =
