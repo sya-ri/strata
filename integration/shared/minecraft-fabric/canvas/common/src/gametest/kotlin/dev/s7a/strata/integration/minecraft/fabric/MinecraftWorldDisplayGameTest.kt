@@ -42,10 +42,16 @@ internal object MinecraftWorldDisplayGameTest {
             context.waitTicks(4)
             val before = capture(context, "start")
             check(abs(before.first - 319.5) <= 1.0)
-            strafe(context, true)
+            context.onClient {
+                val options = Minecraft.getInstance().options
+                options.keyLeft.isDown = true
+            }
             context.waitTicks(3)
             val moving = capture(context, "moving")
-            strafe(context, false)
+            context.onClient {
+                val options = Minecraft.getInstance().options
+                options.keyLeft.isDown = false
+            }
             context.waitTicks(6)
             val stopped = capture(context, "stopped")
             check(5.0 < abs(moving.first - before.first)) { "Fixed marker did not move across the viewport: $before, $moving" }
@@ -53,6 +59,7 @@ internal object MinecraftWorldDisplayGameTest {
             listOf(before, moving, stopped).forEach { (_, follow) ->
                 check(abs(follow - 319.5) <= 1.0) { "Player-relative marker drifted: $before, $moving, $stopped" }
             }
+            verifyInterpolation(context, label)
             verifyRelocation(context, label)
             verifyReturnStrafe(context, stopped.first)
             verifyOcclusion(context, panels)
@@ -91,6 +98,27 @@ internal object MinecraftWorldDisplayGameTest {
         return follow
     }
 
+    private fun verifyInterpolation(
+        context: MinecraftCanvasTestContext,
+        label: WorldDisplay,
+    ) {
+        val target = context.onClient { checkNotNull(Minecraft.getInstance().player).eyePosition.add(2.0, -0.6, 5.0) }
+        context.onClient { label.moveTo(target, durationTicks = 20) }
+        context.waitTicks(4)
+        val early = capture(context, "move-early").second
+        context.waitTicks(5)
+        val middle = capture(context, "move-middle").second
+        context.waitTicks(12)
+        val end = capture(context, "move-end").second
+        check(end + 10 < middle && middle + 10 < early && early < 310) {
+            "Expected intermediate positions while detaching from the player: $early, $middle, $end"
+        }
+        context.onClient { label.moveTo(target) }
+        context.waitTicks(2)
+        val fixed = capture(context, "move-fixed").second
+        check(abs(end - fixed) <= 1.0) { "Interpolated position missed the fixed target: $end, $fixed" }
+    }
+
     private fun verifyRelocation(
         context: MinecraftCanvasTestContext,
         label: WorldDisplay,
@@ -106,6 +134,7 @@ internal object MinecraftWorldDisplayGameTest {
         check(moved < 280.0) { "Fixed position was lost after a rejected move: $moved" }
         context.onClient {
             val player = checkNotNull(Minecraft.getInstance().player)
+            label.moveTo(player.eyePosition.add(2.0, -0.6, 5.0), durationTicks = 20)
             label.follow(player, Vec3(-1.0, player.eyeHeight - 0.6, 5.0))
         }
         context.waitTicks(2)
@@ -234,16 +263,6 @@ internal object MinecraftWorldDisplayGameTest {
         check((frame.getRGB(centerX - step, y) and 0xE0E0E0) != 0xE000E0) { "A depth-tested marker leaked through terrain." }
         val shaded = frame.getRGB(centerX + step, y) and 0xFF
         check(shaded < 100) { "The unlit underground marker stayed full-bright." }
-    }
-
-    private fun strafe(
-        context: MinecraftCanvasTestContext,
-        down: Boolean,
-    ) {
-        context.onClient {
-            val options = Minecraft.getInstance().options
-            options.keyLeft.isDown = down
-        }
     }
 
     private fun marker(color: Int): UiDefinition =

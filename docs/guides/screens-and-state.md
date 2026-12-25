@@ -70,13 +70,18 @@ fun attach(panel: WorldDisplay, target: Entity) {
 }
 
 fun park(panel: WorldDisplay) {
-    panel.moveTo(Vec3(14.5, 65.0, -3.5))
+    panel.moveTo(Vec3(14.5, 65.0, -3.5), durationTicks = 20)
 }
 ```
 
 Keep the returned handle to move the same panel without recreating the UI or losing its state.
-`moveTo` detaches from any previous entity. Call `follow` again to change the target or offset.
-Both operations take effect on the next world frame and preserve the viewport and style.
+`moveTo` detaches from any entity and moves the panel in a straight line at constant speed over the specified number of client ticks.
+The example takes about one second at normal speed and stops advancing while the game is paused.
+Omit `durationTicks` or pass zero to move immediately.
+A negative duration is rejected without interrupting the current move.
+Calling `moveTo` again during a move starts from the current interpolated position.
+Calling `follow` cancels the move and attaches the panel to the supplied entity and offset.
+Both operations preserve the viewport and style.
 
 Pass the actual client entity to `follow`.
 The renderer interpolates its origin at the camera's render time and adds the offset along world axes.

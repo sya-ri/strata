@@ -303,11 +303,13 @@ public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/WorldDis
 	public abstract fun close ()V
 	public abstract fun follow (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;)V
 	public static synthetic fun follow$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;ILjava/lang/Object;)V
-	public abstract fun moveTo (Lnet/minecraft/world/phys/Vec3;)V
+	public abstract fun moveTo (Lnet/minecraft/world/phys/Vec3;I)V
+	public static synthetic fun moveTo$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;Lnet/minecraft/world/phys/Vec3;IILjava/lang/Object;)V
 }
 
 public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplay$DefaultImpls {
 	public static synthetic fun follow$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;ILjava/lang/Object;)V
+	public static synthetic fun moveTo$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;Lnet/minecraft/world/phys/Vec3;IILjava/lang/Object;)V
 }
 
 public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle {

@@ -66,18 +66,24 @@ internal object FabricWorldDisplays {
      * The registry owns all references to the level, target and UI. A closed handle retains none of them.
      */
     private class Handle : WorldDisplay {
-        override fun moveTo(position: Vec3) {
-            relocate(WorldAnchor(position))
+        override fun moveTo(
+            position: Vec3,
+            durationTicks: Int,
+        ) {
+            relocate(WorldAnchor(position), durationTicks)
         }
 
         override fun follow(
             entity: Entity,
             offset: Vec3,
         ) {
-            relocate(WorldAnchor(offset, entity))
+            relocate(WorldAnchor(offset, entity), 0)
         }
 
-        private fun relocate(anchor: WorldAnchor) {
+        private fun relocate(
+            anchor: WorldAnchor,
+            durationTicks: Int,
+        ) {
             val client = Minecraft.getInstance()
             check(client.isSameThread)
             val panel = checkNotNull(active[this]) { "World display is closed." }
@@ -85,7 +91,7 @@ internal object FabricWorldDisplays {
                 retire(this)
                 error("World display lost its level or entity.")
             }
-            panel.relocate(anchor)
+            panel.relocate(anchor, durationTicks)
         }
 
         override fun close() {
@@ -143,11 +149,12 @@ internal object FabricWorldDisplays {
     }
 
     /**
-     * Removes stale owners even when no world pass is drawn.
+     * Removes stale owners and advances motion independently of render frequency.
      */
     fun tick() {
-        val level = Minecraft.getInstance().level
-        active.filterValues { it.valid(level).not() }.keys.forEach(::retire)
+        val client = Minecraft.getInstance()
+        active.filterValues { it.valid(client.level).not() }.keys.forEach(::retire)
+        if (client.isPaused.not()) active.values.forEach(WorldPanel::tick)
     }
 
     private fun retire(key: Handle) {

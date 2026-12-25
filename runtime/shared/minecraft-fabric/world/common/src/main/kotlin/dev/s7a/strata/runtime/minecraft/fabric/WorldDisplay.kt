@@ -10,13 +10,18 @@ import net.minecraft.world.phys.Vec3
  */
 public sealed interface WorldDisplay : AutoCloseable {
     /**
-     * Switches to a fixed world position, detaching from any previous entity.
-     * Throws [IllegalStateException] after closure. Invalid coordinates leave the current anchor intact.
+     * Detaches from any entity and moves linearly to [position] over [durationTicks] unpaused client ticks.
+     * Zero moves immediately. A new move starts at the current interpolated center and replaces the old move.
+     * Non-finite coordinates and negative durations are rejected without changing the current motion.
+     * Throws [IllegalStateException] after closure.
      */
-    public fun moveTo(position: Vec3)
+    public fun moveTo(
+        position: Vec3,
+        durationTicks: Int = 0,
+    )
 
     /**
-     * Tracks [entity] at a world-axis [offset] in blocks. Call again to change the offset or target.
+     * Cancels any move and tracks [entity] at a world-axis [offset] in blocks. Call again to change the offset or target.
      * The entity must be live in this level. Rejection preserves the current anchor.
      * Throws [IllegalStateException] after closure.
      */

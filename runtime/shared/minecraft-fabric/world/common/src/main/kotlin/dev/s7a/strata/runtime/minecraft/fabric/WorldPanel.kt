@@ -12,17 +12,18 @@ import net.minecraft.core.BlockPos
 import net.minecraft.world.level.LightLayer
 
 /**
- * Owner-thread presentation for one fixed extent. Only the last immutable command list and its texture
- * survive a frame. Movement, light and orientation are sampled independently on every draw.
+ * Owner-thread presentation for one fixed extent.
+ * Movement, light and orientation are sampled on every draw without invalidating the panel texture.
  */
 internal class WorldPanel(
     private val level: ClientLevel,
-    private var anchor: WorldAnchor,
+    anchor: WorldAnchor,
     private val viewport: IntSize,
     private val style: WorldDisplayStyle,
     private val host: MinecraftUiHost,
     val slot: Int,
 ) : AutoCloseable {
+    private val placement = WorldPlacement(anchor)
     private val location = minecraftResourceLocation("strata", "world/panel_$slot")
     private val sampling = WorldSampling(viewport)
     private val texture = WorldTexture(Minecraft.getInstance().textureManager, location, sampling)
@@ -31,15 +32,23 @@ internal class WorldPanel(
     /**
      * A panel belongs to exactly one client world.
      */
-    fun valid(current: ClientLevel?): Boolean = current === level && anchor.valid(level)
+    fun valid(current: ClientLevel?): Boolean = current === level && placement.anchor.valid(level)
 
     /**
      * Replaces only the anchor after checking the new entity against this panel's original level.
      */
-    fun relocate(next: WorldAnchor) {
+    fun relocate(
+        next: WorldAnchor,
+        durationTicks: Int,
+    ) {
         require(next.valid(level)) { "The anchor must belong to the current client level." }
-        anchor = next
+        placement.relocate(next, durationTicks)
     }
+
+    /**
+     * Advances the center by one unpaused client tick.
+     */
+    fun tick() = placement.tick()
 
     /**
      * Builds a detached submission with no dependency on the mutable entity during vertex emission.
@@ -48,7 +57,7 @@ internal class WorldPanel(
         view: WorldView,
         time: FrameTime,
     ): WorldQuad {
-        val center = anchor.position(view.partialTick)
+        val center = placement.sample(view.partialTick)
         val commands = host.frame(viewport, time).drawCommands
         val edges = raster.present(commands, texture::upload)
         val client = Minecraft.getInstance()
