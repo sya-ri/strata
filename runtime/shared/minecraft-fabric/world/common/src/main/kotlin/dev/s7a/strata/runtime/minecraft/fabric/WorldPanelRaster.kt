@@ -9,7 +9,7 @@ import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
- * Tracks one immutable display list per fixed-size panel on the render thread.
+ * Tracks one immutable display list and its edge map per fixed-size panel on the render thread.
  * The panel owns the destination texture. Neither temporary pixels nor the upload callback are retained.
  */
 internal class WorldPanelRaster(
@@ -17,20 +17,25 @@ internal class WorldPanelRaster(
 ) {
     private val bounds = IntRect(0, 0, viewport.width, viewport.height)
     private var uploaded: List<DrawCommand>? = null
+    private var edges: WorldEdges? = null
 
     /**
-     * Skips clean frames and publishes the new identity only after a successful synchronous upload.
+     * Shares the edge map with deferred submissions until their frame ends.
+     * Replaces it only on a changed display list, publishing the new identity after a successful upload.
      */
     fun present(
         commands: List<DrawCommand>,
         upload: (IntArray) -> Unit,
-    ) {
-        if (uploaded === commands) return
+    ): WorldEdges? {
+        if (uploaded === commands) return edges
         val pixels = IntArray(Math.multiplyExact(bounds.width, bounds.height))
         rasterizeHeadlessInto(commands, bounds, 1, pixels)
-        uploaded = null
+        release()
+        val boundaries = WorldEdges.build(bounds.size, pixels)
         upload(pixels)
+        edges = boundaries
         uploaded = commands
+        return boundaries
     }
 
     /**
@@ -38,5 +43,6 @@ internal class WorldPanelRaster(
      */
     fun release() {
         uploaded = null
+        edges = null
     }
 }

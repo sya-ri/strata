@@ -4,6 +4,7 @@ import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Billboard
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Quaternionf
+import kotlin.math.tan
 
 /**
  * Camera snapshot from the current world pass. The native pose already contains the view rotation.
@@ -14,6 +15,22 @@ internal class WorldView(
     private val pitch: Float,
     val partialTick: Float,
 ) {
+    /**
+     * Estimates the half-width of a filtered color transition in logical pixels.
+     * At four screen pixels per texel or less the original linear sampler covers the full interval.
+     * Beyond that, narrow it continuously toward a two-screen-pixel ramp, without snapping the anchor.
+     */
+    fun edgeRadius(
+        center: Vec3,
+        blocksPerPixel: Float,
+        height: Int,
+        fov: Int,
+    ): Float {
+        val focalLength = height * 0.5 / tan(Math.toRadians(fov * 0.5))
+        val footprint = camera.distanceTo(center) / (blocksPerPixel * focalLength)
+        return (footprint + 4 * footprint * footprint).toFloat().coerceIn(0.0001f, 0.5f)
+    }
+
     /**
      * Subtract in double precision before crossing the float vertex boundary near the world border.
      */

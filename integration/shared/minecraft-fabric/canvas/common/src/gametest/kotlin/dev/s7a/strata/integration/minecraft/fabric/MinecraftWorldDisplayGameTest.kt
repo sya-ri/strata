@@ -100,7 +100,8 @@ internal object MinecraftWorldDisplayGameTest {
         val frame = ImageIO.read(context.takeScreenshot("strata-world-filter", IntSize(640, 480)).toFile())
         for (y in listOf(180, 300)) {
             val ramp = (312..327).map { frame.getRGB(it, y) and 0xFF }
-            check(ramp.first() < 25 && 210 < ramp.last() && ramp.any { it in 30..205 }) { "Unfiltered world edge at y=$y: $ramp" }
+            val mixed = ramp.count { it in 30..205 }
+            check(ramp.first() < 25 && 210 < ramp.last() && mixed in 1..4) { "Expected a narrow filtered world edge at y=$y: $ramp" }
         }
     }
 

@@ -69,7 +69,9 @@ World panels use linear filtering to reduce shimmer along glyphs and borders dur
 Each logical pixel occupies one texel, with a one-texel transparent border around the texture.
 The visible size and anchor stay unchanged.
 A full upload uses `4 × (width + 2) × (height + 2)` bytes of RGBA data.
-At close range, linear filtering can soften thin strokes.
+When a logical pixel grows beyond roughly four screen pixels, the renderer narrows the blend across each edge to keep close-up text and borders sharp.
+The transition is continuous and uses the same texture at all distances.
+Detailed images with more than 1,024 horizontal color changes across distinct consecutive rows retain ordinary linear filtering to bound the amount of geometry.
 
 | Billboard | Yaw | Pitch |
 | --- | --- | --- |

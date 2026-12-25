@@ -6,6 +6,8 @@ import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.render.DrawCommand
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -13,6 +15,19 @@ import org.junit.jupiter.api.Test
  * Checks pixel parity on a clean frame, invalidation, interrupted upload and retirement.
  */
 internal class WorldPanelRasterTest {
+    @Test
+    fun cameraMotionReusesBoundariesUntilReplacementOrRelease() {
+        val raster = WorldPanelRaster(IntSize(2, 1))
+        val commands = listOf(DrawCommand.FillRectangle(IntRect(0, 0, 1, 1), ArgbColor(-1)))
+        val first = checkNotNull(raster.present(commands) {})
+        repeat(100) { assertSame(first, raster.present(commands) { error("Unexpected upload") }) }
+        assertNotSame(first, raster.present(emptyList()) {})
+        val second = checkNotNull(raster.present(commands) {})
+        assertNotSame(first, second)
+        raster.release()
+        assertNotSame(second, raster.present(commands) {})
+    }
+
     @Test
     fun onlyTheLastSuccessfullyUploadedFrameIsReusable() {
         val raster = WorldPanelRaster(IntSize(2, 1))

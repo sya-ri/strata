@@ -9,14 +9,15 @@ import org.joml.Matrix4f
 @JvmSynthetic
 internal fun VertexConsumer.worldVertex(
     matrix: Matrix4f,
+    x: Float,
+    y: Float,
     u: Float,
     v: Float,
-    tint: Int,
-    light: Int,
+    panel: WorldQuad,
 ) {
-    vertex(matrix, u - 0.5f, 0.5f - v, 0f)
-        .color(tint)
+    vertex(matrix, x, -y, 0f)
+        .color(panel.tint)
         .uv(u, v)
-        .uv2(light)
+        .uv2(panel.light)
         .endVertex()
 }
