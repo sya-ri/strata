@@ -7,13 +7,16 @@ import dev.s7a.strata.component.Spacer
 import dev.s7a.strata.component.TextField
 import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.onHover
+import dev.s7a.strata.modifier.onMove
 import dev.s7a.strata.modifier.onScroll
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
 import dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle.FabricUiKeyMappingAccess
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
@@ -44,6 +47,7 @@ internal object MinecraftWorldInputGameTest {
             }
         try {
             verifyButtons(context, panels)
+            verifyWalkingAim(context, panels)
             verifyDrag(context, panels)
             verifyEditor(context, panels)
             verifyTerrain(context, panels)
@@ -114,6 +118,45 @@ internal object MinecraftWorldInputGameTest {
             WorldTestInput.button(false)
             access.strataClicks(previous)
         }
+    }
+
+    private fun verifyWalkingAim(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        val samples = mutableSetOf<Int>()
+        context.onClient {
+            val client = Minecraft.getInstance()
+            val player = checkNotNull(client.player)
+            val ui =
+                UiDefinition {
+                    Spacer(
+                        Modifier.size(80, 20).onMove { _, point ->
+                            samples.add(point.x)
+                            InputResult.Ignored
+                        },
+                    )
+                }
+            val offset = Vec3(0.0, player.eyeHeight.toDouble(), 4.5)
+            val style = WorldDisplayStyle(blocksPerPixel = 0.0125f)
+            panels.add(ui.open(player, size, offset, style, interactionRange = 6.0))
+            client.options.bobView().set(true)
+            client.options.keyLeft.isDown = true
+        }
+        try {
+            context.waitTicks(14)
+            // Yaw stays fixed. The walking transform alone must move the hit across several texels.
+            context.onClient { check(3 <= samples.size) { "Crosshair ignored the walking projection: $samples" } }
+        } finally {
+            context.onClient {
+                val options = Minecraft.getInstance().options
+                options.keyLeft.isDown = false
+                options.bobView().set(false)
+                panels.forEach(WorldDisplay::close)
+                panels.clear()
+            }
+        }
+        context.waitTicks(8)
     }
 
     private fun verifyDrag(

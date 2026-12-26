@@ -8,8 +8,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
 @JvmSynthetic
 internal fun initializeWorldDisplays() {
     WorldRenderEvents.BEFORE_ENTITIES.register { context ->
+        if (FabricWorldDisplays.hasDisplays.not()) return@register
         val view = worldView(context.worldState().cameraRenderState.pos)
-        FabricWorldDisplays.render(view) { quad ->
+        FabricWorldDisplays.render(view, worldProjection(context.matrices())) { quad ->
             quad.submit(context.matrices(), context.commandQueue())
         }
     }

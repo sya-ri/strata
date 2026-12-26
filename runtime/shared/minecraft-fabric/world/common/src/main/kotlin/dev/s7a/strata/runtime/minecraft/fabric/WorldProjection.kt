@@ -1,0 +1,67 @@
+package dev.s7a.strata.runtime.minecraft.fabric
+
+import net.minecraft.world.phys.Vec3
+import org.joml.Matrix4f
+import org.joml.Matrix4fc
+import kotlin.math.abs
+
+/**
+ * Clip transform for one native world pass. Vertices are already relative to the double-precision camera.
+ * Both CPU hit testing and visibility use the transforms that the GPU applies to the same submission.
+ */
+internal class WorldProjection(
+    projection: Matrix4fc,
+    modelView: Matrix4fc,
+    pose: Matrix4fc,
+    screenHeight: Int,
+) {
+    private val clip = Matrix4f(projection).mul(modelView).mul(pose)
+    private val focalLength = abs(projection.m11()) * (screenHeight * 0.5f)
+
+    /**
+     * Reconstructs the perspective eye and center line, including translations from view bob.
+     * In homogeneous clip space the eye maps to (0, 0, z, 0). Removing its contribution from the
+     * inverse W column yields the forward direction for either depth convention.
+     */
+    fun aim(camera: Vec3): WorldRay? {
+        val inverse = clip.invert(Matrix4f())
+        val divisor = inverse.m23().toDouble()
+        if (divisor.isFinite().not() || divisor == 0.0) return null
+        val eye = Vec3(inverse.m20() / divisor, inverse.m21() / divisor, inverse.m22() / divisor)
+        val forward =
+            Vec3(
+                inverse.m30() - eye.x * inverse.m33(),
+                inverse.m31() - eye.y * inverse.m33(),
+                inverse.m32() - eye.z * inverse.m33(),
+            )
+        if (forward.lengthSqr().isFinite().not()) return null
+        return WorldRay(camera, forward.normalize(), eye)
+    }
+
+    /**
+     * Tests a conservative sphere including the filtered border. A partially visible corner must survive.
+     */
+    fun visible(
+        camera: Vec3,
+        center: Vec3,
+        radius: Float,
+    ): Boolean =
+        clip.testSphere(
+            (center.x - camera.x).toFloat(),
+            (center.y - camera.y).toFloat(),
+            (center.z - camera.z).toFloat(),
+            radius,
+        )
+
+    /**
+     * Narrows the blend above four screen pixels per texel using projected depth and the actual zoom.
+     */
+    fun edgeRadius(
+        transform: Matrix4f,
+        blocksPerPixel: Float,
+    ): Float {
+        val depth = clip.m03() * transform.m30() + clip.m13() * transform.m31() + clip.m23() * transform.m32() + clip.m33()
+        val footprint = abs(depth) / (blocksPerPixel * focalLength)
+        return (footprint + 4f * footprint * footprint).coerceIn(0.0001f, 0.5f)
+    }
+}

@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.state.LevelRenderState
  * The client entrypoint installs the callback before the first level, since this Fabric API lacks world events.
  */
 internal object WorldSubmissionHook {
-    private var renderer: ((WorldView, (WorldQuad) -> Unit) -> Unit)? = null
+    private var renderer: ((WorldView, WorldProjection, (WorldQuad) -> Unit) -> Unit)? = null
 
     /**
      * Connects the active client registry to the injected submission point.
@@ -25,7 +25,8 @@ internal object WorldSubmissionHook {
         state: LevelRenderState,
         collector: SubmitNodeCollector,
     ) {
-        renderer?.invoke(worldView(state.cameraRenderState.pos)) { quad -> quad.submit(stack, collector) }
+        if (FabricWorldDisplays.hasDisplays.not()) return
+        renderer?.invoke(worldView(state.cameraRenderState.pos), worldProjection(stack)) { quad -> quad.submit(stack, collector) }
     }
 }
 

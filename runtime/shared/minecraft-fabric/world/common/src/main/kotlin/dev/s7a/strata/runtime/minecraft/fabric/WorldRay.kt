@@ -4,16 +4,17 @@ import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
-import org.joml.Vector3f
-import kotlin.math.abs
 
 /**
  * A unit ray in camera-relative world space. The actual quad transform includes all billboard axes and scale.
  */
 internal class WorldRay(
-    val origin: Vec3,
+    camera: Vec3,
     private val direction: Vec3,
+    private val eye: Vec3 = Vec3.ZERO,
 ) {
+    val origin: Vec3 = camera.add(eye)
+
     /**
      * A captured drag needs the true coordinates even after crossing an edge.
      */
@@ -31,14 +32,24 @@ internal class WorldRay(
         viewport: IntSize,
         range: Double,
     ): Hit? {
-        val inverse = Matrix4f(transform).invertAffine()
-        val start = inverse.getTranslation(Vector3f())
-        val delta = inverse.transformDirection(Vector3f(direction.x.toFloat(), direction.y.toFloat(), direction.z.toFloat()))
-        if (abs(delta.z) <= 0.000001f * delta.length()) return null
-        val distance = -start.z.toDouble() / delta.z
+        // The panel transform consists only of translation, rotation and uniform scale.
+        // Project onto its orthogonal axes directly instead of inverting a matrix for every panel.
+        val nx = transform.m20().toDouble()
+        val ny = transform.m21().toDouble()
+        val nz = transform.m22().toDouble()
+        val scaleSquared = nx * nx + ny * ny + nz * nz
+        val normal = nx * direction.x + ny * direction.y + nz * direction.z
+        if (normal * normal <= 1e-12 * scaleSquared) return null
+        val dx = transform.m30() - eye.x
+        val dy = transform.m31() - eye.y
+        val dz = transform.m32() - eye.z
+        val distance = (nx * dx + ny * dy + nz * dz) / normal
         if (distance.isFinite().not() || distance <= 0.0 || range < distance) return null
-        val x = viewport.width * 0.5 + start.x + distance * delta.x
-        val y = viewport.height * 0.5 - start.y - distance * delta.y
+        val px = direction.x * distance - dx
+        val py = direction.y * distance - dy
+        val pz = direction.z * distance - dz
+        val x = viewport.width * 0.5 + (px * transform.m00() + py * transform.m01() + pz * transform.m02()) / scaleSquared
+        val y = viewport.height * 0.5 - (px * transform.m10() + py * transform.m11() + pz * transform.m12()) / scaleSquared
         val position = mapMinecraftPosition(x, y) ?: return null
         return Hit(position, distance, position.x in 0 until viewport.width && position.y in 0 until viewport.height)
     }

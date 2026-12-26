@@ -31,6 +31,7 @@ internal object FabricWorldDisplays {
     private val retired = mutableListOf<WorldPanel>()
     private val slots = mutableSetOf<Int>()
     private val overlays = mutableListOf<() -> Unit>()
+    val hasDisplays: Boolean get() = active.isNotEmpty()
 
     /**
      * Validates the world and viewport before consuming the one-shot UI.
@@ -151,6 +152,7 @@ internal object FabricWorldDisplays {
      */
     fun render(
         view: WorldView,
+        projection: WorldProjection,
         submit: (WorldQuad) -> Unit,
     ) {
         overlays.clear()
@@ -165,7 +167,7 @@ internal object FabricWorldDisplays {
                 return@forEach
             }
             val quad =
-                runCatching { panel.frame(view, time) }.getOrElse { failure ->
+                runCatching { panel.frame(view, projection, time) }.getOrElse { failure ->
                     retire(key, UiCloseReason.Failed)
                     if ((failure is Exception).not()) throw failure
                     logger.warn("Strata closed a failed world display", failure)
@@ -174,7 +176,7 @@ internal object FabricWorldDisplays {
             if (key in active) {
                 submit(quad)
                 panel.target?.let { target ->
-                    val aim = ray ?: view.aim().also { ray = it }
+                    val aim = ray ?: projection.aim(view.camera)?.also { ray = it } ?: return@let
                     WorldInput.consider(target, aim, quad)
                 }
             }

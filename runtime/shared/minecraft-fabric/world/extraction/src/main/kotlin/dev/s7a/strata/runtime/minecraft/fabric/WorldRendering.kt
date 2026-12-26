@@ -16,10 +16,11 @@ internal fun initializeWorldDisplays() {
         context.levelState().setData(partialTick, camera.strataWorldPartialTick)
     }
     LevelRenderEvents.COLLECT_SUBMITS.register { context ->
+        if (FabricWorldDisplays.hasDisplays.not()) return@register
         val state = context.levelState()
         val camera = state.cameraRenderState
         val view = WorldView(camera.pos, camera.yRot, camera.xRot, state.getData(partialTick) ?: return@register)
-        FabricWorldDisplays.render(view) { quad ->
+        FabricWorldDisplays.render(view, worldProjection(context.poseStack())) { quad ->
             quad.submit(context.poseStack(), context.submitNodeCollector())
         }
     }

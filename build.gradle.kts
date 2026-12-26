@@ -221,13 +221,13 @@ private data class MinecraftFabricTarget(
         Tracker("immediate", "last", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
         FrameGraph("immediate", "frame-graph", "overlay-mixin", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
         Named("immediate", "frame-graph", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "tracker", "vertex", "dynamic", "named"),
-        SubmitMixin("submit-mixin", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
-        Submit("submit", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
-        World("submit", "world-camera", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
-        Extraction("extraction", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
-        Staged("extraction", "staged", "vertex", "dynamic", "sampler"),
-        Level("level", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
-        Provider("level", "always-on-top", "vertex", "provider"),
+        SubmitMixin("projection", "perspective", "submit-mixin", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
+        Submit("projection", "perspective", "submit", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
+        World("projection", "perspective", "submit", "world-camera", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Extraction("projection", "extraction", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Staged("projection", "extraction", "staged", "vertex", "dynamic", "sampler"),
+        Level("projection", "level", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
+        Provider("projection", "level", "always-on-top", "vertex", "provider"),
     }
 
     /** Native HUD extraction signatures verified from the exact client archives. */

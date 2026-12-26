@@ -56,16 +56,17 @@ internal class WorldPanel(
      */
     fun frame(
         view: WorldView,
+        projection: WorldProjection,
         time: FrameTime,
     ): WorldQuad {
         val center = placement.sample(view.partialTick)
         val commands = host.frame(viewport, time).drawCommands
         target?.changed = raster.changed(commands)
         val edges = raster.present(commands, texture::upload)
-        val client = Minecraft.getInstance()
-        val radius = view.edgeRadius(center, style.blocksPerPixel, client.window.height, client.options.fov().get())
+        val transform = view.transform(center, style)
+        val radius = projection.edgeRadius(transform, style.blocksPerPixel)
         val pos = BlockPos.containing(center)
-        return WorldQuad(location, style.seeThrough, light(pos), tint(pos), sampling, view.transform(center, style), edges, radius)
+        return WorldQuad(location, style.seeThrough, light(pos), tint(pos), sampling, transform, edges, radius)
     }
 
     private fun light(pos: BlockPos): Int {

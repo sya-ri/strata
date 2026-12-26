@@ -12,22 +12,6 @@ import org.junit.jupiter.api.Test
  */
 internal class WorldViewTest {
     @Test
-    fun transitionsNarrowContinuouslyOnlyUnderMagnification() {
-        val view = WorldView(Vec3.ZERO, 0f, 0f, 0f)
-        val style = WorldDisplayStyle(blocksPerPixel = 0.03125f)
-
-        fun radius(depth: Double): Float = view.edgeRadius(Vec3(0.0, 0.0, depth), style.blocksPerPixel, 1024, 90)
-
-        assertEquals(0.5f, radius(16.0))
-        assertEquals(0.5f, radius(4.0))
-        assertEquals(0.5f, radius(3.99999), 0.00001f)
-        assertEquals(0.1875f, radius(2.0))
-        assertEquals(0.078125f, radius(1.0))
-        assertEquals(radius(1.0), view.edgeRadius(Vec3(0.0, 0.0, 2.0), style.blocksPerPixel, 2048, 90))
-        assertEquals(radius(1.0), view.edgeRadius(Vec3(0.0, 0.0, 2.0), style.blocksPerPixel * 2, 1024, 90))
-    }
-
-    @Test
     fun fixedCenterMovesContinuouslyInCameraSpaceAtEitherWorldBorder() {
         for (border in listOf(-29_999_000.0, 29_999_000.0)) {
             val center = Vec3(border + 0.375, 80.5, border - 0.25)
