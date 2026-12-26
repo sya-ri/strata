@@ -214,7 +214,8 @@ internal fun openConfirmationScreen(onConfirm: () -> Unit) {
 
 ## Build a web screen from source
 
-The experimental browser runtime renders shared Strata definitions with retained native text editors, scroll and virtualized content, portable images, and map navigation.
+The experimental browser runtime supports Kotlin/JS and Kotlin/Wasm (`wasmJs`) with a shared DOM host.
+It renders shared Strata definitions with retained native text editors, scroll and virtualized content, portable images, and map navigation.
 See [sharing a UI with the browser](docs/guides/web.md) for resource preparation and host ownership, and the [web build guide](docs/development/build.md#initial-web-documents) for executable examples and verification.
 
 ## Choose modules

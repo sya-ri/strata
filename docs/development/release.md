@@ -37,7 +37,7 @@ When the product and controller commits match, explicit task paths configure the
 Preparation of a different revision retains the original full configuration.
 The authoring fixture loads `strata-detekt-rules` by its coordinate and verifies every [guide example](../guides/authoring-checks.md): corrected code has no findings, while incorrect code triggers exactly one finding per rule.
 Before browser verification, it installs Chromium, Firefox, WebKit, and their Linux system dependencies using the tagged product's pinned Playwright CLI.
-Kotlin/JS tests use the runner's Chrome through Karma, as they do in PR checks.
+Kotlin/JS and Kotlin/Wasm browser tests use the runner's Chrome through Karma, as they do in PR checks.
 This keeps the host's browser sandbox in effect.
 The controller selects Loom's remapped Fabric sources before signing and consumer verification when the tagged build also registers the unremapped development sources.
 It applies the tagged runtime's declared Loom plugin before the root build configures that publication, so Maven and Gradle sources metadata refer to the same remapped JAR.
@@ -136,9 +136,9 @@ When a versioned runtime has a JVM test, a Kover verification task and both repo
 Its Minecraft shard still runs the integration tests and both loaded clients.
 Products without that inventory retain the full common configuration.
 When the full graph includes the build logic check, a separate runner verifies the included build while common coverage runs.
-Browser dependency resolution uses the complete JavaScript workspace without configuring Minecraft adapters.
+Browser dependency resolution uses the complete JavaScript and Wasm workspaces without configuring Minecraft adapters.
 When the full graph includes the published inventory, aggregate JVM coverage and both reports for all four JVM-backed Web projects, one Gradle invocation runs common and Web checks together.
-It explicitly requests all JavaScript projects and lets Kover, the multiplatform test reports and browser parity consume the same fresh JVM results.
+It explicitly requests all browser projects and lets Kover, the multiplatform test reports and browser parity consume the same fresh JVM results.
 The combined runner must still produce successful npm and browser installation records.
 Products missing any of the required checks, test tasks or reports retain separate common and Web runners with independent JVM results.
 Aggregation downloads up to four shard archives concurrently, verifies each immutable artifact and records the producers in plan order.
