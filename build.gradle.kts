@@ -19,6 +19,7 @@ import dev.s7a.strata.gradle.fabric.FabricToolchainManifest
 import dev.s7a.strata.gradle.performance.PublishedPerformanceInventory
 import dev.s7a.strata.gradle.release.StrataReleaseExtension
 import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
+import net.fabricmc.loom.LoomRepositoryPlugin.RepositoryManagementPlugin
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.task.AbstractRunTask
 import net.fabricmc.loom.task.prod.ServerProductionRunTask
@@ -61,9 +62,15 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension
 import org.jetbrains.kotlin.gradle.targets.web.yarn.BaseYarnRootExtension
 import java.util.zip.ZipFile
@@ -99,10 +106,13 @@ fun BaseYarnRootExtension.configureBrowserResolutions() {
     resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
 }
 
+// Settings already restrict the Ivy distribution repositories to the Node.js and Yarn modules.
 plugins.withType<YarnPlugin> {
+    extensions.configure<YarnRootEnvSpec> { downloadBaseUrl.unset() }
     extensions.configure<YarnRootExtension> { configureBrowserResolutions() }
 }
 plugins.withType<WasmYarnPlugin> {
+    extensions.configure<WasmYarnRootEnvSpec> { downloadBaseUrl.unset() }
     extensions.configure<WasmYarnRootExtension> { configureBrowserResolutions() }
 }
 
@@ -1941,6 +1951,14 @@ if (completeIdeaModelActive) {
 allprojects {
     group = rootProject.group
     version = rootProject.version
+
+    // Each project can own a Node.js setup task. Use the same settings repository as Yarn.
+    plugins.withType<NodeJsPlugin> {
+        extensions.configure<NodeJsEnvSpec> { downloadBaseUrl.unset() }
+    }
+    plugins.withType<WasmNodeJsPlugin> {
+        extensions.configure<WasmNodeJsEnvSpec> { downloadBaseUrl.unset() }
+    }
 }
 
 subprojects {
@@ -2387,6 +2405,8 @@ subprojects {
     }
 
     minecraftTargetByProjectPath[path]?.let { target ->
+        // Settings own the filtered Minecraft repositories. Use Loom's marker before the target applies Loom.
+        pluginManager.apply(RepositoryManagementPlugin::class.java)
         // Why: Loom otherwise selects native library upgrades using the Gradle daemon's Java instead of this game's toolchain.
         extensions.extraProperties["fabric.loom.runtimeJavaCompatibilityVersion"] = target.javaVersion
         if (path == target.integrationProjectPath) {
