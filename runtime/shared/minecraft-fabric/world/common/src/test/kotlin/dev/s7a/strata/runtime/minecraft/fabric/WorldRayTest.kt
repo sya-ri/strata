@@ -2,6 +2,7 @@ package dev.s7a.strata.runtime.minecraft.fabric
 
 import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -44,11 +45,18 @@ internal class WorldRayTest {
     }
 
     @Test
-    fun invertsEveryBillboardModeAtTheWorldBorder() {
+    fun invertsEveryAxisCombinationAtTheWorldBorder() {
         val origin = Vec3(29_999_000.0, 65.5, -29_999_000.0)
         val view = WorldView(origin, 31f, -12f, WorldFrameTime(0.3f))
-        for (mode in WorldDisplayStyle.Billboard.entries) {
-            val style = WorldDisplayStyle(0.04f, mode, 170f, 14f)
+        val fixed = WorldDisplayStyle(0.04f, yaw = Angle.Fixed(170f), pitch = Angle.Fixed(14f))
+        val styles =
+            listOf(
+                fixed,
+                fixed.copy(yaw = Angle.FollowCamera),
+                fixed.copy(pitch = Angle.FollowCamera),
+                fixed.copy(yaw = Angle.FollowCamera, pitch = Angle.FollowCamera),
+            )
+        for (style in styles) {
             val transform = view.transform(origin.add(-1.0, 2.0, 4.0), style)
             val point = transform.transformPosition(Vector3f(5.5f, 4.5f, 0f))
             val direction = Vec3(point.x.toDouble(), point.y.toDouble(), point.z.toDouble()).normalize()

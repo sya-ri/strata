@@ -9,6 +9,7 @@ import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.client.CloudStatus
@@ -24,7 +25,7 @@ import kotlin.math.abs
  */
 internal object MinecraftWorldDisplayGameTest {
     private val size = IntSize(24, 12)
-    private val style = WorldDisplayStyle(affectedByLight = false)
+    private val style = WorldDisplayStyle(yaw = Angle.FollowCamera, pitch = Angle.FollowCamera, affectedByLight = false)
 
     /**
      * Borrows the surrounding session suite's viewport, restoring camera options and input on exit.
@@ -200,7 +201,7 @@ internal object MinecraftWorldDisplayGameTest {
                 val player = checkNotNull(client.player)
                 player.xRot = -90f
                 val sky = player.eyePosition.add(0.0, 5.0, 0.0)
-                val through = style.copy(seeThrough = true, blocksPerPixel = 0.3f)
+                val through = style.copy(yaw = Angle.Fixed(180f), seeThrough = true, blocksPerPixel = 0.3f)
                 panels.add(marker(0xFF000000.toInt()).open(sky, size, through))
             }
             context.waitTicks(6)

@@ -1,6 +1,6 @@
 package dev.s7a.strata.runtime.minecraft.fabric
 
-import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Billboard
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,17 +42,22 @@ internal class WorldViewTest {
     }
 
     @Test
-    fun billboardTracksOnlyTheSelectedAxes() {
+    fun bothAxesDefaultToFixedAndFollowTheCameraIndependently() {
         val view = WorldView(Vec3.ZERO, 90f, 30f, WorldFrameTime(0f))
+        val fixed = WorldDisplayStyle(blocksPerPixel = 1f)
+        assertEquals(Angle.Fixed(0f), fixed.yaw)
+        assertEquals(Angle.Fixed(0f), fixed.pitch)
         val expected =
             mapOf(
-                Billboard.Fixed to Vector3f(0f, 0f, 1f),
-                Billboard.Vertical to Vector3f(1f, 0f, 0f),
-                Billboard.Horizontal to Vector3f(0f, 0.5f, 0.8660254f),
-                Billboard.Center to Vector3f(0.8660254f, 0.5f, 0f),
+                fixed to Vector3f(0f, 0f, 1f),
+                fixed.copy(yaw = Angle.FollowCamera) to Vector3f(1f, 0f, 0f),
+                fixed.copy(pitch = Angle.FollowCamera) to Vector3f(0f, 0.5f, 0.8660254f),
+                fixed.copy(yaw = Angle.FollowCamera, pitch = Angle.FollowCamera) to Vector3f(0.8660254f, 0.5f, 0f),
+                fixed.copy(yaw = Angle.FollowCamera, pitch = Angle.Fixed(30f)) to Vector3f(0.8660254f, -0.5f, 0f),
+                fixed.copy(yaw = Angle.Fixed(90f), pitch = Angle.FollowCamera) to Vector3f(-0.8660254f, 0.5f, 0f),
             )
-        expected.forEach { (mode, normal) ->
-            val transform = view.transform(Vec3.ZERO, WorldDisplayStyle(billboard = mode, blocksPerPixel = 1f))
+        expected.forEach { (style, normal) ->
+            val transform = view.transform(Vec3.ZERO, style)
             assertEquals(0f, transform.transformDirection(Vector3f(0f, 0f, 1f)).distance(normal), 0.000001f)
         }
     }
@@ -60,7 +65,8 @@ internal class WorldViewTest {
     @Test
     fun invalidGeometryIsRejectedBeforeOpening() {
         assertThrows(IllegalArgumentException::class.java) { WorldDisplayStyle(blocksPerPixel = 0f) }
-        assertThrows(IllegalArgumentException::class.java) { WorldDisplayStyle(yaw = Float.POSITIVE_INFINITY) }
+        assertThrows(IllegalArgumentException::class.java) { Angle.Fixed(Float.POSITIVE_INFINITY) }
+        assertThrows(IllegalArgumentException::class.java) { Angle.Fixed(Float.NaN) }
         assertThrows(IllegalArgumentException::class.java) { WorldAnchor(Vec3(Double.NaN, 0.0, 0.0)) }
     }
 }

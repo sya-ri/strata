@@ -85,7 +85,7 @@ Run the type-aware task for the changed source set, such as `detektMain`; a succ
 | Task | Reference |
 | --- | --- |
 | Dependencies, Fabric/Paper/Velocity opening, Web or Headless setup | [setup](references/setup.md) |
-| World position, entity offsets, interpolation, billboards and crosshair input | [Fabric world panels](references/setup.md#fabric-world-panels) |
+| World position, entity offsets, interpolation, fixed or camera-facing yaw and pitch, crosshair input | [Fabric world panels](references/setup.md#fabric-world-panels) |
 | Detekt authoring-rule installation and type-aware verification | [setup](references/setup.md#detekt-authoring-checks) |
 | Component choice and exact overload | [components](references/components.md) |
 | Modifier order, parent scopes, state/binding signatures | [modifiers and layout](references/modifiers-and-layout.md) |

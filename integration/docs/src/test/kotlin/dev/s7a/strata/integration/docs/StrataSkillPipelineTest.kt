@@ -198,6 +198,10 @@ internal class StrataSkillPipelineTest {
             "panel.moveTo(center, durationTicks = 20)",
             "panel.follow(target, offset)",
             "panel.style.copy",
+            "WorldDisplayStyle.Angle",
+            "default to `Angle.Fixed(0f)`",
+            "yaw = Angle.FollowCamera, pitch = Angle.Fixed(15f)",
+            "pitch = Angle.FollowCamera",
             "interactionRange",
             "panel.close()",
         ).forEach { example -> assertTrue(panels.contains(example), "Missing world panel guidance for $example") }

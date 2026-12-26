@@ -311,35 +311,46 @@ public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplay$DefaultI
 
 public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle {
 	public fun <init> ()V
-	public fun <init> (FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;FFZZ)V
-	public synthetic fun <init> (FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;FFZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;ZZ)V
+	public synthetic fun <init> (FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
-	public final fun component2 ()Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
-	public final fun component3 ()F
-	public final fun component4 ()F
+	public final fun component2 ()Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;
+	public final fun component3 ()Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;
+	public final fun component4 ()Z
 	public final fun component5 ()Z
-	public final fun component6 ()Z
-	public final fun copy (FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;FFZZ)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;
-	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;FFZZILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;
+	public final fun copy (FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;ZZ)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;FLdev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;ZZILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAffectedByLight ()Z
-	public final fun getBillboard ()Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
 	public final fun getBlocksPerPixel ()F
-	public final fun getPitch ()F
+	public final fun getPitch ()Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;
 	public final fun getSeeThrough ()Z
-	public final fun getYaw ()F
+	public final fun getYaw ()Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard : java/lang/Enum {
-	public static final field Center Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
-	public static final field Fixed Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
-	public static final field Horizontal Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
-	public static final field Vertical Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
-	public static fun values ()[Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Billboard;
+public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle {
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle$Fixed : dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle {
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun copy (F)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle$Fixed;
+	public static synthetic fun copy$default (Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle$Fixed;FILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle$Fixed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDegrees ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle$FollowCamera : dev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle {
+	public static final field INSTANCE Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle$Angle$FollowCamera;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/mixin/lifecycle/FabricMinecraftNativeImageAccess {

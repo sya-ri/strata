@@ -43,40 +43,41 @@ import dev.s7a.strata.component.Text
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
 
-fun sign(): WorldDisplay {
+internal fun sign(): WorldDisplay {
     val ui = UiDefinition { Column { Text("Platform 2") } }
     return ui.open(
         position = Vec3(10.5, 65.0, -3.5),
         viewport = IntSize(80, 20),
-        style = WorldDisplayStyle(billboard = WorldDisplayStyle.Billboard.Fixed, yaw = 180f),
+        style = WorldDisplayStyle(yaw = Angle.Fixed(180f)),
     )
 }
 
-fun label(target: Entity): WorldDisplay {
+internal fun label(target: Entity): WorldDisplay {
     val ui = UiDefinition { Column { Text("Follow me") } }
     return ui.open(
         entity = target,
         viewport = IntSize(80, 20),
         offset = Vec3(0.0, 2.5, 0.0),
-        style = WorldDisplayStyle(seeThrough = true, affectedByLight = false),
+        style = WorldDisplayStyle(yaw = Angle.FollowCamera, seeThrough = true, affectedByLight = false),
     )
 }
 
-fun attach(panel: WorldDisplay, target: Entity) {
+internal fun attach(panel: WorldDisplay, target: Entity) {
     panel.follow(target, offset = Vec3(0.0, 2.5, 0.0))
 }
 
-fun park(panel: WorldDisplay) {
+internal fun park(panel: WorldDisplay) {
     panel.moveTo(Vec3(14.5, 65.0, -3.5), durationTicks = 20)
 }
 
-fun highlight(panel: WorldDisplay) {
-    panel.style = panel.style.copy(seeThrough = true, affectedByLight = false)
+internal fun faceCamera(panel: WorldDisplay) {
+    panel.style = panel.style.copy(yaw = Angle.FollowCamera, pitch = Angle.FollowCamera)
 }
 ```
 
@@ -110,14 +111,18 @@ When a logical pixel grows beyond roughly four screen pixels, the renderer narro
 The transition is continuous and uses the same texture at all distances.
 Detailed images with more than 1,024 horizontal color changes across distinct consecutive rows retain ordinary linear filtering to bound the amount of geometry.
 
-| Billboard | Yaw | Pitch |
-| --- | --- | --- |
-| `Center` (default) | Follows camera | Follows camera |
-| `Vertical` | Follows camera | Configured |
-| `Horizontal` | Configured | Follows camera |
-| `Fixed` | Configured | Configured |
+Set `yaw` and `pitch` independently, whether the center is stationary, moving or attached to an entity.
+Both default to `Angle.Fixed(0f)`.
+Use `panel.style = panel.style.copy(pitch = Angle.FollowCamera)` to change the tilt without changing the horizontal orientation.
 
-Angles are in degrees. Zero yaw faces south and positive pitch tips the face downward.
+| Orientation | `yaw` | `pitch` |
+| --- | --- | --- |
+| South-facing and level (default) | `Angle.Fixed()` | `Angle.Fixed()` |
+| Turn horizontally and hold a downward tilt | `Angle.FollowCamera` | `Angle.Fixed(15f)` |
+| Face north and follow the camera vertically | `Angle.Fixed(180f)` | `Angle.FollowCamera` |
+| Face the camera on both axes | `Angle.FollowCamera` | `Angle.FollowCamera` |
+
+Fixed angles use Minecraft degrees. Zero yaw faces south and positive pitch tips the face downward.
 Only the front face is visible and interactive. For a fixed panel, point that face toward the player.
 By default terrain occludes the panel and the center samples block and sky light.
 With `seeThrough = true`, panels draw over terrain and clouds. Transparent areas still show the world behind them.
@@ -142,15 +147,22 @@ import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.world.phys.Vec3
 
-fun dismissButton(position: Vec3): WorldDisplay {
+internal fun dismissButton(position: Vec3): WorldDisplay {
     val ui = UiDefinition {
         Button("Dismiss", width = 80, modifier = Modifier.onActivate { close() })
     }
-    return ui.open(position = position, viewport = IntSize(80, 20), interactionRange = 6.0)
+    return ui.open(
+        position = position,
+        viewport = IntSize(80, 20),
+        style = WorldDisplayStyle(yaw = Angle.FollowCamera, pitch = Angle.FollowCamera),
+        interactionRange = 6.0,
+    )
 }
 ```
 

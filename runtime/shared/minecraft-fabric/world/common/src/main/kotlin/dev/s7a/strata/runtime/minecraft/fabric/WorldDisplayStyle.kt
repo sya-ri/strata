@@ -4,44 +4,40 @@ package dev.s7a.strata.runtime.minecraft.fabric
  * Places the center of the logical viewport on the anchor.
  *
  * @property blocksPerPixel physical size of one logical pixel in blocks, independent of the GUI scale.
- * @property billboard axes that turn toward the camera.
- * @property yaw fixed Minecraft yaw in degrees, with zero facing south.
- * @property pitch fixed Minecraft pitch in degrees, positive downward.
+ * @property yaw horizontal orientation. The default is fixed at zero degrees, facing south.
+ * @property pitch vertical tilt. The default is level, with positive angles pointing down.
  * @property seeThrough composite over terrain and clouds while preserving the panel's own alpha.
  * @property affectedByLight sample block and sky light at the final center, or use full brightness when false.
  */
 public data class WorldDisplayStyle(
     public val blocksPerPixel: Float = 0.025f,
-    public val billboard: Billboard = Billboard.Center,
-    public val yaw: Float = 0f,
-    public val pitch: Float = 0f,
+    public val yaw: Angle = Angle.Fixed(),
+    public val pitch: Angle = Angle.Fixed(),
     public val seeThrough: Boolean = false,
     public val affectedByLight: Boolean = true,
 ) {
     init {
         require(blocksPerPixel.isFinite() && 0f < blocksPerPixel)
-        require(yaw.isFinite() && pitch.isFinite())
     }
 
     /**
-     * Minecraft display billboard constraints. Untracked axes keep their configured angles.
+     * Orientation of one axis, independent of how the panel's center moves.
      */
-    public enum class Billboard {
-        Fixed,
+    public sealed interface Angle {
+        /**
+         * Hold a finite angle in Minecraft degrees relative to the world.
+         */
+        public data class Fixed(
+            public val degrees: Float = 0f,
+        ) : Angle {
+            init {
+                require(degrees.isFinite())
+            }
+        }
 
         /**
-         * Turn around the vertical axis, keeping pitch fixed.
+         * Turn the front of the panel to face the camera on this axis each frame.
          */
-        Vertical,
-
-        /**
-         * Tilt around the horizontal axis, keeping yaw fixed.
-         */
-        Horizontal,
-
-        /**
-         * Follow both camera angles.
-         */
-        Center,
+        public data object FollowCamera : Angle
     }
 }

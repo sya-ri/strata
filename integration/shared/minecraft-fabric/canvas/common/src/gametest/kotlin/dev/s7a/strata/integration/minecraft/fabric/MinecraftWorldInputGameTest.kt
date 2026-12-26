@@ -26,6 +26,7 @@ import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle.FabricUiKeyMappingAccess
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
@@ -39,6 +40,7 @@ import javax.imageio.ImageIO
  */
 internal object MinecraftWorldInputGameTest {
     private val size = IntSize(80, 20)
+    private val north = WorldDisplayStyle(yaw = Angle.Fixed(180f))
 
     /**
      * Covers overlap, distance, hover, keyboard focus and exclusive activation on the client thread.
@@ -94,12 +96,12 @@ internal object MinecraftWorldInputGameTest {
                         Button("Press", width = 80, modifier = input)
                     }
                 val offset = Vec3(0.0, player.eyeHeight.toDouble(), 3.0)
-                val panel = button.open(player, size, offset, interactionRange = 4.0)
+                val panel = button.open(player, size, offset, north, interactionRange = 4.0)
                 panels.add(panel)
                 val behind = UiDefinition { Spacer(Modifier.size(80, 20)) }
-                panels.add(behind.open(eye.add(0.0, 0.0, 5.0), size, interactionRange = 6.0))
+                panels.add(behind.open(eye.add(0.0, 0.0, 5.0), size, north, interactionRange = 6.0))
                 val passive = UiDefinition { Spacer(Modifier.size(80, 20)) }
-                panels.add(passive.open(eye.add(0.0, 0.0, 2.0), size))
+                panels.add(passive.open(eye.add(0.0, 0.0, 2.0), size, north))
                 panel
             }
         context.waitTicks(5)
@@ -132,7 +134,7 @@ internal object MinecraftWorldInputGameTest {
         context.onClient {
             val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
             val ui = UiDefinition { Spacer(Modifier.size(80, 20).onRelease { releases++ }) }
-            panels.add(ui.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+            panels.add(ui.open(eye.add(0.0, 0.0, 3.0), size, north, interactionRange = 4.0))
         }
         context.waitTicks(3)
         context.onClient {
@@ -167,7 +169,7 @@ internal object MinecraftWorldInputGameTest {
                             },
                     )
                 }
-            panels.add(ui.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+            panels.add(ui.open(eye.add(0.0, 0.0, 3.0), size, north, interactionRange = 4.0))
         }
         context.waitTicks(3)
         context.onClient {
@@ -203,13 +205,13 @@ internal object MinecraftWorldInputGameTest {
             val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
             val above = UiDefinition { Button("Above", width = 80, modifier = Modifier.onActivate { overlay++ }) }
             val below = UiDefinition { Button("Below", width = 80, modifier = Modifier.onActivate { ordinary++ }) }
-            val style = WorldDisplayStyle(seeThrough = true)
+            val style = north.copy(seeThrough = true)
             panels.add(above.open(eye.add(0.0, 0.0, 5.0), size, style, interactionRange = 6.0))
-            panels.add(below.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 6.0))
+            panels.add(below.open(eye.add(0.0, 0.0, 3.0), size, north, interactionRange = 6.0))
             // Its bounds include the crosshair, but the GPU clips the entire plane before the near limit.
             val clipped = UiDefinition { Button("Clipped", width = 80, modifier = Modifier.onActivate { error("A clipped panel accepted input.") }) }
             panels.add(clipped.open(eye.add(0.0, 0.0, 0.01), size, style, interactionRange = 6.0))
-            val facingAway = style.copy(billboard = WorldDisplayStyle.Billboard.Fixed)
+            val facingAway = WorldDisplayStyle(seeThrough = true)
             val back = UiDefinition { Spacer(Modifier.size(80, 20)) }
             panels.add(back.open(eye.add(0.0, 0.0, 1.0), size, facingAway, interactionRange = 6.0))
         }
@@ -217,7 +219,7 @@ internal object MinecraftWorldInputGameTest {
         context.onClient {
             WorldTestInput.click(expectAttack = false)
             check(overlay == 1 && ordinary == 0) { "The visible overlay lost input to a depth-tested panel." }
-            panels.first().style = WorldDisplayStyle()
+            panels.first().style = north
             panels.last().style = panels.last().style.copy(seeThrough = false)
         }
         context.waitTicks(3)
@@ -239,12 +241,12 @@ internal object MinecraftWorldInputGameTest {
         val magenta = 0xFFFF00FF.toInt()
         context.onClient {
             val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
-            val style = WorldDisplayStyle(billboard = WorldDisplayStyle.Billboard.Fixed, yaw = 180f, affectedByLight = false)
+            val style = north.copy(affectedByLight = false)
             val straight = UiDefinition { Spacer(Modifier.size(80, 20).background(ArgbColor(cyan)).onPress { flat++ }) }
             val slope = UiDefinition { Spacer(Modifier.size(80, 20).background(ArgbColor(magenta)).onPress { tilted++ }) }
             panels.add(straight.open(eye.add(0.0, 0.0, 3.0), size, style, interactionRange = 6.0))
             // The tilted center is farther away, but its intersection with the crosshair is nearer.
-            panels.add(slope.open(eye.add(-0.5, 0.0, 3.25), size, style.copy(yaw = 135f), interactionRange = 6.0))
+            panels.add(slope.open(eye.add(-0.5, 0.0, 3.25), size, style.copy(yaw = Angle.Fixed(135f)), interactionRange = 6.0))
         }
         for (through in listOf(false, true)) {
             context.onClient { panels.forEach { it.style = it.style.copy(seeThrough = through) } }
@@ -282,7 +284,7 @@ internal object MinecraftWorldInputGameTest {
                     )
                 }
             val offset = Vec3(0.0, player.eyeHeight.toDouble(), 4.5)
-            val style = WorldDisplayStyle(blocksPerPixel = 0.0125f)
+            val style = WorldDisplayStyle(blocksPerPixel = 0.0125f, yaw = Angle.FollowCamera)
             panels.add(ui.open(player, size, offset, style, interactionRange = 6.0))
             client.options.bobView().set(true)
             client.options.keyLeft.isDown = true
@@ -312,7 +314,7 @@ internal object MinecraftWorldInputGameTest {
                 val state = SliderState(0.5)
                 val definition = UiDefinition { Slider("Drag", state, width = 80) }
                 val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
-                panels.add(definition.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+                panels.add(definition.open(eye.add(0.0, 0.0, 3.0), size, north, interactionRange = 4.0))
                 state
             }
         context.waitTicks(4)
@@ -357,7 +359,8 @@ internal object MinecraftWorldInputGameTest {
                         )
                     }
                 val point = player.eyePosition.add(0.0, -3.0, 0.0)
-                button.open(point, size, interactionRange = 4.0).also(panels::add)
+                val style = north.copy(pitch = Angle.FollowCamera)
+                button.open(point, size, style, interactionRange = 4.0).also(panels::add)
             }
         context.waitTicks(5)
         context.onClient {
@@ -402,7 +405,7 @@ internal object MinecraftWorldInputGameTest {
                         TextField(state, modifier = modifier)
                     }
                 val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
-                panels.add(editor.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+                panels.add(editor.open(eye.add(0.0, 0.0, 3.0), size, north, interactionRange = 4.0))
                 state
             }
         verifyFocusLoss(context, field) { preedit }

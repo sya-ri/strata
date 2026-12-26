@@ -1,6 +1,6 @@
 package dev.s7a.strata.runtime.minecraft.fabric
 
-import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Billboard
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -21,16 +21,8 @@ internal class WorldView(
         center: Vec3,
         style: WorldDisplayStyle,
     ): Matrix4f {
-        val facingYaw =
-            when (style.billboard) {
-                Billboard.Vertical, Billboard.Center -> yaw - 180f
-                Billboard.Fixed, Billboard.Horizontal -> style.yaw
-            }
-        val facingPitch =
-            when (style.billboard) {
-                Billboard.Horizontal, Billboard.Center -> -pitch
-                Billboard.Fixed, Billboard.Vertical -> style.pitch
-            }
+        val facingYaw = style.yaw.resolve(yaw - 180f)
+        val facingPitch = style.pitch.resolve(-pitch)
         val radians = (Math.PI / 180.0).toFloat()
         val rotation = Quaternionf().rotationYXZ(-facingYaw * radians, facingPitch * radians, 0f)
         return Matrix4f()
@@ -38,4 +30,10 @@ internal class WorldView(
             .rotate(rotation)
             .scale(style.blocksPerPixel)
     }
+
+    private fun Angle.resolve(cameraFacingDegrees: Float): Float =
+        when (this) {
+            is Angle.Fixed -> degrees
+            Angle.FollowCamera -> cameraFacingDegrees
+        }
 }

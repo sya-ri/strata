@@ -7,6 +7,7 @@ import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle.Angle
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.client.Minecraft
@@ -63,7 +64,7 @@ internal object MinecraftWorldTrackingGameTest {
         val marker =
             context.onClient {
                 val entity = checkNotNull(Minecraft.getInstance().level?.getEntity(id))
-                val style = WorldDisplayStyle(affectedByLight = false)
+                val style = WorldDisplayStyle(yaw = Angle.FollowCamera, affectedByLight = false)
                 val ui = UiDefinition { Spacer(Modifier.size(20, 6).background(ArgbColor(0xFF00FFFF.toInt()))) }
                 ui.open(entity, IntSize(20, 6), Vec3(0.0, 3.2, 0.0), style)
             }

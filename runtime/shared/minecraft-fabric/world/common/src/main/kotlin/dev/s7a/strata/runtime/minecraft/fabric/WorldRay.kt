@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 
 /**
- * A unit ray in camera-relative world space. The actual quad transform includes all billboard axes and scale.
+ * A unit ray in camera-relative world space. The actual quad transform includes both orientation axes and scale.
  */
 internal class WorldRay(
     camera: Vec3,
