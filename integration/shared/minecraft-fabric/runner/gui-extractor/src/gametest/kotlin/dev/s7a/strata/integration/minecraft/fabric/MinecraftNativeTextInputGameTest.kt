@@ -8,6 +8,7 @@ import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.integration.minecraft.fabric.MinecraftParityPresentation.closeFabricScreen
 import dev.s7a.strata.integration.minecraft.fabric.MinecraftParityPresentation.readRenderWork
+import dev.s7a.strata.integration.minecraft.fabric.WorldTestInput.nativeTextInputEnabled
 import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.modifier.initialFocus
 import dev.s7a.strata.modifier.onCharacterInput
@@ -159,12 +160,5 @@ internal class MinecraftNativeTextInputGameTest(
                 { check(nativeTextInputEnabled(minecraft).not()) { "The focus fixture retained native text input after cleanup." } },
             )
         }
-    }
-
-    private fun nativeTextInputEnabled(minecraft: Minecraft): Boolean {
-        val manager = minecraft.textInputManager()
-        val enabled = manager.javaClass.getDeclaredField("textInputEnabled")
-        check(enabled.trySetAccessible()) { "Native text-input state is inaccessible to the loaded test." }
-        return enabled.getBoolean(manager)
     }
 }

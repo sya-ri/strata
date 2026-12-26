@@ -20,7 +20,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
  */
 @Mixin(MouseHandler::class)
 private abstract class FabricUiMouseMixin {
-    @Inject(method = ["onScroll"], at = [At("HEAD")], cancellable = true)
+    // This read follows the native window check and precedes wheel sensitivity and hotbar accumulation.
+    @Inject(
+        method = ["onScroll"],
+        at = [At(value = "INVOKE", target = "Lnet/minecraft/client/Options;discreteMouseScroll()Lnet/minecraft/client/OptionInstance;")],
+        cancellable = true,
+        allow = 1,
+    )
     private fun strataBeginScroll(
         window: Long,
         horizontal: Double,

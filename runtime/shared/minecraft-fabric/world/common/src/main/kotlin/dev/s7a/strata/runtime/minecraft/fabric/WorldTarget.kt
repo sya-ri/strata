@@ -8,6 +8,7 @@ import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.runtime.minecraft.MinecraftUiHost
+import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.Minecraft
 import net.minecraft.world.level.ClipContext
@@ -21,16 +22,20 @@ internal class WorldTarget(
     private val host: MinecraftUiHost,
     private val viewport: IntSize,
     private val range: Double,
-    private val close: () -> Unit,
+    private val fail: () -> Unit,
 ) {
     private val outside = IntOffset(-1, -1)
     private var previous: IntOffset? = null
+    private var dispatching = false
+    private var resetPending = false
     var position = outside
         private set
+    val inside: Boolean get() = position.x in 0 until viewport.width && position.y in 0 until viewport.height
     var active = true
         private set
     var changed = false
-    val editing: Boolean get() = active && host.textInputFocus != null
+    val textFocus: RuntimeTextInputFocus? get() = if (active) host.textInputFocus else null
+    val editing: Boolean get() = textFocus != null
 
     /**
      * Keeps off-panel coordinates for captured drags, but never admits a press outside the viewport.
@@ -64,6 +69,7 @@ internal class WorldTarget(
         previous = position
         changed = false
         pointer(PointerEvent.Move(position))
+        if (previous == null) return
         if (button != null && from != null && from != position) {
             pointer(PointerEvent.Drag(position, button, position.x.toDouble() - from.x, position.y.toDouble() - from.y))
         }
@@ -87,12 +93,18 @@ internal class WorldTarget(
      */
     fun dispatch(operation: MinecraftUiHost.() -> InputResult): Boolean {
         if (active.not()) return false
-        return runCatching { host.operation() == InputResult.Consumed }.getOrElse { failure ->
-            close()
-            if ((failure is Exception).not()) throw failure
-            LoggerFactory.getLogger(WorldTarget::class.java).warn("Strata closed a world display after input failed", failure)
-            true
-        }
+        dispatching = true
+        val result = runCatching { host.operation() }
+        dispatching = false
+        val consumed =
+            result.getOrElse { failure ->
+                fail()
+                if ((failure is Exception).not()) throw failure
+                LoggerFactory.getLogger(WorldTarget::class.java).warn("Strata closed a world display after input failed", failure)
+                return true
+            }
+        if (resetPending) reset()
+        return consumed == InputResult.Consumed
     }
 
     /**
@@ -100,6 +112,9 @@ internal class WorldTarget(
      */
     fun reset() {
         previous = null
+        // A listener can open a native screen. Its init hook must not re-enter the current host call.
+        resetPending = dispatching
+        if (resetPending) return
         dispatch {
             resetInputState()
             InputResult.Ignored

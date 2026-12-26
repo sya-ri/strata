@@ -157,10 +157,11 @@ Within a pass the closest hit wins.
 The hit follows the rendered crosshair even when walking and camera effects shift the view.
 The viewport is rectangular, including transparent pixels, and the most recently opened panel wins at equal distance.
 Terrain blocks the ray unless `seeThrough` is enabled.
-An unhandled click or scroll continues to gameplay.
+An unhandled press or scroll continues to gameplay.
+A release-only listener still receives the release while targeted. It cannot suppress a gameplay press that already started.
 A handled press keeps the matching drag and release on that panel as the camera or panel moves.
 Click a text field to edit it and press Escape to clear focus.
-Opening a screen or losing window focus cancels interaction.
+Opening a screen or losing window focus cancels interaction. Click again to resume editing after returning to gameplay.
 Callbacks can close the panel, but switching a world panel to a screen or HUD and changing the gameplay input policy are unsupported.
 
 ## Switch presentation and close

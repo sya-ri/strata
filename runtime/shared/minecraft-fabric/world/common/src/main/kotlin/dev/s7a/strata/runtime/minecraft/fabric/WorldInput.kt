@@ -7,6 +7,7 @@ import dev.s7a.strata.input.KeyboardEvent
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.input.TextInputEvent
+import dev.s7a.strata.runtime.spi.RuntimeTextInputFocus
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.Minecraft
 
@@ -20,9 +21,9 @@ internal object WorldInput {
     private var distance = Double.POSITIVE_INFINITY
     private var hovered: WorldTarget? = null
     private var focused: WorldTarget? = null
-    private var capture: PointerButton? = null
+    private val presses = linkedMapOf<PointerButton, Boolean>()
     val hasFocus: Boolean get() = focused != null
-    var textFocus: ((Boolean) -> Unit)? = null
+    var textFocus: ((RuntimeTextInputFocus?) -> Unit)? = null
 
     /**
      * A focused editor or captured target still needs the latest layout outside the field of view.
@@ -52,15 +53,18 @@ internal object WorldInput {
      */
     fun finishFrame() {
         if (nearest == null && hovered == null && focused == null) return
-        val next = if (capture == null) nearest else hovered
+        val captured = if (presses.isEmpty()) null else presses.entries.firstOrNull { it.value }?.key
+        val next = if (captured == null) nearest else hovered
         nearest = null
         distance = Double.POSITIVE_INFINITY
         if (available().not()) return
         if (hovered !== next) {
+            presses.clear()
             hovered?.leave()
-            hovered = next?.takeIf { it.active }
+            hovered = next?.takeIf { it.active && available() }
         }
-        hovered?.move(capture)
+        hovered?.move(if (presses.isEmpty()) null else captured ?: presses.keys.first())
+        textFocus?.invoke(focused?.textFocus)
     }
 
     /**
@@ -74,28 +78,28 @@ internal object WorldInput {
         if (available().not()) return false
         val button = mapMinecraftButton(nativeButton) ?: return false
         if (down) return press(button)
-        if (capture != button) return false
-        capture = null
+        val consumed = presses.remove(button) ?: return false
         hovered?.let { it.pointer(PointerEvent.Release(it.position, button)) }
-        return true
+        // An ignored press reached vanilla. Its release must clear the native binding even if the UI handles it.
+        return consumed
     }
 
     private fun press(button: PointerButton): Boolean {
-        if (capture != null) return false
+        presses[button]?.let { return it }
         val target = hovered
         if (focused !== target) {
             focused?.reset()
             focused = null
-            textFocus?.invoke(false)
+            textFocus?.invoke(null)
         }
-        if (target == null) return false
+        if (target == null || target.inside.not()) return false
         // Text fields place the caret and acquire focus while allowing the press to bubble.
         val consumed = target.pointer(PointerEvent.Press(target.position, button)) || (button == PointerButton.Primary && target.editing)
-        if (consumed && target.active && available()) {
-            focused = target
-            capture = button
+        if (target.active && available() && hovered === target) {
+            presses[button] = consumed
+            if (consumed) focused = target
         }
-        textFocus?.invoke(focused?.editing == true)
+        textFocus?.invoke(focused?.textFocus)
         return consumed
     }
 
@@ -124,7 +128,7 @@ internal object WorldInput {
         }
         val editing = target.editing
         val consumed = target.dispatch { dispatchKeyboard(event) }
-        textFocus?.invoke(target.editing)
+        textFocus?.invoke(focused?.textFocus)
         // Vanilla must still clear bindings pressed before the field gained focus.
         return event is KeyboardEvent.Press && (editing || consumed)
     }
@@ -147,11 +151,11 @@ internal object WorldInput {
         }
         if (hovered === target) {
             hovered = null
-            capture = null
+            presses.clear()
         }
         if (focused === target) {
             focused = null
-            textFocus?.invoke(false)
+            textFocus?.invoke(null)
         }
     }
 
@@ -163,10 +167,10 @@ internal object WorldInput {
         val editor = focused
         hovered = null
         focused = null
-        capture = null
+        presses.clear()
         nearest = null
         distance = Double.POSITIVE_INFINITY
-        textFocus?.invoke(false)
+        textFocus?.invoke(null)
         current?.reset()
         if (editor !== current) editor?.reset()
     }

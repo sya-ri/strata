@@ -1,5 +1,6 @@
 package dev.s7a.strata.integration.minecraft.fabric
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.s7a.strata.component.Button
 import dev.s7a.strata.component.Slider
 import dev.s7a.strata.component.SliderState
@@ -8,11 +9,17 @@ import dev.s7a.strata.component.TextField
 import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
+import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.initialFocus
 import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.onCharacterInput
 import dev.s7a.strata.modifier.onHover
 import dev.s7a.strata.modifier.onMove
+import dev.s7a.strata.modifier.onPreedit
+import dev.s7a.strata.modifier.onPress
+import dev.s7a.strata.modifier.onRelease
 import dev.s7a.strata.modifier.onScroll
 import dev.s7a.strata.modifier.size
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
@@ -20,6 +27,7 @@ import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
 import dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle.FabricUiKeyMappingAccess
 import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.ui.UiDefinition
+import dev.s7a.strata.ui.UiSession
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 
@@ -47,6 +55,8 @@ internal object MinecraftWorldInputGameTest {
             }
         try {
             verifyButtons(context, panels)
+            verifyReleases(context, panels)
+            verifyCombinedButtons(context, panels)
             verifyOverlayInput(context, panels)
             verifyWalkingAim(context, panels)
             verifyDrag(context, panels)
@@ -93,6 +103,8 @@ internal object MinecraftWorldInputGameTest {
             check(hover.lastOrNull() == PointerHoverEvent.Enter) { "Crosshair did not enter the nearer button: $hover" }
             click(expectAttack = false)
             check(clicks == 1) { "Expected one world activation, got $clicks" }
+            WorldTestInput.scroll(foreignWindow = true)
+            check(scrolls == 0) { "An unrelated window scrolled the target." }
             WorldTestInput.scroll()
             check(scrolls == 1) { "Crosshair wheel did not reach the hovered panel." }
             val player = checkNotNull(Minecraft.getInstance().player)
@@ -118,6 +130,75 @@ internal object MinecraftWorldInputGameTest {
         } finally {
             WorldTestInput.button(false)
             access.strataClicks(previous)
+        }
+    }
+
+    private fun verifyReleases(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        var releases = 0
+        context.onClient {
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            val ui = UiDefinition { Spacer(Modifier.size(80, 20).onRelease { releases++ }) }
+            panels.add(ui.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+        }
+        context.waitTicks(3)
+        context.onClient {
+            click(expectAttack = true)
+            check(releases == 1) { "A release-only listener lost the matching release." }
+            val attack = Minecraft.getInstance().options.keyAttack
+            check(attack.isDown.not()) { "Release left a gameplay binding held." }
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
+        }
+    }
+
+    private fun verifyCombinedButtons(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        val pressed = mutableListOf<PointerButton>()
+        val released = mutableListOf<PointerButton>()
+        context.onClient {
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            val ui =
+                UiDefinition {
+                    Spacer(
+                        Modifier
+                            .size(80, 20)
+                            .onPress { event, _ ->
+                                pressed.add(event.button)
+                                InputResult.Consumed
+                            }.onRelease { event, _ ->
+                                released.add(event.button)
+                                InputResult.Consumed
+                            },
+                    )
+                }
+            panels.add(ui.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+        }
+        context.waitTicks(3)
+        context.onClient {
+            val options = Minecraft.getInstance().options
+            val attack = options.keyAttack as FabricUiKeyMappingAccess
+            val use = options.keyUse as FabricUiKeyMappingAccess
+            val attacks = attack.strataClicks()
+            val uses = use.strataClicks()
+            try {
+                WorldTestInput.button(true)
+                WorldTestInput.button(true, InputConstants.MOUSE_BUTTON_RIGHT)
+                check(attack.strataClicks() == attacks && use.strataClicks() == uses) { "A simultaneous press escaped to gameplay." }
+            } finally {
+                WorldTestInput.button(false, InputConstants.MOUSE_BUTTON_RIGHT)
+                WorldTestInput.button(false)
+                attack.strataClicks(attacks)
+                use.strataClicks(uses)
+            }
+            check(pressed == listOf(PointerButton.Primary, PointerButton.Secondary))
+            check(released == pressed.reversed()) { "Missing or duplicated release: $released" }
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
         }
     }
 
@@ -263,21 +344,80 @@ internal object MinecraftWorldInputGameTest {
         context: MinecraftCanvasTestContext,
         panels: MutableList<WorldDisplay>,
     ) {
+        var preedit: String? = null
+        var screen: UiSession? = null
+        val native = context.onClient { TextFieldState() }
+        val input =
+            Modifier.size(80, 20).onPreedit {
+                preedit = it.fullText
+                InputResult.Ignored
+            }
         val field =
             context.onClient {
                 val state = TextFieldState()
-                val editor = UiDefinition { TextField(state, modifier = Modifier.size(80, 20)) }
+                val editor =
+                    UiDefinition {
+                        val modifier =
+                            input.onCharacterInput {
+                                if (it.codePoint == 'X'.code) {
+                                    screen = UiDefinition { TextField(native, modifier = input.initialFocus()) }.open()
+                                    InputResult.Consumed
+                                } else {
+                                    InputResult.Ignored
+                                }
+                            }
+                        TextField(state, modifier = modifier)
+                    }
                 val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
                 panels.add(editor.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
                 state
             }
+        verifyFocusLoss(context, field) { preedit }
+        context.waitTicks(3)
+        try {
+            context.onClient {
+                click(expectAttack = false)
+                WorldTestInput.type('X'.code)
+                checkNotNull(screen)
+            }
+            context.waitTicks(4)
+            context.onClient {
+                preedit = null
+                WorldTestInput.typeSample { preedit }
+                check(native.value.singleOrNull() == '日' && field.value.isEmpty()) { "The native screen did not take over editing." }
+            }
+        } finally {
+            context.onClient { screen?.close() ?: Unit }
+        }
+        context.waitTicks(3)
+        context.onClient {
+            WorldTestInput.type('C'.code)
+            check(field.value.isEmpty()) { "Dismissing a screen refocused the world editor." }
+            click(expectAttack = false)
+            WorldTestInput.type('D'.code)
+            check(field.value.singleOrNull() == 'D') { "The original world panel no longer accepts input." }
+        }
+    }
+
+    private fun verifyFocusLoss(
+        context: MinecraftCanvasTestContext,
+        field: TextFieldState,
+        preedit: () -> String?,
+    ) {
         context.waitTicks(4)
         context.onClient {
             click(expectAttack = false)
-            WorldTestInput.type('A'.code)
-            check(field.value.singleOrNull() == 'A') { "Character did not reach the world text field." }
-            WorldTestInput.backspace()
+            WorldTestInput.typeSample(preedit)
+            check(field.value.singleOrNull() == '日') { "Character did not reach the world text field." }
+            WorldTestInput.key(InputConstants.KEY_BACKSPACE)
             check(field.value.isEmpty()) { "The world editor did not receive Backspace." }
+            WorldTestInput.key(InputConstants.KEY_ESCAPE)
+            WorldTestInput.type('A'.code)
+            check(context.currentScreen() == null && field.value.isEmpty()) { "Escape did not exit editing cleanly." }
+        }
+        context.waitTicks(3)
+        context.onClient {
+            click(expectAttack = false)
             context.setWindowFocused(false)
             context.setWindowFocused(true)
             WorldTestInput.type('B'.code)

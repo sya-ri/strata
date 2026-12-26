@@ -66,7 +66,7 @@ internal object FabricWorldDisplays {
             check(client.level === level && anchor.valid(level))
             // Vanilla memoizes render types by texture identifier. Recycle names after the last queued use.
             val slot = (0..slots.size).first { it !in slots }
-            val target = if (interactionRange == 0.0) null else WorldTarget(host, viewport, interactionRange, key::close)
+            val target = if (interactionRange == 0.0) null else WorldTarget(host, viewport, interactionRange) { retire(key, UiCloseReason.Failed) }
             active[key] = WorldPanel(level, anchor, sampling, style, host, slot, target)
             check(slots.add(slot))
             key.ready()

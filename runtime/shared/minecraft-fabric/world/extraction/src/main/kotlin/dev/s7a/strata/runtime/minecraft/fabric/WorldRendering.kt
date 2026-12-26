@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
  */
 @JvmSynthetic
 internal fun initializeWorldDisplays() {
-    WorldInput.textFocus = WorldTextFocus::setFocused
+    WorldTextFocus.install()
     val partialTick = RenderStateDataKey.create<Float>()
     WorldExtractionEvents.END_EXTRACTION.register { context ->
         val camera = context.camera() as WorldCameraClock

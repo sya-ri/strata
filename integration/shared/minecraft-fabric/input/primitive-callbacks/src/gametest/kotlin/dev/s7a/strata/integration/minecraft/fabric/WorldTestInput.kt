@@ -13,31 +13,43 @@ internal object WorldTestInput {
     /**
      * Delivers a native editing command and release.
      */
-    fun backspace() {
+    fun key(key: Int) {
         val client = Minecraft.getInstance()
         val keyboard = WorldCharacterTestAccess::class.java.cast(client.keyboardHandler)
         for (action in listOf(InputConstants.PRESS, InputConstants.RELEASE)) {
-            keyboard.strataTestKey(client.window.window, InputConstants.KEY_BACKSPACE, 0, action, 0)
+            keyboard.strataTestKey(client.window.window, key, 0, action, 0)
         }
     }
 
     /**
-     * Sends one native wheel notch.
+     * Sends one native wheel notch to the game window or a deliberately unrelated handle.
      */
-    fun scroll() {
+    fun scroll(foreignWindow: Boolean = false) {
         val client = Minecraft.getInstance()
         val mouse = FabricUiMouseAccess::class.java.cast(client.mouseHandler)
-        mouse.strataScroll(client.window.window, 0.0, 1.0)
+        val window = if (foreignWindow) 0L else client.window.window
+        mouse.strataScroll(window, 0.0, 1.0)
     }
 
     /**
-     * Sends a primary mouse action without relying on an operating system cursor.
+     * Sends a mouse action without relying on an operating system cursor.
      */
-    fun button(down: Boolean) {
+    fun button(
+        down: Boolean,
+        button: Int = InputConstants.MOUSE_BUTTON_LEFT,
+    ) {
         val client = Minecraft.getInstance()
         val action = if (down) InputConstants.PRESS else InputConstants.RELEASE
         val mouse = WorldButtonTestAccess::class.java.cast(client.mouseHandler)
-        mouse.strataTestButton(client.window.window, InputConstants.MOUSE_BUTTON_LEFT, action, 0)
+        mouse.strataTestButton(client.window.window, button, action, 0)
+    }
+
+    /**
+     * Verifies a direct Unicode commit on clients without native composition events.
+     */
+    fun typeSample(preedit: () -> String?) {
+        type('日'.code)
+        check(preedit() == null) { "Unexpected preedit during a direct character commit." }
     }
 
     /**
