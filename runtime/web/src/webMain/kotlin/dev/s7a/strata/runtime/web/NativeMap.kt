@@ -1,6 +1,7 @@
 package dev.s7a.strata.runtime.web
 
 import kotlin.js.JsAny
+import kotlin.js.JsName
 
 /**
  * Native storage keyed by object identity without Kotlin hashing or equality.

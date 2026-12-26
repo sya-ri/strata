@@ -2,6 +2,7 @@ package dev.s7a.strata.internal.platform
 
 import dev.s7a.strata.text.UiText
 import kotlin.js.JsAny
+import kotlin.js.JsName
 import kotlin.js.JsReference
 
 /**

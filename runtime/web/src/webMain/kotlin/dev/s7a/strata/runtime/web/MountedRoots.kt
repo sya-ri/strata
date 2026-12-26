@@ -1,6 +1,7 @@
 package dev.s7a.strata.runtime.web
 
 import org.w3c.dom.HTMLElement
+import kotlin.js.JsName
 
 /**
  * Tracks exclusive host ownership without keeping abandoned DOM trees alive.
