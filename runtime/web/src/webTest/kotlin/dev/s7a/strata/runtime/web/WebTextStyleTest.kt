@@ -1,10 +1,15 @@
 package dev.s7a.strata.runtime.web
 
+import dev.s7a.strata.component.Column
 import dev.s7a.strata.component.Text
 import dev.s7a.strata.component.TextShadow
 import dev.s7a.strata.component.TextStyle
+import dev.s7a.strata.geometry.Constraints
 import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
 import dev.s7a.strata.render.ArgbColor
+import dev.s7a.strata.runtime.spi.createRuntimeUiSession
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.TextOverflow
@@ -17,14 +22,88 @@ import org.w3c.dom.parsing.DOMParser
 import kotlin.js.toJsString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Checks Minecraft-compatible text colors in initial, adopted, and updated DOM for both themes.
+ * Checks fonts, line heights and Minecraft-compatible text colors in initial, adopted, and updated DOM for both themes.
  */
 internal class WebTextStyleTest {
+    @Test
+    @OptIn(InternalStrataRuntimeApi::class)
+    fun retainedFontAndLineHeightCanChangeIndependently() {
+        val root = document.createElement("div") as HTMLElement
+        val size = IntSize(120, 40)
+        val initial = WebPresentation(1, WebPresentation.Kind.Text, "Label", true, TextStyle.Normal)
+        val label = mutableStateOf(initial)
+        val session = createRuntimeUiSession { WebPrimitiveElement(label.value, size, { 1 }, Modifier, null) }
+        val renderer = WebDomRenderer(root)
+
+        fun render(presentation: WebPresentation): HTMLElement {
+            label.value = presentation
+            renderer.render(session.frame(Constraints.fixed(size.width, size.height)))
+            return root.firstElementChild as HTMLElement
+        }
+
+        try {
+            session.attach()
+            val element = render(initial)
+            val multiline = initial.copy(font = "18px monospace", lineHeight = 20, lineSpacing = 2)
+            assertSame(element, render(multiline))
+            assertEquals("18px", element.style.fontSize)
+            assertEquals("monospace", element.style.fontFamily)
+            assertEquals("22px", element.style.lineHeight)
+            assertSame(element, render(multiline.copy(lineSpacing = 5)))
+            assertEquals("25px", element.style.lineHeight)
+            assertSame(element, render(multiline.copy(font = "20px serif")))
+            assertEquals("20px", element.style.fontSize)
+            assertEquals("22px", element.style.lineHeight)
+            assertSame(element, render(initial))
+            assertEquals("16px", element.style.fontSize)
+            assertEquals("", element.style.lineHeight)
+        } finally {
+            renderer.close()
+            session.close()
+        }
+        assertFalse(root.hasChildNodes())
+    }
+
+    @Test
+    fun hydrationAppliesTheThemeFontOnceAndSiblingUpdatesPreserveInlineStyles() {
+        val viewport = IntSize(240, 64)
+        val title = mutableStateOf("First")
+
+        fun definition(): UiDefinition =
+            UiDefinition {
+                Column {
+                    Text(title.value)
+                    Text("Stable")
+                }
+            }
+
+        for (theme in WebTheme.entries) {
+            val root = document.createElement("div") as HTMLElement
+            root.innerHTML = renderWebHtml(definition(), viewport, theme)
+            val label = root.lastElementChild as HTMLElement
+            label.style.font = "italic 32px serif"
+            mountWeb(definition(), root, viewport, theme).use { host ->
+                assertSame(label, root.lastElementChild)
+                assertEquals("16px", label.style.fontSize)
+                assertEquals("normal", label.style.fontStyle)
+                assertEquals("", label.style.lineHeight)
+                assertFalse(
+                    label.changesInlineStyle {
+                        title.value += " updated"
+                        host.render(viewport)
+                    },
+                )
+                assertEquals(title.value, root.firstElementChild?.textContent)
+            }
+        }
+    }
+
     @Test
     fun bothThemesRenderTheDeclaredStyleAndRetainTheAdoptedTextNode() {
         val viewport = IntSize(200, 100)

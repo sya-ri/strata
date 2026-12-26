@@ -183,11 +183,12 @@ internal class WebEditorTest {
         val root = document.createElement("div") as HTMLElement
         checkNotNull(document.body).appendChild(root)
         val state = TextFieldState("scaled")
+        val title = mutableStateOf("Scaled")
         val host =
             mountWeb(
                 UiDefinition {
                     Column(Modifier.scaleToFit(IntSize(100, 80), allowUpscaling = true)) {
-                        Text("Scaled")
+                        Text(title.value)
                         TextField(state, IntSize(100, 20), key = ElementKey("scaled-editor"))
                     }
                 },
@@ -199,6 +200,19 @@ internal class WebEditorTest {
             input.focus()
             input.setSelectionRange(1, 3)
             assertEquals(200.0, input.getBoundingClientRect().width)
+            host.render(IntSize(200, 160))
+            assertFalse(
+                input.changesInlineStyle {
+                    title.value = "Edited"
+                    host.render(IntSize(200, 160))
+                },
+            )
+            val changes =
+                input.countAttributeChanges {
+                    title.value = "Scaled"
+                    host.render(IntSize(200, 160))
+                }
+            assertEquals(0, changes)
             host.render(IntSize(300, 240))
             assertSame(input, root.querySelector("input"))
             assertSame(input, document.activeElement)

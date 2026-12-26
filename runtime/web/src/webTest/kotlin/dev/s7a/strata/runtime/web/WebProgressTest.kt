@@ -57,6 +57,7 @@ internal class WebProgressTest {
             val element = root.firstElementChild as HTMLProgressElement
             assertEquals(1.0, element.max)
             assertEquals(0.25, element.value)
+            assertEquals(0, element.countAttributeChanges { host.render(IntSize(321, 100)) })
             progress.value = 2.0
             host.render(viewport)
             assertSame(element, root.firstElementChild)

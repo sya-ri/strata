@@ -79,9 +79,6 @@ internal class WebEditorDom : AutoCloseable {
         resources: WebUiResources,
     ) {
         val style = element.style
-        style.font = editor.font
-        style.padding = "3px"
-        style.border = "1px solid #777"
         style.lineHeight = "${(9L + editor.lineSpacing).coerceAtMost(Int.MAX_VALUE.toLong())}px"
         style.resize = "none"
         style.whiteSpace = if (editor.wrap) "pre-wrap" else "pre"
@@ -89,7 +86,9 @@ internal class WebEditorDom : AutoCloseable {
         val foreground = if (editor.enabled) editor.style.color else editor.style.disabledColor ?: editor.style.color
         style.color = cssColor(foreground.value)
         style.setProperty("pointer-events", "auto")
-        element.setAttribute("data-strata-editor", editor.identity.toString())
+        element.syncAttribute("data-strata-editor", editor.identity.toString())
+        element.syncAttribute("maxlength", editor.maxLength.toString())
+        element.syncAttribute("disabled", if (editor.enabled) null else "")
         if (editor.enabled.not() || editor.displayOnly) {
             element.removeAttribute("data-strata-composing")
             element.removeAttribute("data-strata-beforeinput")
@@ -107,11 +106,9 @@ internal class WebEditorDom : AutoCloseable {
         editor: WebEditorPresentation,
         composing: Boolean,
     ) {
-        element.type = fieldType
-        element.maxLength = editor.maxLength
-        element.disabled = editor.enabled.not()
+        element.syncAttribute("type", fieldType)
         if (composing) return
-        element.setAttribute("value", editor.value)
+        element.syncAttribute("value", editor.value)
         if (element.value == editor.value) return
         val start = element.selectionStart ?: 0
         val end = element.selectionEnd ?: start
@@ -124,9 +121,7 @@ internal class WebEditorDom : AutoCloseable {
         editor: WebEditorPresentation,
         composing: Boolean,
     ) {
-        element.maxLength = editor.maxLength
-        element.disabled = editor.enabled.not()
-        element.wrap = wrapMode(editor)
+        element.syncAttribute("wrap", wrapMode(editor))
         if (composing) return
         val start = element.selectionStart ?: 0
         val end = element.selectionEnd ?: start
@@ -144,6 +139,11 @@ internal class WebEditorDom : AutoCloseable {
         resources: WebUiResources,
     ) {
         val style = element.style
+        // The border shorthand resets the image on every update, even when its pixels and slices are unchanged.
+        style.borderStyle = "solid"
+        style.borderColor = "#777"
+        style.setProperty("border-image-width", "1")
+        style.setProperty("border-image-outset", "0")
         val appearance = editor.appearance
         if (appearance is TextInputAppearance.Custom) {
             style.setProperty("caret-color", cssColor(appearance.caretColor.value))
@@ -166,6 +166,9 @@ internal class WebEditorDom : AutoCloseable {
             style.setProperty("border-image-slice", "${border.top} ${border.right} ${border.bottom} ${border.left} fill")
             style.setProperty("border-image-repeat", "repeat")
         } else {
+            style.padding = "3px"
+            style.borderWidth = "1px"
+            style.backgroundColor = ""
             style.removeProperty("caret-color")
             style.removeProperty("border-image-source")
             style.removeProperty("border-image-slice")

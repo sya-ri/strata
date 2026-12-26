@@ -29,6 +29,7 @@ import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 /**
@@ -115,6 +116,7 @@ internal class WebImageViewportTest {
             }
             renderer.render(frame)
             val canvas = root.querySelector("canvas") as HTMLCanvasElement
+            assertFalse(canvas.changesInlineStyle { renderer.render(frame) })
             val extent = if (clipped) (if (kind == Kind.Scaled) 3 else 2) else 6
             assertEquals(extent * density, canvas.width)
             assertEquals(extent * density, canvas.height)

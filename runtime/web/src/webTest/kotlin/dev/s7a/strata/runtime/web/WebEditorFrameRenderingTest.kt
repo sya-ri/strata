@@ -24,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -52,6 +53,9 @@ internal class WebEditorFrameRenderingTest {
                 assertSame(input, root.querySelector("input"))
                 assertEquals("retained", input.value)
                 assertEquals("", input.style.getPropertyValue("border-image-source"))
+                assertEquals("1px", input.style.borderWidth)
+                assertEquals("3px", input.style.padding)
+                assertEquals("", input.style.backgroundColor)
             }
             current.value = custom
             host.render(size)
@@ -91,9 +95,14 @@ internal class WebEditorFrameRenderingTest {
                 assertContentEquals(image.copyArgb(), probe.lastPixels)
                 input.focus()
                 input.setSelectionRange(1, 3)
-                repeat(3) {
-                    revision.value += 1
-                    host.render(IntSize(220 + it, 100))
+                host.render(IntSize(200, 100))
+                repeat(3) { index ->
+                    assertFalse(
+                        input.changesInlineStyle {
+                            revision.value += 1
+                            host.render(IntSize(220 + index, 100))
+                        },
+                    )
                     assertSame(input, root.querySelector("input"))
                     assertEquals(1, input.selectionStart)
                     assertEquals(3, input.selectionEnd)

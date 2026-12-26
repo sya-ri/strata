@@ -18,6 +18,29 @@ internal fun HTMLElement.countAttributeChanges(action: () -> Unit): Int {
     }
 }
 
+/**
+ * Detects transient inline styles as well as final changes on one element.
+ * Ignore engines that report assignments without a change to the serialized style.
+ */
+internal fun HTMLElement.changesInlineStyle(action: () -> Unit): Boolean {
+    val original = getAttribute("style")
+    val observer = MutationObserver { _, _ -> }
+    try {
+        observer.observe(this, styleOptions())
+        action()
+        return original != getAttribute("style") || hadTransientStyle(observer, original)
+    } finally {
+        observer.disconnect()
+    }
+}
+
+private fun styleOptions(): MutationObserverInit = js("({attributes: true, attributeFilter: ['style'], attributeOldValue: true})")
+
+private fun hadTransientStyle(
+    observer: MutationObserver,
+    original: String?,
+): Boolean = js("observer.takeRecords().some(function(record) { return record.oldValue !== original })")
+
 // The generated initializer supplies a null attributeFilter, which browsers reject instead of treating as absent.
 private fun attributeOptions(): MutationObserverInit = js("({attributes: true, subtree: true})")
 

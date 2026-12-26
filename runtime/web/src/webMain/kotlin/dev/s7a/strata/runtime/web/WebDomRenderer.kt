@@ -16,8 +16,6 @@ import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLProgressElement
 import org.w3c.dom.HTMLTextAreaElement
 import org.w3c.dom.Text
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /**
  * Owns DOM nodes for exactly the current frame, indexed by retained presentation identity or decorative command position.
@@ -32,7 +30,10 @@ internal class WebDomRenderer(
     private var resources: WebUiResources? = WebUiResources(),
 ) : AutoCloseable {
     private var nodes = emptyMap<String, HTMLElement>()
-    private val owned = LinkedHashSet<HTMLElement>()
+
+    // One requested font per owned element. Adopted nodes start unknown, and release drops both the node and its font.
+    // Reading style.font cannot recover the shorthand once the independent line height has been cleared.
+    private val ownedFonts = LinkedHashMap<HTMLElement, String?>()
     private val editors = WebEditorDom()
     private var initialized = false
     private var stylesheet: HTMLElement? = null
@@ -70,7 +71,6 @@ internal class WebDomRenderer(
                     root.ownerDocument?.createElement(entry.tag) as HTMLElement
                 }
             element.syncAttribute("data-strata-node", entry.identity)
-            owned.add(element)
             element.syncAttribute("data-strata-theme", theme.token)
             update(element, entry, frame.size, budget)
             WebSemanticsDom.update(element, entry.semantic, entry.proxy, checkNotNull(resources))
@@ -112,7 +112,7 @@ internal class WebDomRenderer(
 
     override fun close() {
         editors.close()
-        owned.toList().forEach(::release)
+        ownedFonts.keys.toList().forEach(::release)
         nodes = emptyMap()
         stylesheet?.let { it.parentNode?.removeChild(it) }
         stylesheet = null
@@ -126,7 +126,7 @@ internal class WebDomRenderer(
     }
 
     private fun release(element: HTMLElement) {
-        owned.remove(element)
+        ownedFonts.remove(element)
         if (element is HTMLCanvasElement) {
             element.width = 0
             element.height = 0
@@ -180,7 +180,7 @@ internal class WebDomRenderer(
         }
         initial.filter { (it is HTMLElement).not() }.forEach { root.removeChild(it) }
         nodes = adopted
-        owned.addAll(adopted.values)
+        adopted.values.forEach { ownedFonts[it] = null }
     }
 
     private fun checkInitialControl(
@@ -225,20 +225,57 @@ internal class WebDomRenderer(
         viewport: IntSize,
         imageBudget: ImageBudget,
     ) {
-        val bounds = entry.bounds
         val style = element.style
+        val presentation = entry.presentation
+        val editor = entry.editor
+        val font = editor?.font ?: presentation?.font ?: theme.font
         style.position = "absolute"
         style.boxSizing = "border-box"
-        style.left = "${bounds.left}px"
-        style.top = "${bounds.top}px"
-        style.width = "${bounds.width}px"
-        style.height = "${bounds.height}px"
-        val presentation = entry.presentation
-        style.font = presentation?.font ?: theme.font
-        style.whiteSpace = "pre"
-        style.setProperty("clip-path", clipPath(bounds, entry.clip))
-        style.transform = ""
-        entry.scaled?.let { scaled ->
+        if (ownedFonts.put(element, font) != font) style.font = font
+        if (editor == null) {
+            if (entry.proxy.not()) style.backgroundColor = entry.background
+            style.whiteSpace = "pre"
+            style.lineHeight = presentation?.lineHeight?.let { "${it.toLong() + presentation.lineSpacing}px" }.orEmpty()
+        }
+        val image = entry.image
+        if (image != null) {
+            style.transform = ""
+            imageBudget.paint(element as HTMLCanvasElement, image, viewport, entry.clip)
+            return
+        }
+        place(element, entry)
+        if (editor != null) {
+            editors.update(element, editor, checkNotNull(resources))
+            return
+        }
+        if (entry.proxy.not()) {
+            textStyle(element, presentation)
+            style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
+        }
+        if (element.textContent != presentation?.displayLabel.orEmpty()) element.textContent = presentation?.displayLabel.orEmpty()
+        if (element is HTMLButtonElement) updateButton(element, entry)
+        if (element is HTMLProgressElement) {
+            element.syncAttribute("max", "1")
+            element.syncAttribute("value", presentation?.progress?.let(::webNumber))
+        }
+    }
+
+    private fun place(
+        element: HTMLElement,
+        entry: Entry,
+    ) {
+        val style = element.style
+        val scaled = entry.scaled
+        if (scaled == null) {
+            val bounds = checkNotNull(entry.bounds)
+            style.left = "${bounds.left}px"
+            style.top = "${bounds.top}px"
+            style.width = "${bounds.width}px"
+            style.height = "${bounds.height}px"
+            style.transformOrigin = ""
+            style.transform = ""
+            style.setProperty("clip-path", clipPath(bounds, entry.clip))
+        } else {
             val destination = scaled.destination
             val sx = destination.width / scaled.source.width
             val sy = destination.height / scaled.source.height
@@ -249,26 +286,6 @@ internal class WebDomRenderer(
             style.transformOrigin = "0 0"
             style.transform = "scale($sx,$sy)"
             style.setProperty("clip-path", scaledClipPath(scaled, entry.clip))
-        }
-        style.backgroundColor = entry.background
-        style.lineHeight = presentation?.lineHeight?.let { "${it.toLong() + presentation.lineSpacing}px" }.orEmpty()
-        val image = entry.image
-        if (image != null) {
-            imageBudget.paint(element as HTMLCanvasElement, image, viewport, entry.clip)
-            return
-        }
-        if (entry.editor != null) {
-            editors.update(element, entry.editor, checkNotNull(resources))
-            return
-        }
-        textStyle(element, presentation)
-        style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
-        if (element.textContent != presentation?.displayLabel.orEmpty()) element.textContent = presentation?.displayLabel.orEmpty()
-        if (element is HTMLButtonElement) updateButton(element, entry)
-        if (element is HTMLProgressElement) {
-            element.max = 1.0
-            val progress = presentation?.progress
-            if (progress == null) element.removeAttribute("value") else element.value = progress
         }
     }
 
@@ -320,16 +337,9 @@ internal class WebDomRenderer(
                     nativeEntry(command, clips.lastOrNull(), order)?.let(entries::add)
                 }
 
-                is DrawCommand.BlitImage -> {
-                    entries.add(Entry("d$index", "canvas", command.destination, clips.lastOrNull(), "", null, image = command, order = order))
-                }
-
-                is DrawCommand.BlitImagePixels -> {
-                    entries.add(Entry("d$index", "canvas", command.destination, clips.lastOrNull(), "", null, image = command, order = order))
-                }
-
-                is DrawCommand.SampledImage -> {
-                    entries.add(Entry("d$index", "canvas", enclosing(command.destination, frame.size), clips.lastOrNull(), "", null, image = command, order = order))
+                is DrawCommand.BlitImage, is DrawCommand.BlitImagePixels, is DrawCommand.SampledImage -> {
+                    // The rasterizer places the canvas on its clipped physical pixel boundaries.
+                    entries.add(Entry("d$index", "canvas", null, clips.lastOrNull(), "", null, image = command, order = order))
                 }
             }
         }
@@ -391,7 +401,7 @@ internal class WebDomRenderer(
     private data class Entry(
         val identity: String,
         val tag: String,
-        val bounds: IntRect,
+        val bounds: IntRect?,
         val clip: FloatRect?,
         val background: String,
         val presentation: WebPresentation?,
@@ -404,17 +414,6 @@ internal class WebDomRenderer(
     )
 
     private fun floating(bounds: IntRect): FloatRect = FloatRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
-
-    private fun enclosing(
-        bounds: FloatRect,
-        viewport: IntSize,
-    ): IntRect =
-        IntRect(
-            floor(bounds.left).toInt().coerceIn(0, viewport.width),
-            floor(bounds.top).toInt().coerceIn(0, viewport.height),
-            ceil(bounds.right).toInt().coerceIn(0, viewport.width),
-            ceil(bounds.bottom).toInt().coerceIn(0, viewport.height),
-        )
 
     private fun nativeEntry(
         command: DrawCommand.Platform,
@@ -478,7 +477,7 @@ internal class WebDomRenderer(
                 element.syncAttribute("data-strata-spaced", "")
                 style.setProperty("--strata-leading", "${webNumber(-presentation.lineSpacing / 2.0)}px")
             } else {
-                element.removeAttribute("data-strata-spaced")
+                element.syncAttribute("data-strata-spaced", null)
                 style.removeProperty("--strata-leading")
             }
             val foreground = if (presentation.enabled) presentation.style.color else presentation.style.disabledColor ?: presentation.style.color

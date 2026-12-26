@@ -65,6 +65,7 @@ internal object WebSemanticsDom {
             style.border = "0"
             style.padding = "0"
             style.color = "transparent"
+            style.textShadow = ""
             style.fontSize = "0px"
             style.outline = "none"
             style.boxShadow = "none"

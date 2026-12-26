@@ -28,6 +28,7 @@ internal class WebDomIdentityTest {
     @Test
     fun keyedReorderingRetainsNodesAndReinsertionGetsFreshOwnership() {
         val order = mutableStateOf(listOf(1, 2, 3))
+        val released = document.createElement("div")
         val definition =
             ScreenDefinition("Keyed") {
                 Column { order.value.forEach { item -> Text(item.toString(), key = ElementKey(item)) } }
@@ -42,10 +43,12 @@ internal class WebDomIdentityTest {
             assertSame(third, root.children.item(0))
             assertSame(first, root.children.item(1))
             assertNull(removed.parentNode)
+            released.appendChild(removed)
             order.value = listOf(3, 1, 2)
             host.render(viewport)
             assertNotSame(removed, root.children.item(2))
         }
+        assertEquals(1, released.childElementCount)
     }
 
     @Test

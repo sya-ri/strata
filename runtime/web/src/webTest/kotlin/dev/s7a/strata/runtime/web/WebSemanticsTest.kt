@@ -293,8 +293,14 @@ internal class WebSemanticsTest {
             }
         mountWeb(screen, root, viewport).use { host ->
             val labels = List(12) { index -> checkNotNull(root.children.item(index * 3 + 2)) }
-            prefix.value = "Next"
-            host.render(viewport)
+            val firstProxy = root.firstElementChild as HTMLButtonElement
+            assertFalse(
+                firstProxy.changesInlineStyle {
+                    prefix.value = "Next"
+                    host.render(viewport)
+                },
+            )
+            assertSame(firstProxy, root.firstElementChild)
             assertEquals(36, root.childElementCount)
             labels.forEachIndexed { index, label ->
                 val proxy = root.children.item(index * 3) as HTMLButtonElement
