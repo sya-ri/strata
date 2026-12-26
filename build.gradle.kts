@@ -2152,6 +2152,16 @@ subprojects {
     }
     minecraftFabricTargets.firstOrNull { target -> path == target.integrationProjectPath }?.let { target ->
         val nativeTests = target.canvasTestSourcePaths.map { sourcePath -> rootProject.file("$sourcePath/src/gametest") }
+        val gameTestMetadata = mapOf(
+            "version" to project.version.toString(),
+            "minecraftVersion" to target.version,
+            "integrationModId" to "strata-integration-${project.name.replace('.', '-')}",
+            "runtimeModId" to "strata",
+        )
+        tasks.withType<ProcessResources>().matching { it.name == "processGametestResources" }.configureEach {
+            inputs.properties(gameTestMetadata)
+            filesMatching("fabric.mod.json") { expand(gameTestMetadata) }
+        }
         val canvasTestDependencies = dependencies
         configurations.matching { it.name == "gametestCompileOnly" }.configureEach {
             canvasTestDependencies.add(name, target.mixinDependency)
@@ -2621,9 +2631,10 @@ subprojects {
                         configurations.getByName(if (target.remapped) "modImplementation" else "implementation")
                             .dependencies.single { it.group == "net.fabricmc.fabric-api" && it.name == "fabric-api" }.version,
                     )
+                val runtimeVersion = project.version.toString()
                 tasks.named<ProcessResources>("processResources") {
                     val properties = mapOf(
-                        "version" to project.version,
+                        "version" to runtimeVersion,
                         "fabricApi" to ">=$apiVersion",
                         "fabricLoader" to loaderVersion,
                         "minecraft" to target.version,
@@ -2638,6 +2649,7 @@ subprojects {
                     description = if (target.remapped) "Verifies the exact remapped Fabric mod metadata and nested common-runtime jars." else "Verifies the exact Fabric mod metadata and nested common-runtime jars."
                     dependsOn(archiveTask)
                     inputs.file(archiveTask.flatMap { task -> task.archiveFile })
+                    inputs.property("version", runtimeVersion)
                     inputs.property("fabricLoaderVersion", loaderVersion)
                     inputs.property("fabricApiVersion", apiVersion)
                     inputs.property("minecraftVersion", target.version)
@@ -2654,12 +2666,12 @@ subprojects {
                                     .sorted()
                             val expectedNestedNames =
                                 listOf(
-                                    "api-${project.version}.jar",
-                                    "core-${project.version}.jar",
-                                    "remote-${project.version}.jar",
-                                    "headless-${project.version}.jar",
-                                    "minecraft-${project.version}.jar",
-                                    "minecraft-fonts-lwjgl-${project.version}.jar",
+                                    "api-$runtimeVersion.jar",
+                                    "core-$runtimeVersion.jar",
+                                    "remote-$runtimeVersion.jar",
+                                    "headless-$runtimeVersion.jar",
+                                    "minecraft-$runtimeVersion.jar",
+                                    "minecraft-fonts-lwjgl-$runtimeVersion.jar",
                                 ).sorted()
                             check(nestedNames == expectedNestedNames) {
                                 "Fabric artifact must contain each common runtime jar exactly once: $nestedNames"
@@ -2679,7 +2691,7 @@ subprojects {
                             check(metadata["id"] == "strata") {
                                 "Fabric metadata must use the reserved module id."
                             }
-                            check(metadata["version"] == project.version.toString()) {
+                            check(metadata["version"] == runtimeVersion) {
                                 "Fabric metadata must contain the expanded project version."
                             }
                             check(metadata["environment"] == "*") {

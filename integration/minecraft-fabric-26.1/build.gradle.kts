@@ -1,10 +1,8 @@
 import dev.detekt.gradle.extensions.DetektExtension
-import groovy.json.JsonOutput
 import net.fabricmc.loom.task.prod.ClientProductionRunTask
 import org.gradle.api.tasks.Delete
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.bundling.Jar
-import org.gradle.language.jvm.tasks.ProcessResources
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
@@ -64,23 +62,6 @@ extensions.configure<SourceSetContainer> {
 }
 
 val gametestSourceSet = extensions.getByType<SourceSetContainer>().named("gametest")
-tasks.named<ProcessResources>("processGametestResources") {
-    val gameTestMixins = listOf("strata.canvas.tests.mixins.json")
-    inputs.property("version", project.version)
-    inputs.property("minecraftVersion", libs.versions.minecraft261)
-    inputs.property("integrationModId", "strata-integration-minecraft-fabric-26-1")
-    inputs.property("runtimeModId", "strata")
-    inputs.property("gameTestMixins", gameTestMixins)
-    filesMatching("fabric.mod.json") {
-        expand(
-            "version" to project.version,
-            "minecraftVersion" to libs.versions.minecraft261.get(),
-            "integrationModId" to "strata-integration-minecraft-fabric-26-1",
-            "runtimeModId" to "strata",
-            "gameTestMixins" to JsonOutput.toJson(gameTestMixins),
-        )
-    }
-}
 
 dependencies {
     minecraft(libs.minecraft261)

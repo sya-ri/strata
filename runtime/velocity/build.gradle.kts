@@ -17,9 +17,11 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--add-opens=java.base/java.util.concurrent=ALL-UNNAMED")
 }
 
+val pluginVersion = project.version.toString()
+
 tasks.processResources {
-    inputs.property("version", project.version)
-    filesMatching("velocity-plugin.json") { expand("version" to project.version) }
+    inputs.property("version", pluginVersion)
+    filesMatching("velocity-plugin.json") { expand("version" to pluginVersion) }
 }
 
 val pluginJar = tasks.register<Jar>("pluginJar") {
@@ -43,6 +45,7 @@ val verifyPluginJar = tasks.register("verifyPluginJar") {
     description = "Verifies the installable plugin descriptor, shared runtime dependencies, and platform API exclusion."
     val archive = pluginJar.flatMap { it.archiveFile }
     inputs.file(archive)
+    inputs.property("version", pluginVersion)
     doLast {
         ZipFile(archive.get().asFile).use { jar ->
             val entries = jar.entries().asSequence().toList()
@@ -66,7 +69,7 @@ val verifyPluginJar = tasks.register("verifyPluginJar") {
             check(names.none { name -> platformRoots.any(name::startsWith) }) { "Platform classes must not be shaded into the Velocity plugin." }
             val descriptor = jar.getInputStream(jar.getEntry("velocity-plugin.json")).bufferedReader().use { it.readText() }
             check(descriptor.contains("\"main\": \"dev.s7a.strata.runtime.velocity.StrataVelocityPlugin\""))
-            check(descriptor.contains("\"version\": \"${project.version}\""))
+            check(descriptor.contains("\"version\": \"$pluginVersion\""))
             entries.filter { it.isDirectory.not() }.forEach { entry ->
                 val crc = CRC32()
                 jar.getInputStream(entry).use { input ->
