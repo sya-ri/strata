@@ -217,17 +217,18 @@ private data class MinecraftFabricTarget(
 
     /** World pass, vertex emission and texture allocation evolve independently of HUD extraction. */
     enum class WorldFamily(vararg val sourceRoots: String) {
-        Legacy("immediate", "last", "buffered", "gl-depth", "through-type", "float", "legacy-vertex", "dynamic", "unnamed"),
-        Tracker("immediate", "last", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
-        FrameGraph("immediate", "frame-graph", "overlay-mixin", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
-        Named("immediate", "frame-graph", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "tracker", "vertex", "dynamic", "named"),
-        SubmitMixin("projection", "perspective", "submit-mixin", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
-        Submit("projection", "perspective", "submit", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
-        World("projection", "perspective", "submit", "world-camera", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
-        Extraction("projection", "extraction", "device-depth", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
-        Staged("projection", "extraction", "device-info-depth", "staged", "vertex", "dynamic", "sampler"),
-        Level("projection", "level", "device-info-depth", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
-        Provider("projection", "level", "device-info-depth", "always-on-top", "vertex", "provider"),
+        Classic("unfrozen", "immediate", "last", "buffered", "gl-depth", "through-type", "float", "legacy-vertex", "dynamic", "unnamed"),
+        Legacy("tick-rate", "immediate", "last", "buffered", "gl-depth", "through-type", "float", "legacy-vertex", "dynamic", "unnamed"),
+        Tracker("tick-rate", "immediate", "last", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
+        FrameGraph("tick-rate", "immediate", "frame-graph", "overlay-mixin", "buffered", "gl-depth", "through-type", "tracker", "vertex", "dynamic", "unnamed"),
+        Named("tick-rate", "immediate", "frame-graph", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "tracker", "vertex", "dynamic", "named"),
+        SubmitMixin("tick-rate", "projection", "perspective", "submit-mixin", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
+        Submit("tick-rate", "projection", "perspective", "submit", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
+        World("tick-rate", "projection", "perspective", "submit", "world-camera", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Extraction("tick-rate", "projection", "extraction", "device-depth", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Staged("tick-rate", "projection", "extraction", "device-info-depth", "staged", "vertex", "dynamic", "sampler"),
+        Level("tick-rate", "projection", "level", "device-info-depth", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
+        Provider("tick-rate", "projection", "level", "device-info-depth", "always-on-top", "vertex", "provider"),
     }
 
     /** Native HUD extraction signatures verified from the exact client archives. */
@@ -322,7 +323,7 @@ private val minecraftFabricTargets =
     listOf(
         MinecraftFabricTarget(
             version = libs.versions.minecraft120.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
+            worldFamily = MinecraftFabricTarget.WorldFamily.Classic,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.IdentifierBuffer,
@@ -349,7 +350,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1201.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
+            worldFamily = MinecraftFabricTarget.WorldFamily.Classic,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.IdentifierBuffer,
@@ -375,7 +376,7 @@ private val minecraftFabricTargets =
         ),
         MinecraftFabricTarget(
             version = libs.versions.minecraft1202.get(),
-            worldFamily = MinecraftFabricTarget.WorldFamily.Legacy,
+            worldFamily = MinecraftFabricTarget.WorldFamily.Classic,
             nativePacingFamily = MinecraftFabricTarget.NativePacingFamily.Legacy,
             uiFamily = MinecraftFabricTarget.UiFamily.Float,
             remoteNetworkFamily = MinecraftFabricTarget.RemoteNetworkFamily.CustomPayload,

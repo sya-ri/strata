@@ -13,7 +13,8 @@ import net.minecraft.world.phys.Vec3
 internal fun worldView(position: Vec3): WorldView {
     val client = Minecraft.getInstance()
     val camera = client.gameRenderer.mainCamera
-    return WorldView(position, camera.yRot, camera.xRot, camera.partialTickTime)
+    val time = (client.gameRenderer as WorldRenderClock).strataWorldTime(camera)
+    return WorldView(position, camera.yRot, camera.xRot, time)
 }
 
 /**

@@ -12,7 +12,7 @@ internal class WorldView(
     val camera: Vec3,
     private val yaw: Float,
     private val pitch: Float,
-    val partialTick: Float,
+    val time: WorldFrameTime,
 ) {
     /**
      * Subtract in double precision before crossing the float vertex boundary near the world border.

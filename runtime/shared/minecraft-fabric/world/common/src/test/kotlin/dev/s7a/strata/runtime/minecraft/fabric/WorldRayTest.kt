@@ -46,7 +46,7 @@ internal class WorldRayTest {
     @Test
     fun invertsEveryBillboardModeAtTheWorldBorder() {
         val origin = Vec3(29_999_000.0, 65.5, -29_999_000.0)
-        val view = WorldView(origin, 31f, -12f, 0.3f)
+        val view = WorldView(origin, 31f, -12f, WorldFrameTime(0.3f))
         for (mode in WorldDisplayStyle.Billboard.entries) {
             val style = WorldDisplayStyle(0.04f, mode, 170f, 14f)
             val transform = view.transform(origin.add(-1.0, 2.0, 4.0), style)

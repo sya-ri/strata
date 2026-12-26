@@ -12,6 +12,7 @@ internal class WorldPlacement(
     var anchor: WorldAnchor = initial
         private set
 
+    private var time = WorldFrameTime.Start
     private var fraction = 0f
     private var move: Move? = null
 
@@ -31,6 +32,7 @@ internal class WorldPlacement(
      * Advance whole ticks even when rendering skips frames. The next partial tick starts at zero.
      */
     fun tick() {
+        time = WorldFrameTime.Start
         fraction = 0f
         val current = move ?: return
         current.ticks++
@@ -38,16 +40,18 @@ internal class WorldPlacement(
     }
 
     /**
-     * Uses the camera's fractional tick for both entity attachment and motion between fixed points.
+     * Fixed moves use the camera clock, even when the previous attachment used another clock.
+     * Keep the last sample so detaching between frames starts at the displayed entity position.
      */
-    fun sample(partialTick: Float): Vec3 {
+    fun sample(frame: WorldFrameTime): Vec3 {
+        time = frame
         // Additional passes within a tick can use an earlier fraction. Never rewind a move.
-        fraction = if (move == null) partialTick else maxOf(fraction, partialTick)
+        fraction = if (move == null) frame.camera else maxOf(fraction, frame.camera)
         return center()
     }
 
     private fun center(): Vec3 {
-        val target = anchor.position(fraction)
+        val target = anchor.position(time)
         val current = move ?: return target
         val now = current.ticks + fraction.toDouble()
         if (current.end <= now) return target

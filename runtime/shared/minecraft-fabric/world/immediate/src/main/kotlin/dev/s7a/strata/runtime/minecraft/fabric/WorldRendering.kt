@@ -13,7 +13,7 @@ internal fun registerImmediateDisplays() {
     WorldRenderEvents.AFTER_ENTITIES.register { context ->
         if (FabricWorldDisplays.hasDisplays.not()) return@register
         val camera = context.camera()
-        val view = WorldView(camera.position, camera.yRot, camera.xRot, context.worldPartialTick())
+        val view = WorldView(camera.position, camera.yRot, camera.xRot, context.worldTime())
         val stack = checkNotNull(context.matrixStack())
         val projection = WorldProjection(context.projectionMatrix(), RenderSystem.getModelViewMatrix(), stack.last().pose(), Minecraft.getInstance().window.height)
         FabricWorldDisplays.render(view, projection) { quad ->

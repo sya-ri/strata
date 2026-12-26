@@ -19,8 +19,8 @@ internal class WorldViewTest {
             repeat(257) { index ->
                 val t = index / 256f
                 val camera = Vec3(border + t, 79.0, border - t)
-                val view = WorldView(camera, t * 360f, t * 180f - 90f, t)
-                val actual = view.transform(anchor.position(t), WorldDisplayStyle()).getTranslation(Vector3f())
+                val view = WorldView(camera, t * 360f, t * 180f - 90f, WorldFrameTime(t))
+                val actual = view.transform(anchor.position(view.time), WorldDisplayStyle()).getTranslation(Vector3f())
                 assertEquals(Vector3f(0.375f - t, 1.5f, t - 0.25f), actual)
             }
         }
@@ -34,7 +34,7 @@ internal class WorldViewTest {
         repeat(257) { index ->
             val t = index / 256f
             val position = origin.add(t.toDouble(), 0.5 * t, 0.25 * t)
-            val view = WorldView(position.add(0.0, 1.625, 0.0), 180f, 0f, t)
+            val view = WorldView(position.add(0.0, 1.625, 0.0), 180f, 0f, WorldFrameTime(t))
             val transform = view.transform(position.add(offset), style)
             assertEquals(Vector3f(-0.875f, 1f, 4.625f), transform.transformPosition(Vector3f(-32f, 16f, 0f)))
             assertEquals(Vector3f(1.125f, 0f, 4.625f), transform.transformPosition(Vector3f(32f, -16f, 0f)))
@@ -43,7 +43,7 @@ internal class WorldViewTest {
 
     @Test
     fun billboardTracksOnlyTheSelectedAxes() {
-        val view = WorldView(Vec3.ZERO, 90f, 30f, 0f)
+        val view = WorldView(Vec3.ZERO, 90f, 30f, WorldFrameTime(0f))
         val expected =
             mapOf(
                 Billboard.Fixed to Vector3f(0f, 0f, 1f),

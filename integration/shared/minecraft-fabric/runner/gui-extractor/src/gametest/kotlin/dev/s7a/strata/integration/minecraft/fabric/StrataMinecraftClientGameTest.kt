@@ -378,7 +378,7 @@ internal class StrataMinecraftClientGameTest {
         directJoin: HeadlessImage,
     ) {
         closeFabricScreen(context)
-        val lifetime = MinecraftWorldLifetimeGameTest(context)
+        val lifetime = MinecraftWorldLifetimeGameTest(context, output)
         val world = context.createSingleplayerWorld()
         val result =
             runCatching {

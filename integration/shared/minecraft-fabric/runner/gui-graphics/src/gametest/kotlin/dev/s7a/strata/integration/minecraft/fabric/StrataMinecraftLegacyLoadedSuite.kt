@@ -233,7 +233,7 @@ internal class StrataMinecraftLegacyLoadedSuite {
         profile: MinecraftUiProfile,
         output: Path,
     ) {
-        val lifetime = MinecraftWorldLifetimeGameTest(context)
+        val lifetime = MinecraftWorldLifetimeGameTest(context, output)
         context.createSingleplayerWorld().use { world ->
             world.awaitReady()
             val server = world.server

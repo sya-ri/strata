@@ -10,8 +10,11 @@ import dev.s7a.strata.ui.UiCloseReason
 import dev.s7a.strata.ui.UiDefinition
 import dev.s7a.strata.ui.UiSession
 import dev.s7a.strata.ui.UiSessionStatus
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.phys.Vec3
+import java.nio.file.Path
 
 /**
  * Exercises entity removal and level exit on the disposable integrated server.
@@ -19,6 +22,7 @@ import net.minecraft.world.phys.Vec3
  */
 internal class MinecraftWorldLifetimeGameTest(
     private val context: MinecraftLoadedTestContext,
+    private val output: Path,
 ) {
     private val size = IntSize(16, 16)
     private lateinit var fixed: WorldDisplay
@@ -33,11 +37,15 @@ internal class MinecraftWorldLifetimeGameTest(
             world.computeOnServer { server ->
                 val level = server.overworld()
                 val player = server.playerList.players.single()
-                val stand = ArmorStand(level, player.x, player.y, player.z + 2.0)
+                val stand = ArmorStand(level, player.x, player.y, player.z + 5.0)
+                stand.setNoGravity(true)
+                stand.customName = Component.literal("Armor stand").withStyle(ChatFormatting.LIGHT_PURPLE)
+                stand.isCustomNameVisible = true
                 check(level.addFreshEntity(stand))
                 stand.id
             }
         context.waitFor { it.level?.getEntity(id) != null }
+        MinecraftWorldTrackingGameTest.run(createMinecraftCanvasTestContext(context, output), world, id)
         val attached =
             context.computeOnClient { client ->
                 val entity = checkNotNull(client.level?.getEntity(id))

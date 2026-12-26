@@ -487,28 +487,28 @@ Tracks `FabricMinecraftWindowMixin` in each runtime's configured main sources.
 
 ## world
 
-| Minecraft | [`buffered`](../../runtime/shared/minecraft-fabric/world/buffered) | [`dynamic`](../../runtime/shared/minecraft-fabric/world/dynamic) | [`float`](../../runtime/shared/minecraft-fabric/world/float) | [`gl-depth`](../../runtime/shared/minecraft-fabric/world/gl-depth) | [`immediate`](../../runtime/shared/minecraft-fabric/world/immediate) | [`last`](../../runtime/shared/minecraft-fabric/world/last) | [`legacy-vertex`](../../runtime/shared/minecraft-fabric/world/legacy-vertex) | [`through-type`](../../runtime/shared/minecraft-fabric/world/through-type) | [`unnamed`](../../runtime/shared/minecraft-fabric/world/unnamed) | [`tracker`](../../runtime/shared/minecraft-fabric/world/tracker) | [`vertex`](../../runtime/shared/minecraft-fabric/world/vertex) | [`frame-graph`](../../runtime/shared/minecraft-fabric/world/frame-graph) | [`overlay-mixin`](../../runtime/shared/minecraft-fabric/world/overlay-mixin) | [`named`](../../runtime/shared/minecraft-fabric/world/named) | [`pipeline-depth`](../../runtime/shared/minecraft-fabric/world/pipeline-depth) | [`perspective`](../../runtime/shared/minecraft-fabric/world/perspective) | [`projection`](../../runtime/shared/minecraft-fabric/world/projection) | [`submit-mixin`](../../runtime/shared/minecraft-fabric/world/submit-mixin) | [`submit-type`](../../runtime/shared/minecraft-fabric/world/submit-type) | [`submit`](../../runtime/shared/minecraft-fabric/world/submit) | [`sampler`](../../runtime/shared/minecraft-fabric/world/sampler) | [`submit-types`](../../runtime/shared/minecraft-fabric/world/submit-types) | [`world-camera`](../../runtime/shared/minecraft-fabric/world/world-camera) | [`device-depth`](../../runtime/shared/minecraft-fabric/world/device-depth) | [`extraction`](../../runtime/shared/minecraft-fabric/world/extraction) | [`device-info-depth`](../../runtime/shared/minecraft-fabric/world/device-info-depth) | [`staged`](../../runtime/shared/minecraft-fabric/world/staged) | [`always-on-top`](../../runtime/shared/minecraft-fabric/world/always-on-top) | [`level`](../../runtime/shared/minecraft-fabric/world/level) | [`pearl-sampler`](../../runtime/shared/minecraft-fabric/world/pearl-sampler) | [`provider`](../../runtime/shared/minecraft-fabric/world/provider) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1.20 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.20.1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.20.2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.20.3 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.20.4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.20.5 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.20.6 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21 | ✓ | ✓ |  | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.1 | ✓ | ✓ |  | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.2 | ✓ | ✓ |  | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.3 | ✓ | ✓ |  | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.4 | ✓ | ✓ |  | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.5 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.6 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.7 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.8 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.9 | ✓ | ✓ |  |  |  |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.10 | ✓ | ✓ |  |  |  |  |  | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
-| 1.21.11 | ✓ | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  | ✓ | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
-| 26.1 | ✓ | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  | ✓ |  | ✓ |  |  |  | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |
-| 26.2 |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ |  |  |  | ✓ |  |  |  | ✓ | ✓ | ✓ |  |  |  |  |
-| 26.3 |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ | ✓ | ✓ |  |
-| 26.4 |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ | ✓ |  | ✓ |
+| Minecraft | [`buffered`](../../runtime/shared/minecraft-fabric/world/buffered) | [`dynamic`](../../runtime/shared/minecraft-fabric/world/dynamic) | [`float`](../../runtime/shared/minecraft-fabric/world/float) | [`gl-depth`](../../runtime/shared/minecraft-fabric/world/gl-depth) | [`immediate`](../../runtime/shared/minecraft-fabric/world/immediate) | [`last`](../../runtime/shared/minecraft-fabric/world/last) | [`legacy-vertex`](../../runtime/shared/minecraft-fabric/world/legacy-vertex) | [`through-type`](../../runtime/shared/minecraft-fabric/world/through-type) | [`unfrozen`](../../runtime/shared/minecraft-fabric/world/unfrozen) | [`unnamed`](../../runtime/shared/minecraft-fabric/world/unnamed) | [`tick-rate`](../../runtime/shared/minecraft-fabric/world/tick-rate) | [`tracker`](../../runtime/shared/minecraft-fabric/world/tracker) | [`vertex`](../../runtime/shared/minecraft-fabric/world/vertex) | [`frame-graph`](../../runtime/shared/minecraft-fabric/world/frame-graph) | [`overlay-mixin`](../../runtime/shared/minecraft-fabric/world/overlay-mixin) | [`named`](../../runtime/shared/minecraft-fabric/world/named) | [`pipeline-depth`](../../runtime/shared/minecraft-fabric/world/pipeline-depth) | [`perspective`](../../runtime/shared/minecraft-fabric/world/perspective) | [`projection`](../../runtime/shared/minecraft-fabric/world/projection) | [`submit-mixin`](../../runtime/shared/minecraft-fabric/world/submit-mixin) | [`submit-type`](../../runtime/shared/minecraft-fabric/world/submit-type) | [`submit`](../../runtime/shared/minecraft-fabric/world/submit) | [`sampler`](../../runtime/shared/minecraft-fabric/world/sampler) | [`submit-types`](../../runtime/shared/minecraft-fabric/world/submit-types) | [`world-camera`](../../runtime/shared/minecraft-fabric/world/world-camera) | [`device-depth`](../../runtime/shared/minecraft-fabric/world/device-depth) | [`extraction`](../../runtime/shared/minecraft-fabric/world/extraction) | [`device-info-depth`](../../runtime/shared/minecraft-fabric/world/device-info-depth) | [`staged`](../../runtime/shared/minecraft-fabric/world/staged) | [`always-on-top`](../../runtime/shared/minecraft-fabric/world/always-on-top) | [`level`](../../runtime/shared/minecraft-fabric/world/level) | [`pearl-sampler`](../../runtime/shared/minecraft-fabric/world/pearl-sampler) | [`provider`](../../runtime/shared/minecraft-fabric/world/provider) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.20 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.20.1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.20.2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.20.3 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.20.4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.20.5 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.20.6 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21 | ✓ | ✓ |  | ✓ | ✓ | ✓ |  | ✓ |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.1 | ✓ | ✓ |  | ✓ | ✓ | ✓ |  | ✓ |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.2 | ✓ | ✓ |  | ✓ | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.3 | ✓ | ✓ |  | ✓ | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.4 | ✓ | ✓ |  | ✓ | ✓ |  |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.5 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.6 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.7 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.8 | ✓ | ✓ |  |  | ✓ |  |  | ✓ |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.9 | ✓ | ✓ |  |  |  |  |  | ✓ |  |  | ✓ |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.10 | ✓ | ✓ |  |  |  |  |  | ✓ |  |  | ✓ |  | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |  |  |  |  |  |
+| 1.21.11 | ✓ | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  | ✓ |  | ✓ | ✓ | ✓ |  |  | ✓ | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| 26.1 | ✓ | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  | ✓ |  | ✓ |  | ✓ |  |  |  | ✓ | ✓ |  | ✓ | ✓ |  |  |  |  |  |  |
+| 26.2 |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  |  |  |  |  | ✓ |  |  |  | ✓ |  |  |  | ✓ | ✓ | ✓ |  |  |  |  |
+| 26.3 |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ | ✓ | ✓ |  |
+| 26.4 |  |  |  |  |  |  |  |  |  |  | ✓ |  | ✓ |  |  |  |  |  | ✓ |  |  |  |  |  |  |  |  | ✓ |  | ✓ | ✓ |  | ✓ |
