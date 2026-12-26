@@ -15,7 +15,7 @@ This compiler input belongs to the source identity; qualification must preserve 
 Common API and core tests run on JVM, JavaScript in Node.js and headless Chrome, and Wasm in headless Chrome.
 JVM-only concurrency tests continue to exercise real threads.
 The API, core and Web runtime share browser implementations in `webMain`.
-Run `./gradlew -Pstrata.webOnly=true :api:wasmJsBrowserTest :runtime:core:wasmJsBrowserTest :runtime:web:wasmJsBrowserTest :runtime:web:jsBrowserTest` to check Wasm and the browser host on both targets.
+Run `./gradlew "-Pstrata.webOnly=true" :api:wasmJsBrowserTest :runtime:core:wasmJsBrowserTest :runtime:web:wasmJsBrowserTest :runtime:web:jsBrowserTest` to check Wasm and the browser host on both targets.
 Published multiplatform modules also compile and package their common metadata during `check`, so target-specific implementations cannot conceal invalid shared declarations until publication.
 KMP documentation uses Dokka HTML in the conventional `javadoc` classifier because the Javadoc output plugin does not support multiplatform declarations.
 
