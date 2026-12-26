@@ -36,6 +36,15 @@ internal class WebResourceLoadingTest {
         }
 
     @Test
+    fun imageRoundTripPreservesRowsAndTranslucentChannels(): Promise<JsAny?> =
+        MainScope().promise {
+            val image = createDrawImage(IntSize(2, 2), intArrayOf(0x80ff00ff.toInt(), 0xff13579b.toInt(), 0x7f00ff00, 0x010000ff))
+            val decoded = loadWebImage(WebImageRasterizer.dataUrl(image), maxPixels = 4)
+            assertEquals(image, decoded)
+            null
+        }
+
+    @Test
     fun invalidFontsDoNotInstallAFace(): Promise<JsAny?> =
         MainScope().promise {
             val before = fontCount()

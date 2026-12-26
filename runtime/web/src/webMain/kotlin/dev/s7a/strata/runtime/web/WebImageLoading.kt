@@ -5,8 +5,6 @@ import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.render.createDrawImage
 import kotlinx.browser.document
 import kotlinx.coroutines.suspendCancellableCoroutine
-import org.khronos.webgl.Uint8ClampedArray
-import org.khronos.webgl.get
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLImageElement
@@ -53,15 +51,8 @@ public suspend fun loadWebImage(
                     try {
                         val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
                         context.drawImage(image, 0.0, 0.0)
-                        val rgba = context.getImageData(0.0, 0.0, width.toDouble(), height.toDouble()).data
-                        createDrawImage(
-                            IntSize(width, height),
-                            IntArray(width * height) { index ->
-                                val offset = index * 4
-                                (rgba.channel(offset + 3) shl 24) or (rgba.channel(offset) shl 16) or
-                                    (rgba.channel(offset + 1) shl 8) or rgba.channel(offset + 2)
-                            },
-                        )
+                        val pixels = WebImagePixels(context.getImageData(0.0, 0.0, width.toDouble(), height.toDouble()).data)
+                        createDrawImage(IntSize(width, height)) { x, y -> pixels[y * width + x] }
                     } finally {
                         canvas.width = 0
                         canvas.height = 0
@@ -81,6 +72,3 @@ public suspend fun loadWebImage(
         }
     }
 }
-
-// The Wasm binding exposes each unsigned canvas channel through a signed Byte.
-private fun Uint8ClampedArray.channel(index: Int): Int = this[index].toInt() and 255

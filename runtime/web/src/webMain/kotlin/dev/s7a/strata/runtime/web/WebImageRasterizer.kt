@@ -9,7 +9,6 @@ import dev.s7a.strata.render.SampledImageOrientation
 import dev.s7a.strata.runtime.render.DrawCommand
 import kotlinx.browser.document
 import kotlinx.browser.window
-import org.khronos.webgl.Uint8ClampedArray
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import kotlin.math.ceil
@@ -51,7 +50,6 @@ internal object WebImageRasterizer {
      * Rasterizes only covered pixel centers inside the viewport and clip, preserving the original source mapping.
      * Empty coverage releases the current bitmap without allocating image data; visible coverage retains the physical pixel budget.
      */
-    @Suppress("CyclomaticComplexMethod", "ComplexCondition", "LoopWithTooManyJumpStatements") // Half-open coverage and discard branches follow the portable sampled-image contract.
     fun draw(
         canvas: HTMLCanvasElement,
         image: DrawImage,
@@ -67,14 +65,10 @@ internal object WebImageRasterizer {
     ) {
         val scale = window.devicePixelRatio.takeIf { it.isFinite() && it <= MAX_AXIS }?.coerceAtLeast(1.0) ?: 1.0
 
-        fun edge(
-            value: Float,
-            extent: Int,
-        ): Double = ceil(value.toDouble().coerceIn(0.0, extent.toDouble()) * scale - 0.5)
-        val left = edge(maxOf(destination.left, clip?.left ?: destination.left), viewport.width)
-        val top = edge(maxOf(destination.top, clip?.top ?: destination.top), viewport.height)
-        val columns = edge(minOf(destination.right, clip?.right ?: destination.right), viewport.width) - left
-        val rows = edge(minOf(destination.bottom, clip?.bottom ?: destination.bottom), viewport.height) - top
+        val horizontal = SamplingAxis(destination.left, destination.right, clip?.left, clip?.right, viewport.width, scale, physicalSampling)
+        val vertical = SamplingAxis(destination.top, destination.bottom, clip?.top, clip?.bottom, viewport.height, scale, physicalSampling)
+        val columns = horizontal.length
+        val rows = vertical.length
         if (columns <= 0.0 || rows <= 0.0 || maxPixels <= 0) {
             canvas.width = 0
             canvas.height = 0
@@ -91,42 +85,51 @@ internal object WebImageRasterizer {
         canvas.height = 0
         canvas.width = width
         canvas.height = height
-        canvas.style.left = "${left / scale}px"
-        canvas.style.top = "${top / scale}px"
+        canvas.style.left = "${horizontal.origin / scale}px"
+        canvas.style.top = "${vertical.origin / scale}px"
         canvas.style.width = "${columns / scale}px"
         canvas.style.height = "${rows / scale}px"
         canvas.style.setProperty("image-rendering", "pixelated")
         val context = canvas.getContext("2d") as? CanvasRenderingContext2D ?: return
         val pixels = context.createImageData(width.toDouble(), height.toDouble())
-        val stepX = columns / width
-        val stepY = rows / height
-        val reverseX = orientation == SampledImageOrientation.FlipHorizontal || orientation == SampledImageOrientation.FlipBoth
-        val reverseY = orientation == SampledImageOrientation.FlipVertical || orientation == SampledImageOrientation.FlipBoth
-        val horizontal = SamplingAxis(destination.left, destination.right, scale, physicalSampling)
-        val vertical = SamplingAxis(destination.top, destination.bottom, scale, physicalSampling)
-        for (y in 0 until height) {
-            val centerY = top + (y + 0.5) * stepY
-            val py = centerY / scale
-            val fy = vertical.fraction(centerY, py)
-            for (x in 0 until width) {
-                val centerX = left + (x + 0.5) * stepX
-                val px = centerX / scale
-                if (px < destination.left || destination.right <= px || py < destination.top || destination.bottom <= py) continue
-                if (clip != null && (px < clip.left || clip.right <= px || py < clip.top || clip.bottom <= py)) continue
-                val fx = horizontal.fraction(centerX, px)
-                val sx = floor(if (reverseX) source.right - fx * source.width else source.left + fx * source.width).toInt().coerceIn(floor(source.left).toInt(), ceil(source.right).toInt() - 1)
-                val sy = floor(if (reverseY) source.bottom - fy * source.height else source.top + fy * source.height).toInt().coerceIn(floor(source.top).toInt(), ceil(source.bottom).toInt() - 1)
+        val sourceX = horizontal.texels(width, source.left, source.right, orientation.flipX)
+        val sourceY = vertical.texels(height, source.top, source.bottom, orientation.flipY)
+        rasterize(WebImagePixels(pixels.data), image, sourceX, sourceY, tint, cutoff)
+        context.putImageData(pixels, 0.0, 0.0)
+    }
+
+    private fun rasterize(
+        output: WebImagePixels,
+        image: DrawImage,
+        sourceX: IntArray,
+        sourceY: IntArray,
+        tint: ArgbColor,
+        cutoff: Float,
+    ) {
+        val untinted = tint == ArgbColor(-1)
+        val tintAlpha = tint.value ushr 24
+        for (y in sourceY.indices) {
+            val sy = sourceY[y]
+            if (sy < 0) continue
+            val offset = y * sourceX.size
+            for (x in sourceX.indices) {
+                val sx = sourceX[x]
+                if (sx < 0) continue
                 val argb = image.argbAt(sx, sy)
-                val alpha = (argb ushr 24) / 255.0 * (tint.value ushr 24) / 255.0
-                if (alpha < cutoff) continue
-                val offset = (y * width + x) * 4
-                writeChannel(pixels.data, offset, (argb ushr 16 and 255) * (tint.value ushr 16 and 255) / 255.0)
-                writeChannel(pixels.data, offset + 1, (argb ushr 8 and 255) * (tint.value ushr 8 and 255) / 255.0)
-                writeChannel(pixels.data, offset + 2, (argb and 255) * (tint.value and 255) / 255.0)
-                writeChannel(pixels.data, offset + 3, alpha * 255.0)
+                if (cutoff <= 0f || cutoff <= (argb ushr 24) / 255.0 * tintAlpha / 255.0) {
+                    output[offset + x] = if (untinted) argb else tinted(argb, tint.value)
+                }
             }
         }
-        context.putImageData(pixels, 0.0, 0.0)
+    }
+
+    private fun tinted(
+        argb: Int,
+        tint: Int,
+    ): Int {
+        // Products divided by 255 never land on a half-integer, so this matches Uint8ClampedArray rounding.
+        fun channel(shift: Int): Int = ((argb ushr shift and 255) * (tint ushr shift and 255) + 127) / 255
+        return (channel(24) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
     }
 
     // Keep the original mapping across clipping and bitmap budget changes. An exact grid avoids
@@ -134,21 +137,52 @@ internal object WebImageRasterizer {
     private class SamplingAxis(
         private val start: Float,
         end: Float,
-        scale: Double,
+        clipStart: Float?,
+        clipEnd: Float?,
+        viewport: Int,
+        private val scale: Double,
         private val physical: Boolean,
     ) {
+        private val lower = maxOf(start, clipStart ?: start)
+        private val upper = minOf(end, clipEnd ?: end)
+        val origin = edge(lower, viewport)
+        val length = edge(upper, viewport) - origin
         private val extent = end - start
         private val first = start * scale
         private val last = end * scale
-        private val aligned = physical && alignedEdge(first, start, scale) && alignedEdge(last, end, scale)
+        private val aligned = physical && alignedEdge(first, start) && alignedEdge(last, end)
+
+        private fun edge(
+            value: Float,
+            viewport: Int,
+        ): Double = ceil(value.toDouble().coerceIn(0.0, viewport.toDouble()) * scale - 0.5)
 
         private fun alignedEdge(
             pixel: Double,
             logical: Float,
-            scale: Double,
         ): Boolean = pixel == floor(pixel) && pixel / scale == logical.toDouble()
 
-        fun fraction(
+        // Each bounded axis is sampled once per draw. Negative indices leave uncovered centers transparent.
+        fun texels(
+            count: Int,
+            sourceStart: Float,
+            sourceEnd: Float,
+            reversed: Boolean,
+        ): IntArray {
+            val step = length / count
+            val span = sourceEnd - sourceStart
+            val minimum = floor(sourceStart).toInt()
+            val maximum = ceil(sourceEnd).toInt() - 1
+            return IntArray(count) { index ->
+                val center = origin + (index + 0.5) * step
+                val logical = center / scale
+                if (logical < lower || upper <= logical) return@IntArray -1
+                val distance = fraction(center, logical) * span
+                floor(if (reversed) sourceEnd - distance else sourceStart + distance).toInt().coerceIn(minimum, maximum)
+            }
+        }
+
+        private fun fraction(
             center: Double,
             logical: Double,
         ): Double {
@@ -188,12 +222,11 @@ internal object WebImageRasterizer {
             canvas.height = image.size.height
             val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
             val pixels = context.createImageData(image.size.width.toDouble(), image.size.height.toDouble())
-            image.copyArgb().forEachIndexed { index, argb ->
-                val offset = index * 4
-                writeChannel(pixels.data, offset, (argb ushr 16 and 255).toDouble())
-                writeChannel(pixels.data, offset + 1, (argb ushr 8 and 255).toDouble())
-                writeChannel(pixels.data, offset + 2, (argb and 255).toDouble())
-                writeChannel(pixels.data, offset + 3, (argb ushr 24).toDouble())
+            val output = WebImagePixels(pixels.data)
+            for (y in 0 until image.size.height) {
+                for (x in 0 until image.size.width) {
+                    output[y * image.size.width + x] = image.argbAt(x, y)
+                }
             }
             context.putImageData(pixels, 0.0, 0.0)
             canvas.toDataURL()
@@ -203,9 +236,3 @@ internal object WebImageRasterizer {
         }
     }
 }
-
-private fun writeChannel(
-    data: Uint8ClampedArray,
-    index: Int,
-    value: Double,
-): Unit = js("data[index] = value")

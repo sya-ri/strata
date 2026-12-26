@@ -12,6 +12,7 @@ import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
+import org.khronos.webgl.Uint8ClampedArray
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
@@ -214,6 +215,46 @@ internal class WebImageRasterizerTest {
     }
 
     @Test
+    fun untintedSamplesPreserveStraightRgbaBeforeCanvasPremultiplication() {
+        assertEquals(
+            listOf(155, 222, 243, 0, 155, 222, 243, 127, 155, 222, 243, 128, 155, 222, 243, 255),
+            submittedChannels(ArgbColor(-1), 0f),
+        )
+    }
+
+    @Test
+    fun cutoffUsesUnroundedAlphaEvenWhenAdjacentSamplesQuantizeToTheSameByte() {
+        val tint = ArgbColor(0x80807f33.toInt())
+        assertEquals(
+            listOf(78, 111, 49, 0, 78, 111, 49, 64, 78, 111, 49, 64, 78, 111, 49, 128),
+            submittedChannels(tint, 0f),
+        )
+        // 127 * 128 / 255² is just below one quarter, while 128 * 128 / 255² is above it.
+        assertEquals(
+            listOf(0, 0, 0, 0, 0, 0, 0, 0, 78, 111, 49, 64, 78, 111, 49, 128),
+            submittedChannels(tint, 0.25f),
+        )
+    }
+
+    private fun submittedChannels(
+        tint: ArgbColor,
+        cutoff: Float,
+    ): List<Int> {
+        val size = IntSize(2, 2)
+        val image = createDrawImage(size, intArrayOf(0x009bdef3, 0x7f9bdef3, 0x809bdef3.toInt(), 0xff9bdef3.toInt()))
+        val canvas = document.createElement("canvas") as HTMLCanvasElement
+        val bounds = FloatRect(0f, 0f, 2f, 2f)
+        var channels = emptyList<Int>()
+        captureChannels(canvas.getContext("2d") as CanvasRenderingContext2D) { data ->
+            channels = List(data.length) { data.unsigned(it) }
+        }
+        withDensity(1) {
+            WebImageRasterizer.draw(canvas, image, bounds, bounds, size, null, tint, cutoff, SampledImageOrientation.Normal)
+        }
+        return channels
+    }
+
+    @Test
     fun alphaCutoffStillDiscardsSamplesAfterCropping() {
         val image = createDrawImage(IntSize(1, 1), intArrayOf(0x40ffffff))
         val canvas = document.createElement("canvas") as HTMLCanvasElement
@@ -225,6 +266,11 @@ internal class WebImageRasterizerTest {
         }
     }
 }
+
+private fun captureChannels(
+    context: CanvasRenderingContext2D,
+    receive: (Uint8ClampedArray) -> Unit,
+): Unit = js("context.putImageData = function(pixels) { receive(pixels.data) }")
 
 private fun rejectPixelStorage(
     canvas: HTMLCanvasElement,
