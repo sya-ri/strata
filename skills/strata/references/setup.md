@@ -165,12 +165,15 @@ Import `dev.s7a.strata.runtime.minecraft.fabric.open` there and keep reusable de
 
 - On the client thread in a loaded level, open a fresh definition with `val panel = ui.open(position = center, viewport = size)` or `ui.open(entity = target, offset = offset, viewport = size)`.
   Use a `Vec3` center or world-axis offset in blocks and a positive `IntSize` in logical pixels.
+  Each dimension plus two border texels must fit the device texture limit.
 - Keep the returned `WorldDisplay`. Use `panel.moveTo(center, durationTicks = 20)` for a linear move, omit the duration to jump, or call `panel.follow(target, offset)` to attach it to an entity.
   Reuse the same handle to preserve state. Call `panel.close()` when finished. Leaving the level or losing the tracked entity closes it permanently.
 - Pass `style = WorldDisplayStyle(...)` at open or replace `panel.style` with `panel.style.copy(...)`.
   Choose `Billboard.Fixed`, `Vertical`, `Horizontal` or `Center` under `WorldDisplayStyle`. Set `yaw`, `pitch`, `blocksPerPixel`, `seeThrough` and `affectedByLight` independently.
+  Face the front toward the player. With fixed orientation, yaw 0 faces south and yaw 180 faces north.
 - Panels are passive by default. Set a positive `interactionRange` in blocks at open for crosshair hover, clicks, dragging, scrolling and focused editing.
-  Use standard controls and modifiers. Unhandled presses and wheel events reach gameplay. Escape clears focus.
+  Use standard controls and modifiers. A see-through panel takes priority over ordinary panels and accepts input through terrain.
+  Unhandled presses and wheel events reach gameplay. Escape clears focus. Opening a screen also ends world editing.
   Use a screen for a free cursor, native inventory drawing or a GPU canvas.
 - Verify the [world panel examples](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md#place-a-ui-in-the-world) in a loaded client.
   Strafe, turn, approach the panel and move the target. Check occlusion, the actual crosshair hit and gameplay fallback.

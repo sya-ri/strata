@@ -189,10 +189,18 @@ internal class StrataSkillPipelineTest {
         listOf(readme, modrinthProject, setup).forEach { document -> assertTrue(document.contains(fencedExample)) }
         assertReadmeInstallationVersion(readme, releaseVersion)
         listOf(modrinthProject, setup).forEach { document -> assertExactReleaseVersion(document, releaseVersion) }
-        assertTrue(setup.contains("## Fabric world panels"))
-        assertTrue(setup.contains("dev.s7a.strata.runtime.minecraft.fabric.open"))
-        assertTrue(setup.contains("modCompileOnly"))
-        assertTrue(setup.contains("interactionRange"))
+        val panels = setup.substringAfter("## Fabric world panels", "").substringBefore("\n## ")
+        listOf(
+            "dev.s7a.strata.runtime.minecraft.fabric.open",
+            "modCompileOnly",
+            "ui.open(position = center, viewport = size)",
+            "ui.open(entity = target, offset = offset, viewport = size)",
+            "panel.moveTo(center, durationTicks = 20)",
+            "panel.follow(target, offset)",
+            "panel.style.copy",
+            "interactionRange",
+            "panel.close()",
+        ).forEach { example -> assertTrue(panels.contains(example), "Missing world panel guidance for $example") }
         assertTrue(setup.contains("\"strata\": \">=$releaseVersion\""))
     }
 

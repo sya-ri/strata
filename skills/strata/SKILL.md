@@ -11,8 +11,8 @@ license: MIT
 Write UI declarations against `strata-api`; keep host opening, platform services, and preview harnesses at their integration boundaries.
 Use the same application definition factory for Minecraft, Web, and Headless.
 Check the project's selected Strata version and its public signatures before writing code; do not invent overloads or use runtime implementation APIs in ordinary UI.
-For a panel anchored to a block position or a moving entity, use the [Fabric world panel opening boundary](references/setup.md#fabric-world-panels).
-Keep the returned handle for movement and style changes. Enable crosshair input only when requested.
+For a panel anchored to world coordinates or a moving entity, use the [Fabric world panel opening boundary](references/setup.md#fabric-world-panels).
+Keep the returned handle for movement and style changes. Set a positive `interactionRange` for controls the player should operate with the crosshair.
 
 ## Choose the screen before the colors
 
