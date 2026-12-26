@@ -25,7 +25,7 @@ internal class WorldProjectionTest {
         fun radius(
             depth: Float,
             projection: WorldProjection = display,
-        ): Float = projection.edgeRadius(Matrix4f().translation(0f, 0f, -depth), 0.03125f)
+        ): Float = projection.edgeRadius(projection.depth(Matrix4f().translation(0f, 0f, -depth)), 0.03125f)
 
         assertEquals(0.5f, radius(16f))
         assertEquals(0.5f, radius(4f), 0.00001f)
@@ -33,7 +33,7 @@ internal class WorldProjectionTest {
         assertEquals(0.1875f, radius(2f), 0.00001f)
         assertEquals(0.078125f, radius(1f), 0.00001f)
         assertEquals(radius(1f), radius(2f, zoomed))
-        assertEquals(radius(1f), display.edgeRadius(Matrix4f().translation(1f, 0f, -2f), 0.0625f))
+        assertEquals(radius(1f), display.edgeRadius(display.depth(Matrix4f().translation(1f, 0f, -2f)), 0.0625f))
     }
 
     @Test

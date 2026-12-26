@@ -66,9 +66,10 @@ internal class WorldPanel(
         target?.changed = raster.changed(commands)
         val edges = raster.present(commands, scratch, texture::upload)
         val transform = view.transform(center, style)
-        val radius = projection.edgeRadius(transform, style.blocksPerPixel)
+        val depth = projection.depth(transform)
+        val radius = projection.edgeRadius(depth, style.blocksPerPixel)
         val pos = BlockPos.containing(center)
-        return WorldQuad(location, style.seeThrough, light(pos), tint(pos), sampling, transform, edges, radius)
+        return WorldQuad(location, style.seeThrough, light(pos), tint(pos), sampling, transform, depth, edges, radius)
     }
 
     private fun light(pos: BlockPos): Int {

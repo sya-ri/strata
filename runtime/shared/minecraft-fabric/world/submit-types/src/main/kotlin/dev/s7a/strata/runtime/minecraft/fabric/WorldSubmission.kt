@@ -11,11 +11,12 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 internal fun WorldQuad.submit(
     stack: PoseStack,
     collector: SubmitNodeCollector,
+    order: Int,
 ) {
     if (seeThrough) {
         deferOverlay(stack)
     } else {
-        collector.submitCustomGeometry(stack, RenderTypes.text(location), ::emit)
+        collector.order(order).submitCustomGeometry(stack, RenderTypes.text(location), ::emit)
     }
 }
 

@@ -12,8 +12,9 @@ internal class WorldQuad(
     val seeThrough: Boolean,
     val light: Int,
     val tint: Int,
-    private val sampling: WorldSampling,
+    val sampling: WorldSampling,
     val transform: Matrix4f,
+    val depth: Float,
     private val edges: WorldEdges?,
     private val radius: Float,
 ) {

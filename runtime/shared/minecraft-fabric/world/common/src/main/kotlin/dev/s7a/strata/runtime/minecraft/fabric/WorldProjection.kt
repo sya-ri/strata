@@ -15,7 +15,7 @@ internal class WorldProjection(
     pose: Matrix4fc,
     screenHeight: Int,
 ) {
-    private val clip = Matrix4f(projection).mul(modelView).mul(pose)
+    val clip: Matrix4fc = Matrix4f(projection).mul(modelView).mul(pose)
     private val focalLength = abs(projection.m11()) * (screenHeight * 0.5f)
 
     /**
@@ -54,13 +54,17 @@ internal class WorldProjection(
         )
 
     /**
+     * Camera-axis depth for stable back-to-front composition without radial sorting artifacts.
+     */
+    fun depth(transform: Matrix4f): Float = clip.m03() * transform.m30() + clip.m13() * transform.m31() + clip.m23() * transform.m32() + clip.m33()
+
+    /**
      * Narrows the blend above four screen pixels per texel using projected depth and the actual zoom.
      */
     fun edgeRadius(
-        transform: Matrix4f,
+        depth: Float,
         blocksPerPixel: Float,
     ): Float {
-        val depth = clip.m03() * transform.m30() + clip.m13() * transform.m31() + clip.m23() * transform.m32() + clip.m33()
         val footprint = abs(depth) / (blocksPerPixel * focalLength)
         return (footprint + 4f * footprint * footprint).coerceIn(0.0001f, 0.5f)
     }

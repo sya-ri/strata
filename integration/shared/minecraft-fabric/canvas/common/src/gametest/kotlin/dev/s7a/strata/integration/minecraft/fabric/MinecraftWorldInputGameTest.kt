@@ -47,6 +47,7 @@ internal object MinecraftWorldInputGameTest {
             }
         try {
             verifyButtons(context, panels)
+            verifyOverlayInput(context, panels)
             verifyWalkingAim(context, panels)
             verifyDrag(context, panels)
             verifyEditor(context, panels)
@@ -117,6 +118,35 @@ internal object MinecraftWorldInputGameTest {
         } finally {
             WorldTestInput.button(false)
             access.strataClicks(previous)
+        }
+    }
+
+    private fun verifyOverlayInput(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        var overlay = 0
+        var ordinary = 0
+        context.onClient {
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            val above = UiDefinition { Button("Above", width = 80, modifier = Modifier.onActivate { overlay++ }) }
+            val below = UiDefinition { Button("Below", width = 80, modifier = Modifier.onActivate { ordinary++ }) }
+            val style = WorldDisplayStyle(seeThrough = true)
+            panels.add(above.open(eye.add(0.0, 0.0, 5.0), size, style, interactionRange = 6.0))
+            panels.add(below.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 6.0))
+        }
+        context.waitTicks(3)
+        context.onClient {
+            click(expectAttack = false)
+            check(overlay == 1 && ordinary == 0) { "The visible overlay lost input to a depth-tested panel." }
+            panels.first().style = WorldDisplayStyle()
+        }
+        context.waitTicks(3)
+        context.onClient {
+            click(expectAttack = false)
+            check(overlay == 1 && ordinary == 1) { "Restoring depth testing did not restore nearest-hit input." }
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
         }
     }
 

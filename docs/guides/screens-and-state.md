@@ -118,6 +118,7 @@ Detailed images with more than 1,024 horizontal color changes across distinct co
 Angles are in degrees. Zero yaw faces south and positive pitch tips the face downward.
 By default terrain occludes the panel and the center samples block and sky light.
 With `seeThrough = true`, panels draw over terrain and clouds. Transparent areas still show the world behind them.
+Within each pass panels draw back to front by center depth, with newer panels on top at equal depth.
 The native see-through shader bypasses the lightmap, so Strata applies local brightness as a grayscale tint.
 Set `affectedByLight = false` for full brightness in either mode.
 
@@ -150,7 +151,9 @@ fun dismissButton(position: Vec3): WorldDisplay {
 }
 ```
 
-Aim at the nearest interactive panel to hover.
+Aim at an interactive panel to hover.
+See-through panels take priority over ordinary panels, matching their overlay pass.
+Within a pass the closest hit wins.
 The hit follows the rendered crosshair even when walking and camera effects shift the view.
 The viewport is rectangular, including transparent pixels, and the most recently opened panel wins at equal distance.
 Terrain blocks the ray unless `seeThrough` is enabled.

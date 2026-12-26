@@ -12,6 +12,7 @@ import dev.s7a.strata.runtime.minecraft.fabric.open
 import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.client.Minecraft
+import net.minecraft.world.phys.Vec3
 import javax.imageio.ImageIO
 
 /**
@@ -25,6 +26,14 @@ internal object MinecraftWorldVisibilityGameTest {
      * Borrows the display suite's panel list, camera pose and viewport. The caller releases every panel.
      */
     fun run(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        verifyHiddenUpdates(context, panels)
+        verifyOverlaps(context, panels)
+    }
+
+    private fun verifyHiddenUpdates(
         context: MinecraftCanvasTestContext,
         panels: MutableList<WorldDisplay>,
     ) {
@@ -54,6 +63,40 @@ internal object MinecraftWorldVisibilityGameTest {
         }
         context.waitTicks(3)
         val image = ImageIO.read(context.takeScreenshot("strata-world-return", IntSize(640, 480)).toFile())
-        check((160..220).any { y -> image.getRGB(320, y) and 0xE0E0E0 == 0x00E0E0 }) { "A returning panel did not show its latest content." }
+        check((image.getRGB(320, 199) and 0xE0E0E0) == 0x00E0E0) { "A returning panel did not show its latest content." }
+    }
+
+    private fun verifyOverlaps(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        context.onClient {
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            val front = ArgbColor(0xFF00FFFF.toInt())
+            val back = ArgbColor(0xFFFF00FF.toInt())
+
+            fun add(
+                center: Vec3,
+                color: ArgbColor,
+                through: Boolean,
+            ) {
+                val marker = UiDefinition { Spacer(Modifier.size(size.width, size.height).background(color)) }
+                panels.add(marker.open(center, size, style.copy(seeThrough = through)))
+            }
+
+            // A native renderer may group submissions by texture in arbitrary map order.
+            val top = eye.add(0.0, 0.6, 5.0)
+            repeat(6) { add(top, back, false) }
+            add(top, front, false)
+            val bottom = eye.add(0.0, -0.6, 5.0)
+            add(bottom, front, true)
+            add(eye.add(0.0, -0.72, 6.0), back, true)
+        }
+        context.waitTicks(4)
+        val frame = ImageIO.read(context.takeScreenshot("strata-world-overlap", IntSize(640, 480)).toFile())
+        check((frame.getRGB(320, 199) and 0xE0E0E0) == 0x00E0E0) { "Equal-depth panels lost opening order." }
+        check((frame.getRGB(320, 281) and 0xE0E0E0) == 0x00E0E0) { "A farther see-through panel covered a nearer one." }
     }
 }

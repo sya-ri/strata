@@ -23,10 +23,11 @@ internal fun worldView(position: Vec3): WorldView {
 internal fun WorldQuad.submit(
     stack: PoseStack,
     collector: SubmitNodeCollector,
+    order: Int,
 ) {
     if (seeThrough) {
         deferOverlay(stack)
     } else {
-        collector.submitCustomGeometry(stack, RenderType.text(location), ::emit)
+        collector.order(order).submitCustomGeometry(stack, RenderType.text(location), ::emit)
     }
 }

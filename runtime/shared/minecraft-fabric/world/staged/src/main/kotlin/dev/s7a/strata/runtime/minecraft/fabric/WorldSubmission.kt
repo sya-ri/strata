@@ -13,11 +13,13 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 internal fun WorldQuad.submit(
     stack: PoseStack,
     collector: SubmitNodeCollector,
+    order: Int,
 ) {
     val type = if (seeThrough) RenderTypes.textSeeThrough(location) else RenderTypes.text(location)
-    val phase = if (seeThrough) (collector.order(0) as? SubmitNodeCollection)?.alwaysOnTop else null
+    val layer = collector.order(order)
+    val phase = if (seeThrough) (layer as? SubmitNodeCollection)?.alwaysOnTop else null
     if (phase == null) {
-        collector.submitCustomGeometry(stack, type, ::emit)
+        layer.submitCustomGeometry(stack, type, ::emit)
     } else {
         phase.submit(CustomFeatureRenderer.Submit(stack.last().copy(), type, ::emit))
     }

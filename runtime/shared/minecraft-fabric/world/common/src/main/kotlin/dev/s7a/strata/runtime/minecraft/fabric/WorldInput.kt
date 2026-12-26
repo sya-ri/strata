@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft
  */
 internal object WorldInput {
     private var nearest: WorldTarget? = null
+    private var overlay = false
     private var distance = Double.POSITIVE_INFINITY
     private var hovered: WorldTarget? = null
     private var focused: WorldTarget? = null
@@ -29,7 +30,8 @@ internal object WorldInput {
     fun isFocused(target: WorldTarget?): Boolean = target != null && focused === target
 
     /**
-     * Selects the nearest eligible plane. The last drawn panel wins a tie.
+     * Overlay geometry is drawn above depth-tested panels. Within a pass the nearest eligible plane
+     * wins, with equal distances resolved in opening order.
      */
     fun consider(
         target: WorldTarget,
@@ -37,8 +39,10 @@ internal object WorldInput {
         quad: WorldQuad,
     ) {
         val depth = target.project(ray, quad) ?: return
-        if (depth <= distance) {
+        val takesPriority = if (quad.seeThrough == overlay) depth <= distance else quad.seeThrough
+        if (nearest == null || takesPriority) {
             distance = depth
+            overlay = quad.seeThrough
             nearest = target
         }
     }
