@@ -189,6 +189,10 @@ internal class StrataSkillPipelineTest {
         listOf(readme, modrinthProject, setup).forEach { document -> assertTrue(document.contains(fencedExample)) }
         assertReadmeInstallationVersion(readme, releaseVersion)
         listOf(modrinthProject, setup).forEach { document -> assertExactReleaseVersion(document, releaseVersion) }
+        assertTrue(setup.contains("## Fabric world panels"))
+        assertTrue(setup.contains("dev.s7a.strata.runtime.minecraft.fabric.open"))
+        assertTrue(setup.contains("modCompileOnly"))
+        assertTrue(setup.contains("interactionRange"))
         assertTrue(setup.contains("\"strata\": \">=$releaseVersion\""))
     }
 

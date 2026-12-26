@@ -1,6 +1,6 @@
 ---
 name: strata
-description: Design, implement, refactor or review Strata Minecraft screens, menus, HUDs and previews. Use for visual fit, vanilla or custom art direction, layout, controls, state and host boundaries in Strata UI declarations.
+description: Design, implement, refactor or review Strata Minecraft screens, menus, HUDs, world panels and previews. Use for layout, visual fit, controls, state, host boundaries and crosshair interaction in Strata UI.
 license: MIT
 ---
 
@@ -11,6 +11,8 @@ license: MIT
 Write UI declarations against `strata-api`; keep host opening, platform services, and preview harnesses at their integration boundaries.
 Use the same application definition factory for Minecraft, Web, and Headless.
 Check the project's selected Strata version and its public signatures before writing code; do not invent overloads or use runtime implementation APIs in ordinary UI.
+For a panel anchored to a block position or a moving entity, use the [Fabric world panel opening boundary](references/setup.md#fabric-world-panels).
+Keep the returned handle for movement and style changes. Enable crosshair input only when requested.
 
 ## Choose the screen before the colors
 
@@ -83,6 +85,7 @@ Run the type-aware task for the changed source set, such as `detektMain`; a succ
 | Task | Reference |
 | --- | --- |
 | Dependencies, Fabric/Paper/Velocity opening, Web or Headless setup | [setup](references/setup.md) |
+| World position, entity offsets, interpolation, billboards and crosshair input | [Fabric world panels](references/setup.md#fabric-world-panels) |
 | Detekt authoring-rule installation and type-aware verification | [setup](references/setup.md#detekt-authoring-checks) |
 | Component choice and exact overload | [components](references/components.md) |
 | Modifier order, parent scopes, state/binding signatures | [modifiers and layout](references/modifiers-and-layout.md) |

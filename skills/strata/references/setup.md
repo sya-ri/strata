@@ -9,7 +9,8 @@ Use the same Strata release on both ends and select the Fabric runtime for the c
 
 | Host | Public opening API | State and handler owner |
 | --- | --- | --- |
-| Fabric | `UiDefinition.open()` | Client thread |
+| Fabric screen or HUD | `UiDefinition.open()` | Client thread |
+| Fabric world panel | `UiDefinition.open(position = …, viewport = …)` or `open(entity = …, viewport = …)` | Client thread with a loaded level |
 | Paper / Folia | `Strata.open(ownerPlugin, player) { definition }` | Paper primary thread or the player's Folia region |
 | Velocity | `Strata.open(ownerPlugin, player) { definition }` | Strata's dedicated proxy UI thread |
 
@@ -155,6 +156,25 @@ For Paper, import the `dev.s7a.strata.paper.open` extension from `paper-api` and
 See the [UI session guide](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) for categories, visibility, game input, and migration.
 
 See [Authoring patterns](patterns.md) for state, input, and resource ownership.
+
+## Fabric world panels
+
+Check that the selected Fabric runtime exposes `WorldDisplay`.
+In the client integration module, add the same `maven.modrinth:strata-ui` coordinate from the installation example to `compileOnly` on unobfuscated targets or `modCompileOnly` on remapped targets.
+Import `dev.s7a.strata.runtime.minecraft.fabric.open` there and keep reusable definitions free of Minecraft types.
+
+- On the client thread in a loaded level, open a fresh definition with `val panel = ui.open(position = center, viewport = size)` or `ui.open(entity = target, offset = offset, viewport = size)`.
+  Use a `Vec3` center or world-axis offset in blocks and a positive `IntSize` in logical pixels.
+- Keep the returned `WorldDisplay`. Use `panel.moveTo(center, durationTicks = 20)` for a linear move, omit the duration to jump, or call `panel.follow(target, offset)` to attach it to an entity.
+  Reuse the same handle to preserve state. Call `panel.close()` when finished. Leaving the level or losing the tracked entity closes it permanently.
+- Pass `style = WorldDisplayStyle(...)` at open or replace `panel.style` with `panel.style.copy(...)`.
+  Choose `Billboard.Fixed`, `Vertical`, `Horizontal` or `Center` under `WorldDisplayStyle`. Set `yaw`, `pitch`, `blocksPerPixel`, `seeThrough` and `affectedByLight` independently.
+- Panels are passive by default. Set a positive `interactionRange` in blocks at open for crosshair hover, clicks, dragging, scrolling and focused editing.
+  Use standard controls and modifiers. Unhandled presses and wheel events reach gameplay. Escape clears focus.
+  Use a screen for a free cursor, native inventory drawing or a GPU canvas.
+- Verify the [world panel examples](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md#place-a-ui-in-the-world) in a loaded client.
+  Strafe, turn, approach the panel and move the target. Check occlusion, the actual crosshair hit and gameplay fallback.
+
 
 ## Paper, Folia, and Velocity installation
 

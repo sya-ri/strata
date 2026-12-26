@@ -31,7 +31,9 @@ Use the host-specific opening boundary for [Paper and Folia](paper.md), [Velocit
 
 ## Place a UI in the world
 
-On a Fabric client with a loaded level, import the Fabric `open` extension and pass the initial position or entity when opening a `UiDefinition`.
+In the Fabric client module, add the same `maven.modrinth:strata-ui` coordinate from the [installation example](../../README.md#fabric-client-and-server) to `compileOnly` on unobfuscated targets or `modCompileOnly` on remapped targets.
+The world overloads live in the matching Fabric runtime. Reusable UI declarations can still compile against `strata-api` alone.
+With a loaded level, import the Fabric `open` extension and pass the initial position or entity when opening a `UiDefinition`.
 The anchor locates the center of the viewport in blocks.
 For example, this sign is two blocks wide and half a block tall, regardless of GUI scale.
 
