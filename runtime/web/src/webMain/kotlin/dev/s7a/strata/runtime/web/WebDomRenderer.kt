@@ -200,9 +200,9 @@ internal class WebDomRenderer(
             }
             if (slider != null) {
                 checkMarkup(
-                    element.getAttribute("aria-valuenow") == slider.value.toString() &&
-                        element.getAttribute("aria-valuemin") == slider.minimum.toString() &&
-                        element.getAttribute("aria-valuemax") == slider.maximum.toString(),
+                    element.getAttribute("aria-valuenow") == webNumber(slider.value) &&
+                        element.getAttribute("aria-valuemin") == webNumber(slider.minimum) &&
+                        element.getAttribute("aria-valuemax") == webNumber(slider.maximum),
                 ) { "Initial web HTML does not match the slider." }
             }
             val disabled = entry.semantic?.semantics?.disabled ?: (entry.presentation?.enabled != true)
@@ -267,10 +267,10 @@ internal class WebDomRenderer(
         if (element.textContent != presentation?.displayLabel.orEmpty()) element.textContent = presentation?.displayLabel.orEmpty()
         if (element is HTMLButtonElement) {
             presentation?.slider?.let { slider ->
-                element.setAttribute("aria-valuemin", slider.minimum.toString())
-                element.setAttribute("aria-valuemax", slider.maximum.toString())
-                element.setAttribute("aria-valuenow", slider.value.toString())
-                style.setProperty("--strata-position", "${(slider.fraction * 100.0).toString().removeSuffix(".0")}%")
+                element.setAttribute("aria-valuemin", webNumber(slider.minimum))
+                element.setAttribute("aria-valuemax", webNumber(slider.maximum))
+                element.setAttribute("aria-valuenow", webNumber(slider.value))
+                style.setProperty("--strata-position", "${webNumber(slider.fraction * 100.0)}%")
             }
             element.type = "button"
             style.textDecoration = if (presentation?.underlined == true) "underline" else ""
@@ -466,7 +466,7 @@ internal class WebDomRenderer(
             // CSS splits leading above and below each line. Remove the first half-gap without changing the retained text node.
             if (0 < presentation.lineSpacing) {
                 element.setAttribute("data-strata-spaced", "")
-                style.setProperty("--strata-leading", "${-presentation.lineSpacing / 2.0}px")
+                style.setProperty("--strata-leading", "${webNumber(-presentation.lineSpacing / 2.0)}px")
             } else {
                 element.removeAttribute("data-strata-spaced")
                 style.removeProperty("--strata-leading")

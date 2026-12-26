@@ -89,3 +89,9 @@ internal data class WebPresentation(
         Progress("progress", SemanticsRole.ProgressBar),
     }
 }
+
+/**
+ * Serializes DOM numbers using ECMAScript formatting so both browser targets can adopt the same HTML.
+ * Kotlin/Wasm can emit a trailing decimal or a different exponent for the same value.
+ */
+internal fun webNumber(value: Double): String = js("String(value)")

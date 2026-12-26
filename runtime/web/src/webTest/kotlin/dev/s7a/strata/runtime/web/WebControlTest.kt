@@ -126,6 +126,32 @@ internal class WebControlTest {
         }
 
     @Test
+    fun sliderAdoptsNumbersWrittenByJavaScriptAndPreservesTheirSpelling() =
+        withRoot { root ->
+            val state = SliderState(0.0, -1e-7..1e21)
+
+            fun screen() = UiDefinition { Slider("Range", state) }
+
+            root.innerHTML = renderWebHtml(screen(), viewport)
+            val button = root.firstElementChild as HTMLButtonElement
+            // A JavaScript build can supply the initial document for a Wasm application.
+            button.setAttribute("aria-valuemin", "-1e-7")
+            button.setAttribute("aria-valuemax", "1e+21")
+            button.setAttribute("aria-valuenow", "0")
+            mountWeb(screen(), root, viewport).use { host ->
+                assertSame(button, root.firstElementChild)
+                assertEquals("-1e-7", button.getAttribute("aria-valuemin"))
+                assertEquals("1e+21", button.getAttribute("aria-valuemax"))
+                assertEquals("0", button.getAttribute("aria-valuenow"))
+                assertEquals("0", button.getAttribute("aria-valuetext"))
+                state.value = 1e-7
+                host.render(viewport)
+                assertEquals("1e-7", button.getAttribute("aria-valuenow"))
+                assertEquals("1e-7", button.getAttribute("aria-valuetext"))
+            }
+        }
+
+    @Test
     fun sliderMapsInclusiveEdgesAndExposesTheSnappedValue() =
         withRoot { root ->
             val slider = SliderState(0.0, -Double.MAX_VALUE..Double.MAX_VALUE, steps = 1)
@@ -143,20 +169,20 @@ internal class WebControlTest {
             mountWeb(screen(), root, viewport).use {
                 assertSame(button, root.firstElementChild)
                 assertEquals("slider", button.getAttribute("role"))
-                assertEquals((-Double.MAX_VALUE).toString(), button.getAttribute("aria-valuemin"))
-                assertEquals(Double.MAX_VALUE.toString(), button.getAttribute("aria-valuemax"))
+                assertEquals(-Double.MAX_VALUE, button.getAttribute("aria-valuemin")?.toDouble())
+                assertEquals(Double.MAX_VALUE, button.getAttribute("aria-valuemax")?.toDouble())
                 root.pointer("pointerdown", 0)
                 assertEquals(-Double.MAX_VALUE, slider.value)
                 root.pointer("pointermove", 100)
                 assertEquals(Double.MAX_VALUE, slider.value)
                 root.pointer("pointermove", 200)
                 root.pointer("pointerup", 200)
-                assertEquals(Double.MAX_VALUE.toString(), button.getAttribute("aria-valuenow"))
+                assertEquals(Double.MAX_VALUE, button.getAttribute("aria-valuenow")?.toDouble())
                 assertEquals("100%", button.style.getPropertyValue("--strata-position"))
                 button.focus()
                 button.dispatchEvent(KeyboardEvent("keydown", KeyboardEventInit(code = "ArrowLeft", bubbles = true, cancelable = true)))
                 assertEquals(listOf(-Double.MAX_VALUE, Double.MAX_VALUE, 0.0), changes)
-                assertEquals(0.0.toString(), button.getAttribute("aria-valuetext"))
+                assertEquals("0", button.getAttribute("aria-valuetext"))
             }
         }
 

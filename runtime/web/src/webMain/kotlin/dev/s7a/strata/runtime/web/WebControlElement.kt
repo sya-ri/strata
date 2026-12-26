@@ -97,7 +97,7 @@ internal class WebControlElement(
         override fun semantics(scope: SemanticsScope) {
             val presentation = current.control.snapshot()
             val label = UiText.Literal(presentation.label)
-            val value = if (current.control is WebControl.Cycle) label else presentation.slider?.let { UiText.Literal(it.value.toString()) }
+            val value = if (current.control is WebControl.Cycle) label else presentation.slider?.let { UiText.Literal(webNumber(it.value)) }
             scope.emit(Semantics(label, presentation.kind.role, value = value, checked = presentation.checked, disabled = presentation.enabled.not()))
         }
 
