@@ -84,7 +84,9 @@ internal class JmhEvidenceConventionsFunctionalTest {
             assertEquals(workingDir, receipt.getProperty("workingDir"))
             assertEquals(expected.selector, arguments[2])
             assertEquals(listOf("-bm", "avgt", "-wi", "3", "-w", "1s", "-i", "5", "-r", "1s", "-f", "1", "-t", "1", "-tu", "us", "-foe", "true", "-prof", "gc"), arguments.drop(3).take(20))
-            assertEquals(expected.jvmArguments, arguments.drop(23))
+            assertEquals(23, arguments.size)
+            val nativeArgs = receipt.getProperty("jvmArguments").lines().filter { it.startsWith("--enable-native-access=") || it.startsWith("--add-exports=java.base/jdk.internal.misc=") }
+            assertEquals(expected.nativeArguments, nativeArgs)
             val manifest = Properties().apply { Files.newBufferedReader(Path.of(receipt.getProperty("strata.performance.inputs"))).use(::load) }
             assertEquals(setOf("fixture:control:1:control-1.jar"), manifest.stringPropertyNames())
             val library = Path.of(manifest.values.single() as String)
@@ -207,6 +209,7 @@ internal class JmhEvidenceConventionsFunctionalTest {
             package fixture;
             import java.io.InputStream;
             import java.io.OutputStream;
+            import java.lang.management.ManagementFactory;
             import java.nio.charset.StandardCharsets;
             import java.nio.file.Files;
             import java.nio.file.Path;
@@ -214,6 +217,7 @@ internal class JmhEvidenceConventionsFunctionalTest {
             public class Probe {
                 public static void main(String[] args) throws Exception {
                     Properties receipt = new Properties();
+                    receipt.setProperty("jvmArguments", String.join("\n", ManagementFactory.getRuntimeMXBean().getInputArguments()));
                     receipt.setProperty("arguments", Files.readString(Path.of(System.getProperty("fixture.arguments"))));
                     receipt.setProperty("child.arguments", String.join("\n", args));
                     receipt.setProperty("classpath", System.getProperty("java.class.path"));
@@ -284,6 +288,7 @@ internal class JmhEvidenceConventionsFunctionalTest {
             *arguments.map { if (it in collectors) collectorPath(it) else it }.toTypedArray(),
             "--max-workers=1",
             "--no-parallel",
+            "--warning-mode=fail",
             "-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=256m",
             "--stacktrace",
         )
@@ -302,8 +307,8 @@ internal class JmhEvidenceConventionsFunctionalTest {
         PortableTiles("jmhPortableTiles", "benchmarks", "PortableTileBenchmark.partition"),
         ;
 
-        val jvmArguments: List<String>
-            get() = if (this == Components) listOf("-jvmArgsAppend", "--enable-native-access=ALL-UNNAMED") else emptyList()
+        val nativeArguments: List<String>
+            get() = if (this == Components) listOf("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED") else emptyList()
 
         val inputFile: String
             get() = if (this == PortableTiles) "portable-tile-inputs.properties" else "control-inputs.properties"

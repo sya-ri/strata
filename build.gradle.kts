@@ -19,6 +19,7 @@ import dev.s7a.strata.gradle.fabric.FabricToolchainManifest
 import dev.s7a.strata.gradle.performance.PublishedPerformanceInventory
 import dev.s7a.strata.gradle.release.StrataReleaseExtension
 import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
+import net.fabricmc.loom.LoomRepositoryPlugin.RepositoryManagementPlugin
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.task.AbstractRunTask
 import net.fabricmc.loom.task.prod.ServerProductionRunTask
@@ -60,8 +61,18 @@ import org.jetbrains.kotlin.gradle.dsl.abi.BinariesSource.MAVEN_PUBLICATIONS
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension
+import org.jetbrains.kotlin.gradle.targets.web.yarn.BaseYarnRootExtension
 import java.util.zip.ZipFile
 
 plugins {
@@ -84,17 +95,25 @@ group = "dev.s7a.strata"
 version = "0.4.2"
 providers.gradleProperty("strataLocalVersion").orNull?.let { version = it }
 
+fun BaseYarnRootExtension.configureBrowserResolutions() {
+    // The test runner's transitive ranges predate these upstream security fixes.
+    resolution("diff", libs.versions.npm.diff.get())
+    resolution("ws", libs.versions.npm.ws.get())
+    // Karma itself still calls the legacy callback API. Limit the new exports to compatible consumers.
+    resolution("**/mocha/glob", libs.versions.npm.glob.get())
+    resolution("**/mocha/minimatch", libs.versions.npm.minimatch.get())
+    resolution("**/karma-webpack/minimatch", libs.versions.npm.minimatch.get())
+    resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
+}
+
+// Settings already restrict the Ivy distribution repositories to the Node.js and Yarn modules.
 plugins.withType<YarnPlugin> {
-    extensions.configure<YarnRootExtension> {
-        // The test runner's transitive ranges predate these upstream security fixes.
-        resolution("diff", libs.versions.npm.diff.get())
-        resolution("ws", libs.versions.npm.ws.get())
-        // Karma itself still calls the legacy callback API. Limit the new exports to compatible consumers.
-        resolution("**/mocha/glob", libs.versions.npm.glob.get())
-        resolution("**/mocha/minimatch", libs.versions.npm.minimatch.get())
-        resolution("**/karma-webpack/minimatch", libs.versions.npm.minimatch.get())
-        resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
-    }
+    extensions.configure<YarnRootEnvSpec> { downloadBaseUrl.unset() }
+    extensions.configure<YarnRootExtension> { configureBrowserResolutions() }
+}
+plugins.withType<WasmYarnPlugin> {
+    extensions.configure<WasmYarnRootEnvSpec> { downloadBaseUrl.unset() }
+    extensions.configure<WasmYarnRootExtension> { configureBrowserResolutions() }
 }
 
 private val sourceRevision = providers.gradleProperty("strata.sourceRevision").getOrElse("master")
@@ -964,6 +983,7 @@ val releaseArtifactByProjectPath =
         "$group:strata-${projectPath.removePrefix(":").replace(':', '-')}"
     }
 val legacyJvmMultiplatformProjectPaths = setOf(":api", ":runtime:core", ":performance-testkit")
+val wasmProjectPaths = setOf(":api", ":runtime:core", ":runtime:web")
 val multiplatformProjectPaths = legacyJvmMultiplatformProjectPaths + setOf(":runtime:web", ":integration:web", ":examples:web")
 val publishableProjectPaths = releasePublicationProjectPaths.toSet()
 val verifyPublishedPerformanceInventory = tasks.register("verifyPublishedPerformanceInventory") {
@@ -1931,6 +1951,14 @@ if (completeIdeaModelActive) {
 allprojects {
     group = rootProject.group
     version = rootProject.version
+
+    // Each project can own a Node.js setup task. Use the same settings repository as Yarn.
+    plugins.withType<NodeJsPlugin> {
+        extensions.configure<NodeJsEnvSpec> { downloadBaseUrl.unset() }
+    }
+    plugins.withType<WasmNodeJsPlugin> {
+        extensions.configure<WasmNodeJsEnvSpec> { downloadBaseUrl.unset() }
+    }
 }
 
 subprojects {
@@ -1948,6 +1976,7 @@ subprojects {
     }
 
     if (path in multiplatformProjectPaths) {
+        val hasWasmTarget = path in wasmProjectPaths
         val hasJvmTarget = path in legacyJvmMultiplatformProjectPaths || path == ":integration:web"
         val published = path in releaseArtifactByProjectPath
         apply(plugin = "org.jetbrains.kotlin.multiplatform")
@@ -1967,7 +1996,7 @@ subprojects {
                 jvmToolchain(baseline)
                 jvm()
             }
-            js {
+            fun KotlinJsTargetDsl.configureBrowserTarget() {
                 compilerOptions {
                     freeCompilerArgs.add("-Xklib-relative-path-base=${rootDir.absolutePath}")
                 }
@@ -1979,6 +2008,10 @@ subprojects {
                         }
                     }
                 }
+            }
+            if (hasWasmTarget) wasmJs { configureBrowserTarget() }
+            js {
+                configureBrowserTarget()
                 if (hasJvmTarget) {
                     nodejs {
                         testTask {
@@ -1992,6 +2025,11 @@ subprojects {
                 freeCompilerArgs.addAll("-Xexpect-actual-classes", "-Xexplicit-api=strict")
             }
             sourceSets {
+                if (hasWasmTarget) {
+                    matching { it.name in setOf("webMain", "webTest", "jsMain", "jsTest", "wasmJsMain", "wasmJsTest") }.configureEach {
+                        languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+                    }
+                }
                 commonMain { kotlin.srcDir("src/main/kotlin") }
                 if (hasJvmTarget) jvmTest { kotlin.srcDir("src/test/kotlin") }
             }
@@ -2031,7 +2069,7 @@ subprojects {
                 }
             }
         }
-        tasks.matching { it.name in setOf("buildWeb", "verifyWeb", "jsBrowserTest") }.configureEach {
+        tasks.matching { it.name in setOf("buildWeb", "verifyWeb", "jsBrowserTest", "wasmJsBrowserTest") }.configureEach {
             usesService(minecraftClientPreparationService)
             if (1 < minecraftClientParallelism) mustRunAfter(selectedMinecraftClientTasks)
         }
@@ -2096,6 +2134,7 @@ subprojects {
             extensions.configure<PublishingExtension> {
                 publications.withType<MavenPublication>().configureEach {
                     artifactId = when (name) {
+                        "wasmJs" -> "$multiplatformArtifact-wasm-js"
                         "jvm" -> multiplatformArtifact
                         "kotlinMultiplatform" -> metadataArtifact
                         else -> "$multiplatformArtifact-$name"
@@ -2172,6 +2211,16 @@ subprojects {
     }
     minecraftFabricTargets.firstOrNull { target -> path == target.integrationProjectPath }?.let { target ->
         val nativeTests = target.canvasTestSourcePaths.map { sourcePath -> rootProject.file("$sourcePath/src/gametest") }
+        val gameTestMetadata = mapOf(
+            "version" to project.version.toString(),
+            "minecraftVersion" to target.version,
+            "integrationModId" to "strata-integration-${project.name.replace('.', '-')}",
+            "runtimeModId" to "strata",
+        )
+        tasks.withType<ProcessResources>().matching { it.name == "processGametestResources" }.configureEach {
+            inputs.properties(gameTestMetadata)
+            filesMatching("fabric.mod.json") { expand(gameTestMetadata) }
+        }
         val canvasTestDependencies = dependencies
         configurations.matching { it.name == "gametestCompileOnly" }.configureEach {
             canvasTestDependencies.add(name, target.mixinDependency)
@@ -2229,10 +2278,16 @@ subprojects {
                 minecraftTargetByProjectPath[task.project.path]?.integrationProjectPath == task.project.path
         }
         .configureEach {
-            val verificationArguments = project.providers.provider {
-                val sources = project.extensions.getByType<KotlinJvmProjectExtension>().sourceSets.getByName("gametest").kotlin.srcDirs
-                if (rootProject.file("integration/shared/minecraft-fabric/runner/fabric-client-gametest/src/gametest/kotlin") in sources) {
-                    listOf("-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+            val gameTest = project.extensions.getByType<KotlinJvmProjectExtension>().sourceSets.named("gametest")
+            val runner = rootProject.file("integration/shared/minecraft-fabric/runner/fabric-client-gametest/src/gametest/kotlin")
+            val production = this is ClientProductionRunTask
+            val verificationArguments = gameTest.map { sources ->
+                if (runner in sources.kotlin.srcDirs) {
+                    buildList {
+                        // Loom already supplies this property for development client GameTests.
+                        if (production) add("-Dfabric.client.gametest")
+                        add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+                    }
                 } else {
                     listOf("-Dstrata.clientVerification=true")
                 }
@@ -2273,22 +2328,20 @@ subprojects {
                     },
                 )
             }
+            val clientBuildDirectory = project.layout.buildDirectory
+            val runDirectory =
+                when (this) {
+                    is ClientProductionRunTask -> runDir
+                    is AbstractRunTask ->
+                        project.extensions
+                            .getByType<LoomGradleExtensionAPI>()
+                            .runConfigs
+                            .named("clientGameTest")
+                            .flatMap { it.runDirectory }
+                    else -> error("Unsupported Minecraft client verification task: $path")
+                }
             doFirst {
-                val runDirectory =
-                    when (this) {
-                        is ClientProductionRunTask -> runDir.get().asFile
-                        is AbstractRunTask ->
-                            project.extensions
-                                .getByType<LoomGradleExtensionAPI>()
-                                .runConfigs
-                                .named("clientGameTest")
-                                .get()
-                                .runDirectory
-                                .get()
-                                .asFile
-                        else -> error("Unsupported Minecraft client verification task: $path")
-                    }
-                FabricClientTestOptions.prepare(project.layout.buildDirectory.get().asFile, runDirectory)
+                FabricClientTestOptions.prepare(clientBuildDirectory.get().asFile, runDirectory.get().asFile)
                 logger.lifecycle("Prepared silent Minecraft client test options without initial narrator setup for $path")
             }
         }
@@ -2356,6 +2409,8 @@ subprojects {
     }
 
     minecraftTargetByProjectPath[path]?.let { target ->
+        // Settings own the filtered Minecraft repositories. Use Loom's marker before the target applies Loom.
+        pluginManager.apply(RepositoryManagementPlugin::class.java)
         // Why: Loom otherwise selects native library upgrades using the Gradle daemon's Java instead of this game's toolchain.
         extensions.extraProperties["fabric.loom.runtimeJavaCompatibilityVersion"] = target.javaVersion
         if (path == target.integrationProjectPath) {
@@ -2641,9 +2696,10 @@ subprojects {
                         configurations.getByName(if (target.remapped) "modImplementation" else "implementation")
                             .dependencies.single { it.group == "net.fabricmc.fabric-api" && it.name == "fabric-api" }.version,
                     )
+                val runtimeVersion = project.version.toString()
                 tasks.named<ProcessResources>("processResources") {
                     val properties = mapOf(
-                        "version" to project.version,
+                        "version" to runtimeVersion,
                         "fabricApi" to ">=$apiVersion",
                         "fabricLoader" to loaderVersion,
                         "minecraft" to target.version,
@@ -2658,6 +2714,7 @@ subprojects {
                     description = if (target.remapped) "Verifies the exact remapped Fabric mod metadata and nested common-runtime jars." else "Verifies the exact Fabric mod metadata and nested common-runtime jars."
                     dependsOn(archiveTask)
                     inputs.file(archiveTask.flatMap { task -> task.archiveFile })
+                    inputs.property("version", runtimeVersion)
                     inputs.property("fabricLoaderVersion", loaderVersion)
                     inputs.property("fabricApiVersion", apiVersion)
                     inputs.property("minecraftVersion", target.version)
@@ -2674,12 +2731,12 @@ subprojects {
                                     .sorted()
                             val expectedNestedNames =
                                 listOf(
-                                    "api-${project.version}.jar",
-                                    "core-${project.version}.jar",
-                                    "remote-${project.version}.jar",
-                                    "headless-${project.version}.jar",
-                                    "minecraft-${project.version}.jar",
-                                    "minecraft-fonts-lwjgl-${project.version}.jar",
+                                    "api-$runtimeVersion.jar",
+                                    "core-$runtimeVersion.jar",
+                                    "remote-$runtimeVersion.jar",
+                                    "headless-$runtimeVersion.jar",
+                                    "minecraft-$runtimeVersion.jar",
+                                    "minecraft-fonts-lwjgl-$runtimeVersion.jar",
                                 ).sorted()
                             check(nestedNames == expectedNestedNames) {
                                 "Fabric artifact must contain each common runtime jar exactly once: $nestedNames"
@@ -2699,7 +2756,7 @@ subprojects {
                             check(metadata["id"] == "strata") {
                                 "Fabric metadata must use the reserved module id."
                             }
-                            check(metadata["version"] == project.version.toString()) {
+                            check(metadata["version"] == runtimeVersion) {
                                 "Fabric metadata must contain the expanded project version."
                             }
                             check(metadata["environment"] == "*") {
@@ -3003,15 +3060,19 @@ val releaseArtifacts = releasePublicationProjectPaths.flatMap { projectPath ->
         in legacyJvmMultiplatformProjectPaths -> listOf(artifact, "$artifact-multiplatform", "$artifact-js")
         in multiplatformProjectPaths -> listOf(artifact, "$artifact-js")
         else -> listOf(artifact)
-    }
+    } + if (projectPath in wasmProjectPaths) listOf("$artifact-wasm-js") else emptyList()
 }
 val verifyReleasePublicationMatrix =
     tasks.register("verifyReleasePublicationMatrix") {
         group = "verification"
-        description = "Verifies the Maven Central release inventory against every configured publication target."
+        description = "Verifies configured Maven publications and the modules selected for Central."
         val coordinatesFile = layout.buildDirectory.file("release/maven-coordinates.txt")
+        val centralModules = layout.projectDirectory.file("release/central-modules.txt")
+        val fabricArtifacts = minecraftFabricTargets.map { releaseArtifactByProjectPath.getValue(it.runtimeProjectPath) }.toSet()
         dependsOn("mavenArtifactInventory")
         inputs.file(coordinatesFile)
+        inputs.file(centralModules)
+        inputs.property("fabricArtifacts", fabricArtifacts)
         inputs.property("publicationProjectPaths", releasePublicationProjectPaths)
         inputs.property("releaseArtifacts", releaseArtifacts)
         doLast {
@@ -3028,6 +3089,15 @@ val verifyReleasePublicationMatrix =
             }
             check(generatedArtifacts == releaseArtifacts) {
                 "The generated Maven artifact inventory differs from the typed publication matrix."
+            }
+            val modules = centralModules.asFile.readLines()
+            val selected = modules.toSet()
+            val expected = generatedArtifacts.toSet() - fabricArtifacts
+            check(modules.none(String::isBlank) && modules.size == selected.size) {
+                "The Central module list contains blank or duplicate entries."
+            }
+            check(selected == expected) {
+                "Review release/central-modules.txt. Missing ${expected - selected}. Unexpected ${selected - expected}."
             }
         }
     }
@@ -3121,6 +3191,7 @@ extensions.configure<StrataReleaseExtension> {
     }
 }
 
+val hangarVersion = project.version.toString()
 val hangarProjectFile = layout.projectDirectory.file("release/hangar-project.json")
 val hangarNamespace = providers.fileContents(hangarProjectFile).asText.map { text ->
     val metadata = JsonSlurper().parseText(text) as Map<*, *>
@@ -3130,20 +3201,20 @@ val hangarNamespace = providers.fileContents(hangarProjectFile).asText.map { tex
 val hangarPaperVersions = minecraftFabricTargets.filter { it.paperDistribution == MinecraftFabricTarget.PaperDistribution.Available }.map { it.version }
 val hangarVelocityVersions = listOf(libs.versions.velocity.api.get())
 val hangarProjectBody = layout.projectDirectory.file("docs/publication/hangar-project.md")
-val hangarReleaseNotes = layout.projectDirectory.file("docs/releases/v${project.version}.md")
+val hangarReleaseNotes = layout.projectDirectory.file("docs/releases/v$hangarVersion.md")
 val hangarPlatformVersions = mapOf("paper" to hangarPaperVersions, "velocity" to hangarVelocityVersions)
 val hangarPluginFiles = hangarPlatformVersions.keys.associateWith { platform ->
-    layout.projectDirectory.file("runtime/$platform/build/libs/strata-runtime-$platform-${project.version}-plugin.jar")
+    layout.projectDirectory.file("runtime/$platform/build/libs/strata-runtime-$platform-$hangarVersion-plugin.jar")
 }
 val hangarCanonicalFiles = hangarPlatformVersions.keys.associateWith { platform ->
-    layout.buildDirectory.file("release/maven-central/evidence/dev/s7a/strata/strata-runtime-$platform/${project.version}/strata-runtime-$platform-${project.version}-plugin.jar")
+    layout.buildDirectory.file("release/maven-central/evidence/dev/s7a/strata/strata-runtime-$platform/$hangarVersion/strata-runtime-$platform-$hangarVersion-plugin.jar")
 }
 val hangarManifest = tasks.register("hangarReleaseManifest") {
     group = "release"
     description = "Generates Hangar metadata from verified plugin JARs and the configured platform matrix."
     dependsOn(":runtime:paper:verifyPluginJar", ":runtime:velocity:verifyPluginJar")
     inputs.files(hangarPluginFiles.values, hangarProjectFile, hangarReleaseNotes, hangarProjectBody)
-    inputs.property("releaseVersion", project.version.toString())
+    inputs.property("releaseVersion", hangarVersion)
     inputs.property("paperVersions", hangarPaperVersions)
     inputs.property("velocityVersions", hangarVelocityVersions)
     val output = layout.buildDirectory.file("release/hangar/manifest.json")
@@ -3161,7 +3232,7 @@ val hangarManifest = tasks.register("hangarReleaseManifest") {
             )
         }.toMap()
         val manifest = linkedMapOf(
-            "schemaVersion" to 1, "version" to project.version.toString(), "namespace" to hangarNamespace.get(),
+            "schemaVersion" to 1, "version" to hangarVersion, "namespace" to hangarNamespace.get(),
             "projectBody" to hangarProjectBody.asFile.readText().replace("\r\n", "\n"),
             "channel" to "Release", "description" to hangarReleaseNotes.asFile.readText().replace("\r\n", "\n"), "artifacts" to artifacts,
         )

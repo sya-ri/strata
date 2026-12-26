@@ -19,10 +19,24 @@ An unbound Slot displays its portable item and hover border.
 A bound Slot reserves an empty cell without inventory input because the browser has no active Minecraft menu.
 This guide describes the development sources; check the matching release documentation before selecting a published version.
 
+## Choose a browser target
+
+Use Kotlin/JS or Kotlin/Wasm for the same DOM host.
+[Kotlin/Wasm is stable](https://kotlinlang.org/docs/whatsnew25.html#kotlin-wasm-is-stable).
+Strata opts in to experimental JavaScript interoperability internally.
+A browser application can call `renderWebHtml` and `mountWeb` without adding that opt-in.
+For a WebAssembly application, declare `wasmJs { browser() }` and call `binaries.executable()` inside that target.
+Place the Web runtime dependency, DOM bindings (`org.jetbrains.kotlinx:kotlinx-browser`) and host entry point in `wasmJsMain`.
+When the application also declares `js { browser() }`, put shared browser code and dependencies in `webMain` instead.
+Gradle selects the matching variant of `strata-runtime-web` and its transitive core and API dependencies.
+Use a browser with WasmGC support and serve the generated JavaScript loader alongside the `.wasm` file.
+The host requires a DOM and does not target WASI.
+
 ## Mount and update
 
 Call `mountWeb(definition, root, viewport)` on the browser agent and retain the returned host for the screen's lifetime.
 The host exclusively owns the root's children until close.
+Separately loaded JS and Wasm bundles in the same window share this ownership check, so a second mount cannot attach duplicate event handlers to a live screen.
 Use `mountWebOrNull` to handle unsupported HUD presentation, a root that already has a live host, or initial HTML that differs from the new screen.
 It leaves the existing DOM intact in all three cases.
 Native editors must match the serialized and live values, enabled state, length limit and input type or wrapping mode.

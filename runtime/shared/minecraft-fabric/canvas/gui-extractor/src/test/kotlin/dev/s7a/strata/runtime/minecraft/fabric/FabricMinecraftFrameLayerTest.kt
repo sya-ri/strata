@@ -13,6 +13,7 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -135,6 +136,56 @@ internal class FabricMinecraftFrameLayerTest {
                 assertEquals(3, separated.size)
                 assertEquals(direct, (separated[2] as FabricMinecraftFrameLayer.Sampled).command)
             }
+        }
+    }
+
+    @Test
+    fun nestedClipsRestoreEachSiblingAndKeepTheOriginalPrefixAcrossDirectLayers() {
+        val image = createDrawImage(IntSize(2, 2), intArrayOf(-1, 0, 0, -1))
+        val direct = DrawCommand.SampledImage(image, FloatRect(0f, 0f, 2f, 2f), FloatRect(4f, 4f, 6f, 6f), alphaCutoff = 0f)
+        val fallback = direct.copy(destination = FloatRect(0f, 0f, 12f, 12f), alphaCutoff = 0.1f)
+        val platform = DrawCommand.Platform(TestPlatform, IntRect(4, 4, 6, 6))
+        val outer = DrawCommand.PushClip(IntRect(-4, 1, 11, 15))
+        val fractional = DrawCommand.PushFractionalClip(FloatRect(1.25f, 2.25f, 10.75f, 9.75f))
+        val inner = DrawCommand.PushClip(IntRect(3, 0, 16, 8))
+        val fill = DrawCommand.FillRectangle(IntRect(0, 0, 12, 12), ArgbColor(-1))
+        val commands =
+            listOf(
+                outer,
+                fractional,
+                inner,
+                platform,
+                direct,
+                fallback,
+                DrawCommand.PopClip,
+                direct,
+                DrawCommand.PopClip,
+                DrawCommand.PushClip(IntRect(18, 18, 20, 20)),
+                fill,
+                platform,
+                DrawCommand.PopClip,
+                direct,
+                fill,
+                DrawCommand.PopClip,
+                platform,
+            )
+        val nested = IntRect(3, 2, 11, 8)
+        val parent = IntRect(0, 1, 11, 12)
+        for (scale in 1..4) {
+            val layers = partitionFabricMinecraftFrame(commands, IntSize(12, 12), scale, exactSampling = true)
+            assertEquals(7, layers.size)
+            assertEquals(nested, (layers[0] as FabricMinecraftFrameLayer.Platform).clip)
+            val sampled = layers[1] as FabricMinecraftFrameLayer.Sampled
+            assertEquals(nested, sampled.clip)
+            assertSame(direct, sampled.command)
+            assertNull(sampled.sampling)
+            val portable = layers[2] as FabricMinecraftFrameLayer.Portable
+            assertEquals(nested, portable.bounds)
+            assertEquals(listOf(outer, fractional, inner, fallback, DrawCommand.PopClip, DrawCommand.PopClip, DrawCommand.PopClip), portable.commands)
+            assertEquals(IntRect(1, 2, 11, 10), (layers[3] as FabricMinecraftFrameLayer.Sampled).clip)
+            assertEquals(parent, (layers[4] as FabricMinecraftFrameLayer.Sampled).clip)
+            assertEquals(parent, (layers[5] as FabricMinecraftFrameLayer.Portable).bounds)
+            assertNull((layers[6] as FabricMinecraftFrameLayer.Platform).clip)
         }
     }
 

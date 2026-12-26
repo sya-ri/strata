@@ -2,7 +2,6 @@ import net.fabricmc.loom.task.prod.ClientProductionRunTask
 import org.gradle.api.tasks.Delete
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.bundling.Jar
-import org.gradle.language.jvm.tasks.ProcessResources
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
@@ -55,20 +54,6 @@ extensions.configure<KotlinJvmProjectExtension> {
 }
 
 val gametestSourceSet = extensions.getByType<SourceSetContainer>().named("gametest")
-tasks.named<ProcessResources>("processGametestResources") {
-    inputs.property("version", project.version)
-    inputs.property("minecraftVersion", libs.versions.minecraft1215)
-    inputs.property("integrationModId", "strata-integration-minecraft-fabric-1-21-5")
-    inputs.property("runtimeModId", "strata")
-    filesMatching("fabric.mod.json") {
-        expand(
-            "version" to project.version,
-            "minecraftVersion" to libs.versions.minecraft1215.get(),
-            "integrationModId" to "strata-integration-minecraft-fabric-1-21-5",
-            "runtimeModId" to "strata",
-        )
-    }
-}
 
 dependencies {
     minecraft(libs.minecraft1215)

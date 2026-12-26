@@ -15,15 +15,17 @@ val checkApiOnlyClasspath =
         group = "verification"
         description = "Verifies that application authoring main sources compile with only the API project."
         dependsOn("compileKotlin")
+        val ownerPath = project.path
+        val classpath = configurations.named("compileClasspath")
         doLast {
             val projectDependencies =
-                configurations
-                    .getByName("compileClasspath")
+                classpath
+                    .get()
                     .incoming
                     .resolutionResult
                     .allComponents
                     .mapNotNull { component -> (component.id as? ProjectComponentIdentifier)?.projectPath }
-                    .filter { projectPath -> projectPath != project.path }
+                    .filter { projectPath -> projectPath != ownerPath }
                     .toSet()
             require(projectDependencies == setOf(":api")) {
                 "API-only authoring compile classpath contains project dependencies: $projectDependencies"

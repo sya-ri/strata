@@ -1,6 +1,5 @@
 import dev.s7a.strata.gradle.fabric.CanvasVerification
 import dev.detekt.gradle.extensions.DetektExtension
-import groovy.json.JsonOutput
 import net.fabricmc.loom.LoomGradleExtension
 import net.fabricmc.loom.task.DownloadAssetsTask
 import net.fabricmc.loom.task.prod.ClientProductionRunTask
@@ -155,21 +154,6 @@ tasks.named<ProcessResources>("processGametestResources") {
     }
     from(rootProject.file("runtime/minecraft-fonts-lwjgl/src/test/resources/fonts/strata-test.ttf")) {
         into("assets/strata_font_test/font")
-    }
-    val gameTestMixins = listOf("strata.canvas.tests.mixins.json", "strata.canvas.terminal.tests.mixins.json")
-    inputs.property("version", project.version)
-    inputs.property("minecraftVersion", libs.versions.minecraft263)
-    inputs.property("integrationModId", "strata-integration-minecraft-fabric-26-3")
-    inputs.property("runtimeModId", "strata")
-    inputs.property("gameTestMixins", gameTestMixins)
-    filesMatching("fabric.mod.json") {
-        expand(
-            "version" to project.version,
-            "minecraftVersion" to libs.versions.minecraft263.get(),
-            "integrationModId" to "strata-integration-minecraft-fabric-26-3",
-            "runtimeModId" to "strata",
-            "gameTestMixins" to JsonOutput.toJson(gameTestMixins),
-        )
     }
 }
 

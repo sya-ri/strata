@@ -44,9 +44,10 @@ public fun JavaExec.configureJmhEvidence(
         "gc",
     )
     val inputsManifest = project.layout.buildDirectory.file("performance/$inputManifestName")
+    val runtimeArtifacts = project.configurations.named("jmhRuntimeClasspath").flatMap { it.incoming.artifacts.resolvedArtifacts }
     doFirst {
         val entries = Properties()
-        project.configurations.getByName("jmhRuntimeClasspath").incoming.artifacts.artifacts.forEach { artifact ->
+        runtimeArtifacts.get().forEach { artifact ->
             val module = artifact.id.componentIdentifier as? ModuleComponentIdentifier
             if (module != null) {
                 val label = "${module.group}:${module.module}:${module.version}:${artifact.file.name}"

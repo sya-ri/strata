@@ -66,7 +66,7 @@ class PartitionTest(unittest.TestCase):
 
     def test_published_inventory_owns_root_abi_checks_and_the_complete_model(self):
         extra = partition.INVENTORY_TASKS | {":new-module:koverHtmlReport", ":new-module:koverXmlReport",
-                                               ":performance-testkit:check", ":api:checkKotlinAbi"}
+                                               ":performance-testkit:check", ":api:checkKotlinAbi", ":api:wasmJsBrowserTest"}
         self.tasks.extend(dict(root=".", build="strata", path=p) for p in sorted(extra - {":check"}))
         self.tasks.append(dict(root="build-logic", build="strata-build-logic", path=":check"))
         self.plan = dict(self.identity, **partition.make_plan(self.tasks, ["1.20"]))
@@ -83,7 +83,7 @@ class PartitionTest(unittest.TestCase):
         self.assertNotIn(":build-logic:check", common)
         self.assertIn(":performance-testkit:check", owners["web"]["arguments"])
         self.assertNotIn(":performance-testkit:check", common)
-        for task in (":performance-testkit:jsBrowserTest", ":performance-testkit:jsNodeTest", "checkKotlinAbi"):
+        for task in (":performance-testkit:jsBrowserTest", ":performance-testkit:jsNodeTest", ":api:wasmJsBrowserTest", "checkKotlinAbi"):
             self.assertEqual("-x", common[common.index(task) - 1])
         for kind in ("Html", "Xml"):
             self.assertIn(f":new-module:kover{kind}Report", common)
