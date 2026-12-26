@@ -22,6 +22,9 @@ This guide describes the development sources; check the matching release documen
 ## Choose a browser target
 
 Use Kotlin/JS or Kotlin/Wasm for the same DOM host.
+[Kotlin/Wasm is stable](https://kotlinlang.org/docs/whatsnew25.html#kotlin-wasm-is-stable).
+Strata opts in to experimental JavaScript interoperability internally.
+A browser application can call `renderWebHtml` and `mountWeb` without adding that opt-in.
 For a WebAssembly application, declare `wasmJs { browser() }` and call `binaries.executable()` inside that target.
 Place the Web runtime dependency, DOM bindings (`org.jetbrains.kotlinx:kotlinx-browser`) and host entry point in `wasmJsMain`.
 When the application also declares `js { browser() }`, put shared browser code and dependencies in `webMain` instead.
