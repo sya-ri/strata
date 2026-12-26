@@ -12,6 +12,8 @@ internal class WorldRay(
     camera: Vec3,
     private val direction: Vec3,
     private val eye: Vec3 = Vec3.ZERO,
+    private val near: Double = 0.0,
+    private val far: Double = Double.POSITIVE_INFINITY,
 ) {
     val origin: Vec3 = camera.add(eye)
 
@@ -44,7 +46,8 @@ internal class WorldRay(
         val dy = transform.m31() - eye.y
         val dz = transform.m32() - eye.z
         val distance = (nx * dx + ny * dy + nz * dz) / normal
-        if (distance.isFinite().not() || distance <= 0.0 || range < distance) return null
+        if (distance.isFinite().not() || distance <= 0.0) return null
+        if (distance < near || minOf(range, far) < distance) return null
         val px = direction.x * distance - dx
         val py = direction.y * distance - dy
         val pz = direction.z * distance - dz

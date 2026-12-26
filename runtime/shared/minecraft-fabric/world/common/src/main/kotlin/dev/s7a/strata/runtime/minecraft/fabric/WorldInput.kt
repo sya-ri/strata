@@ -39,6 +39,7 @@ internal object WorldInput {
         ray: WorldRay,
         quad: WorldQuad,
     ) {
+        if (hovered !== target && presses.containsValue(true)) return
         val depth = target.project(ray, quad) ?: return
         val takesPriority = if (quad.seeThrough == overlay) depth <= distance else quad.seeThrough
         if (nearest == null || takesPriority) {
@@ -50,14 +51,18 @@ internal object WorldInput {
 
     /**
      * Delivers motion after all panels have committed layout, so callbacks can safely mutate the registry.
+     * If terrain blocks the closest ordinary hit it also blocks every farther hit on this ray.
      */
-    fun finishFrame() {
+    fun finishFrame(ray: WorldRay?) {
         if (nearest == null && hovered == null && focused == null) return
         val captured = if (presses.isEmpty()) null else presses.entries.firstOrNull { it.value }?.key
-        val next = if (captured == null) nearest else hovered
+        val candidate = nearest
+        val depth = distance
         nearest = null
         distance = Double.POSITIVE_INFINITY
         if (available().not()) return
+        val hit = candidate?.takeIf { overlay || it.unobstructed(checkNotNull(ray), depth) }
+        val next = if (captured == null) hit else hovered
         if (hovered !== next) {
             presses.clear()
             hovered?.leave()

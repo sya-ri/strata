@@ -46,18 +46,23 @@ internal class WorldTarget(
     ): Double? {
         val hit = ray.intersect(quad.transform, viewport, range)
         position = hit?.position ?: outside
-        if (hit == null || hit.inside.not()) return null
-        if (quad.seeThrough.not()) {
-            val client = Minecraft.getInstance()
-            val entity = client.cameraEntity ?: return null
-            val level = client.level ?: return null
-            val clip = ClipContext(ray.origin, ray.point(hit.distance), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity)
-            if (level.clip(clip).type != HitResult.Type.MISS) {
-                position = outside
-                return null
-            }
-        }
-        return hit.distance
+        return hit?.takeIf { it.inside }?.distance
+    }
+
+    /**
+     * Checks the one selected depth-tested plane and moves a blocked capture outside its viewport.
+     */
+    fun unobstructed(
+        ray: WorldRay,
+        distance: Double,
+    ): Boolean {
+        val client = Minecraft.getInstance()
+        val entity = client.cameraEntity ?: return false
+        val level = client.level ?: return false
+        val clip = ClipContext(ray.origin, ray.point(distance), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity)
+        if (level.clip(clip).type == HitResult.Type.MISS) return true
+        position = outside
+        return false
     }
 
     /**

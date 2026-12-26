@@ -46,7 +46,7 @@ internal class WorldProjectionTest {
             repeat(25) { sample ->
                 val t = (sample - 12) / 100f
                 val bob = Matrix4f(lens).translate(t, -t, 0f).rotateZ(t).rotateX(t)
-                val projection = WorldProjection(bob, view, pose, 480)
+                val projection = WorldProjection(bob, view, pose, 480, zeroToOne)
                 val ray = checkNotNull(projection.aim(camera))
                 for (distance in listOf(0.2, 1.0, 6.0, 100.0)) {
                     val point = ray.point(distance).subtract(camera)
@@ -58,6 +58,26 @@ internal class WorldProjectionTest {
                     assertEquals(0f, pixel.x, 0.00005f)
                     assertEquals(0f, pixel.y, 0.00005f)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun pickingRespectsBothClipPlanesInEitherDepthOrder() {
+        val size = IntSize(32, 16)
+        for (zeroToOne in listOf(false, true)) {
+            for (reversed in listOf(false, true)) {
+                val start = if (reversed) 32f else 0.05f
+                val end = if (reversed) 0.05f else 32f
+                val lens = Matrix4f().perspective(1.2f, 1.5f, start, end, zeroToOne).translate(0f, 0f, 0.02f)
+                val ray = checkNotNull(WorldProjection(lens, Matrix4f(), Matrix4f(), 480, zeroToOne).aim(Vec3.ZERO))
+
+                fun hit(distance: Float): WorldRay.Hit? = ray.intersect(Matrix4f().translation(0f, 0f, -distance - 0.02f), size, 40.0)
+
+                assertNull(hit(0.04f))
+                assertTrue(checkNotNull(hit(0.06f)).inside)
+                assertTrue(checkNotNull(hit(31.9f)).inside)
+                assertNull(hit(32.1f))
             }
         }
     }

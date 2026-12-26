@@ -14,6 +14,7 @@ internal class WorldProjection(
     modelView: Matrix4fc,
     pose: Matrix4fc,
     screenHeight: Int,
+    private val zeroToOne: Boolean = false,
 ) {
     val clip: Matrix4fc = Matrix4f(projection).mul(modelView).mul(pose)
     private val focalLength = abs(projection.m11()) * (screenHeight * 0.5f)
@@ -34,8 +35,15 @@ internal class WorldProjection(
                 inverse.m31() - eye.y * inverse.m33(),
                 inverse.m32() - eye.z * inverse.m33(),
             )
-        if (forward.lengthSqr().isFinite().not()) return null
-        return WorldRay(camera, forward.normalize(), eye)
+        val length = forward.length()
+        if (length.isFinite().not() || length == 0.0) return null
+        // The two clip endpoints can swap under reversed depth. A zero reciprocal means an infinite far plane.
+        val first = if (zeroToOne) inverse.m33().toDouble() else inverse.m33() - divisor
+        val last = inverse.m33() + divisor
+        val near = length / maxOf(first, last)
+        val farReciprocal = minOf(first, last)
+        val far = if (0.0 < farReciprocal) length / farReciprocal else Double.POSITIVE_INFINITY
+        return WorldRay(camera, forward.scale(1.0 / length), eye, near, far)
     }
 
     /**

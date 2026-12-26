@@ -155,8 +155,10 @@ Aim at an interactive panel to hover.
 See-through panels take priority over ordinary panels, matching their overlay pass.
 Within a pass the closest hit wins.
 The hit follows the rendered crosshair even when walking and camera effects shift the view.
+Panels clipped at the camera's near or far plane cannot take a click from a visible panel.
 The viewport is rectangular, including transparent pixels, and the most recently opened panel wins at equal distance.
 Terrain blocks the ray unless `seeThrough` is enabled.
+Only the nearest ordinary hit needs a terrain check, even when multiple interactive panels overlap.
 An unhandled press or scroll continues to gameplay.
 A release-only listener still receives the release while targeted. It cannot suppress a gameplay press that already started.
 A handled press keeps the matching drag and release on that panel as the camera or panel moves.

@@ -12,6 +12,6 @@ internal fun initializeWorldDisplays() {
         if (FabricWorldDisplays.hasDisplays.not()) return@register
         val camera = context.levelState().cameraRenderState
         val view = WorldView(camera.pos, camera.yRot, camera.xRot, camera.cameraEntityPartialTicks)
-        submitWorldDisplays(view, context.poseStack(), context.submitNodeCollector())
+        submitWorldDisplays(view, context.poseStack(), context.submitNodeCollector(), worldDepthZeroToOne())
     }
 }

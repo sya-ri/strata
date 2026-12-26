@@ -21,10 +21,11 @@ internal fun submitWorldDisplays(
     view: WorldView,
     stack: PoseStack,
     collector: SubmitNodeCollector,
+    zeroToOne: Boolean = false,
 ) {
     val client = Minecraft.getInstance()
     val source = client.gameRenderer as WorldProjectionSource
-    val projection = WorldProjection(source.strataWorldProjection, RenderSystem.getModelViewStack(), stack.last().pose(), client.window.height)
+    val projection = WorldProjection(source.strataWorldProjection, RenderSystem.getModelViewStack(), stack.last().pose(), client.window.height, zeroToOne)
     val layers = WorldLayers(projection.clip)
     FabricWorldDisplays.render(view, projection) { quad ->
         quad.submit(stack, collector, layers.order(quad.transform, quad.sampling))

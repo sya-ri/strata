@@ -224,10 +224,10 @@ private data class MinecraftFabricTarget(
         SubmitMixin("projection", "perspective", "submit-mixin", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
         Submit("projection", "perspective", "submit", "submit-type", "overlay-mixin", "buffered", "pipeline-depth", "through-type", "vertex", "dynamic", "named"),
         World("projection", "perspective", "submit", "world-camera", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
-        Extraction("projection", "extraction", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
-        Staged("projection", "extraction", "staged", "vertex", "dynamic", "sampler"),
-        Level("projection", "level", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
-        Provider("projection", "level", "always-on-top", "vertex", "provider"),
+        Extraction("projection", "extraction", "device-depth", "submit-types", "overlay-mixin", "buffered", "pipeline-depth", "vertex", "dynamic", "sampler"),
+        Staged("projection", "extraction", "device-info-depth", "staged", "vertex", "dynamic", "sampler"),
+        Level("projection", "level", "device-info-depth", "always-on-top", "vertex", "dynamic", "pearl-sampler"),
+        Provider("projection", "level", "device-info-depth", "always-on-top", "vertex", "provider"),
     }
 
     /** Native HUD extraction signatures verified from the exact client archives. */

@@ -215,6 +215,9 @@ internal object MinecraftWorldInputGameTest {
             val style = WorldDisplayStyle(seeThrough = true)
             panels.add(above.open(eye.add(0.0, 0.0, 5.0), size, style, interactionRange = 6.0))
             panels.add(below.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 6.0))
+            // Its bounds include the crosshair, but the GPU clips the entire plane before the near limit.
+            val clipped = UiDefinition { Button("Clipped", width = 80, modifier = Modifier.onActivate { error("A clipped panel accepted input.") }) }
+            panels.add(clipped.open(eye.add(0.0, 0.0, 0.01), size, style, interactionRange = 6.0))
         }
         context.waitTicks(3)
         context.onClient {

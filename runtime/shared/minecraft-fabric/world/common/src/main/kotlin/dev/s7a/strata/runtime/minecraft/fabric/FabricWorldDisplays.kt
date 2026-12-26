@@ -158,19 +158,20 @@ internal object FabricWorldDisplays {
     ) {
         overlays.clear()
         if (active.isEmpty()) return
-        val visible = WorldRasterScratch().use { scratch -> prepareVisible(view, projection, scratch) }
+        val visible = mutableListOf<WorldQuad>()
+        val ray = WorldRasterScratch().use { scratch -> prepareVisible(view, projection, scratch, visible) }
         // Preserve opening order on ties, including after a texture slot has been recycled.
         if (1 < visible.size) visible.sortWith(backToFront)
         visible.forEach(submit)
-        WorldInput.finishFrame()
+        WorldInput.finishFrame(ray)
     }
 
     private fun prepareVisible(
         view: WorldView,
         projection: WorldProjection,
         scratch: WorldRasterScratch,
-    ): MutableList<WorldQuad> {
-        val visible = mutableListOf<WorldQuad>()
+        visible: MutableList<WorldQuad>,
+    ): WorldRay? {
         val time = FrameTime(System.nanoTime())
         val level = Minecraft.getInstance().level
         var ray: WorldRay? = null
@@ -195,7 +196,7 @@ internal object FabricWorldDisplays {
                 }
             }
         }
-        return visible
+        return ray
     }
 
     /**

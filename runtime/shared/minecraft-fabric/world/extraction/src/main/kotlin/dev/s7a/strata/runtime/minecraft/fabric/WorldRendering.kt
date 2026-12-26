@@ -20,6 +20,6 @@ internal fun initializeWorldDisplays() {
         val state = context.levelState()
         val camera = state.cameraRenderState
         val view = WorldView(camera.pos, camera.yRot, camera.xRot, state.getData(partialTick) ?: return@register)
-        submitWorldDisplays(view, context.poseStack(), context.submitNodeCollector())
+        submitWorldDisplays(view, context.poseStack(), context.submitNodeCollector(), worldDepthZeroToOne())
     }
 }
