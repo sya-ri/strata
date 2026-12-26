@@ -2,7 +2,6 @@
 
 package dev.s7a.strata.runtime.minecraft.fabric
 
-import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.minecraft.MinecraftUiHost
 import dev.s7a.strata.spi.InternalStrataRuntimeApi

@@ -18,7 +18,7 @@ private class WorldProjectionMixin : WorldProjectionSource {
     @field:Unique
     override val strataWorldProjection: Matrix4f = Matrix4f()
 
-    @Suppress("UnusedPrivateFunction") // Called by Mixin at the native world projection upload.
+    @Suppress("unused", "UnusedPrivateFunction") // Mixin calls this method at the native world projection upload.
     @ModifyArg(method = ["renderLevel"], at = [At(value = "INVOKE", target = WORLD_PROJECTION_UPLOAD)], index = 0, allow = 1)
     private fun strataReadProjection(projection: Matrix4f): Matrix4f {
         strataWorldProjection.set(projection)

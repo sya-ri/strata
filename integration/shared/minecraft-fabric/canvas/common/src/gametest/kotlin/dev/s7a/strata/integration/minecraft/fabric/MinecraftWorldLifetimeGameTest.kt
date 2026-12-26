@@ -38,7 +38,7 @@ internal class MinecraftWorldLifetimeGameTest(
                 val level = server.overworld()
                 val player = server.playerList.players.single()
                 val stand = ArmorStand(level, player.x, player.y, player.z + 5.0)
-                stand.setNoGravity(true)
+                stand.isNoGravity = true
                 stand.customName = Component.literal("Armor stand").withStyle(ChatFormatting.LIGHT_PURPLE)
                 stand.isCustomNameVisible = true
                 check(level.addFreshEntity(stand))

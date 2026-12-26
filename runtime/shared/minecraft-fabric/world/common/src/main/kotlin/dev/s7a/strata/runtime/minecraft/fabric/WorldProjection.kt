@@ -65,8 +65,8 @@ internal class WorldProjection(
         val y = (center.y - camera.y).toFloat()
         val z = (center.z - camera.z).toFloat()
         // testSphere assumes -w <= z <= w. Reversed zero-to-one depth puts the far plane at z = 0.
-        if (zeroToOne && clip.m02() * x + clip.m12() * y + clip.m22() * z + clip.m32() < -radius * depthScale) return false
-        return clip.testSphere(x, y, z, radius)
+        val beyondFarPlane = zeroToOne && clip.m02() * x + clip.m12() * y + clip.m22() * z + clip.m32() < -radius * depthScale
+        return beyondFarPlane.not() && clip.testSphere(x, y, z, radius)
     }
 
     /**
