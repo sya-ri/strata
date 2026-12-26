@@ -295,7 +295,7 @@ internal class WebDomRenderer(
         val clips = ArrayDeque<FloatRect>()
         val entries = ArrayList<Entry>()
         frame.drawCommands.forEachIndexed { index, command ->
-            val count = entries.size
+            val order = index.toLong() * 2 + 1
             when (command) {
                 is DrawCommand.PushClip -> {
                     val bounds = floating(command.bounds)
@@ -313,29 +313,31 @@ internal class WebDomRenderer(
                 is DrawCommand.FillRectangle -> {
                     val value = command.color.value
                     val color = cssColor(value)
-                    entries.add(Entry("d$index", "span", command.bounds, clips.lastOrNull(), color, null))
+                    entries.add(Entry("d$index", "span", command.bounds, clips.lastOrNull(), color, null, order = order))
                 }
 
                 is DrawCommand.Platform -> {
-                    nativeEntry(command, clips.lastOrNull())?.let(entries::add)
+                    nativeEntry(command, clips.lastOrNull(), order)?.let(entries::add)
                 }
 
                 is DrawCommand.BlitImage -> {
-                    entries.add(Entry("d$index", "canvas", command.destination, clips.lastOrNull(), "", null, image = command))
+                    entries.add(Entry("d$index", "canvas", command.destination, clips.lastOrNull(), "", null, image = command, order = order))
                 }
 
                 is DrawCommand.BlitImagePixels -> {
-                    entries.add(Entry("d$index", "canvas", command.destination, clips.lastOrNull(), "", null, image = command))
+                    entries.add(Entry("d$index", "canvas", command.destination, clips.lastOrNull(), "", null, image = command, order = order))
                 }
 
                 is DrawCommand.SampledImage -> {
-                    entries.add(Entry("d$index", "canvas", enclosing(command.destination, frame.size), clips.lastOrNull(), "", null, image = command))
+                    entries.add(Entry("d$index", "canvas", enclosing(command.destination, frame.size), clips.lastOrNull(), "", null, image = command, order = order))
                 }
             }
-            if (count < entries.size) entries[entries.lastIndex] = entries.last().copy(order = index.toLong() * 2 + 1)
         }
         check(clips.isEmpty()) { "Unterminated web clip." }
-        check(entries.map(Entry::identity).distinct().size == entries.size) { "Duplicate web presentation identity." }
+        val identities = HashSet<String>(entries.size)
+        check(entries.all { identities.add(it.identity) }) { "Duplicate web presentation identity." }
+        // Draw commands are already in paint order. Proxies appended below must never participate in native lookup.
+        val drawn = entries.size
         val surfaces = WebSemanticsDom.entries(frame.semantics)
         surfaces.forEachIndexed { index, semantic ->
             val owner = checkNotNull(semantic.owner)
@@ -345,17 +347,17 @@ internal class WebDomRenderer(
             val nextOrder = surfaces.getOrNull(index + 1)?.owner?.contentPaintOrder
             val native =
                 if (role != null && owner.contentPaintOrder != nextOrder) {
-                    entries.indexOfFirst { it.order == owner.contentPaintOrder.toLong() * 2 + 1 && nativeRole(it) == role }
+                    entries.binarySearchBy(owner.contentPaintOrder.toLong() * 2 + 1, toIndex = drawn, selector = Entry::order)
                 } else {
                     -1
                 }
-            if (0 <= native) {
+            if (0 <= native && nativeRole(entries[native]) == role) {
                 entries[native] = entries[native].copy(semantic = semantic)
             } else {
                 entries.add(Entry("s${owner.identity}", WebSemanticsDom.tag(semantic.semantics.role), semantic.bounds, floating(owner.visibleBounds), "", null, order = owner.paintOrder.toLong() * 2, semantic = semantic, proxy = true))
             }
         }
-        return entries.sortedBy(Entry::order)
+        return if (entries.size == drawn) entries else entries.sortedBy(Entry::order)
     }
 
     private fun nativeRole(entry: Entry): SemanticsRole? = entry.presentation?.kind?.role ?: entry.editor?.let { if (it.multiline) SemanticsRole.TextArea else SemanticsRole.TextField }
@@ -396,7 +398,7 @@ internal class WebDomRenderer(
         val editor: WebEditorPresentation? = null,
         val image: DrawCommand? = null,
         val scaled: WebScaledPresentation? = null,
-        val order: Long = 0,
+        val order: Long,
         val semantic: SemanticsEntry? = null,
         val proxy: Boolean = false,
     )
@@ -417,11 +419,12 @@ internal class WebDomRenderer(
     private fun nativeEntry(
         command: DrawCommand.Platform,
         clip: FloatRect?,
+        order: Long,
     ): Entry? {
         val scaled = command.command as? WebScaledPresentation
         return when (val presentation = scaled?.presentation ?: command.command) {
-            is WebPresentation -> Entry("n${presentation.identity}", presentation.kind.tag, command.bounds, clip, "", presentation, scaled = scaled)
-            is WebEditorPresentation -> Entry("n${presentation.identity}", if (presentation.multiline) "textarea" else "input", command.bounds, clip, "", null, presentation, scaled = scaled)
+            is WebPresentation -> Entry("n${presentation.identity}", presentation.kind.tag, command.bounds, clip, "", presentation, scaled = scaled, order = order)
+            is WebEditorPresentation -> Entry("n${presentation.identity}", if (presentation.multiline) "textarea" else "input", command.bounds, clip, "", null, presentation, scaled = scaled, order = order)
             else -> null
         }
     }

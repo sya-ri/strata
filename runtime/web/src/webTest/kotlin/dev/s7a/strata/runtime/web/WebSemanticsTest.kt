@@ -14,9 +14,11 @@ import dev.s7a.strata.component.TextFieldState
 import dev.s7a.strata.element.ElementKey
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.semantics
 import dev.s7a.strata.modifier.size
+import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.semantics.Semantics
 import dev.s7a.strata.semantics.SemanticsRole
@@ -272,6 +274,36 @@ internal class WebSemanticsTest {
             host.close()
             assertFalse(root.hasChildNodes())
             root.remove()
+        }
+    }
+
+    @Test
+    fun interleavedProxiesAndDecorationsLeaveNativeNamesOnTheMatchingText() {
+        val root = document.createElement("div") as HTMLElement
+        val viewport = IntSize(240, 600)
+        val prefix = mutableStateOf("First")
+        val screen =
+            UiDefinition {
+                Column {
+                    repeat(12) { index ->
+                        Spacer(Modifier.size(8, 8).semantics(Semantics(UiText.Literal("Proxy $index"), SemanticsRole.Button)))
+                        Text("${prefix.value} $index", modifier = Modifier.background(ArgbColor(-1)))
+                    }
+                }
+            }
+        mountWeb(screen, root, viewport).use { host ->
+            val labels = List(12) { index -> checkNotNull(root.children.item(index * 3 + 2)) }
+            prefix.value = "Next"
+            host.render(viewport)
+            assertEquals(36, root.childElementCount)
+            labels.forEachIndexed { index, label ->
+                val proxy = root.children.item(index * 3) as HTMLButtonElement
+                assertEquals("Proxy $index", proxy.getAttribute("aria-label"))
+                assertFalse(checkNotNull(root.children.item(index * 3 + 1)).hasAttribute("aria-label"))
+                assertSame(label, root.children.item(index * 3 + 2))
+                assertEquals("Next $index", label.textContent)
+                assertEquals(label.textContent, label.getAttribute("aria-label"))
+            }
         }
     }
 
