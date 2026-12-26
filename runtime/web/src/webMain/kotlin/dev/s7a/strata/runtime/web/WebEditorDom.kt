@@ -108,12 +108,15 @@ internal class WebEditorDom : AutoCloseable {
     ) {
         element.syncAttribute("type", fieldType)
         if (composing) return
+        // On a pristine input, changing the value attribute also replaces the live text and selection.
+        if (element.value != editor.value) {
+            val start = element.selectionStart ?: 0
+            val end = element.selectionEnd ?: start
+            val direction = element.selectionDirection ?: "none"
+            element.value = editor.value
+            element.setSelectionRange(start, end, direction)
+        }
         element.syncAttribute("value", editor.value)
-        if (element.value == editor.value) return
-        val start = element.selectionStart ?: 0
-        val end = element.selectionEnd ?: start
-        element.value = editor.value
-        element.setSelectionRange(minOf(start, editor.value.length), minOf(end, editor.value.length))
     }
 
     private fun area(
@@ -123,14 +126,14 @@ internal class WebEditorDom : AutoCloseable {
     ) {
         element.syncAttribute("wrap", wrapMode(editor))
         if (composing) return
-        val start = element.selectionStart ?: 0
-        val end = element.selectionEnd ?: start
-        val changed = element.value != editor.value
-        if (element.defaultValue != editor.value) element.defaultValue = editor.value
-        if (changed) {
+        if (element.value != editor.value) {
+            val start = element.selectionStart ?: 0
+            val end = element.selectionEnd ?: start
+            val direction = element.selectionDirection ?: "none"
             element.value = editor.value
-            element.setSelectionRange(minOf(start, editor.value.length), minOf(end, editor.value.length))
+            element.setSelectionRange(start, end, direction)
         }
+        if (element.defaultValue != editor.value) element.defaultValue = editor.value
     }
 
     private fun appearance(

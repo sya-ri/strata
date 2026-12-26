@@ -17,7 +17,12 @@ internal sealed class WebEditorState {
     /**
      * Current canonical text, updated only by input transactions.
      */
-    abstract var value: String
+    abstract val value: String
+
+    /**
+     * Lets the document validate a whole native edit before falling back to per-character filtering.
+     */
+    protected abstract fun trySetValue(value: String): Boolean
 
     /**
      * UTF-16 limit, also applied to paste and composition commits.
@@ -40,12 +45,11 @@ internal sealed class WebEditorState {
     class Field(
         val state: TextFieldState,
     ) : WebEditorState() {
-        override var value: String
+        override val value: String
             get() = state.value
-            set(value) {
-                state.value = value
-            }
         override val maxLength: Int get() = state.maxLength
+
+        override fun trySetValue(value: String): Boolean = state.trySetValue(value)
 
         override fun observe(changed: () -> Unit): AutoCloseable = state.observe { changed() }
     }
@@ -56,13 +60,12 @@ internal sealed class WebEditorState {
     class Area(
         val state: TextAreaState,
     ) : WebEditorState() {
-        override var value: String
+        override val value: String
             get() = state.value
-            set(value) {
-                state.value = value
-            }
         override val maxLength: Int get() = state.maxLength
         override val scroll: ScrollState get() = state.scrollState
+
+        override fun trySetValue(value: String): Boolean = state.trySetValue(value)
 
         override fun observe(changed: () -> Unit): AutoCloseable = state.observe { changed() }
     }
@@ -77,16 +80,18 @@ internal sealed class WebEditorState {
     ) {
         when (target) {
             is HTMLInputElement -> {
+                val direction = target.selectionDirection ?: "none"
                 reconcile(target.value, target.selectionStart, target.selectionEnd, enabled) { start, end ->
                     target.value = value
-                    target.setSelectionRange(start, end)
+                    target.setSelectionRange(start, end, direction)
                 }
             }
 
             is HTMLTextAreaElement -> {
+                val direction = target.selectionDirection ?: "none"
                 reconcile(target.value, target.selectionStart, target.selectionEnd, enabled) { start, end ->
                     target.value = value
-                    target.setSelectionRange(start, end)
+                    target.setSelectionRange(start, end, direction)
                 }
             }
         }
@@ -99,7 +104,9 @@ internal sealed class WebEditorState {
         enabled: Boolean,
         restore: (Int, Int) -> Unit,
     ) {
-        if (enabled) value = filtered(nativeValue)
+        if (enabled && trySetValue(nativeValue).not()) {
+            check(trySetValue(filtered(nativeValue))) { "Filtered text must be valid for the editor." }
+        }
         if (nativeValue == value) return
         val from = filtered(nativeValue.take(start ?: 0)).length
         val to = if (end == null || end == start) from else filtered(nativeValue.take(end)).length

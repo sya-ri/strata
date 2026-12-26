@@ -275,6 +275,63 @@ internal class WebEditorTest {
     }
 
     @Test
+    fun externalReplacementsRetainBackwardSelectionsAndClampTheirEndpoints() {
+        val field = TextFieldState("first")
+        val area = TextAreaState("first")
+        val root = document.createElement("div") as HTMLElement
+        checkNotNull(document.body).appendChild(root)
+        val viewport = IntSize(200, 120)
+        val host =
+            mountWeb(
+                UiDefinition {
+                    Column {
+                        TextField(field)
+                        TextArea(area, TextAreaViewport.Lines(160, 3))
+                    }
+                },
+                root,
+                viewport,
+            )
+        try {
+            val input = root.querySelector("input") as HTMLInputElement
+            val text = root.querySelector("textarea") as HTMLTextAreaElement
+            input.focus()
+            input.setSelectionRange(1, 4, "backward")
+            field.value = "other"
+            host.render(viewport)
+            assertSame(input, document.activeElement)
+            assertEquals(field.value, input.defaultValue)
+            assertEquals(1, input.selectionStart)
+            assertEquals(4, input.selectionEnd)
+            assertEquals("backward", input.selectionDirection)
+
+            input.value = "edited"
+            input.dispatchEvent(bubblingEvent("input"))
+            input.setSelectionRange(1, 5, "backward")
+            field.value = "new"
+            host.render(viewport)
+            assertEquals(field.value, input.value)
+            assertEquals(1, input.selectionStart)
+            assertEquals(3, input.selectionEnd)
+            assertEquals("backward", input.selectionDirection)
+
+            text.focus()
+            text.setSelectionRange(1, 4, "backward")
+            area.value = "a\nb"
+            host.render(viewport)
+            assertSame(text, document.activeElement)
+            assertEquals(area.value, text.defaultValue)
+            assertEquals(area.value, text.value)
+            assertEquals(1, text.selectionStart)
+            assertEquals(3, text.selectionEnd)
+            assertEquals("backward", text.selectionDirection)
+        } finally {
+            host.close()
+            root.remove()
+        }
+    }
+
+    @Test
     fun nativeMultilineInputNormalizesPasteAndKeepsDomThroughExternalValueUpdates() {
         val root = document.createElement("div") as HTMLElement
         val area = TextAreaState(maxLength = 100)

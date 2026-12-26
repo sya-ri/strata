@@ -60,6 +60,44 @@ internal class WebEditorCommitTest {
     }
 
     @Test
+    fun filteringPreservesTheDirectionOfTheRemainingSelection() {
+        val field = WebEditorState.Field(TextFieldState("ABC"))
+        val input = document.createElement("input") as HTMLInputElement
+        input.value = "A\u00a7BC"
+        input.setSelectionRange(2, 4, "backward")
+        field.commit(input, enabled = true)
+        assertEquals("ABC", input.value)
+        assertEquals(1, input.selectionStart)
+        assertEquals(3, input.selectionEnd)
+        assertEquals("backward", input.selectionDirection)
+
+        val area = WebEditorState.Area(TextAreaState(maxLength = 4))
+        val text = document.createElement("textarea") as HTMLTextAreaElement
+        text.value = "A\u00a7\n😀X"
+        text.setSelectionRange(2, 5, "backward")
+        area.commit(text, enabled = true)
+        assertEquals("A\n😀", area.value)
+        assertEquals(area.value, text.value)
+        assertEquals(1, text.selectionStart)
+        assertEquals(4, text.selectionEnd)
+        assertEquals("backward", text.selectionDirection)
+    }
+
+    @Test
+    fun validNativeEditsStillReflectDocumentNormalization() {
+        val area = WebEditorState.Area(TextAreaState())
+        val text = document.createElement("textarea") as HTMLTextAreaElement
+        text.value = "A\u2028B"
+        text.setSelectionRange(1, 3, "backward")
+        area.commit(text, enabled = true)
+        assertEquals("A\nB", area.value)
+        assertEquals(area.value, text.value)
+        assertEquals(1, text.selectionStart)
+        assertEquals(3, text.selectionEnd)
+        assertEquals("backward", text.selectionDirection)
+    }
+
+    @Test
     fun disablingAMirrorDiscardsItsPendingCompositionAndIgnoresLateEvents() {
         val field = TextFieldState("initial")
         val enabled = mutableStateOf(true)
