@@ -12,7 +12,6 @@ import dev.s7a.strata.render.createDrawImage
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
-import org.khronos.webgl.get
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
@@ -43,7 +42,7 @@ internal class WebImageRasterizerTest {
                 assertEquals(2, canvas.height)
                 val context = canvas.getContext("2d") as CanvasRenderingContext2D
                 val pixel = context.getImageData(1.0, 1.0, 1.0, 1.0).data
-                return (0..3).map { pixel[it].toInt() and 255 }
+                return (0..3).map { pixel.unsigned(it) }
             }
             // The final visible center is 14.5 on both axes, exactly one texel from the original edge at 12.
             assertEquals(listOf(1, 1, 0, 255), sample(4f, physical = true))
@@ -65,7 +64,7 @@ internal class WebImageRasterizerTest {
                 val context = canvas.getContext("2d") as CanvasRenderingContext2D
                 val pixels = context.getImageData(0.0, 0.0, canvas.width.toDouble(), canvas.height.toDouble()).data
                 for (index in 0 until canvas.width * canvas.height) {
-                    assertEquals(listOf(255, 255, 0, 255), (0..3).map { pixels[index * 4 + it].toInt() and 255 })
+                    assertEquals(listOf(255, 255, 0, 255), (0..3).map { pixels.unsigned(index * 4 + it) })
                 }
                 canvas.width = 0
                 canvas.height = 0
@@ -117,7 +116,7 @@ internal class WebImageRasterizerTest {
                                 val sy = floor(if (orientation.flipY) source.bottom - fy * source.height else source.top + fy * source.height).toInt().coerceIn(0, 3)
                                 val expected = listOf((sx * 50 * 128 / 255.0).roundToInt(), (sy * 60 * 64 / 255.0).roundToInt(), 13, 255)
                                 val index = (row * xs.size + column) * 4
-                                assertEquals(expected, (0..3).map { pixels[index + it].toInt() and 255 }, "$density $orientation $physical at $x,$y")
+                                assertEquals(expected, (0..3).map { pixels.unsigned(index + it) }, "$density $orientation $physical at $x,$y")
                             }
                         }
                         canvas.width = 0
@@ -201,13 +200,13 @@ internal class WebImageRasterizerTest {
             assertEquals(2_200, canvas.width)
             assertEquals(2_000, canvas.height)
             val context = canvas.getContext("2d") as CanvasRenderingContext2D
-            assertEquals(255, context.getImageData(0.0, 0.0, 1.0, 1.0).data[0].toInt() and 255)
-            assertEquals(255, context.getImageData(2199.0, 1999.0, 1.0, 1.0).data[2].toInt() and 255)
+            assertEquals(255, context.getImageData(0.0, 0.0, 1.0, 1.0).data.unsigned(0))
+            assertEquals(255, context.getImageData(2199.0, 1999.0, 1.0, 1.0).data.unsigned(2))
             WebImageRasterizer.draw(canvas, command, viewport, FloatRect(1200f, 0f, 1300f, 100f))
             assertEquals(200, canvas.width)
             assertEquals(200, canvas.height)
             assertEquals("1200px", canvas.style.left)
-            assertEquals(255, context.getImageData(0.0, 0.0, 1.0, 1.0).data[2].toInt() and 255)
+            assertEquals(255, context.getImageData(0.0, 0.0, 1.0, 1.0).data.unsigned(2))
             WebImageRasterizer.draw(canvas, command, viewport, null, maxPixels = 0)
             assertEquals(0, canvas.width)
             assertEquals(0, canvas.height)
@@ -222,7 +221,7 @@ internal class WebImageRasterizerTest {
             WebImageRasterizer.draw(canvas, image, FloatRect(0f, 0f, 1f, 1f), FloatRect(-10000f, -10000f, 10000f, 10000f), IntSize(1, 1), null, ArgbColor(-1), 0.5f, SampledImageOrientation.Normal)
             val context = canvas.getContext("2d") as CanvasRenderingContext2D
             val pixels = context.getImageData(0.0, 0.0, 2.0, 2.0).data
-            assertEquals(List(16) { 0 }, (0 until 16).map { pixels[it].toInt() and 255 })
+            assertEquals(List(16) { 0 }, (0 until 16).map { pixels.unsigned(it) })
         }
     }
 }

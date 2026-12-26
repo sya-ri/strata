@@ -22,8 +22,6 @@ import dev.s7a.strata.resource.ResourceId
 import dev.s7a.strata.state.mutableStateOf
 import dev.s7a.strata.ui.UiDefinition
 import kotlinx.browser.document
-import kotlinx.browser.window
-import org.khronos.webgl.get
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
@@ -39,10 +37,7 @@ import kotlin.test.assertSame
 internal class WebImageTest {
     @Test
     fun outputDensityPreservesTheDifferenceBetweenLogicalAndPhysicalSampling() {
-        val objects = js("Object")
-        val original = objects.getOwnPropertyDescriptor(window, "devicePixelRatio")
-        objects.defineProperty(window, "devicePixelRatio", js("({ configurable: true, value: 2 })"))
-        try {
+        withDensity(2) {
             val image = createDrawImage(IntSize(2, 1), intArrayOf(0xffff0000.toInt(), 0xff00ff00.toInt()))
             val canvas = document.createElement("canvas") as HTMLCanvasElement
             val source = FloatRect(0f, 0f, 2f, 1f)
@@ -51,12 +46,10 @@ internal class WebImageTest {
             WebImageRasterizer.draw(canvas, image, source, destination, viewport, null, ArgbColor(-1), 0f, SampledImageOrientation.Normal, physicalSampling = false)
             val context = canvas.getContext("2d") as CanvasRenderingContext2D
             val logical = context.getImageData(0.0, 0.0, 2.0, 1.0).data
-            assertEquals(listOf(0, 255, 0, 255, 0, 255, 0, 255), (0 until 8).map { logical[it].toInt() })
+            assertEquals(listOf(0, 255, 0, 255, 0, 255, 0, 255), (0 until 8).map { logical.unsigned(it) })
             WebImageRasterizer.draw(canvas, image, source, destination, viewport, null, ArgbColor(-1), 0f, SampledImageOrientation.Normal)
             val physical = context.getImageData(0.0, 0.0, 2.0, 1.0).data
-            assertEquals(listOf(255, 0, 0, 255, 0, 255, 0, 255), (0 until 8).map { physical[it].toInt() })
-        } finally {
-            if (original == null) js("Reflect").deleteProperty(window, "devicePixelRatio") else objects.defineProperty(window, "devicePixelRatio", original)
+            assertEquals(listOf(255, 0, 0, 255, 0, 255, 0, 255), (0 until 8).map { physical.unsigned(it) })
         }
     }
 
@@ -65,14 +58,12 @@ internal class WebImageTest {
         val image = createDrawImage(IntSize(1, 1), intArrayOf(-1))
         val root = document.createElement("div") as HTMLElement
         val failure = IllegalStateException("DOM insertion failed")
-        val insert = root.asDynamic().insertBefore
         var allocated: HTMLCanvasElement? = null
-        root.asDynamic().insertBefore = { element: HTMLElement, cursor: HTMLElement? ->
+        beforeInsertion(root) { element ->
             if (element is HTMLCanvasElement) {
                 allocated = element
                 throw failure
             }
-            insert.call(root, element, cursor)
         }
         val thrown =
             assertFailsWith<IllegalStateException> {
@@ -172,11 +163,11 @@ internal class WebImageTest {
         val canvas = root.querySelector("canvas") as HTMLCanvasElement
         val context = canvas.getContext("2d") as CanvasRenderingContext2D
         val pixels = context.getImageData(0.0, 0.0, canvas.width.toDouble(), canvas.height.toDouble()).data
-        assertEquals(255, pixels[0].toInt())
-        assertEquals(0, pixels[1].toInt())
+        assertEquals(255, pixels.unsigned(0))
+        assertEquals(0, pixels.unsigned(1))
         val last = (canvas.width - 1) * 4
-        assertEquals(0, pixels[last].toInt())
-        assertEquals(255, pixels[last + 1].toInt())
+        assertEquals(0, pixels.unsigned(last))
+        assertEquals(255, pixels.unsigned(last + 1))
         host.close()
         assertFalse(root.hasChildNodes())
         assertEquals(0, canvas.width)
@@ -223,7 +214,7 @@ internal class WebImageTest {
         fun pixel(canvas: HTMLCanvasElement): List<Int> {
             val context = canvas.getContext("2d") as CanvasRenderingContext2D
             val data = context.getImageData(0.0, 0.0, 1.0, 1.0).data
-            return (0 until 4).map { data[it].toInt() }
+            return (0 until 4).map { data.unsigned(it) }
         }
         assertEquals(listOf(255, 0, 0, 255), pixel(face))
         assertEquals(listOf(0, 255, 0, 128), pixel(hat))
@@ -238,3 +229,8 @@ internal class WebImageTest {
         assertFalse(root.hasChildNodes())
     }
 }
+
+private fun beforeInsertion(
+    root: HTMLElement,
+    observe: (HTMLElement) -> Unit,
+): Unit = js("root.insertBefore = function(element, cursor) { observe(element); return Node.prototype.insertBefore.call(this, element, cursor); }")

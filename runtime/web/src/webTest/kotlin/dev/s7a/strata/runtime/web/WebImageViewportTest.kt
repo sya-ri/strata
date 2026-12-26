@@ -24,7 +24,6 @@ import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.runtime.spi.createRuntimeUiSession
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import kotlinx.browser.document
-import org.khronos.webgl.get
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
@@ -122,7 +121,7 @@ internal class WebImageViewportTest {
             val context = canvas.getContext("2d") as CanvasRenderingContext2D
             val pixels = context.getImageData(0.0, 0.0, canvas.width.toDouble(), canvas.height.toDouble()).data
             for (index in 0 until canvas.width * canvas.height) {
-                assertEquals(listOf(255, 255, 0, 255), (0..3).map { pixels[index * 4 + it].toInt() and 255 })
+                assertEquals(listOf(255, 255, 0, 255), (0..3).map { pixels.unsigned(index * 4 + it) })
             }
         } finally {
             renderer.close()
