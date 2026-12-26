@@ -85,21 +85,23 @@ internal class WorldEdges private constructor(
             while (y < size.height) {
                 val offset = y * size.width
                 rows.set(y)
+                var x = 0
                 var previous = 0
-                // A streak of adjacent cuts needs just one range write, even in a dense image.
-                var firstCut = 0
-                for (x in 0..size.width) {
-                    val color = if (x < size.width) pixels[offset + x] else 0
-                    if (previous == color) {
-                        if (firstCut < x) cuts.set(cutOffset + firstCut, cutOffset + x)
-                        firstCut = x + 1
-                    } else {
+                while (x < stride) {
+                    val firstCut = x
+                    while (x < stride) {
+                        val color = if (x < size.width) pixels[offset + x] else 0
+                        if (color == previous) break
                         count += 1
                         if (MAX_CUTS < count) return null
                         previous = color
+                        x += 1
                     }
+                    if (firstCut < x) cuts.set(cutOffset + firstCut, cutOffset + x)
+                    // The first matching pixel and all its equal neighbors have no boundary.
+                    x += 1
+                    while (x < size.width && pixels[offset + x] == previous) x += 1
                 }
-                if (firstCut < stride) cuts.set(cutOffset + firstCut, cutOffset + stride)
                 cutOffset += stride
                 // Comparing the raster with itself one row apart skips a whole band of identical rows.
                 val mismatch = Arrays.mismatch(pixels, offset, end - size.width, pixels, offset + size.width, end)
