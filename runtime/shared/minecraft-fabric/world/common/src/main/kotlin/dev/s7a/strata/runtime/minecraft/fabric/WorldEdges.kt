@@ -6,6 +6,7 @@ import java.util.BitSet
 
 /**
  * Immutable boundaries of equal-color runs in one logical raster, including its transparent surround.
+ * [rows] keeps the original y coordinates. [cuts] stores one stride per changed row, in the same order.
  * Consecutive identical rows share one set of horizontal cuts. No colors or image references survive upload.
  */
 internal class WorldEdges private constructor(
@@ -19,12 +20,14 @@ internal class WorldEdges private constructor(
      */
     inline fun rectangles(emit: (Int, Int, Int, Int) -> Unit) {
         var previous = -1
+        var cutOffset = 0
         var row = rows.nextSetBit(0)
         while (0 <= row) {
             if (0 <= previous) {
-                spans(previous, previous) { left, right -> emit(left, previous, right, row) }
+                spans(cutOffset - stride) { left, right -> emit(left, previous, right, row) }
             }
-            spans(previous, row) { left, right -> emit(left, row, right, row) }
+            spans(cutOffset - stride, cutOffset) { left, right -> emit(left, row, right, row) }
+            cutOffset += stride
             previous = row
             row = rows.nextSetBit(row + 1)
         }
@@ -32,25 +35,27 @@ internal class WorldEdges private constructor(
 
     private inline fun spans(
         first: Int,
-        second: Int,
+        second: Int = -1,
         emit: (Int, Int) -> Unit,
     ) {
         var left = -1
-        var right = minOf(next(first, 0), next(second, 0))
-        while (right < stride) {
+        var firstCut = nextCut(first, 0)
+        var secondCut = nextCut(second, 0)
+        while (firstCut < stride || secondCut < stride) {
+            val right = minOf(firstCut, secondCut)
             if (0 <= left) emit(left, right)
             emit(right, right)
             left = right
-            right = minOf(next(first, left + 1), next(second, left + 1))
+            if (firstCut == right) firstCut = nextCut(first, right + 1)
+            if (secondCut == right) secondCut = nextCut(second, right + 1)
         }
     }
 
-    private fun next(
-        row: Int,
+    private fun nextCut(
+        offset: Int,
         start: Int,
     ): Int {
-        if (row < 0) return stride
-        val offset = row * stride
+        if (offset < 0) return stride
         val bit = cuts.nextSetBit(offset + start)
         return if (bit < 0) stride else bit - offset
     }
@@ -74,20 +79,32 @@ internal class WorldEdges private constructor(
             val rows = BitSet()
             val cuts = BitSet()
             var count = 0
-            for (y in 0 until size.height) {
+            var cutOffset = 0
+            val end = size.width * size.height
+            var y = 0
+            while (y < size.height) {
                 val offset = y * size.width
-                if (0 < y && Arrays.equals(pixels, offset - size.width, offset, pixels, offset, offset + size.width)) continue
                 rows.set(y)
                 var previous = 0
+                // A streak of adjacent cuts needs just one range write, even in a dense image.
+                var firstCut = 0
                 for (x in 0..size.width) {
                     val color = if (x < size.width) pixels[offset + x] else 0
-                    if (previous != color) {
+                    if (previous == color) {
+                        if (firstCut < x) cuts.set(cutOffset + firstCut, cutOffset + x)
+                        firstCut = x + 1
+                    } else {
                         count += 1
                         if (MAX_CUTS < count) return null
-                        cuts.set(y * stride + x)
                         previous = color
                     }
                 }
+                if (firstCut < stride) cuts.set(cutOffset + firstCut, cutOffset + stride)
+                cutOffset += stride
+                // Comparing the raster with itself one row apart skips a whole band of identical rows.
+                val mismatch = Arrays.mismatch(pixels, offset, end - size.width, pixels, offset + size.width, end)
+                if (mismatch < 0) break
+                y += 1 + mismatch / size.width
             }
             rows.set(size.height)
             return WorldEdges(stride, rows, cuts)
