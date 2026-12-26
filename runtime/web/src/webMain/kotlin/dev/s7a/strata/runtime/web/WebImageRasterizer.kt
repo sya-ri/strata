@@ -110,7 +110,7 @@ internal object WebImageRasterizer {
         cutoff: Float,
     ) {
         val untinted = tint == ArgbColor(-1)
-        val tintAlpha = tint.value ushr 24
+        val minimumAlpha = minimumSourceAlpha(tint.value ushr 24, cutoff)
         for (y in sourceY.indices) {
             val sy = sourceY[y]
             if (sy < 0) continue
@@ -119,11 +119,33 @@ internal object WebImageRasterizer {
                 val sx = sourceX[x]
                 if (sx < 0) continue
                 val argb = image.argbAt(sx, sy)
-                if (cutoff <= 0f || cutoff <= (argb ushr 24) / 255.0 * tintAlpha / 255.0) {
+                if (minimumAlpha <= (argb ushr 24)) {
                     output[offset + x] = if (untinted) argb else tinted(argb, tint.value)
                 }
             }
         }
+    }
+
+    // Use the same Float boundaries as the headless sampler even when JS keeps intermediates in double precision.
+    // The product is monotone, so only one search per draw is needed. 256 rejects every source byte.
+    private fun minimumSourceAlpha(
+        tintAlpha: Int,
+        cutoff: Float,
+    ): Int {
+        if (cutoff <= 0f) return 0
+
+        fun single(value: Float): Float = Float.fromBits(value.toBits())
+
+        val threshold = single(cutoff)
+        val tint = single(tintAlpha / 255f)
+        var lower = 0
+        var upper = 256
+        while (lower < upper) {
+            val middle = (lower + upper) ushr 1
+            val alpha = single(single(middle / 255f) * tint)
+            if (alpha < threshold) lower = middle + 1 else upper = middle
+        }
+        return lower
     }
 
     private fun tinted(
@@ -180,18 +202,20 @@ internal object WebImageRasterizer {
                 val center = origin + (index + 0.5) * step
                 val logical = center / scale
                 if (logical < lower || upper <= logical) return@IntArray -1
-                val distance = fraction(center, logical) * span
+                val distance = sourceDistance(center, logical, span)
                 floor(if (reversed) sourceEnd - distance else sourceStart + distance).toInt().coerceIn(minimum, maximum)
             }
         }
 
-        private fun fraction(
+        // Multiply before division so exact texel boundaries survive non-binary ratios in either direction.
+        private fun sourceDistance(
             center: Double,
             logical: Double,
+            span: Float,
         ): Double {
-            if (aligned) return (center - first) / (last - first)
+            if (aligned) return (center - first) * span / (last - first)
             val sample = if (physical) logical else floor(logical) + 0.5
-            return (sample - start) / extent
+            return (sample - start) * span / extent
         }
     }
 

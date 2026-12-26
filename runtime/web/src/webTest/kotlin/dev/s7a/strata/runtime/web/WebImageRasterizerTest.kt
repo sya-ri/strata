@@ -53,6 +53,40 @@ internal class WebImageRasterizerTest {
     }
 
     @Test
+    fun exactTexelBoundariesSurviveDownsamplingInBothDirections() {
+        val size = IntSize(26, 38)
+        val image =
+            createDrawImage(
+                size,
+                IntArray(size.width * size.height) { index ->
+                    0xff000000.toInt() or ((index % size.width) shl 16) or ((index / size.width) shl 8)
+                },
+            )
+        val canvas = document.createElement("canvas") as HTMLCanvasElement
+        val source = FloatRect(0f, 0f, 26f, 38f)
+        val target = FloatRect(0f, 0f, 13f, 19f)
+        val viewport = IntSize(13, 19)
+        withDensity(1) {
+            for (orientation in SampledImageOrientation.entries) {
+                for (physical in listOf(true, false)) {
+                    WebImageRasterizer.draw(canvas, image, source, target, viewport, null, ArgbColor(-1), 0f, orientation, physical)
+                    val context = canvas.getContext("2d") as CanvasRenderingContext2D
+                    val pixels = context.getImageData(0.0, 0.0, 13.0, 19.0).data
+                    for (y in 0 until viewport.height) {
+                        for (x in 0 until viewport.width) {
+                            val sx = if (orientation.flipX) size.width - (2 * x + 1) else 2 * x + 1
+                            val sy = if (orientation.flipY) size.height - (2 * y + 1) else 2 * y + 1
+                            val offset = (y * viewport.width + x) * 4
+                            assertEquals(sx, pixels.unsigned(offset), "$orientation physical=$physical x=$x")
+                            assertEquals(sy, pixels.unsigned(offset + 1), "$orientation physical=$physical y=$y")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun legacyPhysicalBlitsUseTheSameVisibleRegionAndSourceMapping() {
         val image = createDrawImage(IntSize(2, 2), intArrayOf(0xffff0000.toInt(), 0xff00ff00.toInt(), 0xff0000ff.toInt(), 0xffffff00.toInt()))
         val command = DrawCommand.BlitImagePixels(image, IntRect(0, 0, 2, 2), IntRect(-10000, -10000, 10000, 10000))
@@ -239,6 +273,18 @@ internal class WebImageRasterizerTest {
             listOf(155, 222, 243, 0, 155, 222, 243, 127, 155, 222, 243, 128, 155, 222, 243, 255),
             submittedChannels(ArgbColor(-1), 0f),
         )
+    }
+
+    @Test
+    fun cutoffIncludesTheExactFloatAlphaBeforeAndAfterTinting() {
+        // Keep the same single-precision boundaries on JS, Wasm and the headless renderer.
+        val alpha = Float.fromBits((128f / 255f).toBits())
+        val multiplied = Float.fromBits((alpha * alpha).toBits())
+        val tint = ArgbColor(0x80ffffff.toInt())
+        assertEquals(128, submittedChannels(ArgbColor(-1), alpha)[11])
+        assertEquals(0, submittedChannels(ArgbColor(-1), Float.fromBits(alpha.toBits() + 1))[11])
+        assertEquals(64, submittedChannels(tint, multiplied)[11])
+        assertEquals(0, submittedChannels(tint, Float.fromBits(multiplied.toBits() + 1))[11])
     }
 
     @Test
