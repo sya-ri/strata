@@ -1,5 +1,3 @@
-@file:OptIn(InternalStrataRuntimeApi::class)
-
 package dev.s7a.strata.integration.minecraft.fabric
 
 import dev.s7a.strata.component.Button
@@ -18,7 +16,6 @@ import dev.s7a.strata.modifier.size
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle.FabricUiKeyMappingAccess
 import dev.s7a.strata.runtime.minecraft.fabric.open
-import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.ui.UiDefinition
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
