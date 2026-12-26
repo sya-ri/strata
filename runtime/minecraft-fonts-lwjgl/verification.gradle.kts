@@ -97,8 +97,15 @@ enum class FontTestContract(
     /** Selects the native core API artifact without pulling its unclassified counterpart transitively. */
     fun bindingClassifier(binding: Binding): String = if (binding == Binding.Core && unsafeCore) ":unsafe" else ""
 
-    /** Identifies the contracts whose newer Java native binding requires explicit native access. */
-    fun requiresNativeAccess(): Boolean = this == Minecraft261 || this == Minecraft262 || this == Minecraft263 || this == Minecraft264
+    /** Matches the launcher memory access required by the selected core binding in both offline workers. */
+    fun nativeJvmArgs(): List<String> =
+        when {
+            unsafeCore -> listOf("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+            this == Minecraft263 || this == Minecraft264 ->
+                listOf("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED")
+            this == Minecraft261 -> listOf("--enable-native-access=ALL-UNNAMED")
+            else -> emptyList()
+        }
 }
 
 val fontCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -199,7 +206,7 @@ fun fontRuntime(contract: FontTestContract) {
         systemProperty("strata.fontSaturatingCeil", contract.saturatingCeil)
         systemProperty("strata.fontPreparedTextBounds", contract.preparedTextBounds)
         javaLauncher.set(workerLauncher)
-        if (contract.requiresNativeAccess()) jvmArgs("--enable-native-access=ALL-UNNAMED")
+        jvmArgs(contract.nativeJvmArgs())
         useJUnitPlatform { excludeTags("font-offline-parity") }
     }
     tasks.named("check") { dependsOn(verification) }
@@ -239,7 +246,7 @@ fun fontRuntime(contract: FontTestContract) {
             systemProperty("strata.fontNativeOutput", nativeOutput.get().asFile.absolutePath)
             systemProperty("strata.fontComparisonOutput", comparisonOutput.get().asFile.absolutePath)
             javaLauncher.set(workerLauncher)
-            if (contract.requiresNativeAccess()) jvmArgs("--enable-native-access=ALL-UNNAMED")
+            jvmArgs(contract.nativeJvmArgs())
             useJUnitPlatform { includeTags("font-offline-parity") }
         }
         verifyOfflineFontParity.configure { dependsOn(nativeRunner, comparison) }

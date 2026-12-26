@@ -8,7 +8,8 @@ plugins {
 apply(from = rootProject.file("runtime/minecraft-fabric-publication.gradle.kts"))
 
 tasks.withType<Test>().configureEach {
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // The launcher explicitly selects the unsafe classifier for this release.
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
 }
 
 dependencies {

@@ -70,12 +70,14 @@ val showcaseLauncher = extensions.getByType<JavaToolchainService>().launcherFor 
 tasks.withType<JavaExec>().configureEach {
     javaLauncher.set(showcaseLauncher)
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    systemProperty("org.lwjgl.system.memoryBackend", "ffm")
     systemProperty("java.awt.headless", "true")
 }
 
 tasks.withType<Test>().configureEach {
     javaLauncher.set(showcaseLauncher)
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    systemProperty("org.lwjgl.system.memoryBackend", "ffm")
     systemProperty("java.awt.headless", "true")
     inputs.files(
         rootProject.layout.projectDirectory.file("docs/guides/text.md"),
