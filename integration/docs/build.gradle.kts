@@ -445,19 +445,23 @@ val checkStrataSkillExampleClasspath =
         group = "verification"
         description = "Verifies that documentation examples compile against only the API project."
         dependsOn("compileSkillExamplesKotlin", "compileSkillForwardFirstKotlin", "compileSkillRecheckFirstKotlin", "compileReadmeExamplesKotlin")
+        val ownerPath = project.path
+        val classpaths = listOf(skillExamples, skillForwardFirst, skillRecheckFirst, readmeExamples).associate { examples ->
+            examples.name to configurations.named(examples.compileClasspathConfigurationName)
+        }
         doLast {
-            listOf(skillExamples, skillForwardFirst, skillRecheckFirst, readmeExamples).forEach { examples ->
+            classpaths.forEach { (exampleName, classpath) ->
                 val projectDependencies =
-                    configurations
-                        .getByName(examples.compileClasspathConfigurationName)
+                    classpath
+                        .get()
                         .incoming
                         .resolutionResult
                         .allComponents
                         .mapNotNull { component -> (component.id as? ProjectComponentIdentifier)?.projectPath }
-                        .filter { projectPath -> projectPath != project.path }
+                        .filter { projectPath -> projectPath != ownerPath }
                         .toSet()
                 require(projectDependencies == setOf(":api")) {
-                    "Strata ${examples.name} compile classpath contains project dependencies: $projectDependencies"
+                    "Strata $exampleName compile classpath contains project dependencies: $projectDependencies"
                 }
             }
         }

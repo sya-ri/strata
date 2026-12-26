@@ -2278,10 +2278,16 @@ subprojects {
                 minecraftTargetByProjectPath[task.project.path]?.integrationProjectPath == task.project.path
         }
         .configureEach {
-            val verificationArguments = project.providers.provider {
-                val sources = project.extensions.getByType<KotlinJvmProjectExtension>().sourceSets.getByName("gametest").kotlin.srcDirs
-                if (rootProject.file("integration/shared/minecraft-fabric/runner/fabric-client-gametest/src/gametest/kotlin") in sources) {
-                    listOf("-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+            val gameTest = project.extensions.getByType<KotlinJvmProjectExtension>().sourceSets.named("gametest")
+            val runner = rootProject.file("integration/shared/minecraft-fabric/runner/fabric-client-gametest/src/gametest/kotlin")
+            val production = this is ClientProductionRunTask
+            val verificationArguments = gameTest.map { sources ->
+                if (runner in sources.kotlin.srcDirs) {
+                    buildList {
+                        // Loom already supplies this property for development client GameTests.
+                        if (production) add("-Dfabric.client.gametest")
+                        add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+                    }
                 } else {
                     listOf("-Dstrata.clientVerification=true")
                 }
@@ -2322,22 +2328,20 @@ subprojects {
                     },
                 )
             }
+            val clientBuildDirectory = project.layout.buildDirectory
+            val runDirectory =
+                when (this) {
+                    is ClientProductionRunTask -> runDir
+                    is AbstractRunTask ->
+                        project.extensions
+                            .getByType<LoomGradleExtensionAPI>()
+                            .runConfigs
+                            .named("clientGameTest")
+                            .flatMap { it.runDirectory }
+                    else -> error("Unsupported Minecraft client verification task: $path")
+                }
             doFirst {
-                val runDirectory =
-                    when (this) {
-                        is ClientProductionRunTask -> runDir.get().asFile
-                        is AbstractRunTask ->
-                            project.extensions
-                                .getByType<LoomGradleExtensionAPI>()
-                                .runConfigs
-                                .named("clientGameTest")
-                                .get()
-                                .runDirectory
-                                .get()
-                                .asFile
-                        else -> error("Unsupported Minecraft client verification task: $path")
-                    }
-                FabricClientTestOptions.prepare(project.layout.buildDirectory.get().asFile, runDirectory)
+                FabricClientTestOptions.prepare(clientBuildDirectory.get().asFile, runDirectory.get().asFile)
                 logger.lifecycle("Prepared silent Minecraft client test options without initial narrator setup for $path")
             }
         }
@@ -3174,6 +3178,7 @@ extensions.configure<StrataReleaseExtension> {
     }
 }
 
+val hangarVersion = project.version.toString()
 val hangarProjectFile = layout.projectDirectory.file("release/hangar-project.json")
 val hangarNamespace = providers.fileContents(hangarProjectFile).asText.map { text ->
     val metadata = JsonSlurper().parseText(text) as Map<*, *>
@@ -3183,20 +3188,20 @@ val hangarNamespace = providers.fileContents(hangarProjectFile).asText.map { tex
 val hangarPaperVersions = minecraftFabricTargets.filter { it.paperDistribution == MinecraftFabricTarget.PaperDistribution.Available }.map { it.version }
 val hangarVelocityVersions = listOf(libs.versions.velocity.api.get())
 val hangarProjectBody = layout.projectDirectory.file("docs/publication/hangar-project.md")
-val hangarReleaseNotes = layout.projectDirectory.file("docs/releases/v${project.version}.md")
+val hangarReleaseNotes = layout.projectDirectory.file("docs/releases/v$hangarVersion.md")
 val hangarPlatformVersions = mapOf("paper" to hangarPaperVersions, "velocity" to hangarVelocityVersions)
 val hangarPluginFiles = hangarPlatformVersions.keys.associateWith { platform ->
-    layout.projectDirectory.file("runtime/$platform/build/libs/strata-runtime-$platform-${project.version}-plugin.jar")
+    layout.projectDirectory.file("runtime/$platform/build/libs/strata-runtime-$platform-$hangarVersion-plugin.jar")
 }
 val hangarCanonicalFiles = hangarPlatformVersions.keys.associateWith { platform ->
-    layout.buildDirectory.file("release/maven-central/evidence/dev/s7a/strata/strata-runtime-$platform/${project.version}/strata-runtime-$platform-${project.version}-plugin.jar")
+    layout.buildDirectory.file("release/maven-central/evidence/dev/s7a/strata/strata-runtime-$platform/$hangarVersion/strata-runtime-$platform-$hangarVersion-plugin.jar")
 }
 val hangarManifest = tasks.register("hangarReleaseManifest") {
     group = "release"
     description = "Generates Hangar metadata from verified plugin JARs and the configured platform matrix."
     dependsOn(":runtime:paper:verifyPluginJar", ":runtime:velocity:verifyPluginJar")
     inputs.files(hangarPluginFiles.values, hangarProjectFile, hangarReleaseNotes, hangarProjectBody)
-    inputs.property("releaseVersion", project.version.toString())
+    inputs.property("releaseVersion", hangarVersion)
     inputs.property("paperVersions", hangarPaperVersions)
     inputs.property("velocityVersions", hangarVelocityVersions)
     val output = layout.buildDirectory.file("release/hangar/manifest.json")
@@ -3214,7 +3219,7 @@ val hangarManifest = tasks.register("hangarReleaseManifest") {
             )
         }.toMap()
         val manifest = linkedMapOf(
-            "schemaVersion" to 1, "version" to project.version.toString(), "namespace" to hangarNamespace.get(),
+            "schemaVersion" to 1, "version" to hangarVersion, "namespace" to hangarNamespace.get(),
             "projectBody" to hangarProjectBody.asFile.readText().replace("\r\n", "\n"),
             "channel" to "Release", "description" to hangarReleaseNotes.asFile.readText().replace("\r\n", "\n"), "artifacts" to artifacts,
         )
