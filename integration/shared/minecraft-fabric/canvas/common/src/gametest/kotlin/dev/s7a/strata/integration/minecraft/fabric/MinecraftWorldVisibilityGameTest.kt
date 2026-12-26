@@ -85,7 +85,13 @@ internal object MinecraftWorldVisibilityGameTest {
         context.onClient {
             check(evaluations == initial) { "A hidden panel evaluated changed content before reentry." }
             val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            panels.single().style = style.copy(billboard = WorldDisplayStyle.Billboard.Fixed)
             panels.single().moveTo(eye.add(0.0, 0.6, 5.0))
+        }
+        context.waitTicks(3)
+        context.onClient {
+            check(evaluations == initial) { "A back-facing panel evaluated changed content before becoming visible." }
+            panels.single().style = style
         }
         context.waitTicks(3)
         val image = ImageIO.read(context.takeScreenshot("strata-world-return", IntSize(640, 480)).toFile())

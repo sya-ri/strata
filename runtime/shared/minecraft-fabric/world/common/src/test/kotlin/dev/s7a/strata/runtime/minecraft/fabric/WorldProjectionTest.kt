@@ -70,7 +70,8 @@ internal class WorldProjectionTest {
                 val start = if (reversed) 32f else 0.05f
                 val end = if (reversed) 0.05f else 32f
                 val lens = Matrix4f().perspective(1.2f, 1.5f, start, end, zeroToOne).translate(0f, 0f, 0.02f)
-                val ray = checkNotNull(WorldProjection(lens, Matrix4f(), Matrix4f(), 480, zeroToOne).aim(Vec3.ZERO))
+                val projection = WorldProjection(lens, Matrix4f(), Matrix4f(), 480, zeroToOne)
+                val ray = checkNotNull(projection.aim(Vec3.ZERO))
 
                 fun hit(distance: Float): WorldRay.Hit? = ray.intersect(Matrix4f().translation(0f, 0f, -distance - 0.02f), size, 40.0)
 
@@ -78,8 +79,21 @@ internal class WorldProjectionTest {
                 assertTrue(checkNotNull(hit(0.06f)).inside)
                 assertTrue(checkNotNull(hit(31.9f)).inside)
                 assertNull(hit(32.1f))
+                assertFalse(projection.visible(Vec3.ZERO, Vec3(0.0, 0.0, -32.12), 0.01f))
+                assertTrue(projection.visible(Vec3.ZERO, Vec3(0.0, 0.0, -32.12), 0.25f))
             }
         }
+    }
+
+    @Test
+    fun translatedEyeDeterminesWhichSideOfATiltedPanelIsVisible() {
+        val shifted = WorldProjection(Matrix4f(perspective).translate(0.05f, 0f, 0f), Matrix4f(), Matrix4f(), 480)
+        val normal = WorldProjection(perspective, Matrix4f(), Matrix4f(), 480)
+        val edge = Matrix4f().translation(-0.025f, 0f, -2f).rotateY(1.5707964f)
+        assertTrue(normal.facesCamera(edge))
+        assertFalse(shifted.facesCamera(edge))
+        assertTrue(shifted.facesCamera(Matrix4f().translation(0f, 0f, -2f)))
+        assertFalse(shifted.facesCamera(Matrix4f().translation(0f, 0f, -2f).rotateY(3.1415927f)))
     }
 
     @Test

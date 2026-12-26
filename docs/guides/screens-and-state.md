@@ -104,7 +104,7 @@ The visible size and anchor stay unchanged.
 A full upload uses `4 × (width + 2) × (height + 2)` bytes of RGBA data.
 The padded width and height must fit the graphics device's texture limit. An oversized viewport is rejected before it consumes the definition.
 Motion alone reuses the uploaded texture.
-Strata skips frame preparation and uploads for panels entirely outside the camera view unless they retain keyboard focus or a drag.
+Strata skips frame preparation and uploads for back-facing panels and panels entirely outside the camera view unless they retain keyboard focus or a drag.
 Anchor interpolation continues while hidden. The next visible frame applies pending content changes.
 When a logical pixel grows beyond roughly four screen pixels, the renderer narrows the blend across each edge to keep close-up text and borders sharp.
 The transition is continuous and uses the same texture at all distances.

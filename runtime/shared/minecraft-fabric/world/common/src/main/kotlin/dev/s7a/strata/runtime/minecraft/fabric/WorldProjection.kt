@@ -4,6 +4,7 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * Clip transform for one native world pass. Vertices are already relative to the double-precision camera.
@@ -18,6 +19,15 @@ internal class WorldProjection(
 ) {
     val clip: Matrix4fc = Matrix4f(projection).mul(modelView).mul(pose)
     private val focalLength = abs(projection.m11()) * (screenHeight * 0.5f)
+    private val inverse = clip.invert(Matrix4f())
+    private val divisor = inverse.m23().toDouble()
+    private val projectedEye =
+        if (divisor.isFinite() && divisor != 0.0) {
+            Vec3(inverse.m20() / divisor, inverse.m21() / divisor, inverse.m22() / divisor)
+        } else {
+            null
+        }
+    private val depthScale = if (zeroToOne) sqrt(clip.m02() * clip.m02() + clip.m12() * clip.m12() + clip.m22() * clip.m22()) else 0f
 
     /**
      * Reconstructs the perspective eye and center line, including translations from view bob.
@@ -25,10 +35,7 @@ internal class WorldProjection(
      * inverse W column yields the forward direction for either depth convention.
      */
     fun aim(camera: Vec3): WorldRay? {
-        val inverse = clip.invert(Matrix4f())
-        val divisor = inverse.m23().toDouble()
-        if (divisor.isFinite().not() || divisor == 0.0) return null
-        val eye = Vec3(inverse.m20() / divisor, inverse.m21() / divisor, inverse.m22() / divisor)
+        val eye = projectedEye ?: return null
         val forward =
             Vec3(
                 inverse.m30() - eye.x * inverse.m33(),
@@ -53,13 +60,26 @@ internal class WorldProjection(
         camera: Vec3,
         center: Vec3,
         radius: Float,
-    ): Boolean =
-        clip.testSphere(
-            (center.x - camera.x).toFloat(),
-            (center.y - camera.y).toFloat(),
-            (center.z - camera.z).toFloat(),
-            radius,
-        )
+    ): Boolean {
+        val x = (center.x - camera.x).toFloat()
+        val y = (center.y - camera.y).toFloat()
+        val z = (center.z - camera.z).toFloat()
+        // testSphere assumes -w <= z <= w. Reversed zero-to-one depth puts the far plane at z = 0.
+        if (zeroToOne && clip.m02() * x + clip.m12() * y + clip.m22() * z + clip.m32() < -radius * depthScale) return false
+        return clip.testSphere(x, y, z, radius)
+    }
+
+    /**
+     * Both text passes cull the back of the panel. Test its local positive Z normal against the
+     * projected eye, including walk and hurt translations, before evaluating the UI.
+     */
+    fun facesCamera(transform: Matrix4fc): Boolean {
+        val origin = projectedEye ?: return true
+        val x = transform.m30() - origin.x
+        val y = transform.m31() - origin.y
+        val z = transform.m32() - origin.z
+        return transform.m20() * x + transform.m21() * y + transform.m22() * z <= 0.0
+    }
 
     /**
      * Camera-axis depth for stable back-to-front composition without radial sorting artifacts.

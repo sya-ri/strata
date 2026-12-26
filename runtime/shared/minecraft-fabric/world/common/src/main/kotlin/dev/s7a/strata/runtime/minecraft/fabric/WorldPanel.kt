@@ -61,11 +61,13 @@ internal class WorldPanel(
         scratch: WorldRasterScratch,
     ): WorldQuad? {
         val center = placement.sample(view.time)
-        if (projection.visible(view.camera, center, sampling.radius * style.blocksPerPixel).not() && WorldInput.isFocused(target).not()) return null
+        val focused = WorldInput.isFocused(target)
+        if (focused.not() && projection.visible(view.camera, center, sampling.radius * style.blocksPerPixel).not()) return null
+        val transform = view.transform(center, style)
+        if (focused.not() && projection.facesCamera(transform).not()) return null
         val commands = host.frame(sampling.viewport, time).drawCommands
         target?.changed = raster.changed(commands)
         val edges = raster.present(commands, scratch, texture::upload)
-        val transform = view.transform(center, style)
         val depth = projection.depth(transform)
         val radius = projection.edgeRadius(depth, style.blocksPerPixel)
         val pos = BlockPos.containing(center)
