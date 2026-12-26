@@ -95,7 +95,8 @@ tasks.register<JavaExec>("jmhComponents") {
     classpath = componentClasspath
     mainClass.set("dev.s7a.strata.quality.benchmark.ComponentPerformanceEvidence")
     javaLauncher.set(componentLauncher)
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // JMH inherits these launcher flags from the driver, including the game's LWJGL backend selection.
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED")
     val repetition = providers.gradleProperty("strata.performance.repetition").map(String::toInt).getOrElse(0)
     require(0 <= repetition)
     val quick = providers.gradleProperty("strata.performance.quick").map(String::toBooleanStrict).getOrElse(false)
@@ -119,7 +120,6 @@ tasks.register<JavaExec>("jmhComponents") {
     fixtureInputs?.let { systemProperty("strata.performance.fixtureInputs", rootProject.file(it).absolutePath) }
     val result = providers.gradleProperty("strata.performance.output").map { rootProject.file(it) }.orElse(layout.buildDirectory.dir("reports/jmh/$suite/run-$repetition").map { it.asFile })
     configureJmhEvidence(result.get(), repetition, if (benchmarks != null) ".*" else "ComponentRenderingBenchmark.*", mode, short)
-    args("-jvmArgsAppend", "--enable-native-access=ALL-UNNAMED")
     val profilers = providers.gradleProperty("strata.performance.profilers").orNull?.split(',')?.map(String::trim).orEmpty()
     require(profilers.all(String::isNotBlank) && profilers.distinct().size == profilers.size) { "Additional JMH profiler identifiers must be nonblank and unique" }
     profilers.forEach { args("-prof", it) }
@@ -174,7 +174,7 @@ listOf(
         dependsOn(componentGenerated, componentGenerator)
         classpath = componentClasspath
         javaLauncher.set(componentLauncher)
-        jvmArgs("--enable-native-access=ALL-UNNAMED")
+        jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED")
     }
     tasks.named("check") { dependsOn(work) }
 }

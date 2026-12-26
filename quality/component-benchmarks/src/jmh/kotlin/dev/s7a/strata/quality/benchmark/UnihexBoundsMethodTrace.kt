@@ -187,7 +187,7 @@ public object UnihexBoundsMethodTrace {
                 .relativize(classLog)
                 .toString()
                 .replace(File.separatorChar, '/')
-        options.getValue("options").setValue("-Xmx768m -XX:MaxMetaspaceSize=384m --enable-native-access=ALL-UNNAMED ${quote("-Xlog:class+load=info:file=$relativeLog:pid,level,tags:filecount=0")} -Dstrata.performance.fontFixture=${quote(font)} -classpath ${quote(classpath)}")
+        options.getValue("options").setValue("-Xmx768m -XX:MaxMetaspaceSize=384m --enable-native-access=ALL-UNNAMED --add-exports=java.base/jdk.internal.misc=ALL-UNNAMED ${quote("-Xlog:class+load=info:file=$relativeLog:pid,level,tags:filecount=0")} -Dstrata.performance.fontFixture=${quote(font)} -classpath ${quote(classpath)}")
         options.getValue("suspend").setValue("true")
         val vm = connector.launch(options)
         val origin =
