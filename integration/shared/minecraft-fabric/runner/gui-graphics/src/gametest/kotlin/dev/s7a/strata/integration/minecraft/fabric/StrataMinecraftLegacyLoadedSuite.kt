@@ -233,6 +233,7 @@ internal class StrataMinecraftLegacyLoadedSuite {
         profile: MinecraftUiProfile,
         output: Path,
     ) {
+        val lifetime = MinecraftWorldLifetimeGameTest(context)
         context.createSingleplayerWorld().use { world ->
             world.awaitReady()
             val server = world.server
@@ -280,7 +281,9 @@ internal class StrataMinecraftLegacyLoadedSuite {
             openPlayerInventoryScreen(context, profile, output)
             verifyPlayerInventoryRoundTrip(context, server, playerId)
             closeAndAssertReleased(context)
+            lifetime.verifyRemoval(world)
         }
+        lifetime.verifyExit()
     }
 
     private fun openPlayerInventoryScreen(
