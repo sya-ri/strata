@@ -21,6 +21,13 @@ KMP documentation uses Dokka HTML in the conventional `javadoc` classifier becau
 
 ## Initial web documents
 
+The two browser applications target ES2015 and ship one deferred script each.
+Their production builds use Kotlin dead code elimination and fail if either a single asset or the combined entrypoint exceeds the application's budget.
+The [demo budget](../../examples/web/webpack.config.d/production-size.js) covers the interactive catalog.
+The [integration budget](../../integration/web/webpack.config.d/production-size.js) also covers the browser verification and performance fixtures.
+These limits apply to minified bytes before compression and leave consumers of the published libraries free to configure their own bundles.
+Separate source maps embed Strata sources under a virtual webpack root so debugging does not depend on the build machine's checkout path.
+
 The browser runtime exposes `renderWebHtml` for container markup and `renderWebDocument` for a complete document with initial content and a deferred application script.
 Both render synchronously in a browser environment and release retained nodes and subscriptions before returning.
 They do not schedule animation frames or install input listeners.
@@ -69,6 +76,16 @@ Run commands from the repository root with the checked-in wrapper: `./gradlew`, 
 Install the Java toolchains declared by the version catalog; automatic toolchain downloads are disabled.
 The [wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties) and [version catalog](../../gradle/libs.versions.toml) are the source of build-tool and dependency versions.
 Common modules use the baseline toolchain, while adapters use their target's required toolchain from the [compatibility reference](../reference/compatibility.md).
+
+The [settings](../../settings.gradle.kts) restrict Minecraft, Node.js and Yarn artifacts to their declared repositories.
+Loom uses its settings marker on each Fabric project, and the JS and Wasm setup tasks resolve distributions through the existing Ivy repositories.
+When updating these plugins, check for duplicate repository registrations with Gradle's `--warning-mode all`.
+
+Keep native access options on the worker that loads the binding.
+Fabric unit tests and isolated font workers follow the target launcher's LWJGL memory access requirements, including the legacy permission only for the explicit unsafe classifier.
+For older JOML bindings that use legacy unsafe access on the current JDK, the Fabric tests select JOML's NIO path for world transforms.
+The standalone documentation workers use the foreign memory backend.
+When updating a binding, check both the official client manifest and the isolated font comparison worker before changing these arguments.
 
 ## Quality checks
 
