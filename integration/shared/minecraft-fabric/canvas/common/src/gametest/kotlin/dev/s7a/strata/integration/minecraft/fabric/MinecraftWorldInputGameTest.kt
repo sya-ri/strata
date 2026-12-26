@@ -12,6 +12,7 @@ import dev.s7a.strata.input.InputResult
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerHoverEvent
 import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.background
 import dev.s7a.strata.modifier.initialFocus
 import dev.s7a.strata.modifier.onActivate
 import dev.s7a.strata.modifier.onCharacterInput
@@ -22,6 +23,7 @@ import dev.s7a.strata.modifier.onPress
 import dev.s7a.strata.modifier.onRelease
 import dev.s7a.strata.modifier.onScroll
 import dev.s7a.strata.modifier.size
+import dev.s7a.strata.render.ArgbColor
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
 import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplayStyle
 import dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle.FabricUiKeyMappingAccess
@@ -30,6 +32,7 @@ import dev.s7a.strata.ui.UiDefinition
 import dev.s7a.strata.ui.UiSession
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
+import javax.imageio.ImageIO
 
 /**
  * Drives native callbacks against real panels while leaving the normal gameplay screen installed.
@@ -58,6 +61,7 @@ internal object MinecraftWorldInputGameTest {
             verifyReleases(context, panels)
             verifyCombinedButtons(context, panels)
             verifyOverlayInput(context, panels)
+            verifyCrossingPanels(context, panels)
             verifyWalkingAim(context, panels)
             verifyDrag(context, panels)
             verifyEditor(context, panels)
@@ -101,7 +105,7 @@ internal object MinecraftWorldInputGameTest {
         context.waitTicks(5)
         context.onClient {
             check(hover.lastOrNull() == PointerHoverEvent.Enter) { "Crosshair did not enter the nearer button: $hover" }
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             check(clicks == 1) { "Expected one world activation, got $clicks" }
             WorldTestInput.scroll(foreignWindow = true)
             check(scrolls == 0) { "An unrelated window scrolled the target." }
@@ -113,23 +117,10 @@ internal object MinecraftWorldInputGameTest {
         context.waitTicks(3)
         context.onClient {
             check(hover.lastOrNull() == PointerHoverEvent.Exit) { "Moving beyond reach did not end hover: $hover" }
-            click(expectAttack = true)
+            WorldTestInput.click(expectAttack = true)
             check(clicks == 1)
             panels.forEach(WorldDisplay::close)
             panels.clear()
-        }
-    }
-
-    private fun click(expectAttack: Boolean) {
-        val attack = Minecraft.getInstance().options.keyAttack
-        val access = attack as FabricUiKeyMappingAccess
-        val previous = access.strataClicks()
-        try {
-            WorldTestInput.button(true)
-            check((previous < access.strataClicks()) == expectAttack) { "Incorrect gameplay attack routing, expected attack=$expectAttack" }
-        } finally {
-            WorldTestInput.button(false)
-            access.strataClicks(previous)
         }
     }
 
@@ -145,7 +136,7 @@ internal object MinecraftWorldInputGameTest {
         }
         context.waitTicks(3)
         context.onClient {
-            click(expectAttack = true)
+            WorldTestInput.click(expectAttack = true)
             check(releases == 1) { "A release-only listener lost the matching release." }
             val attack = Minecraft.getInstance().options.keyAttack
             check(attack.isDown.not()) { "Release left a gameplay binding held." }
@@ -224,15 +215,50 @@ internal object MinecraftWorldInputGameTest {
         }
         context.waitTicks(3)
         context.onClient {
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             check(overlay == 1 && ordinary == 0) { "The visible overlay lost input to a depth-tested panel." }
             panels.first().style = WorldDisplayStyle()
             panels.last().style = panels.last().style.copy(seeThrough = false)
         }
         context.waitTicks(3)
         context.onClient {
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             check(overlay == 1 && ordinary == 1) { "Restoring depth testing did not restore nearest-hit input." }
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
+        }
+    }
+
+    private fun verifyCrossingPanels(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        var flat = 0
+        var tilted = 0
+        val cyan = 0xFF00FFFF.toInt()
+        val magenta = 0xFFFF00FF.toInt()
+        context.onClient {
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            val style = WorldDisplayStyle(billboard = WorldDisplayStyle.Billboard.Fixed, yaw = 180f, affectedByLight = false)
+            val straight = UiDefinition { Spacer(Modifier.size(80, 20).background(ArgbColor(cyan)).onPress { flat++ }) }
+            val slope = UiDefinition { Spacer(Modifier.size(80, 20).background(ArgbColor(magenta)).onPress { tilted++ }) }
+            panels.add(straight.open(eye.add(0.0, 0.0, 3.0), size, style, interactionRange = 6.0))
+            // The tilted center is farther away, but its intersection with the crosshair is nearer.
+            panels.add(slope.open(eye.add(-0.5, 0.0, 3.25), size, style.copy(yaw = 135f), interactionRange = 6.0))
+        }
+        for (through in listOf(false, true)) {
+            context.onClient { panels.forEach { it.style = it.style.copy(seeThrough = through) } }
+            context.waitTicks(3)
+            val image = ImageIO.read(context.takeScreenshot("strata-world-crossing-$through", IntSize(640, 480)).toFile())
+            val expected = if (through) cyan else magenta
+            check((image.getRGB(320, 250) and 0xE0E0E0) == (expected and 0xE0E0E0)) { "Unexpected crossing order with seeThrough=$through." }
+            context.onClient {
+                WorldTestInput.click(expectAttack = false)
+                val expectedFlat = if (through) 1 else 0
+                check(flat == expectedFlat && tilted == 1) { "The hidden panel received input with seeThrough=$through." }
+            }
+        }
+        context.onClient {
             panels.forEach(WorldDisplay::close)
             panels.clear()
         }
@@ -335,13 +361,13 @@ internal object MinecraftWorldInputGameTest {
             }
         context.waitTicks(5)
         context.onClient {
-            click(expectAttack = true)
+            WorldTestInput.click(expectAttack = true)
             check(clicks == 0)
             underground.style = underground.style.copy(seeThrough = true)
         }
         context.waitTicks(3)
         context.onClient {
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             check(clicks == 1)
             check(runCatching { underground.style }.exceptionOrNull() is IllegalStateException)
         }
@@ -383,7 +409,7 @@ internal object MinecraftWorldInputGameTest {
         context.waitTicks(3)
         try {
             context.onClient {
-                click(expectAttack = false)
+                WorldTestInput.click(expectAttack = false)
                 WorldTestInput.type('X'.code)
                 checkNotNull(screen)
             }
@@ -400,7 +426,7 @@ internal object MinecraftWorldInputGameTest {
         context.onClient {
             WorldTestInput.type('C'.code)
             check(field.value.isEmpty()) { "Dismissing a screen refocused the world editor." }
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             WorldTestInput.type('D'.code)
             check(field.value.singleOrNull() == 'D') { "The original world panel no longer accepts input." }
         }
@@ -413,7 +439,7 @@ internal object MinecraftWorldInputGameTest {
     ) {
         context.waitTicks(4)
         context.onClient {
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             WorldTestInput.typeSample(preedit)
             check(field.value.singleOrNull() == '日') { "Character did not reach the world text field." }
             WorldTestInput.key(InputConstants.KEY_BACKSPACE)
@@ -424,7 +450,7 @@ internal object MinecraftWorldInputGameTest {
         }
         context.waitTicks(3)
         context.onClient {
-            click(expectAttack = false)
+            WorldTestInput.click(expectAttack = false)
             context.setWindowFocused(false)
             context.setWindowFocused(true)
             WorldTestInput.type('B'.code)

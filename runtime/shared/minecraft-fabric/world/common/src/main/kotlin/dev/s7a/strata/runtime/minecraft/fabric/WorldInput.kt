@@ -18,7 +18,7 @@ import net.minecraft.client.Minecraft
 internal object WorldInput {
     private var nearest: WorldTarget? = null
     private var overlay = false
-    private var distance = Double.POSITIVE_INFINITY
+    private var priorityDepth = Double.POSITIVE_INFINITY
     private var hovered: WorldTarget? = null
     private var focused: WorldTarget? = null
     private val presses = linkedMapOf<PointerButton, Boolean>()
@@ -31,8 +31,8 @@ internal object WorldInput {
     fun isFocused(target: WorldTarget?): Boolean = target != null && focused === target
 
     /**
-     * Overlay geometry is drawn above depth-tested panels. Within a pass the nearest eligible plane
-     * wins, with equal distances resolved in opening order.
+     * Ordinary panels compete at the ray intersection. Overlays ignore the depth buffer, so the
+     * last painted center wins even where tilted planes cross. Both passes break ties in opening order.
      */
     fun consider(
         target: WorldTarget,
@@ -40,10 +40,11 @@ internal object WorldInput {
         quad: WorldQuad,
     ) {
         if (hovered !== target && presses.containsValue(true)) return
-        val depth = target.project(ray, quad) ?: return
-        val takesPriority = if (quad.seeThrough == overlay) depth <= distance else quad.seeThrough
+        val distance = target.project(ray, quad) ?: return
+        val depth = if (quad.seeThrough) quad.depth.toDouble() else distance
+        val takesPriority = if (quad.seeThrough == overlay) depth <= priorityDepth else quad.seeThrough
         if (nearest == null || takesPriority) {
-            distance = depth
+            priorityDepth = depth
             overlay = quad.seeThrough
             nearest = target
         }
@@ -57,9 +58,9 @@ internal object WorldInput {
         if (nearest == null && hovered == null && focused == null) return
         val captured = if (presses.isEmpty()) null else presses.entries.firstOrNull { it.value }?.key
         val candidate = nearest
-        val depth = distance
+        val depth = priorityDepth
         nearest = null
-        distance = Double.POSITIVE_INFINITY
+        priorityDepth = Double.POSITIVE_INFINITY
         if (available().not()) return
         val hit = candidate?.takeIf { overlay || it.unobstructed(checkNotNull(ray), depth) }
         val next = if (captured == null) hit else hovered
@@ -152,7 +153,7 @@ internal object WorldInput {
     fun remove(target: WorldTarget) {
         if (nearest === target) {
             nearest = null
-            distance = Double.POSITIVE_INFINITY
+            priorityDepth = Double.POSITIVE_INFINITY
         }
         if (hovered === target) {
             hovered = null
@@ -174,7 +175,7 @@ internal object WorldInput {
         focused = null
         presses.clear()
         nearest = null
-        distance = Double.POSITIVE_INFINITY
+        priorityDepth = Double.POSITIVE_INFINITY
         textFocus?.invoke(null)
         current?.reset()
         if (editor !== current) editor?.reset()
