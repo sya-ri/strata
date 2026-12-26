@@ -95,7 +95,8 @@ def plan(paths, model=None, full=False):
             result["web"] |= owns_source(web_sources, path)
             result["qodana"] = True
             result["qodana_build_logic"] |= path.startswith(PACING_SOURCES)
-        elif re.fullmatch(r"(?:api|runtime/core|performance-testkit|(?:runtime|integration|examples)/web)/src/(?:jsMain|jsTest)/kotlin/.+\.kt", path):
+        elif (re.fullmatch(r"(?:api|runtime/core|performance-testkit|(?:runtime|integration|examples)/web)/src/js(?:Main|Test)/kotlin/.+\.kt", path)
+              or re.fullmatch(r"(?:api|runtime/core|runtime/web)/src/(?:web|wasmJs)(?:Main|Test)/kotlin/.+\.kt", path)):
             # These source sets are compiled by Web checks and absent from the imported JVM model.
             result["web"] = True
             result["common"] |= path.startswith(("api/", "runtime/core/", "performance-testkit/"))

@@ -91,7 +91,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Client graphics setup scripts or the dedicated Fabric server controller | Workflow fixtures and all Minecraft targets, including the dedicated server exchange |
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
-| API/core/testkit Kotlin sources in `jsMain` or `jsTest` | JVM checks and coverage, workflow fixtures, and Web verification |
+| API/core browser Kotlin sources and testkit JS sources | JVM checks and coverage, workflow fixtures, and Web verification |
 | Root Markdown documents, prose and links | Documentation and Skill consistency |
 | Documentation generation, examples, images, or Dokka | Compiled documentation and generated-output checks |
 | One Minecraft runtime or shared source | Every version using that source |
@@ -109,11 +109,11 @@ Shared verification helpers belong in their declared shared roots.
 JVM-only test sources in the performance testkit, both Detekt rule modules and the component benchmarks keep their JVM and product analysis checks.
 API integration tests also retain link and Skill checks because the reader documentation references their source files.
 The shared benchmark fixture and workload roots retain their broader verification plans because the core, Web, and loaded-client tests also consume them.
-JavaScript sources and common tests in the API, core, and performance testkit retain both JVM and Web verification, including the existing ABI and static checks.
+Browser sources and common tests in the API, core, and performance testkit retain both JVM and Web verification, including the existing ABI and static checks.
 They do not select loaded clients or full documentation.
 The product JVM model imports common and JVM Kotlin roots.
-It omits the `jsMain/kotlin` and `jsTest/kotlin` roots of those modules and the Web runtime, examples and integration.
-Changes confined to Kotlin files in those JavaScript roots run their compiler, lint and Web checks without scheduling product Qodana.
+It omits JS sources in those modules, the Web runtime, examples and integration, as well as shared Web and Wasm sources in the API, core and Web runtime.
+Changes confined to Kotlin files in those browser roots run their compiler, lint and Web checks without scheduling product Qodana.
 Common tests, JVM sources and mixed changes retain their analysis.
 Resources and unrecognized source roots keep their broader plans, since fixtures such as fonts are also browser inputs.
 Build-logic test-only changes and the IDEA analysis model do not select loaded clients, Web, documentation generation or compiled performance boundary qualification; production build logic and shared build settings still select full verification.

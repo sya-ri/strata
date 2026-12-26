@@ -60,8 +60,12 @@ import org.jetbrains.kotlin.gradle.dsl.abi.BinariesSource.MAVEN_PUBLICATIONS
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension
+import org.jetbrains.kotlin.gradle.targets.web.yarn.BaseYarnRootExtension
 import java.util.zip.ZipFile
 
 plugins {
@@ -84,17 +88,22 @@ group = "dev.s7a.strata"
 version = "0.4.2"
 providers.gradleProperty("strataLocalVersion").orNull?.let { version = it }
 
+fun BaseYarnRootExtension.configureBrowserResolutions() {
+    // The test runner's transitive ranges predate these upstream security fixes.
+    resolution("diff", libs.versions.npm.diff.get())
+    resolution("ws", libs.versions.npm.ws.get())
+    // Karma itself still calls the legacy callback API. Limit the new exports to compatible consumers.
+    resolution("**/mocha/glob", libs.versions.npm.glob.get())
+    resolution("**/mocha/minimatch", libs.versions.npm.minimatch.get())
+    resolution("**/karma-webpack/minimatch", libs.versions.npm.minimatch.get())
+    resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
+}
+
 plugins.withType<YarnPlugin> {
-    extensions.configure<YarnRootExtension> {
-        // The test runner's transitive ranges predate these upstream security fixes.
-        resolution("diff", libs.versions.npm.diff.get())
-        resolution("ws", libs.versions.npm.ws.get())
-        // Karma itself still calls the legacy callback API. Limit the new exports to compatible consumers.
-        resolution("**/mocha/glob", libs.versions.npm.glob.get())
-        resolution("**/mocha/minimatch", libs.versions.npm.minimatch.get())
-        resolution("**/karma-webpack/minimatch", libs.versions.npm.minimatch.get())
-        resolution("serialize-javascript", libs.versions.npm.serialize.javascript.get())
-    }
+    extensions.configure<YarnRootExtension> { configureBrowserResolutions() }
+}
+plugins.withType<WasmYarnPlugin> {
+    extensions.configure<WasmYarnRootExtension> { configureBrowserResolutions() }
 }
 
 private val sourceRevision = providers.gradleProperty("strata.sourceRevision").getOrElse("master")
@@ -923,6 +932,7 @@ val releaseArtifactByProjectPath =
         "$group:strata-${projectPath.removePrefix(":").replace(':', '-')}"
     }
 val legacyJvmMultiplatformProjectPaths = setOf(":api", ":runtime:core", ":performance-testkit")
+val wasmProjectPaths = setOf(":api", ":runtime:core", ":runtime:web")
 val multiplatformProjectPaths = legacyJvmMultiplatformProjectPaths + setOf(":runtime:web", ":integration:web", ":examples:web")
 val publishableProjectPaths = releasePublicationProjectPaths.toSet()
 val verifyPublishedPerformanceInventory = tasks.register("verifyPublishedPerformanceInventory") {
@@ -1907,6 +1917,7 @@ subprojects {
     }
 
     if (path in multiplatformProjectPaths) {
+        val hasWasmTarget = path in wasmProjectPaths
         val hasJvmTarget = path in legacyJvmMultiplatformProjectPaths || path == ":integration:web"
         val published = path in releaseArtifactByProjectPath
         apply(plugin = "org.jetbrains.kotlin.multiplatform")
@@ -1926,7 +1937,7 @@ subprojects {
                 jvmToolchain(baseline)
                 jvm()
             }
-            js {
+            fun KotlinJsTargetDsl.configureBrowserTarget() {
                 compilerOptions {
                     freeCompilerArgs.add("-Xklib-relative-path-base=${rootDir.absolutePath}")
                 }
@@ -1938,6 +1949,10 @@ subprojects {
                         }
                     }
                 }
+            }
+            if (hasWasmTarget) wasmJs { configureBrowserTarget() }
+            js {
+                configureBrowserTarget()
                 if (hasJvmTarget) {
                     nodejs {
                         testTask {
@@ -1951,6 +1966,11 @@ subprojects {
                 freeCompilerArgs.addAll("-Xexpect-actual-classes", "-Xexplicit-api=strict")
             }
             sourceSets {
+                if (hasWasmTarget) {
+                    matching { it.name in setOf("webMain", "webTest", "jsMain", "jsTest", "wasmJsMain", "wasmJsTest") }.configureEach {
+                        languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+                    }
+                }
                 commonMain { kotlin.srcDir("src/main/kotlin") }
                 if (hasJvmTarget) jvmTest { kotlin.srcDir("src/test/kotlin") }
             }
@@ -1990,7 +2010,7 @@ subprojects {
                 }
             }
         }
-        tasks.matching { it.name in setOf("buildWeb", "verifyWeb", "jsBrowserTest") }.configureEach {
+        tasks.matching { it.name in setOf("buildWeb", "verifyWeb", "jsBrowserTest", "wasmJsBrowserTest") }.configureEach {
             usesService(minecraftClientPreparationService)
             if (1 < minecraftClientParallelism) mustRunAfter(selectedMinecraftClientTasks)
         }
@@ -2055,6 +2075,7 @@ subprojects {
             extensions.configure<PublishingExtension> {
                 publications.withType<MavenPublication>().configureEach {
                     artifactId = when (name) {
+                        "wasmJs" -> "$multiplatformArtifact-wasm-js"
                         "jvm" -> multiplatformArtifact
                         "kotlinMultiplatform" -> metadataArtifact
                         else -> "$multiplatformArtifact-$name"
@@ -2962,7 +2983,7 @@ val releaseArtifacts = releasePublicationProjectPaths.flatMap { projectPath ->
         in legacyJvmMultiplatformProjectPaths -> listOf(artifact, "$artifact-multiplatform", "$artifact-js")
         in multiplatformProjectPaths -> listOf(artifact, "$artifact-js")
         else -> listOf(artifact)
-    }
+    } + if (projectPath in wasmProjectPaths) listOf("$artifact-wasm-js") else emptyList()
 }
 val verifyReleasePublicationMatrix =
     tasks.register("verifyReleasePublicationMatrix") {

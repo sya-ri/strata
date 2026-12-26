@@ -229,7 +229,7 @@ Stale cancellation code cannot read or write session state or launch into a late
 
 The attachment token is also its coroutine context element.
 On JVM it implements `ThreadContextElement`, so coroutine machinery installs and restores the generation even when execution moves through worker dispatchers.
-On JavaScript the owner dispatcher installs the token only while running one synchronous continuation segment, then restores the caller's token in a `finally` block.
+On JavaScript and browser Wasm the owner dispatcher installs the token only while running one synchronous continuation segment, then restores the caller's token in a `finally` block.
 Failure delivery uses the same scoped installation on both targets.
 Ordinary synchronous evaluation contexts do not propagate across suspension or asynchronous callbacks.
 

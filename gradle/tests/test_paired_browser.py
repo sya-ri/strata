@@ -1271,6 +1271,14 @@ class PairedBrowserTest(unittest.TestCase):
         roles = {role: f"C:/owned path/{role}" for role in self.browser.TOKENS}
         self.assertEqual(self.browser.expand_arguments(value["collections"][0], roles), ["performance", roles["build"], roles["collector"], roles["output"], roles["inputs"]])
 
+    def test_browser_runtime_files_include_shared_production_sources(self):
+        value = copy.deepcopy(self.manifest)
+        value["runtime_files"] = ["runtime/web/src/webMain/kotlin/Renderer.kt"]
+        self.assertEqual(self.load(value), value)
+        value["runtime_files"] = ["runtime/web/src/webTest/kotlin/RendererTest.kt"]
+        with self.assertRaisesRegex(ValueError, "Only declared Web production files"):
+            self.load(value)
+
     def test_incomplete_or_changed_manifest_cannot_select_a_partial_run(self):
         for mutation in (
             lambda value: value["collections"][0].update(expected_cases=299),
