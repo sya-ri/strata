@@ -94,6 +94,8 @@ internal object MinecraftWorldDisplayGameTest {
         val fixed = player.eyePosition.add(0.0, 0.6, 5.0)
         val offset = Vec3(0.0, player.eyeHeight - 0.6, 5.0)
         val sign = marker(0xFFFF00FF.toInt())
+        val tooWide = runCatching { sign.open(position = fixed, viewport = IntSize(1_000_000, 1)) }
+        check(tooWide.exceptionOrNull() is IllegalArgumentException) { "An oversize texture consumed its one-shot definition." }
         panels.add(sign.open(position = fixed, viewport = size, style = style))
         val ui = marker(0xFF00FFFF.toInt())
         val follow = ui.open(entity = player, viewport = size, offset = offset, style = style.copy(seeThrough = true))

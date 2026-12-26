@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3
 /**
  * Opens this one-shot definition as a world panel centered at [position].
  * Call on the Minecraft client thread in a loaded level. [viewport] is a positive logical pixel extent.
+ * Its dimensions plus two border texels per axis must fit the graphics device's texture limit.
  * Set [interactionRange] to the maximum crosshair distance in blocks. Zero disables input.
  * Content must support rasterization. Screen input and pause settings have no effect.
  * Keep the returned [WorldDisplay] to move or close the panel.

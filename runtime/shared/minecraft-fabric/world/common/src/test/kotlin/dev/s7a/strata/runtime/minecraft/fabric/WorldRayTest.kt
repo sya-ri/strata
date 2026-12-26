@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
  */
 internal class WorldRayTest {
     private val viewport = IntSize(80, 20)
-    private val forward = WorldRay(Vec3.ZERO, Vec3(0.0, 0.0, 1.0))
+    private val forward = WorldRay(Vec3.ZERO, Vec3(0.0, 0.0, -1.0))
 
     @Test
     fun logicalBoundsExcludePaddingAndKeepCoordinatesForCapturedDrags() {
@@ -24,7 +24,7 @@ internal class WorldRayTest {
             x: Float,
             y: Float,
         ): WorldRay.Hit {
-            val matrix = Matrix4f().translation(40f - x, y - 10f, 5f)
+            val matrix = Matrix4f().translation(40f - x, y - 10f, -5f)
             return checkNotNull(forward.intersect(matrix, viewport, 5.0))
         }
         assertEquals(IntOffset(0, 0), hit(0f, 0f).position)
@@ -35,10 +35,12 @@ internal class WorldRayTest {
     }
 
     @Test
-    fun rejectsParallelBehindAndOutOfReach() {
+    fun rejectsParallelBehindBackFacingAndOutOfReach() {
         assertNull(forward.intersect(Matrix4f().rotationY(1.5707964f), viewport, 4.0))
-        assertNull(forward.intersect(Matrix4f().translation(0f, 0f, -2f), viewport, 4.0))
-        assertNull(forward.intersect(Matrix4f().translation(0f, 0f, 5f), viewport, 4.99))
+        assertNull(forward.intersect(Matrix4f().translation(0f, 0f, 2f), viewport, 4.0))
+        val back = Matrix4f().translation(0f, 0f, -2f).rotateY(Math.PI.toFloat())
+        assertNull(forward.intersect(back, viewport, 4.0))
+        assertNull(forward.intersect(Matrix4f().translation(0f, 0f, -5f), viewport, 4.99))
     }
 
     @Test

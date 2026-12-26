@@ -218,12 +218,16 @@ internal object MinecraftWorldInputGameTest {
             // Its bounds include the crosshair, but the GPU clips the entire plane before the near limit.
             val clipped = UiDefinition { Button("Clipped", width = 80, modifier = Modifier.onActivate { error("A clipped panel accepted input.") }) }
             panels.add(clipped.open(eye.add(0.0, 0.0, 0.01), size, style, interactionRange = 6.0))
+            val facingAway = style.copy(billboard = WorldDisplayStyle.Billboard.Fixed)
+            val back = UiDefinition { Spacer(Modifier.size(80, 20)) }
+            panels.add(back.open(eye.add(0.0, 0.0, 1.0), size, facingAway, interactionRange = 6.0))
         }
         context.waitTicks(3)
         context.onClient {
             click(expectAttack = false)
             check(overlay == 1 && ordinary == 0) { "The visible overlay lost input to a depth-tested panel." }
             panels.first().style = WorldDisplayStyle()
+            panels.last().style = panels.last().style.copy(seeThrough = false)
         }
         context.waitTicks(3)
         context.onClient {

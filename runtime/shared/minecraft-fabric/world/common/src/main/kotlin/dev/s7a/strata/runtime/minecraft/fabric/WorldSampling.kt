@@ -20,6 +20,15 @@ internal class WorldSampling(
     }
 
     /**
+     * Checks both guard texels against the device limit before the definition or a pixel buffer is acquired.
+     */
+    fun requireFits(maximum: Int) {
+        require(size.width <= maximum && size.height <= maximum) {
+            "A world panel including its texture border must fit within $maximum pixels per side."
+        }
+    }
+
+    /**
      * Reads a straight-alpha texel from the logical raster during upload.
      * The guard extends its nearest edge color. Empty pixels borrow adjacent RGB without
      * changing alpha, preventing dark fringes when interpolated against visible pixels.

@@ -52,6 +52,7 @@ internal object FabricWorldDisplays {
         require(0 < viewport.width && 0 < viewport.height)
         require(interactionRange.isFinite() && 0.0 <= interactionRange)
         val sampling = WorldSampling(viewport)
+        sampling.requireFits(FabricNativeCanvasDriver.maximumTextureSize)
         val profile = cachedFabricMinecraftProfile(client.resourceManager, fabricMinecraftFontCompatibility(), fabricMinecraftFontOptions(client), ::extractMinecraftUiProfile)
         val platform = FabricMinecraftInventoryBridge.create(client, ::lookupFabricMinecraftSkin)
         val key = Handle(0.0 < interactionRange)

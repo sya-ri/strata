@@ -27,7 +27,7 @@ internal class WorldRay(
     )
 
     /**
-     * Intersects the unpadded logical viewport, reversing the renderer's upward local Y axis.
+     * Intersects the visible front of the unpadded viewport, reversing the renderer's upward local Y axis.
      */
     fun intersect(
         transform: Matrix4f,
@@ -41,7 +41,8 @@ internal class WorldRay(
         val nz = transform.m22().toDouble()
         val scaleSquared = nx * nx + ny * ny + nz * nz
         val normal = nx * direction.x + ny * direction.y + nz * direction.z
-        if (normal * normal <= 1e-12 * scaleSquared) return null
+        // Both native text passes cull back faces. The local positive Z axis points out of the front.
+        if (0.0 <= normal || normal * normal <= 1e-12 * scaleSquared) return null
         val dx = transform.m30() - eye.x
         val dy = transform.m31() - eye.y
         val dz = transform.m32() - eye.z

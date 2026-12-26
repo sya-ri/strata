@@ -57,6 +57,13 @@ internal class WorldSamplingTest {
     }
 
     @Test
+    fun theDeviceLimitIncludesBothPaddingTexels() {
+        WorldSampling(IntSize(62, 62)).requireFits(64)
+        assertThrows(IllegalArgumentException::class.java) { WorldSampling(IntSize(63, 1)).requireFits(64) }
+        assertThrows(IllegalArgumentException::class.java) { WorldSampling(IntSize(1, 63)).requireFits(64) }
+    }
+
+    @Test
     fun rejectsOverflowBeforeAllocatingAnImage() {
         assertThrows(ArithmeticException::class.java) { WorldSampling(IntSize(Int.MAX_VALUE, 1)) }
         assertThrows(ArithmeticException::class.java) { WorldSampling(IntSize(46_340, 46_340)) }

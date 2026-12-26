@@ -101,6 +101,7 @@ World panels use linear filtering to reduce shimmer along glyphs and borders dur
 Each logical pixel occupies one texel, with a one-texel transparent border around the texture.
 The visible size and anchor stay unchanged.
 A full upload uses `4 × (width + 2) × (height + 2)` bytes of RGBA data.
+The padded width and height must fit the graphics device's texture limit. An oversized viewport is rejected before it consumes the definition.
 Motion alone reuses the uploaded texture.
 Strata skips frame preparation and uploads for panels entirely outside the camera view unless they retain keyboard focus or a drag.
 Anchor interpolation continues while hidden. The next visible frame applies pending content changes.
@@ -116,6 +117,7 @@ Detailed images with more than 1,024 horizontal color changes across distinct co
 | `Fixed` | Configured | Configured |
 
 Angles are in degrees. Zero yaw faces south and positive pitch tips the face downward.
+Only the front face is visible and interactive. For a fixed panel, point that face toward the player.
 By default terrain occludes the panel and the center samples block and sky light.
 With `seeThrough = true`, panels draw over terrain and clouds. Transparent areas still show the world behind them.
 Within each pass panels draw back to front by center depth, with newer panels on top at equal depth.

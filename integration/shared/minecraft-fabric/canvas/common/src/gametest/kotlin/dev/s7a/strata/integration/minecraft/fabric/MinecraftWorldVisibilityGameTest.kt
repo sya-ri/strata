@@ -31,6 +31,32 @@ internal object MinecraftWorldVisibilityGameTest {
     ) {
         verifyHiddenUpdates(context, panels)
         verifyOverlaps(context, panels)
+        verifyFacing(context, panels)
+    }
+
+    private fun verifyFacing(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        context.onClient {
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
+            val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+            val fixed = style.copy(billboard = WorldDisplayStyle.Billboard.Fixed)
+            for (through in listOf(false, true)) {
+                val y = if (through) -0.4 else 0.4
+                val front = UiDefinition { Spacer(Modifier.size(size.width, size.height).background(ArgbColor(0xFF00FFFF.toInt()))) }
+                val back = UiDefinition { Spacer(Modifier.size(size.width, size.height).background(ArgbColor(0xFFFF00FF.toInt()))) }
+                panels.add(front.open(eye.add(0.7, y, 4.0), size, fixed.copy(yaw = 180f, seeThrough = through)))
+                panels.add(back.open(eye.add(-0.7, y, 4.0), size, fixed.copy(seeThrough = through)))
+            }
+        }
+        context.waitTicks(3)
+        val frame = ImageIO.read(context.takeScreenshot("strata-world-faces", IntSize(640, 480)).toFile())
+        for (row in listOf(205, 274)) {
+            check((frame.getRGB(260, row) and 0xE0E0E0) == 0x00E0E0) { "The front of a fixed panel disappeared." }
+            check((frame.getRGB(380, row) and 0xE0E0E0) != 0xE000E0) { "A fixed panel was visible from behind." }
+        }
     }
 
     private fun verifyHiddenUpdates(
