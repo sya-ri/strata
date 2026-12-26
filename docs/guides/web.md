@@ -36,6 +36,7 @@ The host requires a DOM and does not target WASI.
 
 Call `mountWeb(definition, root, viewport)` on the browser agent and retain the returned host for the screen's lifetime.
 The host exclusively owns the root's children until close.
+Separately loaded JS and Wasm bundles in the same window share this ownership check, so a second mount cannot attach duplicate event handlers to a live screen.
 Use `mountWebOrNull` to handle unsupported HUD presentation, a root that already has a live host, or initial HTML that differs from the new screen.
 It leaves the existing DOM intact in all three cases.
 Native editors must match the serialized and live values, enabled state, length limit and input type or wrapping mode.

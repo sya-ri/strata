@@ -19,7 +19,7 @@ import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
 
 // Track live mounts on this browser agent without adding a DOM attribute or retaining the root here.
-private val mountedRoots = MountedRoots()
+private val mountedRoots = pageMountedRoots()
 
 private fun HTMLElement.isMounted(): Boolean = mountedRoots.has(this)
 

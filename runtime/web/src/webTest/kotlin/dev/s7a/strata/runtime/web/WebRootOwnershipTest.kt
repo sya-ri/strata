@@ -18,8 +18,10 @@ import org.w3c.dom.events.Event
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Checks ownership of a caller-supplied browser root through admission, failure and reuse.
@@ -45,6 +47,30 @@ internal class WebRootOwnershipTest {
         }
         mountWeb(waiting, root, viewport).use { assertEquals("Shared", root.textContent) }
         mountWeb(legacy, root, viewport).use { assertEquals("Legacy", root.textContent) }
+    }
+
+    @Test
+    fun independentBundlesShareOnlyLiveRootOwnership() {
+        val root = document.createElement("div") as HTMLElement
+        val viewport = IntSize(90, 30)
+        val other = pageMountedRoots()
+        val waiting = UiDefinition { Text("Waiting") }
+        val initial = root.outerHTML
+        other.add(root)
+        try {
+            assertNull(mountWebOrNull(waiting, root, viewport))
+            assertEquals(initial, root.outerHTML)
+        } finally {
+            other.delete(root)
+        }
+
+        mountWeb(waiting, root, viewport).use {
+            assertTrue(other.has(root))
+            assertFalse(other.has(root.cloneNode(true) as HTMLElement))
+            assertEquals("Waiting", root.textContent)
+        }
+        assertFalse(other.has(root))
+        assertEquals(initial, root.outerHTML)
     }
 
     @Test
