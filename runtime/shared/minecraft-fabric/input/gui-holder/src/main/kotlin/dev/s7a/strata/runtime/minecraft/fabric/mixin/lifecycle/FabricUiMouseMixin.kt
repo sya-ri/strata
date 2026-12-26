@@ -5,6 +5,7 @@ package dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
 import dev.s7a.strata.runtime.minecraft.fabric.FabricUiInput
+import dev.s7a.strata.runtime.minecraft.fabric.WorldInput
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import net.minecraft.client.MouseHandler
 import net.minecraft.client.gui.Gui
@@ -19,13 +20,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
  */
 @Mixin(MouseHandler::class)
 private abstract class FabricUiMouseMixin {
-    @Inject(method = ["onScroll"], at = [At("HEAD")])
+    // This read follows the native window check and precedes wheel sensitivity and hotbar accumulation.
+    @Inject(
+        method = ["onScroll"],
+        at = [At(value = "INVOKE", target = "Lnet/minecraft/client/Options;discreteMouseScroll()Lnet/minecraft/client/OptionInstance;")],
+        cancellable = true,
+        allow = 1,
+    )
     private fun strataBeginScroll(
         window: Long,
         horizontal: Double,
         vertical: Double,
         callback: CallbackInfo,
     ) {
+        if (WorldInput.scroll(horizontal, vertical)) {
+            callback.cancel()
+            return
+        }
         FabricUiInput.beginScroll(window, horizontal, vertical)
     }
 

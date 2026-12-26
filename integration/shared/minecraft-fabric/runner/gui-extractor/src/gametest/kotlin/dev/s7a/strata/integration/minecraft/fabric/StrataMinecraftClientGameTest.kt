@@ -378,6 +378,7 @@ internal class StrataMinecraftClientGameTest {
         directJoin: HeadlessImage,
     ) {
         closeFabricScreen(context)
+        val lifetime = MinecraftWorldLifetimeGameTest(context, output)
         val world = context.createSingleplayerWorld()
         val result =
             runCatching {
@@ -474,9 +475,12 @@ internal class StrataMinecraftClientGameTest {
                     progress,
                     componentShowcases,
                 )
+                closeFabricScreen(context)
+                lifetime.verifyRemoval(world)
             }
         runCanvasTestCleanup(result.exceptionOrNull(), { closeFabricScreen(context) }, world::close)
         result.getOrThrow()
+        lifetime.verifyExit()
     }
 
     @OptIn(InternalStrataRuntimeApi::class)

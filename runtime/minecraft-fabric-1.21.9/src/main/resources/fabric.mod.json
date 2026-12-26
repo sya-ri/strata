@@ -24,6 +24,10 @@
   },
   "mixins": [
     "strata.client.mixins.json",
+    "strata.projection.mixins.json",
+    "strata.camera.mixins.json",
+    "strata.overlay.mixins.json",
+    "strata.world.mixins.json",
     "strata.canvas.mixins.json",
     "strata.canvas.gui.mixins.json",
     "strata.server.mixins.json"

@@ -12,6 +12,14 @@ internal fun readStandaloneMinecraftFramebuffer(
     minecraft: Minecraft,
     receive: (NativeImage) -> Unit,
 ) {
-    minecraft.gameRenderer.render(DeltaTracker.ONE, true)
-    receive(Screenshot.takeScreenshot(minecraft.mainRenderTarget))
+    // This extra frame runs between client frames, outside Minecraft's normal bind/unbind pair.
+    // Terrain and subsequent entity passes must write to the same depth attachment.
+    val target = minecraft.mainRenderTarget
+    target.bindWrite(true)
+    try {
+        minecraft.gameRenderer.render(DeltaTracker.ONE, true)
+        receive(Screenshot.takeScreenshot(target))
+    } finally {
+        target.unbindWrite()
+    }
 }

@@ -8,7 +8,9 @@
     "MinecraftCanvasConsumerTestMixin",
     "MinecraftLoadedLevelTestAccess",
     "MinecraftCanvasScreenCaptureTestMixin",
-    "MinecraftCanvasWindowTestAccess"
+    "MinecraftCanvasWindowTestAccess",
+    "WorldButtonTestAccess",
+    "WorldCharacterTestAccess"
   ],
   "injectors": {
     "defaultRequire": 1
