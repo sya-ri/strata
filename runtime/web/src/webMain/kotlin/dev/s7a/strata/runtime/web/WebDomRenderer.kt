@@ -233,7 +233,8 @@ internal class WebDomRenderer(
         style.top = "${bounds.top}px"
         style.width = "${bounds.width}px"
         style.height = "${bounds.height}px"
-        style.font = theme.font
+        val presentation = entry.presentation
+        style.font = presentation?.font ?: theme.font
         style.whiteSpace = "pre"
         style.setProperty("clip-path", clipPath(bounds, entry.clip))
         style.transform = ""
@@ -250,8 +251,6 @@ internal class WebDomRenderer(
             style.setProperty("clip-path", scaledClipPath(scaled, entry.clip))
         }
         style.backgroundColor = entry.background
-        val presentation = entry.presentation
-        if (presentation?.font != null) style.font = presentation.font
         style.lineHeight = presentation?.lineHeight?.let { "${it.toLong() + presentation.lineSpacing}px" }.orEmpty()
         val image = entry.image
         if (image != null) {

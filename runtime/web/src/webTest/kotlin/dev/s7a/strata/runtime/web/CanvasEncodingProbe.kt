@@ -6,7 +6,7 @@ import org.w3c.dom.HTMLElement
 import kotlin.js.JsAny
 
 /**
- * Counts browser PNG exports and records detached pixels for a synchronous editor render.
+ * Tracks canvases, PNG exports and detached pixels during a synchronous browser render.
  * Closing restores the original element factory even when an injected failure escapes the render.
  */
 internal class CanvasEncodingProbe : AutoCloseable {

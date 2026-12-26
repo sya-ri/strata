@@ -24,9 +24,6 @@ import dev.s7a.strata.semantics.SemanticsScope
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.UiText
-import kotlinx.browser.document
-import org.w3c.dom.CanvasRenderingContext2D
-import org.w3c.dom.HTMLCanvasElement
 import kotlin.math.ceil
 import dev.s7a.strata.node.Node as RetainedNode
 
@@ -59,9 +56,7 @@ internal class WebTextElement(
             scope: MeasureScope,
             constraints: Constraints,
         ): IntSize {
-            val canvas = document.createElement("canvas") as HTMLCanvasElement
-            val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
-            context.font = element.font
+            val context = element.runtime.textMeasurer.forFont(element.font)
 
             fun width(text: String): Int = ceil(context.measureText(text).width).toInt()
             val spacing = element.layout.lineSpacing

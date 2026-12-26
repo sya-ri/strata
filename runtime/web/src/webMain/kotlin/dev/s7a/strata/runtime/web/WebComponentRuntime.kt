@@ -43,9 +43,6 @@ import dev.s7a.strata.spi.TooltipModifier
 import dev.s7a.strata.text.TextLayout
 import dev.s7a.strata.text.TextWrap
 import dev.s7a.strata.text.UiText
-import kotlinx.browser.document
-import org.w3c.dom.CanvasRenderingContext2D
-import org.w3c.dom.HTMLCanvasElement
 import kotlin.math.ceil
 
 /**
@@ -544,6 +541,11 @@ internal class WebComponentRuntime(
 
     private val editingFont: String get() = resources.defaultFont?.availableCss ?: theme.font.replace("16px", "9px")
 
+    /**
+     * Measurement scratch space released by the owning [WebUiHost].
+     */
+    internal val textMeasurer = WebTextMeasurer()
+
     private var nextIdentity = 0
 
     private fun primitive(
@@ -556,14 +558,10 @@ internal class WebComponentRuntime(
         key: ElementKey<*>?,
         font: String = resources.defaultFont?.availableCss ?: theme.font,
     ): Element {
-        val canvas = document.createElement("canvas") as HTMLCanvasElement
-        val context = checkNotNull(canvas.getContext("2d") as? CanvasRenderingContext2D)
-        context.font = font
         val presentation = WebPresentation(0, kind, label, enabled, style, font = font)
-        val measured = ceil(context.measureText(presentation.displayLabel).width).toInt()
         val size =
             IntSize(
-                width ?: measured,
+                width ?: ceil(textMeasurer.forFont(font).measureText(presentation.displayLabel).width).toInt(),
                 if (kind == WebPresentation.Kind.Button) {
                     32
                 } else if (resources.defaultFont?.availableCss != null) {

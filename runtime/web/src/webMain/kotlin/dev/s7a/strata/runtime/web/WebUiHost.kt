@@ -48,6 +48,7 @@ public class WebUiHost internal constructor(
     public val uiSession: UiSession get() = controls
 
     private val renderer = WebDomRenderer(root, theme, runtime.resources)
+    private val textMeasurer = runtime.textMeasurer
     private var lastFrame: RuntimeUiFrame? = null
     private var request: Int? = null
     private var closed = false
@@ -143,6 +144,7 @@ public class WebUiHost internal constructor(
         release(events::close)
         release(session::close)
         release(renderer::close)
+        release(textMeasurer::close)
         mountedRoots.delete(root)
         primary?.let { throw it }
     }
