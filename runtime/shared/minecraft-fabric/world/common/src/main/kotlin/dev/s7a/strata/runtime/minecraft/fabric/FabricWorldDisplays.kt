@@ -50,7 +50,7 @@ internal object FabricWorldDisplays {
         require(anchor.valid(level)) { "The anchor must belong to the current client level." }
         require(0 < viewport.width && 0 < viewport.height)
         require(interactionRange.isFinite() && 0.0 <= interactionRange)
-        Math.multiplyExact(viewport.width, viewport.height)
+        val sampling = WorldSampling(viewport)
         val profile = cachedFabricMinecraftProfile(client.resourceManager, fabricMinecraftFontCompatibility(), fabricMinecraftFontOptions(client), ::extractMinecraftUiProfile)
         val platform = FabricMinecraftInventoryBridge.create(client, ::lookupFabricMinecraftSkin)
         val key = Handle(0.0 < interactionRange)
@@ -66,7 +66,7 @@ internal object FabricWorldDisplays {
             // Vanilla memoizes render types by texture identifier. Recycle names after the last queued use.
             val slot = (0..slots.size).first { it !in slots }
             val target = if (interactionRange == 0.0) null else WorldTarget(host, viewport, interactionRange, key::close)
-            active[key] = WorldPanel(level, anchor, viewport, style, host, slot, target)
+            active[key] = WorldPanel(level, anchor, sampling, style, host, slot, target)
             check(slots.add(slot))
             key.ready()
         }.onFailure { failure ->
@@ -157,6 +157,16 @@ internal object FabricWorldDisplays {
     ) {
         overlays.clear()
         if (active.isEmpty()) return
+        WorldRasterScratch().use { scratch -> renderVisible(view, projection, scratch, submit) }
+        WorldInput.finishFrame()
+    }
+
+    private fun renderVisible(
+        view: WorldView,
+        projection: WorldProjection,
+        scratch: WorldRasterScratch,
+        submit: (WorldQuad) -> Unit,
+    ) {
         val time = FrameTime(System.nanoTime())
         val level = Minecraft.getInstance().level
         var ray: WorldRay? = null
@@ -167,12 +177,12 @@ internal object FabricWorldDisplays {
                 return@forEach
             }
             val quad =
-                runCatching { panel.frame(view, projection, time) }.getOrElse { failure ->
+                runCatching { panel.frame(view, projection, time, scratch) }.getOrElse { failure ->
                     retire(key, UiCloseReason.Failed)
                     if ((failure is Exception).not()) throw failure
                     logger.warn("Strata closed a failed world display", failure)
                     return@forEach
-                }
+                } ?: return@forEach
             if (key in active) {
                 submit(quad)
                 panel.target?.let { target ->
@@ -181,7 +191,6 @@ internal object FabricWorldDisplays {
                 }
             }
         }
-        WorldInput.finishFrame()
     }
 
     /**
@@ -208,9 +217,20 @@ internal object FabricWorldDisplays {
      * Removes stale owners and advances motion independently of render frequency.
      */
     fun tick() {
+        if (active.isEmpty()) return
         val client = Minecraft.getInstance()
-        active.filterValues { it.valid(client.level).not() }.keys.forEach { retire(it, UiCloseReason.WorldExited) }
-        if (client.isPaused.not()) active.values.forEach(WorldPanel::tick)
+        val level = client.level
+        val advance = client.isPaused.not()
+        var invalid: MutableList<Handle>? = null
+        active.forEach { (key, panel) ->
+            if (panel.valid(level).not()) {
+                val stale = invalid ?: mutableListOf<Handle>().also { invalid = it }
+                stale.add(key)
+            } else if (advance) {
+                panel.tick()
+            }
+        }
+        invalid?.forEach { retire(it, UiCloseReason.WorldExited) }
     }
 
     private fun retire(

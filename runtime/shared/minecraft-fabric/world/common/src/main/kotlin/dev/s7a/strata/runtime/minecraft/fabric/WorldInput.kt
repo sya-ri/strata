@@ -24,6 +24,11 @@ internal object WorldInput {
     var textFocus: ((Boolean) -> Unit)? = null
 
     /**
+     * A focused editor or captured target still needs the latest layout outside the field of view.
+     */
+    fun isFocused(target: WorldTarget?): Boolean = target != null && focused === target
+
+    /**
      * Selects the nearest eligible plane. The last drawn panel wins a tie.
      */
     fun consider(
@@ -42,6 +47,7 @@ internal object WorldInput {
      * Delivers motion after all panels have committed layout, so callbacks can safely mutate the registry.
      */
     fun finishFrame() {
+        if (nearest == null && hovered == null && focused == null) return
         val next = if (capture == null) nearest else hovered
         nearest = null
         distance = Double.POSITIVE_INFINITY
@@ -131,7 +137,10 @@ internal object WorldInput {
      * Removes all references to a closed panel, including a close triggered by its own callback.
      */
     fun remove(target: WorldTarget) {
-        if (nearest === target) nearest = null
+        if (nearest === target) {
+            nearest = null
+            distance = Double.POSITIVE_INFINITY
+        }
         if (hovered === target) {
             hovered = null
             capture = null

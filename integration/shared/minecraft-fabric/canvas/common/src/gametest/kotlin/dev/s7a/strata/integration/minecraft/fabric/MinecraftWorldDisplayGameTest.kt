@@ -70,6 +70,7 @@ internal object MinecraftWorldDisplayGameTest {
                 check(runCatching { label.style = style }.exceptionOrNull() is IllegalStateException)
             }
             verifyEdgeFiltering(context, panels)
+            MinecraftWorldVisibilityGameTest.run(context, panels)
             verifyCloudOcclusion(context, panels)
         } finally {
             context.onClient {

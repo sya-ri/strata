@@ -1,17 +1,19 @@
 package dev.s7a.strata.runtime.minecraft.fabric
 
 import dev.s7a.strata.geometry.IntSize
+import kotlin.math.hypot
 
 /**
  * Keep one texel per logical pixel. A transparent texel around the content allows the
  * linear sampler to cover the outer silhouette without shifting the anchor.
  */
 internal class WorldSampling(
-    private val viewport: IntSize,
+    val viewport: IntSize,
 ) {
     val size = IntSize(Math.addExact(viewport.width, 2), Math.addExact(viewport.height, 2))
     val width = size.width.toFloat()
     val height = size.height.toFloat()
+    val radius = hypot(width, height) * 0.5f
 
     init {
         Math.multiplyExact(size.width, size.height)

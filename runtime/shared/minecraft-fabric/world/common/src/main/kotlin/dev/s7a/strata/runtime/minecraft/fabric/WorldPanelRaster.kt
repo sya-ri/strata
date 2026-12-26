@@ -1,12 +1,8 @@
-@file:OptIn(InternalStrataRuntimeApi::class)
-
 package dev.s7a.strata.runtime.minecraft.fabric
 
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
-import dev.s7a.strata.runtime.headless.rasterizeHeadlessInto
 import dev.s7a.strata.runtime.render.DrawCommand
-import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
 /**
  * Tracks one immutable display list and its edge map per fixed-size panel on the render thread.
@@ -28,13 +24,13 @@ internal class WorldPanelRaster(
      * Shares the edge map with deferred submissions until their frame ends.
      * Replaces it only on a changed display list, publishing the new identity after a successful upload.
      */
-    fun present(
+    inline fun present(
         commands: List<DrawCommand>,
+        scratch: WorldRasterScratch,
         upload: (IntArray) -> Unit,
     ): WorldEdges? {
         if (changed(commands).not()) return edges
-        val pixels = IntArray(Math.multiplyExact(bounds.width, bounds.height))
-        rasterizeHeadlessInto(commands, bounds, 1, pixels)
+        val pixels = scratch.rasterize(commands, bounds)
         release()
         val boundaries = WorldEdges.build(bounds.size, pixels)
         upload(pixels)

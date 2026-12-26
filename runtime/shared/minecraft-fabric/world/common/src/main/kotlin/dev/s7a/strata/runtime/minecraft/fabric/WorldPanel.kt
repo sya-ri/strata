@@ -18,7 +18,7 @@ import net.minecraft.world.level.LightLayer
 internal class WorldPanel(
     private val level: ClientLevel,
     anchor: WorldAnchor,
-    private val viewport: IntSize,
+    private val sampling: WorldSampling,
     var style: WorldDisplayStyle,
     private val host: MinecraftUiHost,
     val slot: Int,
@@ -26,9 +26,8 @@ internal class WorldPanel(
 ) : AutoCloseable {
     private val placement = WorldPlacement(anchor)
     private val location = minecraftResourceLocation("strata", "world/panel_$slot")
-    private val sampling = WorldSampling(viewport)
     private val texture = WorldTexture(Minecraft.getInstance().textureManager, location, sampling)
-    private val raster = WorldPanelRaster(viewport)
+    private val raster = WorldPanelRaster(sampling.viewport)
 
     /**
      * A panel belongs to exactly one client world.
@@ -52,17 +51,20 @@ internal class WorldPanel(
     fun tick() = placement.tick()
 
     /**
-     * Builds a detached submission with no dependency on the mutable entity during vertex emission.
+     * Samples motion even when culled. Offscreen panels retain their tree and receive pending revisions
+     * on the first visible frame. A focused panel still needs current layout for editing or a captured drag.
      */
     fun frame(
         view: WorldView,
         projection: WorldProjection,
         time: FrameTime,
-    ): WorldQuad {
+        scratch: WorldRasterScratch,
+    ): WorldQuad? {
         val center = placement.sample(view.partialTick)
-        val commands = host.frame(viewport, time).drawCommands
+        if (projection.visible(view.camera, center, sampling.radius * style.blocksPerPixel).not() && WorldInput.isFocused(target).not()) return null
+        val commands = host.frame(sampling.viewport, time).drawCommands
         target?.changed = raster.changed(commands)
-        val edges = raster.present(commands, texture::upload)
+        val edges = raster.present(commands, scratch, texture::upload)
         val transform = view.transform(center, style)
         val radius = projection.edgeRadius(transform, style.blocksPerPixel)
         val pos = BlockPos.containing(center)

@@ -101,6 +101,9 @@ World panels use linear filtering to reduce shimmer along glyphs and borders dur
 Each logical pixel occupies one texel, with a one-texel transparent border around the texture.
 The visible size and anchor stay unchanged.
 A full upload uses `4 × (width + 2) × (height + 2)` bytes of RGBA data.
+Motion alone reuses the uploaded texture.
+Strata skips frame preparation and uploads for panels entirely outside the camera view unless they retain keyboard focus or a drag.
+Anchor interpolation continues while hidden. The next visible frame applies pending content changes.
 When a logical pixel grows beyond roughly four screen pixels, the renderer narrows the blend across each edge to keep close-up text and borders sharp.
 The transition is continuous and uses the same texture at all distances.
 Detailed images with more than 1,024 horizontal color changes across distinct consecutive rows retain ordinary linear filtering to bound the amount of geometry.
@@ -148,6 +151,7 @@ fun dismissButton(position: Vec3): WorldDisplay {
 ```
 
 Aim at the nearest interactive panel to hover.
+The hit follows the rendered crosshair even when walking and camera effects shift the view.
 The viewport is rectangular, including transparent pixels, and the most recently opened panel wins at equal distance.
 Terrain blocks the ray unless `seeThrough` is enabled.
 An unhandled click or scroll continues to gameplay.
