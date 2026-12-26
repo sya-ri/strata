@@ -7,7 +7,9 @@
   "client": [
     "MinecraftCanvasConsumerTestMixin",
     "MinecraftLoadedLevelTestAccess",
-    "MinecraftCanvasWindowTestAccess"
+    "MinecraftCanvasWindowTestAccess",
+    "WorldButtonTestAccess",
+    "WorldCharacterTestAccess"
   ],
   "injectors": {
     "defaultRequire": 1

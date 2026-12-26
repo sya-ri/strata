@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
  */
 @JvmSynthetic
 internal fun initializeWorldDisplays() {
+    WorldInput.textFocus = WorldTextFocus::setFocused
     LevelRenderEvents.COLLECT_SUBMITS.register { context ->
         val camera = context.levelState().cameraRenderState
         val view = WorldView(camera.pos, camera.yRot, camera.xRot, camera.cameraEntityPartialTicks)

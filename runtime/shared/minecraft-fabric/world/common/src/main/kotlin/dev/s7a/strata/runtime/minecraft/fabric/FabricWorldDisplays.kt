@@ -7,7 +7,15 @@ import dev.s7a.strata.runtime.FrameTime
 import dev.s7a.strata.runtime.minecraft.createMinecraftUiHost
 import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFactory
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.ui.UiCloseReason
 import dev.s7a.strata.ui.UiDefinition
+import dev.s7a.strata.ui.UiInputPolicy
+import dev.s7a.strata.ui.UiInteractionMode
+import dev.s7a.strata.ui.UiOperationResult
+import dev.s7a.strata.ui.UiPresentation
+import dev.s7a.strata.ui.UiRejection
+import dev.s7a.strata.ui.UiSession
+import dev.s7a.strata.ui.UiSessionStatus
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
@@ -32,6 +40,7 @@ internal object FabricWorldDisplays {
         anchor: WorldAnchor,
         viewport: IntSize,
         style: WorldDisplayStyle,
+        interactionRange: Double,
     ): WorldDisplay {
         val client = Minecraft.getInstance()
         check(client.isSameThread)
@@ -39,23 +48,26 @@ internal object FabricWorldDisplays {
         val level = checkNotNull(client.level) { "World displays require a loaded client level." }
         require(anchor.valid(level)) { "The anchor must belong to the current client level." }
         require(0 < viewport.width && 0 < viewport.height)
+        require(interactionRange.isFinite() && 0.0 <= interactionRange)
         Math.multiplyExact(viewport.width, viewport.height)
         val profile = cachedFabricMinecraftProfile(client.resourceManager, fabricMinecraftFontCompatibility(), fabricMinecraftFontOptions(client), ::extractMinecraftUiProfile)
         val platform = FabricMinecraftInventoryBridge.create(client, ::lookupFabricMinecraftSkin)
+        val key = Handle(0.0 < interactionRange)
         val host =
             runCatching {
-                createMinecraftUiHost(definition, profile, platform, LwjglMinecraftFontBackendFactory)
+                createMinecraftUiHost(definition, profile, platform, LwjglMinecraftFontBackendFactory, key)
             }.onFailure { failure ->
                 runCatching { platform.close() }.exceptionOrNull()?.let { FabricMinecraftFailures.addSuppressed(failure, it) }
             }.getOrThrow()
-        val key = Handle()
         runCatching {
             host.attach()
             check(client.level === level && anchor.valid(level))
             // Vanilla memoizes render types by texture identifier. Recycle names after the last queued use.
             val slot = (0..slots.size).first { it !in slots }
-            active[key] = WorldPanel(level, anchor, viewport, style, host, slot)
+            val target = if (interactionRange == 0.0) null else WorldTarget(host, viewport, interactionRange, key::close)
+            active[key] = WorldPanel(level, anchor, viewport, style, host, slot, target)
             check(slots.add(slot))
+            key.ready()
         }.onFailure { failure ->
             runCatching { host.close() }.exceptionOrNull()?.let { FabricMinecraftFailures.addSuppressed(failure, it) }
         }.getOrThrow()
@@ -65,7 +77,38 @@ internal object FabricWorldDisplays {
     /**
      * The registry owns all references to the level, target and UI. A closed handle retains none of them.
      */
-    private class Handle : WorldDisplay {
+    private class Handle(
+        interactive: Boolean,
+    ) : WorldDisplay,
+        UiSession {
+        override val presentation: UiPresentation? get() = null
+        override val interactionMode = if (interactive) UiInteractionMode.Look else UiInteractionMode.None
+        override val inputPolicy: UiInputPolicy get() = UiInputPolicy.All
+        override var status: UiSessionStatus = UiSessionStatus.Opening
+            private set
+
+        /**
+         * Marks the event receiver ready after attachment and registration have both succeeded.
+         */
+        fun ready() {
+            status = UiSessionStatus.Ready()
+        }
+
+        /**
+         * Publishes the terminal reason before the host can run a disposal callback.
+         */
+        fun retired(reason: UiCloseReason) {
+            status = UiSessionStatus.Closed(reason)
+        }
+
+        override fun setInputPolicy(policy: UiInputPolicy): UiOperationResult = unsupported()
+
+        override fun switch(presentation: UiPresentation): UiOperationResult = unsupported()
+
+        override fun setInteractionMode(mode: UiInteractionMode): UiOperationResult = unsupported()
+
+        private fun unsupported(): UiOperationResult = UiOperationResult.Rejected(if (status is UiSessionStatus.Closed) UiRejection.Closed else UiRejection.Unsupported)
+
         override var style: WorldDisplayStyle
             get() = activePanel().style
             set(value) {
@@ -91,7 +134,7 @@ internal object FabricWorldDisplays {
             check(client.isSameThread)
             val panel = checkNotNull(active[this]) { "World display is closed." }
             if (panel.valid(client.level).not()) {
-                retire(this)
+                retire(this, UiCloseReason.WorldExited)
                 error("World display lost its level or entity.")
             }
             return panel
@@ -114,21 +157,29 @@ internal object FabricWorldDisplays {
         if (active.isEmpty()) return
         val time = FrameTime(System.nanoTime())
         val level = Minecraft.getInstance().level
+        var ray: WorldRay? = null
         active.keys.toList().forEach { key ->
             val panel = active[key] ?: return@forEach
             if (panel.valid(level).not()) {
-                retire(key)
+                retire(key, UiCloseReason.WorldExited)
                 return@forEach
             }
             val quad =
                 runCatching { panel.frame(view, time) }.getOrElse { failure ->
-                    retire(key)
+                    retire(key, UiCloseReason.Failed)
                     if ((failure is Exception).not()) throw failure
                     logger.warn("Strata closed a failed world display", failure)
                     return@forEach
                 }
-            if (key in active) submit(quad)
+            if (key in active) {
+                submit(quad)
+                panel.target?.let { target ->
+                    val aim = ray ?: view.aim().also { ray = it }
+                    WorldInput.consider(target, aim, quad)
+                }
+            }
         }
+        WorldInput.finishFrame()
     }
 
     /**
@@ -156,12 +207,18 @@ internal object FabricWorldDisplays {
      */
     fun tick() {
         val client = Minecraft.getInstance()
-        active.filterValues { it.valid(client.level).not() }.keys.forEach(::retire)
+        active.filterValues { it.valid(client.level).not() }.keys.forEach { retire(it, UiCloseReason.WorldExited) }
         if (client.isPaused.not()) active.values.forEach(WorldPanel::tick)
     }
 
-    private fun retire(key: Handle) {
-        active.remove(key)?.let(retired::add)
+    private fun retire(
+        key: Handle,
+        reason: UiCloseReason = UiCloseReason.Closed,
+    ) {
+        val panel = active.remove(key) ?: return
+        key.retired(reason)
+        retired.add(panel)
+        panel.target?.retire()
     }
 
     /**
@@ -182,7 +239,7 @@ internal object FabricWorldDisplays {
      * Ends all ownership before the native texture manager shuts down.
      */
     fun closeAll() {
-        active.keys.toList().forEach(::retire)
+        active.keys.toList().forEach { retire(it, UiCloseReason.Disconnected) }
         afterFrame()
     }
 }

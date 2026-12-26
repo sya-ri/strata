@@ -22,6 +22,7 @@ internal class WorldPanel(
     var style: WorldDisplayStyle,
     private val host: MinecraftUiHost,
     val slot: Int,
+    val target: WorldTarget?,
 ) : AutoCloseable {
     private val placement = WorldPlacement(anchor)
     private val location = minecraftResourceLocation("strata", "world/panel_$slot")
@@ -59,6 +60,7 @@ internal class WorldPanel(
     ): WorldQuad {
         val center = placement.sample(view.partialTick)
         val commands = host.frame(viewport, time).drawCommands
+        target?.changed = raster.changed(commands)
         val edges = raster.present(commands, texture::upload)
         val client = Minecraft.getInstance()
         val radius = view.edgeRadius(center, style.blocksPerPixel, client.window.height, client.options.fov().get())

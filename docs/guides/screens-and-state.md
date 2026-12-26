@@ -117,10 +117,42 @@ The native see-through shader bypasses the lightmap, so Strata applies local bri
 Set `affectedByLight = false` for full brightness in either mode.
 
 Panels display rasterizable content such as text, layouts, images and reactive values.
-Native inventory item drawing, GPU canvases and input are outside this passive presentation.
+Native inventory item drawing and GPU canvases are unsupported.
 Open, move and close panels on the Minecraft client thread.
 Retain the returned handle and call `close()` to remove a panel early.
 Leaving the level or removing the tracked entity ends its lifetime automatically.
+
+### Interact with a world panel
+
+Set `interactionRange` on either world `open` overload to enable crosshair input within that distance in blocks from the camera.
+Omitting it or passing zero keeps the panel display-only.
+
+```kotlin
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
+import dev.s7a.strata.runtime.minecraft.fabric.open
+import dev.s7a.strata.ui.UiDefinition
+import net.minecraft.world.phys.Vec3
+
+fun dismissButton(position: Vec3): WorldDisplay {
+    val ui = UiDefinition {
+        Button("Dismiss", width = 80, modifier = Modifier.onActivate { close() })
+    }
+    return ui.open(position = position, viewport = IntSize(80, 20), interactionRange = 6.0)
+}
+```
+
+Aim at the nearest interactive panel to hover.
+The viewport is rectangular, including transparent pixels, and the most recently opened panel wins at equal distance.
+Terrain blocks the ray unless `seeThrough` is enabled.
+An unhandled click or scroll continues to gameplay.
+A handled press keeps the matching drag and release on that panel as the camera or panel moves.
+Click a text field to edit it and press Escape to clear focus.
+Opening a screen or losing window focus cancels interaction.
+Callbacks can close the panel, but switching a world panel to a screen or HUD and changing the gameplay input policy are unsupported.
 
 ## Switch presentation and close
 

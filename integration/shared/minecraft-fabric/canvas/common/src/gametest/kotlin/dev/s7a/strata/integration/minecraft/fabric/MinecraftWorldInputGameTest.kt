@@ -1,0 +1,217 @@
+@file:OptIn(InternalStrataRuntimeApi::class)
+
+package dev.s7a.strata.integration.minecraft.fabric
+
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.component.Slider
+import dev.s7a.strata.component.SliderState
+import dev.s7a.strata.component.Spacer
+import dev.s7a.strata.component.TextField
+import dev.s7a.strata.component.TextFieldState
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.input.PointerHoverEvent
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.onHover
+import dev.s7a.strata.modifier.onScroll
+import dev.s7a.strata.modifier.size
+import dev.s7a.strata.runtime.minecraft.fabric.WorldDisplay
+import dev.s7a.strata.runtime.minecraft.fabric.mixin.lifecycle.FabricUiKeyMappingAccess
+import dev.s7a.strata.runtime.minecraft.fabric.open
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.ui.UiDefinition
+import net.minecraft.client.Minecraft
+import net.minecraft.world.phys.Vec3
+
+/**
+ * Drives native callbacks against real panels while leaving the normal gameplay screen installed.
+ */
+internal object MinecraftWorldInputGameTest {
+    private val size = IntSize(80, 20)
+
+    /**
+     * Covers overlap, distance, hover, keyboard focus and exclusive activation on the client thread.
+     */
+    fun run(context: MinecraftCanvasTestContext) {
+        val panels = mutableListOf<WorldDisplay>()
+        val previous =
+            context.onClient {
+                val client = Minecraft.getInstance()
+                val player = checkNotNull(client.player)
+                val saved = Triple(player.yRot, player.xRot, client.options.bobView().get())
+                context.setWindowFocused(true)
+                client.options.bobView().set(false)
+                player.yRot = 0f
+                player.xRot = 0f
+                saved
+            }
+        try {
+            verifyButtons(context, panels)
+            verifyDrag(context, panels)
+            verifyEditor(context, panels)
+            verifyTerrain(context, panels)
+        } finally {
+            context.onClient {
+                val client = Minecraft.getInstance()
+                panels.forEach(WorldDisplay::close)
+                client.player?.yRot = previous.first
+                client.player?.xRot = previous.second
+                client.options.bobView().set(previous.third)
+            }
+        }
+    }
+
+    private fun verifyButtons(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        val hover = mutableListOf<PointerHoverEvent>()
+        var clicks = 0
+        var scrolls = 0
+        val near =
+            context.onClient {
+                val player = checkNotNull(Minecraft.getInstance().player)
+                val eye = player.eyePosition
+                val button =
+                    UiDefinition {
+                        val input = Modifier.onHover { hover.add(it) }.onScroll { scrolls++ }.onActivate { clicks++ }
+                        Button("Press", width = 80, modifier = input)
+                    }
+                val offset = Vec3(0.0, player.eyeHeight.toDouble(), 3.0)
+                val panel = button.open(player, size, offset, interactionRange = 4.0)
+                panels.add(panel)
+                val behind = UiDefinition { Spacer(Modifier.size(80, 20)) }
+                panels.add(behind.open(eye.add(0.0, 0.0, 5.0), size, interactionRange = 6.0))
+                val passive = UiDefinition { Spacer(Modifier.size(80, 20)) }
+                panels.add(passive.open(eye.add(0.0, 0.0, 2.0), size))
+                panel
+            }
+        context.waitTicks(5)
+        context.onClient {
+            check(hover.lastOrNull() == PointerHoverEvent.Enter) { "Crosshair did not enter the nearer button: $hover" }
+            click(expectAttack = false)
+            check(clicks == 1) { "Expected one world activation, got $clicks" }
+            WorldTestInput.scroll()
+            check(scrolls == 1) { "Crosshair wheel did not reach the hovered panel." }
+            val player = checkNotNull(Minecraft.getInstance().player)
+            near.moveTo(player.eyePosition.add(0.0, 0.0, 4.5))
+        }
+        context.waitTicks(3)
+        context.onClient {
+            check(hover.lastOrNull() == PointerHoverEvent.Exit) { "Moving beyond reach did not end hover: $hover" }
+            click(expectAttack = true)
+            check(clicks == 1)
+            panels.forEach(WorldDisplay::close)
+            panels.clear()
+        }
+    }
+
+    private fun click(expectAttack: Boolean) {
+        val attack = Minecraft.getInstance().options.keyAttack
+        val access = attack as FabricUiKeyMappingAccess
+        val previous = access.strataClicks()
+        try {
+            WorldTestInput.button(true)
+            check((previous < access.strataClicks()) == expectAttack) { "Incorrect gameplay attack routing, expected attack=$expectAttack" }
+        } finally {
+            WorldTestInput.button(false)
+            access.strataClicks(previous)
+        }
+    }
+
+    private fun verifyDrag(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        val slider =
+            context.onClient {
+                val state = SliderState(0.5)
+                val definition = UiDefinition { Slider("Drag", state, width = 80) }
+                val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+                panels.add(definition.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+                state
+            }
+        context.waitTicks(4)
+        try {
+            context.onClient {
+                WorldTestInput.button(true)
+                val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+                panels.single().moveTo(eye.add(1.5, 0.0, 3.0))
+            }
+            context.waitTicks(3)
+            context.onClient { check(0.99 < slider.value) { "Slider lost capture outside the viewport: ${slider.value}" } }
+        } finally {
+            context.onClient {
+                WorldTestInput.button(false)
+                panels.forEach(WorldDisplay::close)
+                panels.clear()
+            }
+        }
+    }
+
+    private fun verifyTerrain(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        var clicks = 0
+        val underground =
+            context.onClient {
+                panels.forEach(WorldDisplay::close)
+                panels.clear()
+                val player = checkNotNull(Minecraft.getInstance().player)
+                player.xRot = 90f
+                val button =
+                    UiDefinition {
+                        Button(
+                            "Close",
+                            width = 80,
+                            modifier =
+                                Modifier.onActivate {
+                                    clicks++
+                                    close()
+                                },
+                        )
+                    }
+                val point = player.eyePosition.add(0.0, -3.0, 0.0)
+                button.open(point, size, interactionRange = 4.0).also(panels::add)
+            }
+        context.waitTicks(5)
+        context.onClient {
+            click(expectAttack = true)
+            check(clicks == 0)
+            underground.style = underground.style.copy(seeThrough = true)
+        }
+        context.waitTicks(3)
+        context.onClient {
+            click(expectAttack = false)
+            check(clicks == 1)
+            check(runCatching { underground.style }.exceptionOrNull() is IllegalStateException)
+        }
+    }
+
+    private fun verifyEditor(
+        context: MinecraftCanvasTestContext,
+        panels: MutableList<WorldDisplay>,
+    ) {
+        val field =
+            context.onClient {
+                val state = TextFieldState()
+                val editor = UiDefinition { TextField(state, modifier = Modifier.size(80, 20)) }
+                val eye = checkNotNull(Minecraft.getInstance().player).eyePosition
+                panels.add(editor.open(eye.add(0.0, 0.0, 3.0), size, interactionRange = 4.0))
+                state
+            }
+        context.waitTicks(4)
+        context.onClient {
+            click(expectAttack = false)
+            WorldTestInput.type('A'.code)
+            check(field.value.singleOrNull() == 'A') { "Character did not reach the world text field." }
+            WorldTestInput.backspace()
+            check(field.value.isEmpty()) { "The world editor did not receive Backspace." }
+            context.setWindowFocused(false)
+            context.setWindowFocused(true)
+            WorldTestInput.type('B'.code)
+            check(field.value.isEmpty()) { "The world editor kept focus after window focus loss." }
+        }
+    }
+}

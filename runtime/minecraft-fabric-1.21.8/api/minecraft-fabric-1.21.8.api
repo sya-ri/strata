@@ -288,10 +288,10 @@ public final class dev/s7a/strata/runtime/minecraft/fabric/StrataUiEvent$Ready :
 }
 
 public final class dev/s7a/strata/runtime/minecraft/fabric/UiDefinitionWorldExtensionsKt {
-	public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_1297;Ldev/s7a/strata/geometry/IntSize;Lnet/minecraft/class_243;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
-	public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_243;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
-	public static synthetic fun open$default (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_1297;Ldev/s7a/strata/geometry/IntSize;Lnet/minecraft/class_243;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
-	public static synthetic fun open$default (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_243;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;ILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
+	public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_1297;Ldev/s7a/strata/geometry/IntSize;Lnet/minecraft/class_243;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;D)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
+	public static final fun open (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_243;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;D)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
+	public static synthetic fun open$default (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_1297;Ldev/s7a/strata/geometry/IntSize;Lnet/minecraft/class_243;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;DILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
+	public static synthetic fun open$default (Ldev/s7a/strata/ui/UiDefinition;Lnet/minecraft/class_243;Ldev/s7a/strata/geometry/IntSize;Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplayStyle;DILjava/lang/Object;)Ldev/s7a/strata/runtime/minecraft/fabric/WorldDisplay;
 }
 
 public abstract interface class dev/s7a/strata/runtime/minecraft/fabric/WorldDisplay : java/lang/AutoCloseable {

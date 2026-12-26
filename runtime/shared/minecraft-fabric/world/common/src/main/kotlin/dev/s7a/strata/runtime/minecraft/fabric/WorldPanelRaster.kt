@@ -20,6 +20,11 @@ internal class WorldPanelRaster(
     private var edges: WorldEdges? = null
 
     /**
+     * A newly committed display list can change hover under a stationary crosshair.
+     */
+    fun changed(commands: List<DrawCommand>): Boolean = uploaded !== commands
+
+    /**
      * Shares the edge map with deferred submissions until their frame ends.
      * Replaces it only on a changed display list, publishing the new identity after a successful upload.
      */
@@ -27,7 +32,7 @@ internal class WorldPanelRaster(
         commands: List<DrawCommand>,
         upload: (IntArray) -> Unit,
     ): WorldEdges? {
-        if (uploaded === commands) return edges
+        if (changed(commands).not()) return edges
         val pixels = IntArray(Math.multiplyExact(bounds.width, bounds.height))
         rasterizeHeadlessInto(commands, bounds, 1, pixels)
         release()

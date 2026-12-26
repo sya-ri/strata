@@ -4,7 +4,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
 
 /**
- * One passive panel in a loaded client level. Use the handle on the Minecraft client thread.
+ * One panel in a loaded client level. Use the handle on the Minecraft client thread.
  * Changing the anchor or style preserves the UI tree and viewport. Changes apply on the next world frame.
  * Leaving the level or losing the current target closes the panel automatically.
  */

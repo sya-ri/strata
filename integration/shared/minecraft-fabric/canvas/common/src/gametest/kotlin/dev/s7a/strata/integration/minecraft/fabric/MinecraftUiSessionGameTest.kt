@@ -75,6 +75,7 @@ internal object MinecraftUiSessionGameTest {
                 context.configureViewport(IntSize(640, 480), 1)
                 context.onClient { context.setScreen(null) }
                 MinecraftWorldDisplayGameTest.run(context)
+                MinecraftWorldInputGameTest.run(context)
                 verifyHud(context, sessions)
                 verifyInput(context, sessions)
                 MinecraftHeldMovementGameTest.run(context, sessions)

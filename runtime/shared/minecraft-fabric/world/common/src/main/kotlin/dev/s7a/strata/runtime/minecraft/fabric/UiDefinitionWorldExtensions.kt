@@ -6,8 +6,9 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
 
 /**
- * Opens this one-shot definition as a passive world panel centered at [position].
+ * Opens this one-shot definition as a world panel centered at [position].
  * Call on the Minecraft client thread in a loaded level. [viewport] is a positive logical pixel extent.
+ * Set [interactionRange] to the maximum crosshair distance in blocks. Zero disables input.
  * Content must support rasterization. Screen input and pause settings have no effect.
  * Keep the returned [WorldDisplay] to move or close the panel.
  */
@@ -15,11 +16,12 @@ public fun UiDefinition.open(
     position: Vec3,
     viewport: IntSize,
     style: WorldDisplayStyle = WorldDisplayStyle(),
-): WorldDisplay = FabricWorldDisplays.open(this, WorldAnchor(position), viewport, style)
+    interactionRange: Double = 0.0,
+): WorldDisplay = FabricWorldDisplays.open(this, WorldAnchor(position), viewport, style, interactionRange)
 
 /**
  * Opens a world panel following the interpolated origin of [entity] plus [offset] in world axes.
- * The entity must belong to the current client level. The same viewport and ownership rules apply
+ * The entity must belong to the current client level. The same viewport, [interactionRange] and ownership rules apply
  * as for a fixed panel. Use [WorldDisplay.follow] to change the target or offset later.
  */
 public fun UiDefinition.open(
@@ -27,4 +29,5 @@ public fun UiDefinition.open(
     viewport: IntSize,
     offset: Vec3 = Vec3.ZERO,
     style: WorldDisplayStyle = WorldDisplayStyle(),
-): WorldDisplay = FabricWorldDisplays.open(this, WorldAnchor(offset, entity), viewport, style)
+    interactionRange: Double = 0.0,
+): WorldDisplay = FabricWorldDisplays.open(this, WorldAnchor(offset, entity), viewport, style, interactionRange)

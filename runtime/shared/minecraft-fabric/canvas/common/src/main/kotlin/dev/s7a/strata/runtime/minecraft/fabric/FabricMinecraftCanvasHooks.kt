@@ -68,6 +68,7 @@ public object FabricMinecraftCanvasHooks {
     @JvmStatic
     public fun resetActiveInput(client: Minecraft) {
         if (shutdownStarted) return
+        WorldInput.reset()
         FabricUiSessions.resetInput()
         (FabricMinecraftScreenAccess.currentScreen(client) as? FabricMinecraftScreen)?.resetInputFromNative()
     }

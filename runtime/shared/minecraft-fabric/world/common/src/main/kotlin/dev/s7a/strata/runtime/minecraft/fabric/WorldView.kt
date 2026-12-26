@@ -10,11 +10,16 @@ import kotlin.math.tan
  * Camera snapshot from the current world pass. The native pose already contains the view rotation.
  */
 internal class WorldView(
-    private val camera: Vec3,
+    val camera: Vec3,
     private val yaw: Float,
     private val pitch: Float,
     val partialTick: Float,
 ) {
+    /**
+     * Crosshair direction in the same camera snapshot as the rendered quad.
+     */
+    fun aim(): WorldRay = WorldRay(camera, Vec3.directionFromRotation(pitch, yaw))
+
     /**
      * Estimates the half-width of a filtered color transition in logical pixels.
      * At four screen pixels per texel or less the original linear sampler covers the full interval.
