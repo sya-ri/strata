@@ -737,6 +737,13 @@ class PlanCiTest(unittest.TestCase):
             self.assertEqual(["1.20", "26.3"], result["minecraft"])
             self.assertTrue(result["docs_full"] and result["web"])
 
+    def test_central_module_selection_checks_the_publication_inventory(self):
+        controller = planner.plan(["release/prepared-release.py"])
+        self.assertTrue(controller["workflow"])
+        self.assertFalse(controller["common"])
+        selected = planner.plan(["release/central-modules.txt"])
+        self.assertEqual(controller | {"common": True}, selected)
+
     def test_tooling_and_prose_changes_do_not_start_clients(self):
         for path in ("release/hangar-release.py", "docs/guides/screens.md", ".github/workflows/publish-release.yml", "gradle/tests/test_plan_ci.py", "gradle/verify-qodana-model-fixtures.sh"):
             paths = [path]

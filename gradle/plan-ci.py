@@ -67,7 +67,7 @@ def plan(paths, model=None, full=False):
             result.update(build_logic=True, workflow=True, qodana_build_logic=True)
         elif path in ("build-logic/qodana.yaml", ".github/workflows/qodana-build-logic.yml"):
             result.update(workflow=True, qodana_build_logic=True)
-        elif path == "gradle/verify-jvm-fixture-collection.py":
+        elif path in ("gradle/verify-jvm-fixture-collection.py", "release/central-modules.txt"):
             result.update(common=True, workflow=True)
         elif path == "gradle/select-ubuntu-mirror.py":
             result.update(workflow=True, all_minecraft=True, web=True, docs_full=True)

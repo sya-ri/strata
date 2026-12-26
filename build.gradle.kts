@@ -3065,10 +3065,14 @@ val releaseArtifacts = releasePublicationProjectPaths.flatMap { projectPath ->
 val verifyReleasePublicationMatrix =
     tasks.register("verifyReleasePublicationMatrix") {
         group = "verification"
-        description = "Verifies the Maven Central release inventory against every configured publication target."
+        description = "Verifies configured Maven publications and the modules selected for Central."
         val coordinatesFile = layout.buildDirectory.file("release/maven-coordinates.txt")
+        val centralModules = layout.projectDirectory.file("release/central-modules.txt")
+        val fabricArtifacts = minecraftFabricTargets.map { releaseArtifactByProjectPath.getValue(it.runtimeProjectPath) }.toSet()
         dependsOn("mavenArtifactInventory")
         inputs.file(coordinatesFile)
+        inputs.file(centralModules)
+        inputs.property("fabricArtifacts", fabricArtifacts)
         inputs.property("publicationProjectPaths", releasePublicationProjectPaths)
         inputs.property("releaseArtifacts", releaseArtifacts)
         doLast {
@@ -3085,6 +3089,15 @@ val verifyReleasePublicationMatrix =
             }
             check(generatedArtifacts == releaseArtifacts) {
                 "The generated Maven artifact inventory differs from the typed publication matrix."
+            }
+            val modules = centralModules.asFile.readLines()
+            val selected = modules.toSet()
+            val expected = generatedArtifacts.toSet() - fabricArtifacts
+            check(modules.none(String::isBlank) && modules.size == selected.size) {
+                "The Central module list contains blank or duplicate entries."
+            }
+            check(selected == expected) {
+                "Review release/central-modules.txt. Missing ${expected - selected}. Unexpected ${selected - expected}."
             }
         }
     }

@@ -82,6 +82,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Changed input | Selected work |
 | --- | --- |
 | Publication tools or workflows | Syntax, controller behavior fixtures, and isolated publication-tool compilation |
+| [Central module list](../../release/central-modules.txt) | Publication inventory, JVM checks and coverage, and workflow fixtures |
 | Workflow linter script and tool configuration | Workflow checks including the linter rejection fixtures |
 | Build-logic tests/resources | Included build checks, workflow fixtures and native build-logic Qodana |
 | Native build-logic analysis workflow or profile | Workflow fixtures and native build-logic Qodana |
