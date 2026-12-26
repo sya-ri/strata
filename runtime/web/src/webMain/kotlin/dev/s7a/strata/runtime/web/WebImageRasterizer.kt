@@ -81,10 +81,13 @@ internal object WebImageRasterizer {
         val bitmap = bitmapSize(columns, rows, maxPixels)
         val width = bitmap.width
         val height = bitmap.height
-        // Clear the old height before resizing so an intermediate bitmap cannot exceed the budget.
-        canvas.height = 0
-        canvas.width = width
-        canvas.height = height
+        // Assigning even the same dimension resets the bitmap. The full ImageData replaces every old pixel.
+        if (canvas.width != width) {
+            // Avoid combining a wider bitmap with the previous height beyond the frame budget.
+            canvas.height = 0
+            canvas.width = width
+        }
+        if (canvas.height != height) canvas.height = height
         canvas.style.left = "${horizontal.origin / scale}px"
         canvas.style.top = "${vertical.origin / scale}px"
         canvas.style.width = "${columns / scale}px"

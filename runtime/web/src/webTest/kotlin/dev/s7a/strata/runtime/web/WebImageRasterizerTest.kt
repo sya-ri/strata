@@ -215,6 +215,25 @@ internal class WebImageRasterizerTest {
     }
 
     @Test
+    fun repaintingTheSameSizeClearsDiscardedPixelsWithoutResettingTheCanvas() {
+        val canvas = document.createElement("canvas") as HTMLCanvasElement
+        val bounds = FloatRect(0f, 0f, 2f, 1f)
+        val size = IntSize(2, 1)
+        val image = createDrawImage(size, intArrayOf(0x40ff0000, 0xff00ff00.toInt()))
+        withDensity(1) {
+            fun paint(cutoff: Float) {
+                WebImageRasterizer.draw(canvas, image, bounds, bounds, size, null, ArgbColor(-1), cutoff, SampledImageOrientation.Normal)
+            }
+            paint(0f)
+            val context = canvas.getContext("2d") as CanvasRenderingContext2D
+            assertEquals(64, context.getImageData(0.0, 0.0, 1.0, 1.0).data.unsigned(3))
+            assertEquals(0, canvas.countAttributeChanges { paint(0.5f) })
+            val data = context.getImageData(0.0, 0.0, 2.0, 1.0).data
+            assertEquals(listOf(0, 0, 0, 0, 0, 255, 0, 255), (0..7).map { data.unsigned(it) })
+        }
+    }
+
+    @Test
     fun untintedSamplesPreserveStraightRgbaBeforeCanvasPremultiplication() {
         assertEquals(
             listOf(155, 222, 243, 0, 155, 222, 243, 127, 155, 222, 243, 128, 155, 222, 243, 255),

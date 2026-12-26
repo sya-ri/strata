@@ -58,7 +58,7 @@ internal class WebDomRenderer(
         root.style.position = "relative"
         root.style.width = "${frame.size.width}px"
         root.style.height = "${frame.size.height}px"
-        root.setAttribute("data-strata-theme-root", theme.token)
+        root.syncAttribute("data-strata-theme-root", theme.token)
         val budget = ImageBudget(entries)
         var cursor = root.firstChild
         entries.forEach { entry ->
@@ -69,9 +69,9 @@ internal class WebDomRenderer(
                 } else {
                     root.ownerDocument?.createElement(entry.tag) as HTMLElement
                 }
-            element.setAttribute("data-strata-node", entry.identity)
+            element.syncAttribute("data-strata-node", entry.identity)
             owned.add(element)
-            element.setAttribute("data-strata-theme", theme.token)
+            element.syncAttribute("data-strata-theme", theme.token)
             update(element, entry, frame.size, budget)
             WebSemanticsDom.update(element, entry.semantic, entry.proxy, checkNotNull(resources))
             applyInputPolicy(element, entry)
@@ -100,7 +100,7 @@ internal class WebDomRenderer(
         entry: Entry,
     ) {
         val displayOnly = entry.presentation?.displayOnly == true || entry.editor?.displayOnly == true
-        if (displayOnly) element.setAttribute("inert", "") else element.removeAttribute("inert")
+        element.syncAttribute("inert", if (displayOnly) "" else null)
         element.style.setProperty("overflow", if (displayOnly || entry.presentation != null || element is HTMLButtonElement) "hidden" else "")
         if (displayOnly) {
             element.tabIndex = -1
@@ -264,22 +264,30 @@ internal class WebDomRenderer(
         textStyle(element, presentation)
         style.setProperty("pointer-events", if (element is HTMLButtonElement) "auto" else "none")
         if (element.textContent != presentation?.displayLabel.orEmpty()) element.textContent = presentation?.displayLabel.orEmpty()
-        if (element is HTMLButtonElement) {
-            presentation?.slider?.let { slider ->
-                element.setAttribute("aria-valuemin", webNumber(slider.minimum))
-                element.setAttribute("aria-valuemax", webNumber(slider.maximum))
-                element.setAttribute("aria-valuenow", webNumber(slider.value))
-                style.setProperty("--strata-position", "${webNumber(slider.fraction * 100.0)}%")
-            }
-            element.type = "button"
-            style.textDecoration = if (presentation?.underlined == true) "underline" else ""
-            element.disabled = entry.semantic?.semantics?.disabled ?: (presentation?.enabled != true)
-        }
+        if (element is HTMLButtonElement) updateButton(element, entry)
         if (element is HTMLProgressElement) {
             element.max = 1.0
             val progress = presentation?.progress
             if (progress == null) element.removeAttribute("value") else element.value = progress
         }
+    }
+
+    private fun updateButton(
+        element: HTMLButtonElement,
+        entry: Entry,
+    ) {
+        val presentation = entry.presentation
+        val style = element.style
+        presentation?.slider?.let { slider ->
+            element.syncAttribute("aria-valuemin", webNumber(slider.minimum))
+            element.syncAttribute("aria-valuemax", webNumber(slider.maximum))
+            element.syncAttribute("aria-valuenow", webNumber(slider.value))
+            style.setProperty("--strata-position", "${webNumber(slider.fraction * 100.0)}%")
+        }
+        element.syncAttribute("type", "button")
+        style.textDecoration = if (presentation?.underlined == true) "underline" else ""
+        val disabled = entry.semantic?.semantics?.disabled ?: (presentation?.enabled != true)
+        if (element.disabled != disabled) element.disabled = disabled
     }
 
     @Suppress("CyclomaticComplexMethod") // Exhaustive command decoding preserves paint order and nested clips.
@@ -464,7 +472,7 @@ internal class WebDomRenderer(
         if (presentation?.kind == WebPresentation.Kind.Text) {
             // CSS splits leading above and below each line. Remove the first half-gap without changing the retained text node.
             if (0 < presentation.lineSpacing) {
-                element.setAttribute("data-strata-spaced", "")
+                element.syncAttribute("data-strata-spaced", "")
                 style.setProperty("--strata-leading", "${webNumber(-presentation.lineSpacing / 2.0)}px")
             } else {
                 element.removeAttribute("data-strata-spaced")

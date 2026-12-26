@@ -3,7 +3,6 @@ package dev.s7a.strata.runtime.web
 import dev.s7a.strata.runtime.semantics.SemanticsEntry
 import dev.s7a.strata.semantics.Semantics
 import dev.s7a.strata.semantics.SemanticsRole
-import org.w3c.dom.HTMLButtonElement
 import org.w3c.dom.HTMLElement
 
 /**
@@ -42,39 +41,47 @@ internal object WebSemanticsDom {
     /**
      * Applies role, state and native focus eligibility to an existing presentation or a transparent surface.
      */
-    @Suppress("CyclomaticComplexMethod") // Independent optional ARIA states follow the immutable common payload.
     fun update(
         element: HTMLElement,
         entry: SemanticsEntry?,
         proxy: Boolean,
         resources: WebUiResources,
     ) {
-        val attributes = listOf("role", "aria-label", "aria-valuetext", "aria-disabled", "aria-selected", "aria-pressed", "aria-checked", "aria-multiline", "aria-hidden", "data-strata-owner", "tabindex")
-        attributes.forEach(element::removeAttribute)
-        if (entry == null) return
-        val owner = checkNotNull(entry.owner)
-        val value = entry.semantics
-        element.setAttribute("data-strata-owner", owner.identity.toString())
-        role(value.role)?.let { element.setAttribute("role", it) }
-        value.label?.let { element.setAttribute("aria-label", resources.resolveText(it)) }
-        value.value?.let { element.setAttribute("aria-valuetext", resources.resolveText(it)) }
-        element.setAttribute("aria-disabled", value.disabled.toString())
-        if (owner.visibleBounds.width == 0 || owner.visibleBounds.height == 0) element.setAttribute("aria-hidden", "true")
-        value.selected?.let { element.setAttribute(if (value.role == SemanticsRole.Button) "aria-pressed" else "aria-selected", it.toString()) }
-        value.checked?.let { element.setAttribute("aria-checked", it.toString()) }
-        if (value.role == SemanticsRole.TextArea) element.setAttribute("aria-multiline", "true")
-        element.tabIndex = if (owner.focusable && value.disabled.not()) 0 else -1
-        if (element is HTMLButtonElement) element.disabled = value.disabled
-        if (proxy) {
-            element.style.backgroundColor = "transparent"
-            element.style.border = "0"
-            element.style.padding = "0"
-            element.style.color = "transparent"
-            element.style.fontSize = "0px"
-            element.style.outline = "none"
-            element.style.boxShadow = "none"
-            element.style.setProperty("pointer-events", if (owner.focusable && value.disabled.not()) "auto" else "none")
+        val owner = entry?.let { checkNotNull(it.owner) }
+        val value = entry?.semantics
+        val focusable = owner?.focusable == true && value?.disabled == false
+        element.syncAttribute("data-strata-owner", owner?.identity?.toString())
+        element.syncAttribute("role", value?.let { role(it.role) })
+        element.syncAttribute("aria-label", value?.label?.let(resources::resolveText))
+        element.syncAttribute("aria-valuetext", value?.value?.let(resources::resolveText))
+        element.syncAttribute("aria-disabled", value?.disabled?.toString())
+        val bounds = owner?.visibleBounds
+        element.syncAttribute("aria-hidden", if (bounds?.width == 0 || bounds?.height == 0) "true" else null)
+        syncControlState(element, value)
+        element.syncAttribute("tabindex", value?.let { if (focusable) "0" else "-1" })
+        if (proxy && value != null) {
+            val style = element.style
+            style.backgroundColor = "transparent"
+            style.border = "0"
+            style.padding = "0"
+            style.color = "transparent"
+            style.fontSize = "0px"
+            style.outline = "none"
+            style.boxShadow = "none"
+            style.setProperty("pointer-events", if (focusable) "auto" else "none")
         }
+    }
+
+    private fun syncControlState(
+        element: HTMLElement,
+        value: Semantics?,
+    ) {
+        val selected = value?.selected?.toString()
+        val button = value?.role == SemanticsRole.Button
+        element.syncAttribute("aria-pressed", if (button) selected else null)
+        element.syncAttribute("aria-selected", if (button) null else selected)
+        element.syncAttribute("aria-checked", value?.checked?.toString())
+        element.syncAttribute("aria-multiline", if (value?.role == SemanticsRole.TextArea) "true" else null)
     }
 
     private fun role(role: SemanticsRole?): String? =
