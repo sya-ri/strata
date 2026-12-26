@@ -94,7 +94,8 @@ Use `copy` to change selected settings or assign a new `WorldDisplayStyle` to re
 The next world frame uses the new style without resetting UI state, changing the anchor or interrupting a move.
 
 Pass the actual client entity to `follow`.
-The renderer interpolates its origin at the camera's render time and adds the offset along world axes.
+The panel uses the same interpolation as the rendered entity and adds the offset along world axes.
+When following the player, it uses the camera clock in first person and the visible player model's clock in third person.
 Turning the entity leaves the offset unchanged.
 Use `blocksPerPixel` to change the default scale of 0.025 blocks per logical pixel.
 World panels use linear filtering to reduce shimmer along glyphs and borders during motion.
@@ -155,10 +156,11 @@ fun dismissButton(position: Vec3): WorldDisplay {
 
 Aim at an interactive panel to hover.
 See-through panels take priority over ordinary panels, matching their overlay pass.
-Within a pass the closest hit wins.
+For ordinary panels the nearest intersection wins.
+For overlapping see-through panels the last one drawn wins, even where tilted panels cross.
 The hit follows the rendered crosshair even when walking and camera effects shift the view.
 Panels clipped at the camera's near or far plane cannot take a click from a visible panel.
-The viewport is rectangular, including transparent pixels, and the most recently opened panel wins at equal distance.
+The viewport is rectangular, including transparent pixels, and the most recently opened panel wins ties.
 Terrain blocks the ray unless `seeThrough` is enabled.
 Only the nearest ordinary hit needs a terrain check, even when multiple interactive panels overlap.
 An unhandled press or scroll continues to gameplay.

@@ -342,10 +342,12 @@ Import `dev.s7a.strata.runtime.minecraft.fabric.open` there and keep reusable de
   Face the front toward the player. With fixed orientation, yaw 0 faces south and yaw 180 faces north.
 - Panels are passive by default. Set a positive `interactionRange` in blocks at open for crosshair hover, clicks, dragging, scrolling and focused editing.
   Use standard controls and modifiers. A see-through panel takes priority over ordinary panels and accepts input through terrain.
+  When panels overlap, check the nearest intersection for ordinary panels and the last drawn panel for see-through overlays.
   Unhandled presses and wheel events reach gameplay. Escape clears focus. Opening a screen also ends world editing.
   Use a screen for a free cursor, native inventory drawing or a GPU canvas.
 - Verify the [world panel examples](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md#place-a-ui-in-the-world) in a loaded client.
-  Strafe, turn, approach the panel and move the target. Check occlusion, the actual crosshair hit and gameplay fallback.
+  Strafe, turn, approach the panel and move the target. Compare its label with the rendered entity in first and third person.
+  Check occlusion, the actual crosshair hit and gameplay fallback.
 """
 
     private const val REMOTE_SETUP: String =
