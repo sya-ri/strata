@@ -21,6 +21,7 @@ public object FabricMinecraftCanvasHooks {
     public fun beginShutdown() {
         RenderSystem.assertOnRenderThread()
         shutdownStarted = true
+        FabricWorldDisplays.closeAll()
         FabricRemoteScreens.shutdown()
         FabricUiSessions.closeAll(UiCloseReason.Disconnected)
     }
@@ -49,6 +50,7 @@ public object FabricMinecraftCanvasHooks {
     @JvmStatic
     @Throws(Throwable::class)
     public fun afterFrame(primary: Throwable?) {
+        FabricWorldDisplays.afterFrame()
         afterNativeWork(primary, NativeCanvasDevices::poll)
     }
 
@@ -66,6 +68,7 @@ public object FabricMinecraftCanvasHooks {
     @JvmStatic
     public fun resetActiveInput(client: Minecraft) {
         if (shutdownStarted) return
+        WorldInput.reset()
         FabricUiSessions.resetInput()
         (FabricMinecraftScreenAccess.currentScreen(client) as? FabricMinecraftScreen)?.resetInputFromNative()
     }

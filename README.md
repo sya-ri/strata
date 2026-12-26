@@ -25,6 +25,7 @@ Strata separates those responsibilities so an interface can be composed, reused,
 ## What you can build
 
 - Keep one interface as a screen or HUD, switch its presentation, and control game input through its session.
+- In a Fabric client, [place a panel in the world](docs/guides/screens-and-state.md#place-a-ui-in-the-world), follow an entity and let players interact with the crosshair.
 - Arrange interfaces with rows, columns, wrapping groups, grids, and overlays.
 - Compose controls, text editors, scrolling views, images, and Minecraft resource-backed content.
 - Add sizing, backgrounds, pointer and keyboard actions, focus, and layout parent data through modifiers.
