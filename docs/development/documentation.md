@@ -28,6 +28,7 @@ When adding a guide, update the [index](../README.md) and the [sidebar](../.vite
 
 The [documentation site](https://strata.s7a.dev/) reads Markdown and screenshots from `docs/`.
 Use the Node.js version in the [site build](../../.github/actions/build-documentation/action.yml) and the pnpm version in [package.json](../../package.json).
+Keep the pnpm pin in `devEngines.packageManager` because Kotlin's Yarn reads a top-level `packageManager` from the repository root.
 From the repository root, start VitePress with live reload.
 
 ```shell
