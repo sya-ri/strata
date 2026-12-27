@@ -98,7 +98,7 @@ internal class StrataSkillPipelineTest {
         assertTrue(second.endsWith("\nUser notes.\n"))
         assertEquals(first.replace("8.7.6", "9.8.7"), second)
 
-        Files.writeString(guide, second + "<!-- strata-plugins:start -->\n")
+        Files.writeString(guide, "$second<!-- strata-plugins:start -->\n")
         assertThrows(IllegalArgumentException::class.java) {
             StrataReadmeMarkdown.installation(directory, "9.8.7")
         }

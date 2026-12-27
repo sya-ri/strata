@@ -91,6 +91,6 @@ dependencies {
         val beginIndex = document.indexOf(begin)
         val endIndex = document.indexOf(end)
         require(beginIndex < endIndex) { "The strata-$name markers are out of order." }
-        return document.substring(0, beginIndex + begin.length) + "\n$content\n" + document.substring(endIndex)
+        return document.replaceRange(beginIndex + begin.length, endIndex, "\n$content\n")
     }
 }
