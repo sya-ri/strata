@@ -3,9 +3,10 @@
   <h1>Strata</h1>
 </div>
 
-Build Minecraft screens and HUDs in Kotlin.
-Compose a layout from reusable components, keep the state in your application and let Strata handle input, updates and drawing.
-You can test portable output on the JVM without launching the game.
+Strata is a declarative Kotlin library for building Minecraft screens and HUDs in Fabric Mods and Paper, Folia or Velocity plugins.
+Compose layouts from reusable components and keep state in your application.
+Strata handles input, updates and drawing.
+You can test portable UI behavior on the JVM without launching Minecraft.
 
 [Try a counter](docs/tutorials/first-interface.md) · [Installation](#installation) · [Open a screen](#open-a-screen) · [Documentation](docs/README.md) · [API reference](https://gh.s7a.dev/strata/)
 
