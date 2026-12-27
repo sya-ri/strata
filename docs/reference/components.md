@@ -11,62 +11,62 @@ For layouts that combine several controls, see the [complete screen examples](..
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [Row](#row) | Place controls side by side on one line. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-row.html) |
-| [FlowRow](#flow-row) | Move controls onto a new line when they no longer fit. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-flow-row.html) |
-| [Column](#column) | Place controls one below another. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-column.html) |
-| [Stack](#stack) | Layer a label or icon over another element. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-stack.html) |
-| [Grid](#grid) | Align repeated content in a fixed number of columns. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-grid.html) |
-| [Spacer](#spacer) | Leave a fixed or flexible gap. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-spacer.html) |
-| [Observe](#observe) | Update part of a screen when one of its state sources changes. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-observe.html) |
+| [Row](#row) | Place controls side by side on one line. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-row.html) |
+| [FlowRow](#flow-row) | Move controls onto a new line when they no longer fit. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-flow-row.html) |
+| [Column](#column) | Place controls one below another. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-column.html) |
+| [Stack](#stack) | Layer a label or icon over another element. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-stack.html) |
+| [Grid](#grid) | Align repeated content in a fixed number of columns. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-grid.html) |
+| [Spacer](#spacer) | Leave a fixed or flexible gap. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-spacer.html) |
+| [Observe](#observe) | Update part of a screen when one of its state sources changes. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-observe.html) |
 
 ### Text and editing
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [Text](#text) | Display labels, messages, or wrapped read-only text. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text.html) |
-| [TextField](#text-field) | Edit one line of text. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-field.html) |
-| [TextArea](#text-area) | Edit multiline text inside a scrollable viewport. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-area.html) |
+| [Text](#text) | Display labels, messages, or wrapped read-only text. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-text.html) |
+| [TextField](#text-field) | Edit one line of text. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-text-field.html) |
+| [TextArea](#text-area) | Edit multiline text inside a scrollable viewport. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-text-area.html) |
 
 ### Actions and choices
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [Button](#button) | Show an action and handle it with `onActivate`. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-button.html) |
-| [Checkbox](#checkbox) | Turn a setting on or off. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-checkbox.html) |
-| [CycleButton](#cycle-button) | Cycle through a finite set of choices. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-cycle-button.html) |
-| [Slider](#slider) | Adjust a value within a bounded numeric range. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slider.html) |
-| [Tab](#tab) | Show which page is selected. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tab.html) |
+| [Button](#button) | Show an action and handle it with `onActivate`. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-button.html) |
+| [Checkbox](#checkbox) | Turn a setting on or off. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-checkbox.html) |
+| [CycleButton](#cycle-button) | Cycle through a finite set of choices. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-cycle-button.html) |
+| [Slider](#slider) | Adjust a value within a bounded numeric range. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-slider.html) |
+| [Tab](#tab) | Show which page is selected. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-tab.html) |
 
 ### Scrolling and lists
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [ScrollArea](#scroll-area) | Scroll content that extends beyond its viewport. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scroll-area.html) |
-| [Scrollbar](#scrollbar) | Show the current scroll position and let the player drag the thumb. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scrollbar.html) |
-| [VirtualList](#virtual-list) | Build the visible rows of a long list and a few nearby rows. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-virtual-list.html) |
-| [SelectionList](#selection-list) | Select entries in a virtualized list. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-selection-list.html) |
+| [ScrollArea](#scroll-area) | Scroll content that extends beyond its viewport. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-scroll-area.html) |
+| [Scrollbar](#scrollbar) | Show the current scroll position and let the player drag the thumb. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-scrollbar.html) |
+| [VirtualList](#virtual-list) | Build the visible rows of a long list and a few nearby rows. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-virtual-list.html) |
+| [SelectionList](#selection-list) | Select entries in a virtualized list. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-selection-list.html) |
 
 ### Images and external rendering
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [Image](#image) | Display an immutable image or a region of that image. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-image.html) |
-| [Canvas](#canvas) | Present frames from an external renderer or image producer. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-canvas.html) |
-| [TiledImage](#tiled-image) | Navigate large maps or images supplied as independent tiles. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tiled-image.html) |
-| [PlayerHead](#player-head) | Display a player's skin face and hat layers. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-player-head.html) |
+| [Image](#image) | Display an immutable image or a region of that image. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-image.html) |
+| [Canvas](#canvas) | Present frames from an external renderer or image producer. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-canvas.html) |
+| [TiledImage](#tiled-image) | Navigate large maps or images supplied as independent tiles. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-tiled-image.html) |
+| [PlayerHead](#player-head) | Display a player's skin face and hat layers. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-player-head.html) |
 
 ### Inventory
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [Slot](#slot) | Show an inventory slot bound to a typed slot source. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slot.html) |
+| [Slot](#slot) | Show an inventory slot bound to a typed slot source. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-slot.html) |
 
 ### Progress feedback
 
 | Component | Purpose | API |
 | --- | --- | --- |
-| [LoadingIndicator](#loading-indicator) | Indicate that work is in progress when the total is unknown. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-loading-indicator.html) |
-| [ProgressBar](#progress-bar) | Show how much of a task is complete. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-progress-bar.html) |
+| [LoadingIndicator](#loading-indicator) | Indicate that work is in progress when the total is unknown. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-loading-indicator.html) |
+| [ProgressBar](#progress-bar) | Show how much of a task is complete. | [Reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-progress-bar.html) |
 
 ## Rendered examples
 
@@ -81,7 +81,7 @@ Menu and container backgrounds are modifiers on layout components.
 
 `Row` lays out its children from left to right. Set the gaps and vertical alignment for the whole row, then override alignment on individual children.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-row.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-row.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -144,7 +144,7 @@ Direct children can use `RowScope.align` for vertical alignment and `weight` to 
 
 FlowRow wraps an ordered sibling sequence at the available width and arranges each row independently.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-flow-row.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-flow-row.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -214,7 +214,7 @@ Use `fillMaxWidth()` to arrange rows across the available width; `horizontalSpac
 
 `Column` lays out its children from top to bottom. Set the gaps and horizontal alignment for the whole column, then override alignment on individual children.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-column.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-column.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -277,7 +277,7 @@ Direct children can use `ColumnScope.align` for horizontal alignment and `weight
 
 `Stack` places children in the same rectangle and draws them in declaration order. Align each overlay on both axes. For a single background behind a row of buttons, apply a background modifier to the row.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-stack.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-stack.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -344,7 +344,7 @@ Size the stack and give it a background with modifiers. Use `StackScope.align` t
 
 `Grid` fills a fixed number of columns one row at a time. The widest child sets each column's width and the tallest child sets each row's height. An incomplete final row needs no placeholders.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-grid.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-grid.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -413,7 +413,7 @@ Apply size, padding and paint to the grid. Set gaps independently for rows and c
 
 A `Spacer` takes up space without drawing content of its own. It can separate groups, connect two milestones or fill the space left over in a row.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-spacer.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-spacer.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -478,7 +478,7 @@ A spacer has no children. Its modifiers determine how much room it takes.
 
 `Observe` updates one region when any of up to 22 typed `StateSource` values change. Use it to add or remove a child or change its layout or style. Compatible nodes with stable keys survive an update.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-observe.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-observe.html)
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -550,7 +550,7 @@ The callback runs on the execution owner and may emit zero or one root. Create e
 
 Text renders Unicode literals and composed text from the selected resource pack. Use `TextLayout.Multiline` for hard breaks, wrapping, line limits, and overflow.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-text.html)
 
 ```kotlin
 import dev.s7a.strata.component.Stack
@@ -622,7 +622,7 @@ No children. Fixed and source-backed labels share font and geometry rules; sourc
 
 TextField uses the 200 by 20 Minecraft EditBox sprites with Unicode scalar editing and inline IME composition.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-field.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-text-field.html)
 
 ```kotlin
 import dev.s7a.strata.component.Stack
@@ -687,7 +687,7 @@ Keep caller-owned `TextFieldState` inside its execution owner with a positive UT
 
 TextArea supports note editing and message drafts with multiline scalar navigation, inline IME composition, and independent scrolling.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-area.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-text-area.html)
 
 ```kotlin
 import dev.s7a.strata.component.Row
@@ -767,7 +767,7 @@ One attached editor per owner-thread `TextAreaState`; reuse after detach is allo
 
 Button renders a label and enabled state. It owns no implicit focus or activation. In Strata, reusable input actions live in modifiers. An enabled Minecraft button uses its highlighted sprite for hover or focus supplied by a modifier such as `onActivate`.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-button.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-button.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -835,7 +835,7 @@ The screen runtime installs its selected Minecraft profile only for the definiti
 
 The caller supplies a Boolean state. `Checkbox` draws Minecraft's 20-pixel box and label, handles focused input and reports the checked state to accessibility tools.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-checkbox.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-checkbox.html)
 
 ```kotlin
 import dev.s7a.strata.component.Checkbox
@@ -891,7 +891,7 @@ No children. Retain `CheckboxState` inside its execution owner.
 
 `CycleButton` displays one option at a time on a Minecraft button. Players can move forward or backward through the choices with a click, the mouse wheel or the keyboard.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-cycle-button.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-cycle-button.html)
 
 ```kotlin
 import dev.s7a.strata.component.CycleButton
@@ -959,7 +959,7 @@ No children. Labels are snapshotted for the validated option set.
 
 `Slider` maps the caller's finite numeric range to a Minecraft track and handle. Its state normalizes values and can round them to discrete steps.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slider.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-slider.html)
 
 ```kotlin
 import dev.s7a.strata.component.Slider
@@ -1015,7 +1015,7 @@ No children. `SliderState` owns normalization and quantization.
 
 `Tab` draws a Minecraft button with external selection semantics. The caller supplies the selected state and can mark it with an underline or custom indicator. Add a modifier for focus and activation.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tab.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-tab.html)
 
 ```kotlin
 import dev.s7a.strata.component.Row
@@ -1091,7 +1091,7 @@ Use `Underline` or `Custom` to mark the selected tab. Add `onActivate(enabled)` 
 
 `ScrollArea` clips its content and handles the mouse wheel. It draws the Minecraft menu list background and separators. Place a scrollbar separately if needed.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scroll-area.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-scroll-area.html)
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -1154,7 +1154,7 @@ The `UiScope` callback must emit exactly one content root. The scope expires whe
 
 `Scrollbar` uses a tiled track. The size and position of its thumb reflect the visible fraction of the content and the current scroll offset.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scrollbar.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-scrollbar.html)
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -1225,7 +1225,7 @@ A scrollbar has no children. Disposal stops observation of the caller's `ScrollS
 
 VirtualList retains only visible fixed-height rows plus bounded overscan, supports prepended and appended loading, and can jump by index or stable key.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-virtual-list.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-virtual-list.html)
 
 ```kotlin
 import dev.s7a.strata.component.Stack
@@ -1285,7 +1285,7 @@ Row callbacks run for the visible rows and a bounded number of nearby rows. Give
 
 SelectionList adds caller-owned selection and typed change actions to virtual rows.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-selection-list.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-selection-list.html)
 
 ```kotlin
 import dev.s7a.strata.component.SelectionList
@@ -1346,7 +1346,7 @@ Supply one content root per visible row. The list handles presses and exposes th
 
 Image maps immutable pixels or a resource to the allocated rectangle using nearest sampling. An unavailable image or invalid region leaves the area transparent.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-image.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-image.html)
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -1421,7 +1421,7 @@ An image has no children. It retains a copy of the pixels independent of the map
 
 `Canvas` shows CPU frames or native drawing from an external renderer. Your application decodes and draws each frame. Strata places the canvas and manages its attachment to the source.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-canvas.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-canvas.html)
 
 ```kotlin
 import dev.s7a.strata.component.Canvas
@@ -1501,7 +1501,7 @@ A canvas has no children. Each attachment observes the source and leaves ownersh
 
 TiledImage displays maps, scans, or schematics from independently revisioned immutable tiles, observing only a bounded visible set and coarser fallbacks.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tiled-image.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-tiled-image.html)
 
 ```kotlin
 import dev.s7a.strata.component.PanZoomState
@@ -1635,7 +1635,7 @@ Set a positive preferred `size` for the clipped viewport, keep navigation in cal
 
 A `Slot` uses Minecraft's 18 by 18 hit region and 24 by 24 back-item-front highlight order. A bound slot reads the current `ItemStack` and sends interactions through the active container menu.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slot.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-slot.html)
 
 ```kotlin
 import dev.s7a.strata.component.Slot
@@ -1695,7 +1695,7 @@ A native item needs a live binding and at least 18 by 18 pixels. Smaller or unav
 
 `PlayerHead` uses face-then-hat rendering. `PlayerHeadScale` draws each skin texel at an integer scale. The deprecated size overload can interpolate between texels.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-player-head.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-player-head.html)
 
 ```kotlin
 import dev.s7a.strata.component.PlayerHead
@@ -1755,7 +1755,7 @@ Use `PlayerHeadScale(1)` for an 8 by 8 head, or a larger positive factor. Apply 
 
 LoadingIndicator displays the profile's discrete loading animation using host frame time.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-loading-indicator.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-loading-indicator.html)
 
 ```kotlin
 import dev.s7a.strata.component.LoadingIndicator
@@ -1808,7 +1808,7 @@ No children. The retained node invalidates only when its animation cell changes.
 
 `ProgressBar` uses the bundle border and separate partial and completed fills. The nine-slice sprites keep their two-pixel edges. The bar reports read-only progress to accessibility tools.
 
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-progress-bar.html)
+[API reference](https://strata.s7a.dev/api/api/dev.s7a.strata.component/-progress-bar.html)
 
 ```kotlin
 import dev.s7a.strata.component.ProgressBar

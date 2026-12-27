@@ -182,8 +182,8 @@ internal class StrataSkillPipelineTest {
         assertTrue(documents.values.none { document -> document.contains("../../../docs/") })
         assertTrue(documents.values.none { document -> document.contains("strata/guide/") })
         val modrinthProject = documents.getValue("docs/publication/modrinth-project.md")
-        assertTrue(modrinthProject.contains("[Dokka API reference](https://gh.s7a.dev/strata/)"))
-        assertTrue(modrinthProject.contains("[Reader guides on GitHub](https://github.com/sya-ri/strata/blob/master/docs/README.md)"))
+        assertTrue(modrinthProject.contains("[Dokka API reference](https://strata.s7a.dev/api/)"))
+        assertTrue(modrinthProject.contains("[Reader guides](https://strata.s7a.dev/)"))
     }
 
     private fun assertTiledImageReferences(modifiers: String) {
@@ -230,7 +230,7 @@ internal class StrataSkillPipelineTest {
         fencedExample: String,
         releaseVersion: String,
     ) {
-        assertTrue(readme.contains("docs/guides/installation.md"))
+        assertTrue(readme.contains("https://strata.s7a.dev/guides/installation.html"))
         assertTrue(readme.contains(releaseVersion).not())
         assertTrue(readme.contains("maven.modrinth:strata-ui:").not())
         listOf(modrinthProject, setup).forEach { document ->

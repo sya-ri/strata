@@ -52,7 +52,9 @@ internal class ShowcaseMarkdownTest {
             assertTrue(document.contains("<a id=\"${component.slug}\"></a>"))
             val rowPrefix = "| [${component.apiMethodName}](#${component.slug}) |"
             assertEquals(1, document.lineSequence().count { line -> line.startsWith(rowPrefix) })
-            assertTrue(document.contains("https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-${component.slug}.html)"))
+            val expectedApi = "https://strata.s7a.dev/api/api/dev.s7a.strata.component/-${component.slug}.html"
+            assertTrue(document.contains("[Reference]($expectedApi)"))
+            assertTrue(document.contains("[API reference]($expectedApi)"))
         }
         assertTrue(screenDocument.contains(overview.source))
         assertTrue(screenDocument.contains(overview.tree))

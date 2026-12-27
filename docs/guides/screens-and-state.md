@@ -6,9 +6,8 @@ You can [run the form on a Fabric client](#open-on-the-local-client) or try the 
 
 ## Declare and open a screen
 
+Add `waypointEditor` to the Kotlin module that opens the screen.
 The factory creates a fresh `draft` for each opening.
-The text field gets focus when the form appears.
-A single `Column` holds the prompt, field and actions.
 To let the player resume editing later, [keep the draft with the caller](#own-component-state).
 
 ```kotlin
@@ -61,33 +60,29 @@ internal fun waypointEditor(onSave: (String) -> Unit): UiDefinition {
 }
 ```
 
-`canSave` reads `draft.value` during declaration, so a committed edit can enable or disable the button.
-[Two inputs can arrive between frames](../explanation/how-screens-update.md#two-inputs-can-arrive-between-frames).
-If the player deletes the name and immediately presses **Save**, the button may still be enabled.
-The handler reads the latest text and checks it again before calling `onSave`.
-
-The 164-pixel field matches the two 80-pixel buttons and their four-pixel gap.
-For narrower layouts, [let the buttons wrap](layout.md#flowrow-wrapping).
-The `UiDefinition` title supplies the narration name and defaults to Strata's translated title.
-`Text` draws the prompt the player sees.
-The default presentation is a screen.
-Set `pausesGame = true` to request a pause while the screen is open.
-
 ### Open on the local client
 
-After [installing the Fabric runtime](installation.md#fabric-client-and-server), try `waypointEditor { name -> println(name) }.open()` on the Minecraft client thread.
-The runtime supplies the active resources and returns a `UiSession` for the open interface.
+After [installing the Fabric runtime](installation.md#fabric-client-and-server), call `waypointEditor { name -> println(name) }.open()` on the Minecraft client thread.
+The Fabric runtime supplies the active resources.
+The **Waypoint name** field has focus when the screen opens.
 
-1. Leave the field blank or enter spaces.
+1. Type two spaces.
    **Save** stays disabled.
-2. Type `Camp`.
-   **Save** becomes available and the text field keeps the draft.
+2. Type `Camp` after the spaces.
+   **Save** becomes available.
 3. Choose **Save**.
-   The callback receives `Camp` and the screen closes.
-4. Call the factory again, enter a different name and choose **Cancel**.
-   The callback never runs.
+   The client prints `Camp` without the leading spaces and the screen closes.
+4. Call the factory again and open the new definition.
+   The field starts empty.
+   Enter another name and choose **Cancel**.
+   The screen closes without printing a second name.
 
-For a slow save, replace the print call with a request and [keep the screen open to show progress](#observe-changing-regions).
+For a background save, keep the `UiSession` returned by `open()`.
+Remove the `close()` immediately after `onSave(name)` so the form can [show progress](#observe-changing-regions).
+When the save succeeds, call `session.close()` on the Minecraft client thread.
+If it fails, keep the draft available for another attempt.
+
+### Handle opening failures
 
 Each definition can open once.
 Use `open()` when the presenter and thread are known, or inspect the result of `tryOpen()` when opening is optional.
@@ -120,12 +115,40 @@ Keep player-specific values on that owner.
 For example, the [Paper counter](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt) reads the text field when the player presses the button and updates two labels on the server.
 The Fabric client handles typing and drawing.
 
+## Add actions and focus
+
+`Modifier.initialFocus()` lets the player start typing without clicking the field.
+`Button(enabled = canSave)` controls the appearance and semantics of **Save**.
+`Modifier.onActivate(canSave)` applies the same condition to pointer and keyboard input.
+See [activation](modifiers.md#activation) for keyboard behavior and [focus traversal](modifiers.md#keyboard-focus-and-text-input) for Tab order.
+
+`canSave` reads `draft.value` during declaration, so a committed edit can enable or disable the button.
+[Two inputs can arrive between frames](../explanation/how-screens-update.md#two-inputs-can-arrive-between-frames).
+If the player deletes the name and immediately presses **Save**, the button may still be enabled.
+The handler reads the latest text and checks it again before calling `onSave`.
+
+Inside `onActivate`, `this` is the session delivering the event.
+That is why `close()` works even before the caller has stored the return value of `open()`.
+Wrap an existing parameterless function in `onActivate { handler() }` and qualify any outer receiver you need.
+
+### Adjust the form
+
+The 164-pixel field matches the two 80-pixel buttons and their four-pixel gap.
+For narrower layouts, [let the buttons wrap](layout.md#flowrow-wrapping).
+The `UiDefinition` title supplies the narration name and defaults to Strata's translated title.
+`Text` draws the prompt the player sees.
+The default presentation is a screen.
+Set `pausesGame = true` to request a pause while the screen is open.
+
 ## Own component state
 
-The location of `TextFieldState` determines when a draft disappears.
-Creating it inside the declaration can replace the editor's state on the next update.
-The factory above creates it once per opening.
-To resume an unfinished draft, keep the object with the caller on the same execution owner and pass it to each new definition.
+The factory creates `TextFieldState` before the `UiDefinition` block so the draft survives updates to **Save**.
+Creating it inside the block can replace the editor's state on the next update.
+
+To resume a draft after closing the form, move `val draft = TextFieldState(maxLength = 24)` to the caller.
+Add `draft: TextFieldState` before `onSave` in the factory's parameter list and pass the same object to each new definition on the same UI owner.
+Now **Cancel** leaves the text in the caller's draft.
+If it should undo edits, restore the value from the start of that opening before calling `close()`.
 
 To preserve edits when a row disappears, store them outside the conditional branch that displays the row.
 When rows can move, give each direct child a stable `ElementKey` based on the item ID.
@@ -157,9 +180,9 @@ Exceptions thrown by your own code follow the host's failure path.
 ## Observe changing regions
 
 A background save task can publish its busy flag through a [`StateSource`](../reference/state-sources.md).
-Pass a source directly to a parameter that accepts one, as in `Text(status)`.
-`val enabled = saving.map { it.not() }` derives the button's enabled flag before the factory returns the definition.
-If the value determines which children appear, wrap the conditional content in `Observe`.
+This smaller screen shows the **Save** button and a progress message.
+`saving.map { it.not() }` creates a source that enables the button when the task is idle.
+`Observe(saving)` adds the message while the task is running.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -188,6 +211,12 @@ internal fun saveProgress(saving: StateSource<Boolean>, requestSave: () -> Unit)
 
 While `saving` is true, **Save** is disabled and **Saving...** appears.
 The publisher controls that flag, so `requestSave()` should start work promptly and guard against duplicate requests before the next update.
+
+In the full editor, wrap the **Save** button in its own `Observe(saving) { active -> ... }`.
+Move `canSave` into that block and set it to `active.not() && draft.value.isNotBlank()`.
+This keeps the button disabled for blank names even when the task is idle.
+
+Pass a source directly to a parameter that accepts one, as in `Text(status)`.
 The [compiled messaging example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/ReactiveScreenExample.kt) also binds the label and a list directly to sources.
 
 An `Observe` occupies one child position even when its content is empty.
@@ -200,17 +229,6 @@ Reuse the source and its projections across updates.
 A literal copied from a snapshot will never receive later values.
 An `Observe` callback can read local state and observe up to 22 sources in argument order.
 Group fields that must agree in one immutable snapshot because independent sources can advance separately.
-
-## Add actions and focus
-
-The waypoint form gives initial focus to the input field and uses `canSave` in two places.
-`Button(enabled = canSave)` controls the appearance and semantics of **Save**.
-`Modifier.onActivate(canSave)` applies the same condition to pointer and keyboard input.
-See [activation](modifiers.md#activation) for keyboard behavior and [focus traversal](modifiers.md#keyboard-focus-and-text-input) for Tab order.
-
-Inside `onActivate`, `this` is the session delivering the event.
-That is why `close()` works even before the caller has stored the return value of `open()`.
-Wrap an existing parameterless function in `onActivate { handler() }` and qualify any outer receiver you need.
 
 ## Switch presentation and close
 

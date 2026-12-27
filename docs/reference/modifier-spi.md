@@ -6,7 +6,7 @@ The component node, its logical parent, children and key stay the same.
 
 The [responsive panel](../guides/layout.md#center-a-responsive-panel) implements custom sizing and clipping.
 For a value that belongs to the parent layout, such as weight or alignment, use [parent data](#parent-data).
-The [modifier guide](../guides/modifiers.md) covers built-in behavior and the [API reference](https://gh.s7a.dev/strata/) lists the declarations.
+The [modifier guide](../guides/modifiers.md) covers built-in behavior and the [API reference](https://strata.s7a.dev/api/) lists the declarations.
 
 ## Event ownership
 

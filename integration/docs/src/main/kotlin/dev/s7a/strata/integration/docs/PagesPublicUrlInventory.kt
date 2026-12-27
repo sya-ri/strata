@@ -11,7 +11,7 @@ import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 
 /**
- * Produces the deterministic public URL inventory verified before and after Pages deployment.
+ * Inventories public API and demo links against the Dokka tree before Pages assembly.
  */
 internal object PagesPublicUrlInventory {
     /**
@@ -29,7 +29,7 @@ internal object PagesPublicUrlInventory {
      * Writes the exact deterministic inventory with LF encoding and one terminal newline.
      *
      * @param projectRoot trusted repository root.
-     * @param siteRoot complete staged Pages root.
+     * @param siteRoot staged Dokka root, including demos and older releases.
      * @param outputFile inventory destination inside [siteRoot].
      */
     internal fun write(
@@ -59,8 +59,8 @@ internal object PagesPublicUrlInventory {
      * Rejects leftover reader-guide output and links that advertise Markdown as Pages documents.
      *
      * @param projectRoot trusted repository root.
-     * @param siteRoot complete staged Pages root.
-     * @return sorted unique paths beginning with `/`.
+     * @param siteRoot staged Dokka root, including demos and older releases.
+     * @return sorted unique paths relative to the staging root, beginning with `/`.
      */
     internal fun expected(
         projectRoot: Path,
@@ -104,12 +104,53 @@ internal object PagesPublicUrlInventory {
         return if (relative.isEmpty() || relative.endsWith('/')) "$relative$INDEX_FILE" else relative
     }
 
+    /**
+     * Maps an absolute or root-relative link to the tree checked before VitePress assembly.
+     * Dokka moves under `/api/`, while current demos keep their `/demos/` prefix.
+     * External links and reader pages have no file here. The assembled site checks reader links.
+     */
+    internal fun stagedPath(uri: URI): String? {
+        val hasOrigin = uri.isAbsolute || uri.rawAuthority != null
+        if (hasOrigin && isPagesOrigin(uri).not()) return null
+        val path = uri.path.orEmpty().ifEmpty { "/" }
+        val staged =
+            when {
+                path == API_ROOT -> "/"
+                path.startsWith("$API_ROOT/") -> path.removePrefix(API_ROOT)
+                path == DEMOS_ROOT -> "$DEMOS_ROOT/"
+                path.startsWith("$DEMOS_ROOT/") -> path
+                else -> null
+            }
+        if (staged == null) {
+            require(path.endsWith(MARKDOWN_SUFFIX, ignoreCase = true).not()) {
+                "Reader Markdown must link to GitHub, not a Pages document: $uri"
+            }
+            require(path.removePrefix("/").isEmpty() || (hasOrigin && READER_PATH.matches(path))) { "Invalid Pages reader path: $uri" }
+            return null
+        }
+        stagedRelativePath(staged)
+        require(UNSAFE_PATH.containsMatchIn(path).not()) { "Staged Pages link escapes the deployed site: $uri" }
+        require(path != "$API_ROOT$DEMOS_ROOT" && path.startsWith("$API_ROOT$DEMOS_ROOT/").not()) {
+            "Current demos are published under $DEMOS_ROOT/: $uri"
+        }
+        return staged
+    }
+
+    private fun isPagesOrigin(uri: URI): Boolean {
+        if (uri.host.equals(PAGES_HOST, ignoreCase = true).not()) return false
+        require(uri.scheme == null || DocumentationUriScheme.decode(uri.scheme) == DocumentationUriScheme.HTTPS) {
+            "Unexpected Pages scheme: $uri"
+        }
+        require(uri.userInfo == null && (uri.port == -1 || uri.port == 443)) { "Unexpected Pages authority: $uri" }
+        return true
+    }
+
     private fun hardCodedPublicPaths(projectRoot: Path): Set<String> =
         sourceFiles(projectRoot)
             .flatMap { path ->
                 PAGES_URL
                     .findAll(Files.readString(path, StandardCharsets.UTF_8))
-                    .map { match -> publicPath(match.value) }
+                    .mapNotNull { match -> stagedPath(URI(match.value)) }
             }.toSet()
 
     private fun sourceFiles(projectRoot: Path): List<Path> {
@@ -142,30 +183,18 @@ internal object PagesPublicUrlInventory {
         return files.sorted()
     }
 
-    private fun publicPath(target: String): String {
-        val uri = URI(target)
-        require(
-            DocumentationUriScheme.decode(uri.scheme) == DocumentationUriScheme.HTTPS &&
-                uri.host.equals(PAGES_HOST, ignoreCase = true),
-        ) {
-            "Unexpected Pages target: $target"
-        }
-        val relative = uri.path.removePrefix(PAGES_BASE_PATH)
-        require(relative != uri.path) { "Pages target lies outside the Strata site: $target" }
-        val publicPath = "/$relative"
-        stagedRelativePath(publicPath)
-        return publicPath
-    }
-
     private val CHECKED_EXTENSIONS =
         setOf("gradle", "html", "java", "json", "kt", "kts", "md", "properties", "toml", "txt", "xml", "yaml", "yml")
-    private val EXCLUDED_DIRECTORIES = setOf(".git", ".gradle", ".worktrees", "build", "out")
+    private val EXCLUDED_DIRECTORIES = setOf(".git", ".gradle", ".worktrees", "build", "node_modules", "out")
     private val PAGES_URL =
         Regex(
-            """https://gh\.s7a\.dev/strata/(?:[A-Za-z0-9._~%+-]+/)*[A-Za-z0-9._~%+-]*(?:#[A-Za-z0-9._~-]+)?(?=[\s"'`),;<>\]}]|$)""",
+            """https://strata\.s7a\.dev/(?:[A-Za-z0-9._~%+-]+/)*[A-Za-z0-9._~%+-]*(?:#[A-Za-z0-9._~-]+)?(?=[\s"'`),;<>\]}]|$)""",
         )
-    private const val PAGES_HOST = "gh.s7a.dev"
-    private const val PAGES_BASE_PATH = "/strata/"
+    private val READER_PATH = Regex("""/(?:[A-Za-z0-9_-]+/)*(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\.html)?""")
+    private val UNSAFE_PATH = Regex("""//|\\|/\.\.?(?:/|$)""")
+    private const val PAGES_HOST = "strata.s7a.dev"
+    private const val API_ROOT = "/api"
+    private const val DEMOS_ROOT = "/demos"
     private const val GUIDE_DIRECTORY = "guide"
     private const val RELEASES_DIRECTORY = "older"
     private const val MARKDOWN_SUFFIX = ".md"

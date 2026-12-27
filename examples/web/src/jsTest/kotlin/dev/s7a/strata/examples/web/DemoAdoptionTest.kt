@@ -4,6 +4,8 @@ import dev.s7a.strata.runtime.web.mountWeb
 import dev.s7a.strata.runtime.web.renderWebHtml
 import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.parsing.DOMParser
+import kotlin.js.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -34,6 +36,22 @@ internal class DemoAdoptionTest {
         assertEquals(DemoDocuments.render("master"), DemoDocuments.render("master"))
         assertFailsWith<IllegalArgumentException> { Demo.decode("missing") }
         assertFailsWith<IllegalArgumentException> { DemoDocuments.render("../unexpected") }
+    }
+
+    @Test
+    fun demoNavigationMatchesThePublishedLayout() {
+        listOf("master" to false, "v1.2.3" to true).forEach { (revision, snapshot) ->
+            val pages = JSON.parse<Array<Json>>(DemoDocuments.render(revision))
+            assertEquals(Demo.entries.size + 1, pages.size)
+            pages.forEachIndexed { index, page ->
+                val html = DOMParser().parseFromString(page["html"] as String, "text/html")
+                val snapshotIndex = if (index == 0) "../index.html" else "../../index.html"
+                val brand = html.querySelector("nav a.brand")?.getAttribute("href")
+                val api = html.querySelector("nav a:last-child")?.getAttribute("href")
+                assertEquals(if (snapshot) snapshotIndex else "/", brand)
+                assertEquals(if (snapshot) snapshotIndex else "/api/", api)
+            }
+        }
     }
 
     @Test

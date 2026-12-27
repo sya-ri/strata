@@ -35,11 +35,11 @@ internal object DemoDocuments {
 
     private fun index(revision: String): String {
         val output = document.implementation.createHTMLDocument("Strata web demos")
-        val main = shell(output, "styles.css", "../index.html")
+        val main = shell(output, "styles.css", revision, "../index.html")
         main.setAttribute("class", "catalog")
         main.append("p", "STRATA", "wordmark")
         main.append("h1", "Choose a demo")
-        main.append("p", "Three small worlds of state, layout, and interaction. Built with Strata. Ready to play in your browser.", "intro")
+        main.append("p", "Try the controls in your browser, then open the Kotlin source to see how each screen handles input.", "intro")
         val cards = main.append("div", className = "cards")
         Demo.entries.forEachIndexed { index, demo ->
             val card = cards.append("article", className = "card")
@@ -63,7 +63,7 @@ internal object DemoDocuments {
             )
         val root = requireNotNull(output.getElementById("strata-root"))
         root.setAttribute("data-demo", demo.slug)
-        val main = shell(output, "../styles.css", "../../index.html")
+        val main = shell(output, "../styles.css", revision, "../../index.html")
         main.setAttribute("class", "demo-page")
         main.link("All demos", "../")
         main.append("h1", demo.title)
@@ -78,7 +78,8 @@ internal object DemoDocuments {
     private fun shell(
         output: Document,
         stylesheet: String,
-        apiUrl: String,
+        revision: String,
+        snapshotIndex: String,
     ): Element {
         val head = requireNotNull(output.head)
         val charset = output.createElement("meta")
@@ -98,8 +99,10 @@ internal object DemoDocuments {
         val body = requireNotNull(output.body)
         val nav = body.append("nav")
         nav.setAttribute("aria-label", "Main navigation")
-        nav.link("STRATA", apiUrl, "brand")
-        nav.link("API reference", apiUrl)
+        // Only tagged demos live beside their own Dokka index inside older/<version>/.
+        val snapshot = snapshotIndex.takeIf { revision.startsWith('v') }
+        nav.link("STRATA", snapshot ?: "/", "brand")
+        nav.link("API reference", snapshot ?: "/api/")
         return body.append("main")
     }
 

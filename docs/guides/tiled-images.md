@@ -200,4 +200,4 @@ Strata keeps no other offscreen history.
 The [working-set rules](../development/performance.md#tiled-image-working-set-cache) describe which tiles stay in memory.
 Headless and Minecraft use the same [portable drawing commands](../development/rendering.md).
 On Fabric, the [upload cache](../development/performance.md#direct-sampled-image-texture-cache) also determines when a texture needs another upload.
-The [API reference](https://gh.s7a.dev/strata/) lists the available tile and navigation types.
+The [API reference](https://strata.s7a.dev/api/) lists the available tile and navigation types.

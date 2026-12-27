@@ -1,0 +1,120 @@
+:root {
+    --vp-c-brand-1: #4644ae;
+    --vp-c-brand-2: #5c54c6;
+    --vp-c-brand-3: #514bc1;
+    --vp-c-brand-soft: #5850c512;
+    --vp-c-bg-alt: #f6f6fa;
+}
+
+.dark {
+    --vp-c-brand-1: #b3b8ff;
+    --vp-c-brand-2: #a3a7fe;
+    --vp-c-brand-soft: #918cff24;
+    --vp-c-bg-alt: #17171e;
+}
+
+.VPNavBarTitle .logo {
+    height: 30px;
+    background: #252437;
+    border-radius: 7px;
+}
+
+.vp-doc a {
+    text-underline-offset: .18em;
+}
+
+.vp-doc img {
+    image-rendering: pixelated;
+}
+
+.overview .VPDoc .content-container {
+    max-width: 900px;
+    margin: auto;
+}
+
+.intro {
+    display: grid;
+    grid-template-columns: 1fr 42%;
+    align-content: center;
+    column-gap: 36px;
+    padding-top: 12px;
+}
+
+.vp-doc .intro h1 {
+    font-size: clamp(38px, 5vw, 54px);
+    line-height: 1.1;
+    letter-spacing: -.045em;
+    align-self: end;
+}
+
+.vp-doc .intro p {
+    font-size: 18px;
+    color: var(--vp-c-text-2);
+    line-height: 1.6;
+}
+
+.vp-doc .intro p:last-child {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+    margin: 0;
+}
+
+.intro img {
+    width: 100%;
+    border-radius: 10px;
+    background: #272638;
+}
+
+.vp-doc .intro ul {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    gap: 12px;
+    align-self: start;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.vp-doc .intro li {
+    margin: 0;
+}
+
+.vp-doc .intro li a {
+    display: block;
+    padding: 7px 17px;
+    background: var(--vp-c-brand-3);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.vp-doc .intro li a:hover {
+    background: #413d9a;
+}
+
+.vp-doc .intro li + li a {
+    background: var(--vp-c-default-3);
+    color: var(--vp-c-text-1);
+}
+
+.vp-doc .intro li + li a:hover {
+    background: var(--vp-c-default-2);
+}
+
+@media (max-width: 767px) {
+    .intro {
+        display: block;
+        padding-top: 0;
+    }
+
+    .vp-doc .intro p {
+        font-size: 16px;
+    }
+
+    .vp-doc .intro p:last-child {
+        margin: 24px auto 0;
+        max-width: 360px;
+    }
+}

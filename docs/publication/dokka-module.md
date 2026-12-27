@@ -5,7 +5,7 @@ A `UiDefinition` describes the controls and their responses to input.
 The runtime measures and draws those controls, then updates them when their state changes.
 
 The [waypoint editor](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) shows how a text field and a button share a draft.
-The [browser demos](https://gh.s7a.dev/strata/demos/) include a counter, a progress bar and a list with stable row keys.
+The [browser demos](https://strata.s7a.dev/demos/) include a counter, a progress bar and a list with stable row keys.
 
 - [Installation and dependencies](https://github.com/sya-ri/strata/blob/master/docs/guides/installation.md)
 - [Component overview](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)

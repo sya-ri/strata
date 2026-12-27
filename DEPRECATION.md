@@ -139,7 +139,7 @@ PlayerHead(source = source, size = 24)
 PlayerHead(source = source, scale = PlayerHeadScale(3))
 ```
 
-See the [component examples](docs/reference/components.md#playerhead).
+See the [component examples](docs/reference/components.md#player-head).
 
 ## Client UI entry points
 

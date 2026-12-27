@@ -15,12 +15,12 @@ The [walkthrough](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/
 Install one Strata JAR for your exact Minecraft version, along with Fabric API and Fabric Language Kotlin.
 Your other Mods provide the screens you see in the game.
 If a server Mod opens a screen, the server needs the same Strata release and dependencies.
-The [Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) covers setup and player readiness.
+The [Fabric server guide](https://strata.s7a.dev/guides/fabric-server.html) covers setup and player readiness.
 
 ## Install and open a screen
 
 Compile ordinary screen definitions against `strata-api` and keep Strata out of your Mod JAR.
-The [installation guide](https://github.com/sya-ri/strata/blob/master/docs/guides/installation.md) also covers APIs that require the Fabric runtime at compile time.
+The [installation guide](https://strata.s7a.dev/guides/installation.html) also covers APIs that require the Fabric runtime at compile time.
 
 Get the API from Maven Central and the versioned Mod from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
 Replace `<minecraft-version>` with the exact game version.
@@ -115,15 +115,15 @@ internal fun openConfirmationScreen(onConfirm: () -> Unit) {
 
 `1.20`, `1.20.1`, `1.20.2`, `1.20.3`, `1.20.4`, `1.20.5`, `1.20.6`, `1.21`, `1.21.1`, `1.21.2`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.6`, `1.21.7`, `1.21.8`, `1.21.9`, `1.21.10`, `1.21.11`, `26.1`, `26.2`, `26.3`, `26.4`
 
-[Minecraft compatibility](https://github.com/sya-ri/strata/blob/master/docs/reference/compatibility.md) lists artifact names and Java requirements for each version.
+[Minecraft compatibility](https://strata.s7a.dev/reference/compatibility.html) lists artifact names and Java requirements for each version.
 
 ## Documentation and source
 
-- [Dokka API reference](https://gh.s7a.dev/strata/)
-- [Reader guides on GitHub](https://github.com/sya-ri/strata/blob/master/docs/README.md)
-- [Component catalog with Kotlin examples](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
-- [Test a screen without launching Minecraft](https://github.com/sya-ri/strata/blob/master/docs/guides/headless.md)
-- [Write a custom Element and Node](https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md)
+- [Dokka API reference](https://strata.s7a.dev/api/)
+- [Reader guides](https://strata.s7a.dev/)
+- [Component catalog with Kotlin examples](https://strata.s7a.dev/reference/components.html)
+- [Test a screen without launching Minecraft](https://strata.s7a.dev/guides/headless.html)
+- [Write a custom Element and Node](https://strata.s7a.dev/reference/element-spi.html)
 - [Source repository](https://github.com/sya-ri/strata)
 - [Issue tracker](https://github.com/sya-ri/strata/issues)
 - [Public AI authoring skill](https://github.com/sya-ri/strata/tree/master/skills/strata)

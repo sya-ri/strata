@@ -22,11 +22,11 @@ On Folia, the player's region handles input and screen updates.
 
 ## Documentation
 
-- [Paper and Folia integration](https://github.com/sya-ri/strata/blob/master/docs/guides/paper.md)
-- [Velocity integration](https://github.com/sya-ri/strata/blob/master/docs/guides/velocity.md)
-- [Component catalog](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
-- [Minecraft compatibility](https://github.com/sya-ri/strata/blob/master/docs/reference/compatibility.md)
-- [Dokka API reference](https://gh.s7a.dev/strata/)
+- [Paper and Folia integration](https://strata.s7a.dev/guides/paper.html)
+- [Velocity integration](https://strata.s7a.dev/guides/velocity.html)
+- [Component catalog](https://strata.s7a.dev/reference/components.html)
+- [Minecraft compatibility](https://strata.s7a.dev/reference/compatibility.html)
+- [Dokka API reference](https://strata.s7a.dev/api/)
 - [Source repository](https://github.com/sya-ri/strata)
 - [Issue tracker](https://github.com/sya-ri/strata/issues)
 

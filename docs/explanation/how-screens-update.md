@@ -56,7 +56,7 @@ Without a key, a compatible child at the same position can be reused.
 That works for a form with a prompt, an editor and a row of actions in stable positions.
 After a reorder, the editor at the first position could keep its focus even though it now belongs to a different item.
 
-In the [keyed list demo](https://gh.s7a.dev/strata/demos/keyed-list/), press **Reverse**.
+In the [keyed list demo](https://strata.s7a.dev/demos/keyed-list/), press **Reverse**.
 Item 3 now occupies the first position.
 The [row declaration](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/KeyedListDemo.kt) puts `ElementKey(item)` on the row itself.
 Strata can move the retained row and its children with the item.

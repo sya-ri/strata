@@ -20,11 +20,11 @@ Vanilla clients cannot display Strata screens.
 
 For a local screen, compile your UI against `strata-api` and open it from your client Mod.
 
-For a remote screen, install the same Strata release on the [server or proxy](docs/README.md#choose-a-host).
+For a remote screen, install the same Strata release on the [server or proxy](https://strata.s7a.dev/#choose-a-host).
 Your Fabric server Mod or Paper, Folia or Velocity plugin handles input and keeps the screen state.
 The client draws the interface.
 
-The [installation guide](docs/guides/installation.md) has the Gradle dependencies and manifest entries for each platform.
+The [installation guide](https://strata.s7a.dev/guides/installation.html) has the Gradle dependencies and manifest entries for each platform.
 
 ## Open a screen
 
@@ -49,9 +49,9 @@ In a [two-button dialog](docs/guides/modifiers.md#keyboard-focus-and-text-input)
 
 ## Documentation
 
-Try the [counter demo](https://gh.s7a.dev/strata/demos/counter/) in your browser.
-The [tutorial](docs/tutorials/first-interface.md) traces a click from the button handler to the updated label.
-For your own project, the [browser guide](docs/guides/web.md) covers Kotlin/JS and Kotlin/Wasm.
+Try the [counter demo](https://strata.s7a.dev/demos/counter/) in your browser.
+The [tutorial](https://strata.s7a.dev/tutorials/first-interface.html) traces a click from the button handler to the updated label.
+For your own project, the [browser guide](https://strata.s7a.dev/guides/web.html) covers Kotlin/JS and Kotlin/Wasm.
 
 <!-- strata-component-showcase:start -->
 <!-- Generated file. Do not edit. -->
@@ -65,8 +65,8 @@ You can [test a screen without Minecraft](docs/guides/headless.md) by sending a 
 
 ## Project
 
-- [All guides and references](docs/README.md)
-- [API reference](https://gh.s7a.dev/strata/)
+- [All guides and references](https://strata.s7a.dev/)
+- [API reference](https://strata.s7a.dev/api/)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 - [MIT license](LICENSE)
