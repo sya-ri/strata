@@ -3,15 +3,15 @@
   <h1>Strata</h1>
 </div>
 
-Declarative Minecraft UI with reusable components, caller-owned state, and headless rendering.
+Build Minecraft screens and HUDs in Kotlin.
+Compose a layout from reusable components, keep the state in your application and let Strata handle input, updates and drawing.
+You can test portable output on the JVM without launching the game.
 
-Create custom screens and HUDs from Fabric Mods or Paper, Folia, and Velocity plugins.
-For server-driven UIs, the server or proxy owns the definitions, state, and event handlers, while the required Strata Fabric client Mod renders the interface and delivers player input.
-Vanilla clients cannot display these UIs.
+[Try a counter](docs/tutorials/first-interface.md) · [Installation](#installation) · [Open a screen](#open-a-screen) · [Documentation](docs/README.md) · [API reference](https://gh.s7a.dev/strata/)
 
-[Modrinth](https://modrinth.com/mod/strata-ui) · [Hangar](https://hangar.papermc.io/sya-ri/Strata) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/strata-ui)
-
-This page documents the development sources; for an installed version, use the documentation at its matching [release tag](https://github.com/sya-ri/strata/releases).
+> [!IMPORTANT]
+> Players need the Strata Fabric Mod, Fabric API and Fabric Language Kotlin, even when a server or proxy owns the UI.
+> Vanilla clients cannot display Strata interfaces.
 
 <!-- strata-readme-demo:start -->
 [![Strata: compose player rows, size the list, and link a scrollbar](docs/readme-demo/demo.gif)](docs/readme-demo/README.md)
@@ -19,22 +19,14 @@ This page documents the development sources; for an installed version, use the d
 [Example](integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt) · [Still frames](docs/readme-demo/README.md)
 <!-- strata-readme-demo:end -->
 
-Minecraft screens often mix layout, input, state, resources, and version-specific calls in one class.
-Strata separates those responsibilities so an interface can be composed, reused, and tested through a common API.
-
 ## What you can build
 
-- Keep one interface as a screen or HUD, switch its presentation, and control game input through its session.
-- In a Fabric client, [place a panel in the world](docs/guides/screens-and-state.md#place-a-ui-in-the-world), follow an entity and let players interact with the crosshair.
-- Arrange interfaces with rows, columns, wrapping groups, grids, and overlays.
-- Compose controls, text editors, scrolling views, images, and Minecraft resource-backed content.
-- Add sizing, backgrounds, pointer and keyboard actions, focus, and layout parent data through modifiers.
-- Reuse application components or implement custom primitives through the public Element and Node SPI.
-- Render portable drawing and semantics in JVM tests, with separate loaded-client verification for native behavior.
+- A [screen or HUD](docs/guides/screens-and-state.md) that keeps its state when you switch presentation.
+- A [panel in the world](docs/guides/screens-and-state.md#place-a-ui-in-the-world) that follows an entity and responds to the crosshair on a Fabric client.
+- A [server or proxy interface](#installation) whose state and actions stay on the host while the client handles layout and input.
+- A [browser UI](#build-a-web-screen-from-source) or a [headless test](docs/guides/headless.md) using the same portable components.
 
-The [component overview](docs/reference/components.md) shows the available components with images and compiled examples.
-[Complete screens](docs/examples/screens.md) demonstrate how they fit together.
-Try the [interactive web demos](https://gh.s7a.dev/strata/demos/) for a counter, progress controls, and a keyed list running in your browser.
+Browse [controls, editors and containers](docs/reference/components.md), [complete screens](docs/examples/screens.md) or [interactive web demos](https://gh.s7a.dev/strata/demos/).
 
 <!-- strata-component-showcase:start -->
 <!-- Generated file. Do not edit. -->
@@ -50,6 +42,18 @@ The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller ic
 <!-- strata-component-showcase:end -->
 
 ## Installation
+
+Choose where the UI runs and check the [Minecraft and Java compatibility table](docs/reference/compatibility.md).
+This README tracks development.
+For an installed version, open the matching [release tag](https://github.com/sya-ri/strata/releases) before copying dependencies.
+World displays require a build that includes the Fabric world API.
+
+| Where you write the UI | Start here |
+| --- | --- |
+| Fabric client Mod | [Install Fabric dependencies](#fabric-client-and-server), then [open a local screen](#open-a-screen). |
+| Fabric server Mod | [Install the Mod on both ends](#fabric-client-and-server) and [open for a connected player](docs/guides/fabric-server.md). |
+| Paper or Folia plugin | [Install the server plugin](#paper-folia-and-velocity) and [create a screen on the player's owner](docs/guides/paper.md#open-a-screen). |
+| Velocity plugin | [Install the proxy plugin](#paper-folia-and-velocity) and [queue the opening](docs/guides/velocity.md#definitions-and-state-ownership). |
 
 <!-- strata-installation:start -->
 ### Fabric client and server
@@ -157,12 +161,12 @@ A Velocity-owned UI needs the client Mod and proxy plugin; install Strata on a P
 The [Paper / Folia guide](docs/guides/paper.md) and [Velocity guide](docs/guides/velocity.md) include compiled examples and the state, threading, and lifecycle contracts.
 <!-- strata-installation:end -->
 
-The [compatibility reference](docs/reference/compatibility.md) lists supported targets, artifact names, and Java requirements.
-
 ## Open a screen
 
-Create a new `UiDefinition` for each opening and call `open()` on the installed runtime's owner thread.
-Compose actions with modifiers, as in this API-only example:
+In a Fabric client Mod, call `openConfirmationScreen` on the Minecraft client thread with the action to perform on confirmation.
+Each call creates a fresh `UiDefinition`.
+The screen starts with **Stay here** focused.
+Both buttons close it, and only **Walk to camp** calls `onConfirm`.
 
 <a id="api-only-open-example"></a>
 
@@ -211,62 +215,37 @@ internal fun openConfirmationScreen(onConfirm: () -> Unit) {
 ```
 <!-- strata-api-open-example:end -->
 
-[Screens and state](docs/guides/screens-and-state.md) explains definition ownership, state, input, and resource use.
+See [screens and state](docs/guides/screens-and-state.md) for HUDs, input and resource use.
+For a server-owned UI, use the [host entry point](#installation) for the target player.
 
 ## Build a web screen from source
 
-The experimental browser runtime renders shared Strata definitions with retained native text editors, scroll and virtualized content, portable images, and map navigation.
-See [sharing a UI with the browser](docs/guides/web.md) for resource preparation and host ownership, and the [web build guide](docs/development/build.md#initial-web-documents) for executable examples and verification.
+The experimental browser runtime supports native text editing, scrolling, virtual lists, portable images and map navigation.
+[Share a UI with the browser](docs/guides/web.md) or [build the executable examples](docs/development/build.md#initial-web-documents).
 
 ## Choose modules
 
-| Module | Use |
+| Task | Modules |
 | --- | --- |
-| `api` | Compile application UI and custom components. |
-| `runtime/core` | Integrate the shared retained engine through its runtime contracts. |
-| `runtime/remote` | Encode, negotiate, and synchronize server-owned declarations and typed client events. |
-| `paper-api` | Compile Paper and Folia plugins against public opening methods and lifecycle events. |
-| `velocity-api` | Compile Velocity plugins against public asynchronous methods and lifecycle events. |
-| `runtime/paper` | Open server-owned screens and HUDs through an installed Paper or Folia plugin. |
-| `runtime/velocity` | Own DSL screens on a Velocity proxy and coordinate backend connection lifetimes. |
-| `runtime/headless` | Render portable output and inspect UI behavior without launching Minecraft. |
-| `runtime/web` | Build initial HTML and mount supported components into native browser DOM. |
-| `runtime/minecraft` | Host profile-backed components and resources in a common runtime. |
-| `runtime/minecraft-fonts-lwjgl` | Supply a CPU backend for offline resource-font rendering. |
-| `runtime/minecraft-fabric-<version>` | Run the interface as a client Fabric screen on one matching game version. |
-| `performance-testkit` | Add shared performance collection and validated comparisons to library or application tests. |
-| `detekt-rules` | Check component boundaries, modifiers, retained state, and UI trees with an optional Detekt plugin. |
+| Declare screens and custom components | `api` for JVM or its multiplatform publication for shared Kotlin. |
+| Run on Fabric | `runtime/minecraft-fabric-<version>` for the exact game version. The Mod includes its shared libraries. |
+| Integrate a plugin | Compile against `paper-api` or `velocity-api`. Install the matching `runtime/paper` or `runtime/velocity` plugin. |
+| Render outside Minecraft | `runtime/web` for browsers, `runtime/headless` for JVM images and `runtime/minecraft-fonts-lwjgl` for offline resource fonts. |
+| Implement a host | `runtime/core` for retained behavior, `runtime/minecraft` for profiles and bindings, `runtime/remote` for synchronization. |
 
-Versioned Fabric Mods package their common runtime libraries.
-Integration modules contain verification and examples and are not published.
-See [architecture](docs/development/architecture.md) for dependency boundaries.
-
-The [Paper and Folia](docs/guides/paper.md) and [Velocity](docs/guides/velocity.md) guides cover server-owned screens, HUDs, and their client requirements.
+[Architecture](docs/development/architecture.md#module-boundaries) describes the dependencies.
+Integration modules contain examples and checks and are unpublished.
 
 ## Performance testkit
 
-The optional [performance testkit](docs/development/performance-testkit.md) collects JVM/JMH timing, allocation and GC evidence, runtime work counts, and native presentation counters.
-It checks workload and loaded-binary identities and produces validated summaries and Before/After comparisons.
-Supply your real fixtures, actions, readiness conditions, and expected work; use Quick or selected investigations during iteration and standard conditions for acceptance.
-
-Add `dev.s7a.strata:strata-performance-testkit` to JVM test dependencies, or `dev.s7a.strata:strata-performance-testkit-multiplatform` for shared fixtures, and keep its release version aligned with Strata.
-JVM collection, validation, aggregation, and comparison run in Java.
-See the [testkit guide](docs/development/performance-testkit.md) for setup, collection, and evidence contracts.
+Add `strata-performance-testkit` to JVM tests or `strata-performance-testkit-multiplatform` for shared fixtures.
+The [testkit guide](docs/development/performance-testkit.md) covers workloads, quick investigations and validated comparisons.
 
 ## Detekt authoring checks
 
-The optional plugin checks component boundaries, modifier use, retained state, and UI roots.
-Apply Detekt with the compatible version from [Strata's version catalog](gradle/libs.versions.toml), enable Maven Central, and add:
-
-```kotlin
-dependencies {
-    detektPlugins("dev.s7a.strata:strata-detekt-rules:0.3.1")
-}
-```
-
-Enable the `strata` rules in the project's Detekt configuration and run `./gradlew detektMain` with `strata-api` on the application's analysis classpath.
-These rules need type analysis; an untyped `detekt` run does not verify them.
-The [authoring checks guide](docs/guides/authoring-checks.md#installation) provides the configuration, check-task wiring, and each rule's incorrect and corrected examples.
+[Configure the optional Detekt plugin](docs/guides/authoring-checks.md#installation) to catch invalid roots, misplaced modifiers and state changes during composition.
+Run `./gradlew detektMain` with the application dependencies on the analysis classpath.
+The rules require type analysis.
 
 ## Changelog
 
@@ -275,9 +254,11 @@ See the [deprecation list](DEPRECATION.md) for deprecated APIs, replacements, an
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md), then use [layout](docs/guides/layout.md), [modifiers](docs/guides/modifiers.md), and [text and editing](docs/guides/text.md) to build an interface.
-The [Dokka API reference](https://gh.s7a.dev/strata/) contains signatures and KDoc; the [Element SPI](docs/reference/element-spi.md) explains custom primitives.
-[Contributing](CONTRIBUTING.md) covers development.
+- [Documentation index](docs/README.md) for tutorials, guides, references and development.
+- [Layout](docs/guides/layout.md), [modifiers](docs/guides/modifiers.md) and [text](docs/guides/text.md) for composing an interface.
+- [How screens update](docs/explanation/how-screens-update.md) for state and identity.
+- [Element SPI](docs/reference/element-spi.md) and [Dokka](https://gh.s7a.dev/strata/) for custom primitives and exact signatures.
+- [Contributing](CONTRIBUTING.md) for building and testing Strata.
 
 The public [Strata skill](skills/strata/SKILL.md) provides checked authoring guidance for AI tools.
 Preview it with `gh skill preview sya-ri/strata skills/strata` or install it with `npx skills add sya-ri/strata --skill strata`.
