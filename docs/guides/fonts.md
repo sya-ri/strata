@@ -12,7 +12,7 @@ With the target's assets on hand, you can [load the resource stack from disk](#l
 | Goal | What you need |
 | --- | --- |
 | Check which font families loaded and why a pack failed | `runtime:minecraft` and Gson |
-| Inspect an individual glyph | A snapshot and a [font engine](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-engine/index.html) with a [CPU backend](https://gh.s7a.dev/strata/runtime/minecraft-fonts-lwjgl/dev.s7a.strata.runtime.minecraft.font.lwjgl/-lwjgl-minecraft-font-backend-factory/index.html) such as `runtime:minecraft-fonts-lwjgl` |
+| Inspect an individual glyph | A snapshot and a [font engine](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-engine/index.html) with a [CPU backend](https://strata.s7a.dev/api/runtime/minecraft-fonts-lwjgl/dev.s7a.strata.runtime.minecraft.font.lwjgl/-lwjgl-minecraft-font-backend-factory/index.html) such as `runtime:minecraft-fonts-lwjgl` |
 | Check text on a screen | A complete Minecraft UI profile, a backend for resource fonts and `runtime:headless` to turn drawing commands into pixels |
 | Test a button without font resources | The [headless ASCII fixture](headless.md#press-a-button-and-check-the-next-frame), which needs no native font libraries |
 
@@ -75,9 +75,9 @@ Loading JSON records the rasterizer choice without opening FreeType.
 
 ## Supply resources and native dependencies
 
-For a real pack, supply the exact target's [compatibility settings](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-compatibility/index.html), including its pack format, overlay and provider support, and TrueType rasterizer.
+For a real pack, supply the exact target's [compatibility settings](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-compatibility/index.html), including its pack format, overlay and provider support, and TrueType rasterizer.
 Fabric selects these settings automatically, but offline tools must specify them.
-Use [font options](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-options/index.html) to capture forced Unicode, Japanese variants and fallback paragraph direction.
+Use [font options](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-options/index.html) to capture forced Unicode, Japanese variants and fallback paragraph direction.
 
 The bitmap test needs these dependencies in addition to the previous ones.
 Include `strata-runtime-headless` only once.
@@ -248,7 +248,7 @@ Some failures appear only when the engine first prepares the providers.
 Open `MinecraftFontEngine(snapshot, LwjglMinecraftFontBackendFactory)` with `use`, request `engine.glyph(font, 'A'.code)` and inspect `engine.diagnostics` afterward.
 Keep engine access and cleanup on its creating thread.
 Source enumeration and fatal backend errors can throw directly.
-See the [loading contract](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-snapshot/-companion/load.html) for recovery rules.
+See the [loading contract](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-snapshot/-companion/load.html) for recovery rules.
 
 The loader supports bitmap, space, reference, Unihex and TrueType providers.
 It does not execute Mod-defined providers, load operating-system fonts, run custom shaders or add an emoji renderer.
@@ -256,17 +256,17 @@ Resolve translation keys in the caller.
 
 ## Bound resource loading
 
-Keep the default [`MinecraftFontLoadLimits`](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-load-limits/index.html) unless you have a specific input, expansion, record or decoded-image budget.
+Keep the default [`MinecraftFontLoadLimits`](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-load-limits/index.html) unless you have a specific input, expansion, record or decoded-image budget.
 Apply the same policy to constructors that read data before `load`, such as the indexed source in the helper.
 Review diagnostics before increasing a limit.
 A larger raster cache cannot admit a rejected provider.
 
 The limits bound payloads and work, leaving JVM overhead and native memory outside that budget.
-Custom [sources](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-asset-source/index.html) and [backends](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-backend/index.html) must bound their own allocations before returning data.
+Custom [sources](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-asset-source/index.html) and [backends](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-backend/index.html) must bound their own allocations before returning data.
 
 ## Numeric provider settings
 
-When spacing changes or a glyph disappears, check the raster dimensions and the target's [TrueType settings](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-true-type-settings/index.html).
+When spacing changes or a glyph disappears, check the raster dimensions and the target's [TrueType settings](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-true-type-settings/index.html).
 An oversized raster can trigger missing-glyph fallback and affect the advance.
 The selected native provider determines how signed and zero settings behave.
 Non-finite settings and unsafe native operations are rejected.
@@ -274,7 +274,7 @@ See [numeric provider evidence](../development/font-verification.md#numeric-prov
 
 ## Rendering and verification
 
-For a production tool, replace the test fixture with `createMinecraftUiProfile` and call [`fonts(snapshot)`](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft/-minecraft-ui-profile-builder/fonts.html) alongside the required GUI assets.
+For a production tool, replace the test fixture with `createMinecraftUiProfile` and call [`fonts(snapshot)`](https://strata.s7a.dev/api/runtime/minecraft/dev.s7a.strata.runtime.minecraft/-minecraft-ui-profile-builder/fonts.html) alongside the required GUI assets.
 Choose either resource fonts or the printable-ASCII glyph table for each profile.
 Use `createMinecraftUiProfileOrNull` to keep the previous host when asset declarations are missing, duplicated or incompatible.
 Both builders propagate exceptions from your own loaders and callbacks.

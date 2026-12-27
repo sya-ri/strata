@@ -118,5 +118,5 @@ Add [input modifiers](modifiers.md#pointer-input-and-capture) to handle gestures
 
 Keep HDR, multisampled and depth images out of the color source.
 Use the borrowed offscreen target and leave the GUI framebuffer to the presenter.
-The [API reference](https://gh.s7a.dev/strata/) lists the provider and renderer signatures.
+The [API reference](https://strata.s7a.dev/api/) lists the provider and renderer signatures.
 [Native presentation](../development/rendering.md#native-canvas-presentation) describes when the renderer runs and the [resource limits](../development/performance.md#canvas-source-and-target-retention) apply per attachment.

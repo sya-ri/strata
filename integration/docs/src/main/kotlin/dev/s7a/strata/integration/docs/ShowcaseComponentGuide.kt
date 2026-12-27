@@ -27,7 +27,7 @@ ${rows.joinToString("\n") { section -> "| [${section.title}](#${section.slug}) |
      * @param component compiled public component identity.
      * @return absolute API documentation URL without an overload-specific fragment.
      */
-    internal fun apiUrl(component: DocumentedComponent): String = "https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-${component.slug}.html"
+    internal fun apiUrl(component: DocumentedComponent): String = "https://strata.s7a.dev/api/api/dev.s7a.strata.component/-${component.slug}.html"
 
     private fun group(component: DocumentedComponent): Group =
         when (component) {

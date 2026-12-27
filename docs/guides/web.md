@@ -6,6 +6,9 @@ In this smaller version, pressing **Increase** changes **Count: 0** to **Count: 
 ## Choose a browser target
 
 Kotlin/JS and [Kotlin/Wasm](https://kotlinlang.org/docs/whatsnew25.html#kotlin-wasm-is-stable) use Strata's experimental DOM host.
+The 0.4.2 and 0.4.3 tags support only Kotlin/JS in the browser.
+For Wasm, choose a release that includes `strata-runtime-web-wasm-js`, as shown in this checkout's [module list](../../release/central-modules.txt).
+
 In a Kotlin Multiplatform application, configure the browser targets in the `kotlin` block of `build.gradle.kts`.
 Call `binaries.executable()` inside each target you want to run.
 
@@ -21,7 +24,8 @@ Strata opts in to experimental JavaScript interoperability internally, so you ca
 
 ## Choose dependencies
 
-Add Maven Central and use the same Strata version for the API and the runtime.
+Add Maven Central and declare these dependencies with `implementation` in the indicated source sets.
+Use the same Strata version for the API and the runtime.
 The [demo build](../../examples/web/build.gradle.kts) shows the Kotlin/JS setup.
 
 | Where to add the dependency | Coordinate | What it supplies |
@@ -33,14 +37,14 @@ The [demo build](../../examples/web/build.gradle.kts) shows the Kotlin/JS setup.
 Gradle selects the matching variants of the web runtime, core and API.
 The shorter `strata-api` coordinate supplies only the JVM target.
 
-For Wasm, choose a release that includes `strata-runtime-web-wasm-js`, as shown in this checkout's [module list](../../release/central-modules.txt).
-The 0.4.2 and 0.4.3 tags support only Kotlin/JS in the browser.
-To use Wasm from this checkout, [publish a local candidate](../development/build.md#packaging-and-publication-checks) for the API, core and web runtime.
+To use Wasm from this checkout, [publish a local candidate](../development/build.md#packaging-and-publication-checks) for `:api`, `:runtime:core` and `:runtime:web`.
+Add `mavenLocal()` to the application's repositories and use the candidate version for both Strata dependencies.
 
 ## Mount and update
 
 Add an empty `<div id="strata-root"></div>` to the page and load your application after it.
-Put this counter in the browser source set for your target.
+Put the counter in `src/jsMain/kotlin/Main.kt` for JS or `src/wasmJsMain/kotlin/Main.kt` for Wasm.
+If you build both, put it in `src/webMain/kotlin/Main.kt` and load only one bundle on the page.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -76,9 +80,14 @@ public fun main() {
 }
 ```
 
-1. Open the page. If the button is the first focusable element, press **Tab** once and then **Space**. You should see **Count: 1**.
-2. Click **Increase** twice. The label should read **Count: 3**.
-3. Reload the page. A fresh call to `counter()` starts at zero.
+1. Open the page and look for **Count: 0**.
+   If the page is blank, check that the element with ID `strata-root` exists when `main()` runs.
+   Without it, `main()` returns before mounting the counter.
+2. Press **Tab** until **Increase** has focus, then press **Space**.
+   The label should read **Count: 1**.
+3. Click **Increase** twice to reach **Count: 3**.
+4. Reload the page.
+   A fresh call to `counter()` starts at zero.
 
 `mountWeb` draws the first frame synchronously on the browser's main thread.
 Only one host can own the root's children at a time, even if the page loads separate JS and Wasm bundles.
@@ -90,14 +99,21 @@ Reuse the host and keep the same keys and state objects so edits, scroll positio
 In a single-page application, call `host.close()` before reusing the root for another view.
 The example also closes the host on `pagehide` unless the browser caches the page for a return visit.
 
-To share the screen, move the factory and its Strata imports to `commonMain` and make the function visible to both hosts.
-Each `UiDefinition` can open only once.
-Call the factory for every opening so each host gets independent state.
-The [Kotlin/JS demo](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/Main.kt) chooses between several factories and adopts pre-rendered HTML.
+### Share the counter with Minecraft
+
+Move `counter()` and the imports it uses to `commonMain` in a module with both browser and JVM targets.
+Change `private fun counter()` to `internal fun counter()` for callers in the same module or `public fun counter()` for a separate Fabric Mod.
+Keep `main()`, `mountWeb` and the DOM imports in the browser source set.
+
+On the [Fabric client thread](screens-and-state.md#open-on-the-local-client), call `counter().open()`.
+A `UiDefinition` can open only once.
+Each call to `counter()` creates its own count, so pressing **Increase** in Minecraft leaves the browser's count unchanged.
 
 ### Start from existing HTML
 
-Use `renderWebHtml` for a fragment or `renderWebDocument` for a page.
+The [Kotlin/JS demo](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/Main.kt) mounts the counter over HTML generated at build time.
+For a complete page, `renderWebDocument` creates the `strata-root` element and a deferred script tag for your application.
+For a fragment, put the output of `renderWebHtml` inside your own root and give it `position: relative` and the viewport dimensions in CSS pixels.
 Supply a fresh definition with the same initial values, viewport, theme and resources at build time and in the browser.
 Check that the label appears with JavaScript disabled and that the original button works once the application loads.
 
@@ -115,7 +131,7 @@ The browser supports screens with cursor input, so keep gameplay input on the Mi
 
 ### Preserve focus and editing
 
-In the [keyed list](https://gh.s7a.dev/strata/demos/keyed-list/), **Reverse** moves each row with its item.
+In the [keyed list](https://strata.s7a.dev/demos/keyed-list/), **Reverse** moves each row with its item.
 For an editable list, keep editor state outside the content block and give each row a stable key.
 After a reorder, check that focus, selection and composition follow the same item.
 See [editor behavior](../reference/web.md#editing-and-focus) for filtering, scrolling and composition.

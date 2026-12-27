@@ -524,8 +524,9 @@ val checkWebDemos = tasks.register<JavaExec>("checkWebDemos") {
     mainClass.set("dev.s7a.strata.integration.docs.WebDemoChecker")
     classpath = sourceSets.main.get().runtimeClasspath
     environment("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")
-    args(webDemoOutput.get().asFile.absolutePath, webDemoEvidence.get().asFile.absolutePath)
+    args(webDemoOutput.get().asFile.absolutePath, webDemoEvidence.get().asFile.absolutePath, webDemoSourceRevision)
     inputs.dir(webDemoOutput)
+    inputs.property("sourceRevision", webDemoSourceRevision)
     outputs.dir(webDemoEvidence)
     outputs.upToDateWhen { false }
     outputs.cacheIf { false }

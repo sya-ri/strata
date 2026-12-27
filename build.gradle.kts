@@ -1279,18 +1279,25 @@ tasks.named("check") { dependsOn(checkMinecraftSharedSources) }
 val generateDokkaModuleMarkdown =
     tasks.register("generateDokkaModuleMarkdown") {
         group = "documentation"
-        description = "Prepares the Dokka introduction with GitHub reader links for the selected source revision."
+        description = "Links the Dokka introduction to the live guides or the selected release sources."
         val template = layout.projectDirectory.file("docs/publication/dokka-module.md")
         val output = layout.buildDirectory.file("generated/dokka/module.md")
         inputs.file(template)
         inputs.property("sourceRevision", sourceRevision)
         outputs.file(output)
         doLast {
+            val source = template.asFile.readText()
+            val guides = "https://github.com/sya-ri/strata/blob/master/docs/"
             val content =
-                template.asFile.readText().replace(
-                    "https://github.com/sya-ri/strata/blob/master/",
-                    "https://github.com/sya-ri/strata/blob/$sourceRevision/",
-                ).replace("https://gh.s7a.dev/strata/demos/", "demos/index.html")
+                if (sourceRevision == "master") {
+                    source.replace(Regex(Regex.escape(guides) + """([a-zA-Z/-]+)\.md""")) { match ->
+                        val page = match.groupValues[1]
+                        if (page == "README") "https://strata.s7a.dev/" else "https://strata.s7a.dev/$page.html"
+                    }
+                } else {
+                    source.replace(guides, "https://github.com/sya-ri/strata/blob/$sourceRevision/docs/")
+                        .replace("https://strata.s7a.dev/demos/", "demos/index.html")
+                }
             val file = output.get().asFile
             file.parentFile.mkdirs()
             file.writeText(content)

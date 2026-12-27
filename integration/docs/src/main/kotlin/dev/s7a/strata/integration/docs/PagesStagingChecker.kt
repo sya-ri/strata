@@ -12,7 +12,7 @@ import java.nio.file.Path
  */
 internal object PagesStagingChecker {
     /**
-     * Checks one repository source tree against one complete staged Pages root.
+     * Checks a repository against its staged Dokka and demo files before Pages assembly.
      *
      * @param args repository root, staged Pages root, and generated inventory file.
      */
@@ -46,7 +46,7 @@ internal object PagesStagingChecker {
      * Does not infer browser anchors from Markdown or traverse linked HTML pages recursively.
      *
      * @param projectRoot trusted repository root.
-     * @param siteRoot complete staged Pages root.
+     * @param siteRoot staged Dokka root, including demos and older releases.
      * @param inventoryFile generated public relative URL inventory.
      */
     internal fun check(
@@ -144,27 +144,12 @@ internal object PagesStagingChecker {
         document: Path,
         uri: URI,
     ): Path? {
-        if (uri.isAbsolute || uri.rawAuthority != null) {
-            if (
-                (uri.scheme != null && DocumentationUriScheme.decode(uri.scheme) != DocumentationUriScheme.HTTPS) ||
-                uri.host.equals(PAGES_HOST, ignoreCase = true).not()
-            ) {
-                return null
-            }
-            val publicPath = uri.path ?: return null
-            if (publicPath == PAGES_BASE_PATH.removeSuffix("/")) return siteRoot
-            require(publicPath.startsWith(PAGES_BASE_PATH)) { "Staged Pages URL lies outside the deployed site: $uri" }
-            return siteRoot.resolve(publicPath.removePrefix(PAGES_BASE_PATH)).normalize()
-        }
         val path = uri.path.orEmpty()
-        if (path.isEmpty()) return document
-        return if (path.startsWith('/')) {
-            if (path == PAGES_BASE_PATH.removeSuffix("/")) return siteRoot
-            require(path.startsWith(PAGES_BASE_PATH)) { "Root-relative staged Pages link lies outside the deployed site: $uri" }
-            siteRoot.resolve(path.removePrefix(PAGES_BASE_PATH)).normalize()
-        } else {
-            document.parent.resolve(path).normalize()
+        if (uri.isAbsolute || uri.rawAuthority != null || path.startsWith('/')) {
+            val staged = PagesPublicUrlInventory.stagedPath(uri) ?: return null
+            return siteRoot.resolve(staged.removePrefix("/")).normalize()
         }
+        return if (path.isEmpty()) document else document.parent.resolve(path).normalize()
     }
 
     private fun documentAnchors(document: Path): Set<String> {
@@ -205,8 +190,6 @@ internal object PagesStagingChecker {
     private const val MARKDOWN_SUFFIX = ".md"
     private const val RELEASES_DIRECTORY = "older"
     private const val INDEX_FILE = "index.html"
-    private const val PAGES_HOST = "gh.s7a.dev"
-    private const val PAGES_BASE_PATH = "/strata/"
     private const val SOURCE_RECEIPT_FILE = "source-receipt.json"
     private const val SOURCE_REVISION_FILE = "source-revision.txt"
     private const val SOURCE_REVISION_PATTERN = "master|v[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?|[0-9a-f]{40}"

@@ -84,7 +84,7 @@ def plan(paths, model=None, full=False):
             result["qodana_build_logic"] |= path.startswith(".github/workflows/qodana")
         elif path.startswith((".github/workflows/", ".github/actions/", "gradle/plan-", "gradle/verify-minecraft-ci")):
             result["workflow"] = True
-            result["docs_full"] |= path.startswith(".github/workflows/pages")
+            result["docs_full"] |= path.startswith((".github/workflows/pages", ".github/actions/build-documentation/"))
         elif path.startswith(NATIVE_SOURCE_PREFIXES):
             consumers = {version for version, roots in native_sources.items() if owns_source(roots, path)}
             if consumers:
@@ -105,6 +105,8 @@ def plan(paths, model=None, full=False):
         elif path.startswith(("runtime/web/", "integration/web/", "examples/web/", "tools/web/", "kotlin-js-store/")):
             result["web"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
+        elif path in ("package.json", "pnpm-lock.yaml") or path.startswith("docs/.vitepress/"):
+            result["docs_full"] = True
         elif path.startswith(("integration/docs/", "docs/images/", "docs/publication/dokka-")) or (path.startswith("docs/") and path.endswith((".png", ".gif", ".svg"))):
             result["docs_full"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))

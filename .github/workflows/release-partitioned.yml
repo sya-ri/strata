@@ -50,7 +50,7 @@ jobs:
         ref: ${{ inputs.source_commit }}
         path: product
         persist-credentials: false
-    - uses: ./.github/actions/setup-release-build
+    - uses: $/.github/actions/setup-release-build
       id: setup
       with:
         planner: 'true'
@@ -59,7 +59,7 @@ jobs:
       env:
         SEED_MODULES: ${{ steps.setup.outputs.missing-plan-key != '' }}
       run: python3 release/partition.py plan
-    - uses: ./.github/actions/save-verification-dependencies
+    - uses: $/.github/actions/save-verification-dependencies
       if: steps.setup.outputs.missing-plan-key != ''
       with:
         key: ${{ steps.setup.outputs.missing-plan-key }}
@@ -103,12 +103,12 @@ jobs:
       id: native
       if: matrix.kind == 'minecraft'
       run: bash gradle/parallel-client-setup.sh start python3 release/verification.py native
-    - uses: ./.github/actions/setup-release-build
+    - uses: $/.github/actions/setup-release-build
       with:
         complete-loom: ${{ matrix.kind == 'inventory' || (matrix.kind == 'common' && !contains(matrix.arguments, '--configure-on-demand')) }}
     - name: Record actual runner and toolchains
       run: python3 release/verification.py profile
-    - uses: ./.github/actions/cache-loom-assets
+    - uses: $/.github/actions/cache-loom-assets
       id: client_assets
       if: matrix.kind == 'minecraft'
       with:

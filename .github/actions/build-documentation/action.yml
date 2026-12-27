@@ -1,0 +1,33 @@
+name: Build the documentation site
+description: Render and check the guides, optionally including the already verified Dokka and Web outputs.
+inputs:
+  include-api:
+    description: Assemble the API and demos from build/dokka/html
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - uses: pnpm/action-setup@v6
+      with:
+        cache: true
+    - name: Install VitePress
+      shell: bash
+      run: pnpm install --frozen-lockfile --ignore-scripts
+    - name: Test site assembly
+      shell: bash
+      working-directory: integration/docs/site
+      run: python3 -B -m unittest test_check
+    - name: Build and check the site
+      shell: bash
+      env:
+        INCLUDE_API: ${{ inputs.include-api }}
+      run: |
+        if [[ "$INCLUDE_API" == true ]]; then
+          pnpm docs:pages
+        else
+          pnpm docs:build
+        fi

@@ -27,6 +27,45 @@ internal class PagesStagingCheckerTest {
     }
 
     @Test
+    fun mapsPublicApiAndDemoUrlsBackToTheirStagingDirectories() {
+        val (project, site) = createBaseTrees("published-layout")
+        writeDemoFiles(site)
+        Files.writeString(project.resolve("README.md"), "${PAGES_BASE}api/module.html ${SITE}demos/counter/ ${SITE}guides/installation.html")
+        writeStagedFile(
+            site,
+            "index.html",
+            """
+            <h1 id="root">API</h1>
+            <a href="${SITE}demos/">Demos</a>
+            <a href="${SITE}reference/components.html#row">Components</a>
+            <a href="/api/runtime/core/index.html#core">Core</a>
+            """.trimIndent(),
+        )
+        writeStagedFile(site, "runtime/core/index.html", "<h1 id='core'>Core</h1><a href='${PAGES_BASE}api/module.html#entry'>API</a>")
+        writeStagedFile(site, "api/module.html", "<h1 id='entry'>API module</h1><a href='/demos/'>Demos</a>")
+        writeStagedFile(site, "demos/index.html", "<a href='/'>Strata</a><a href='/api/#root'>API</a>")
+        val inventory = writeInventory(project, site)
+        PagesStagingChecker.check(project, site, inventory)
+        val paths = Files.readAllLines(inventory)
+        assertTrue(paths.containsAll(listOf("/api/module.html", "/runtime/core/index.html", "/demos/index.html", "/demos/counter/")))
+        assertTrue(paths.none { path -> path.startsWith("/guides/") || path.startsWith("/reference/") })
+        writeStagedFile(site, "api/module.html", "<h1>Missing anchor</h1>")
+        val failure = assertThrows(IllegalArgumentException::class.java) { PagesStagingChecker.check(project, site, inventory) }
+        assertTrue(failure.message.orEmpty().contains("#entry"))
+    }
+
+    @Test
+    fun skipsInstalledPackagesButChecksTheSitesOwnSources() {
+        val (project, site) = createBaseTrees("pnpm")
+        val link = "${SITE}demos/missing/"
+        writeStagedFile(project, "node_modules/.pnpm/library/node_modules/library/README.md", link)
+        PagesStagingChecker.check(project, site, writeInventory(project, site))
+        writeStagedFile(project, "docs/README.md", link)
+        val failure = assertThrows(IllegalArgumentException::class.java) { PagesStagingChecker.check(project, site, writeInventory(project, site)) }
+        assertTrue(failure.message.orEmpty().contains("/demos/missing/"))
+    }
+
+    @Test
     fun rejectsMissingDeclaredDemoAndStaleUnlistedHtml() {
         val (project, site) = createBaseTrees("web-manifest")
         writeDemoFiles(site)
@@ -225,16 +264,24 @@ internal class PagesStagingCheckerTest {
     }
 
     @Test
-    fun rejectsRootRelativeLinkOutsideStrataDeployment() {
+    fun rejectsInvalidRootRelativeAndSameOriginTargetsBeforeSiteAssembly() {
         val (project, site) = createBaseTrees("host-root-link")
-        val inventory = writeInventory(project, site)
-        Files.writeString(site.resolve("index.html"), "<a href='/api/index.html'>Wrong host root</a>")
-
-        val failure =
-            assertThrows(IllegalArgumentException::class.java) {
-                PagesStagingChecker.check(project, site, inventory)
-            }
-        assertTrue(failure.message.orEmpty().contains("/api/index.html"))
+        listOf(
+            "http://strata.s7a.dev/api/",
+            "https://strata.s7a.dev:8443/demos/",
+            "/images/missing.png",
+            "/outside/index.html",
+            "/guides/installation.md",
+            "${SITE}guides/installation.md",
+            "${SITE}guides/%2e%2e/outside.html",
+            "${PAGES_BASE}../outside.html",
+            "${PAGES_BASE}demos/counter/",
+            "/demos/%2e%2e/index.html",
+            "/api/%2Foutside.html",
+        ).forEach { target ->
+            Files.writeString(site.resolve("index.html"), "<a href='$target'>Invalid link</a>")
+            assertThrows(IllegalArgumentException::class.java) { writeInventory(project, site) }
+        }
     }
 
     @Test
@@ -402,7 +449,8 @@ internal class PagesStagingCheckerTest {
     }
 
     private companion object {
-        private const val PAGES_BASE = "https://gh.s7a.dev/strata/"
+        private const val SITE = "https://strata.s7a.dev/"
+        private const val PAGES_BASE = "${SITE}api/"
         private const val SOURCE_COMMIT = "0123456789abcdef0123456789abcdef01234567"
     }
 }

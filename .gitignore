@@ -13,6 +13,11 @@ out/
 .project
 .settings/
 
+# Documentation site
+/node_modules/
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/
+
 # Kotlin and Java compiler output
 **/.kotlin
 **/classes/

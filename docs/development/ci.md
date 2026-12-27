@@ -106,8 +106,8 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
 | API/core browser Kotlin sources and testkit JS sources | JVM checks and coverage, workflow fixtures, and Web verification |
-| Root Markdown documents, prose and links | Documentation and Skill consistency |
-| Documentation generation, examples, images, or Dokka | Compiled documentation and generated-output checks |
+| Root Markdown documents, prose and links | Reader links, Skill consistency and a VitePress build |
+| VitePress configuration, site dependencies, documentation generators, examples, images or Dokka | Compiled examples, generated outputs and the combined Pages site |
 | One Minecraft runtime or shared source | Every version using that source |
 | API, common runtime, or build-wide settings | Common checks and all affected runtimes |
 | Web or Karma configuration | Linux unit/demo checks and Windows browser parity |
@@ -152,7 +152,8 @@ Shared-source selection uses that output; deletions and both sides of renames pa
 Changes under a shared documentation source root also select documentation verification, including removed files; this conservatively includes files filtered out by that source set.
 The planner creates one matrix job per selected Minecraft version in numeric order, with fail-fast disabled.
 GitHub runs these jobs independently within the available runner concurrency, and a failed version can be retried separately.
-Documentation and Dokka run in their own parallel job and upload the checked site.
+The full documentation job assembles VitePress, Dokka and the browser demos, checks links between them and uploads the `documentation-site` artifact.
+For prose alone, the smaller job [builds the guides](documentation.md#preview-the-guides) without generating the API and demos.
 Only the native showcase comparison and its CPU reference rendering stay with the Minecraft job producing that evidence; the documentation job does not repeat either check or start a game.
 An explicitly empty Minecraft selection admits only the documentation asset owner when full documentation is requested.
 
@@ -494,19 +495,29 @@ Cold and reused-index runs must produce equivalent owner, root and dependency in
 If a JMH source set is missing, even a clean compile, a passing Detekt run and zero Qodana findings cannot show that Qodana analyzed it.
 Disable an inspection only with an actionable rationale in the checked-in configuration.
 
+## Update workflow dependencies
+
+GitHub resolves each workflow's direct and transitive actions through [`actions.lock`](../../.github/workflows/actions.lock).
+Use `$/.github/actions/…` for a composite action from this repository so its own dependencies are included.
+Keep `./.github/workflows/…` for a reusable workflow.
+
+Install [gh-actions-lock](https://github.com/github/gh-actions-lock) with `gh extension install github/gh-actions-lock`.
+After editing a workflow or composite action, run `gh actions-lock --no-narrow` to keep the existing major tags.
+Run `gh actions-lock --verify-local` to check coverage or `gh actions-lock --verify` to check the locked commits against GitHub.
+Review and commit the lockfile with the action changes.
+Use `gh actions-lock --relock --no-narrow` to deliberately refresh the commits behind existing tags.
+
 ## Controller regression checks
 
-`Workflow checks` runs actionlint, shell syntax checks and Java toolchain fixtures.
+`Workflow checks` runs ShellCheck and Pyflakes on scripts in `.github/actions/`, checks shell syntax in Gradle and release scripts, and exercises the Java toolchain fixtures.
 The two Python suites, project model and toolchain fixtures, publication tool compilation and release fixtures run concurrently in one checkout.
 The Fabric sources and signed preparation fixtures each use their own temporary Gradle build.
 The job waits for every command and reports each failure.
 The scoped JVM fixture runs in a separate checkout from JVM coverage because it creates temporary benchmark sources.
 Declare external production files consumed by TestKit fixtures as inputs of `build-logic:test` so source changes invalidate cached fixture results.
-The linter step uses the official mise action to install the CLI tools declared in `.github/mise.toml` from `.github/mise.lock`, including the locked Pyflakes package graph.
-Run `mise -C .github install --locked` and `mise -C .github exec -- bash check-workflows.sh` locally; tool updates regenerate the lockfile rather than changing bootstrap code or embedded checksums.
-Commit both the lockfile and `.github/.mise/locks/` package graphs; regenerate them with `mise -C .github lock --platform linux-x64,windows-x64` when changing tools.
+To check the action scripts locally, run `mise -C .github install --locked` and `mise -C .github exec -- bash check-workflows.sh`.
+After changing a tool in `.github/mise.toml`, run `mise -C .github lock --platform linux-x64,windows-x64` and commit `.github/mise.lock` and any changed package graphs in `.github/.mise/locks/`.
 Gradle dependencies and plugins remain in the version catalog.
-Explicit executable paths and valid/invalid workflow, shell, and Python fixtures keep both script integrations enabled without Docker Hub credentials.
 Behavior tests cover changed-path ownership, missing or altered prepared artifacts, successful preparation followed by a failed destination, immutable-release recovery, service conflicts, and receipt restoration.
 Checks do not enforce workflow prose or source statement order.
 

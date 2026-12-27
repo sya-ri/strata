@@ -121,7 +121,7 @@ jobs:
         SOURCE_COMMIT: ${{ inputs.source_commit }}
         TAG_OBJECT: ${{ needs.source.outputs.tag_object }}
         RELEASE_SCOPE: production
-    - uses: ./.github/actions/prepare-release-product
+    - uses: $/.github/actions/prepare-release-product
       with:
         tag: ${{ inputs.tag }}
         source-commit: ${{ inputs.source_commit }}
@@ -168,13 +168,13 @@ jobs:
         fetch-depth: 0
         filter: blob:none
         persist-credentials: false
-    - uses: ./.github/actions/use-prepared-release
+    - uses: $/.github/actions/use-prepared-release
       with:
         tag: ${{ inputs.tag }}
         commit: ${{ inputs.source_commit }}
         run-id: ${{ needs.source.outputs.prepared_run_id }}
         token: ${{ github.token }}
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         gradle-home-cache-excludes: caches/fabric-loom
@@ -215,13 +215,13 @@ jobs:
         fetch-depth: 0
         filter: blob:none
         persist-credentials: false
-    - uses: ./.github/actions/use-prepared-release
+    - uses: $/.github/actions/use-prepared-release
       with:
         tag: ${{ inputs.tag }}
         commit: ${{ inputs.source_commit }}
         run-id: ${{ needs.source.outputs.prepared_run_id }}
         token: ${{ github.token }}
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
       if: matrix.destination == 'hangar' || matrix.destination == 'modrinth'
     - uses: gradle/actions/setup-gradle@v6
       with:

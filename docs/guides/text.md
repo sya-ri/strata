@@ -8,7 +8,7 @@ A waypoint can have a label on the map, an editable name and a longer page of no
 | Edit the name | [`TextField`](#single-line-editing) | One `TextFieldState` per independent draft |
 | Write notes | [`TextArea`](#multiline-editing) | A `TextAreaState`, a bounded viewport and optionally a [scrollbar](scrolling.md#link-a-scrollbar) |
 
-The [component gallery](../reference/components.md#text-and-editing) shows the rendered controls and the [API reference](https://gh.s7a.dev/strata/) lists their overloads.
+The [component gallery](../reference/components.md#text-and-editing) shows the rendered controls and the [API reference](https://strata.s7a.dev/api/) lists their overloads.
 A resource pack can supply the [font](#selecting-a-font) and [editor frame](#input-appearance).
 [Text style](#foreground-and-shadow) controls color and shadow.
 

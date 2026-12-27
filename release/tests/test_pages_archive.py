@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -16,6 +17,46 @@ spec.loader.exec_module(pages)
 
 
 class PagesArchiveTest(unittest.TestCase):
+    def bootstrap_artifact(self, site, store):
+        def download(command, *, check):
+            target = Path(command[command.index("--dir") + 1]) / "artifact.tar"
+            with tarfile.open(target, "w") as archive:
+                archive.add(site, arcname=".")
+
+        responses = [json.dumps({"workflow_runs": [{"id": 123}]}),
+                     json.dumps({"artifacts": [{"name": "github-pages-1", "expired": False}]})]
+        with (patch.dict(os.environ, GITHUB_REPOSITORY="owner/project"),
+              patch.object(subprocess, "check_output", side_effect=responses),
+              patch.object(subprocess, "run", download)):
+            pages.bootstrap(store)
+
+    def test_bootstrap_restores_dokka_snapshots_from_current_and_legacy_pages_layouts(self):
+        for layout in ("api/older", "releases", "older"):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temporary:
+                site, store = Path(temporary) / "site", Path(temporary) / "store"
+                if layout == "api/older":
+                    (site / "releases").mkdir(parents=True)
+                    (site / "releases/index.html").write_text("Release notes")
+                source = site / layout / "2.3.4"
+                source.mkdir(parents=True)
+                receipt = json.dumps({"revision": "v2.3.4", "commit": "a" * 40})
+                (source / "source-receipt.json").write_text(receipt)
+                (source / "index.html").write_text("Saved API")
+                self.bootstrap_artifact(site, store)
+                restored = store / "older/2.3.4"
+                self.assertEqual("Saved API", (restored / "index.html").read_text())
+                self.assertEqual(receipt, (restored / "source-receipt.json").read_text())
+                self.assertEqual({"version": "2.3.4"}, json.loads((restored / "version.json").read_text()))
+
+    def test_bootstrap_does_not_accept_release_notes_as_saved_history(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            site, store = Path(temporary) / "site", Path(temporary) / "store"
+            (site / "releases").mkdir(parents=True)
+            (site / "releases/index.html").write_text("Release notes")
+            with self.assertRaisesRegex(ValueError, "no rendered releases"):
+                self.bootstrap_artifact(site, store)
+            self.assertFalse(store.exists())
+
     def test_stage_uses_the_generated_tree_without_replacing_rendered_inputs(self):
         # Keep Git hooks' checkout and index out of this fixture. Passing the environment explicitly
         # also preserves empty Git config values after other tests restore os.environ on Windows.

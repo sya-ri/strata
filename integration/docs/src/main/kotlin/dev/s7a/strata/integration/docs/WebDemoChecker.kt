@@ -16,22 +16,23 @@ import java.nio.file.Path
  */
 internal object WebDemoChecker {
     /**
-     * Accepts the generated demo directory and a fresh screenshot evidence directory.
+     * Accepts the generated demo directory, a fresh screenshot evidence directory and the source revision.
      */
     @JvmStatic
     fun main(args: Array<String>) {
-        require(args.size == 2) { "Web demo checking requires generated documents and evidence paths." }
+        require(args.size == 3) { "Web demo checking requires generated documents, evidence paths and a source revision." }
         val root = Path.of(args[0]).toAbsolutePath().normalize()
         val evidence = Path.of(args[1]).toAbsolutePath().normalize()
+        val snapshot = args[2].startsWith('v')
         Files.createDirectories(evidence)
         Playwright.create().use { playwright ->
             playwright.chromium().launch().use { browser ->
-                listOf("/strata/", "/strata/releases/0.0.0/").forEachIndexed { index, prefix ->
+                listOf("/", "/api/older/0.0.0/").forEachIndexed { index, prefix ->
                     WebDemoServer(root, prefix).use { server ->
-                        checkIndex(browser, server.baseUrl, evidence.resolve("index-$index.png"))
-                        checkDemo(browser, server.baseUrl, "counter", evidence.resolve("counter-$index.png"), WebDemoChecks::counter)
-                        checkDemo(browser, server.baseUrl, "progress", evidence.resolve("progress-$index.png"), WebDemoChecks::progress)
-                        checkDemo(browser, server.baseUrl, "keyed-list", evidence.resolve("keyed-list-$index.png"), WebDemoChecks::keyedList)
+                        checkIndex(browser, server.baseUrl, evidence.resolve("index-$index.png"), snapshot)
+                        checkDemo(browser, server.baseUrl, "counter", evidence.resolve("counter-$index.png"), snapshot, WebDemoChecks::counter)
+                        checkDemo(browser, server.baseUrl, "progress", evidence.resolve("progress-$index.png"), snapshot, WebDemoChecks::progress)
+                        checkDemo(browser, server.baseUrl, "keyed-list", evidence.resolve("keyed-list-$index.png"), snapshot, WebDemoChecks::keyedList)
                         checkStartupFailure(browser, server.baseUrl)
                     }
                 }
@@ -43,11 +44,13 @@ internal object WebDemoChecker {
         browser: Browser,
         base: String,
         screenshot: Path,
+        snapshot: Boolean,
     ) {
         browser.newContext().use { context ->
             val page = context.newPage()
             val errors = recordErrors(page)
             page.navigate("${base}demos/")
+            checkNavigation(page, snapshot, "../index.html")
             assertThat(page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("Open demo"))).hasCount(3)
             page.screenshot(Page.ScreenshotOptions().setPath(screenshot).setFullPage(true))
             page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("Open demo")).first().click()
@@ -61,6 +64,7 @@ internal object WebDemoChecker {
         base: String,
         slug: String,
         screenshot: Path,
+        snapshot: Boolean,
         actions: (Page) -> Unit,
     ) {
         val url = "${base}demos/$slug/"
@@ -87,11 +91,22 @@ internal object WebDemoChecker {
             page.reload()
             assertThat(page.locator("#strata-root")).hasAttribute("data-demo-ready", "true")
             assertThat(page.locator("#strata-root")).hasText(initialText)
-            assertThat(page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("API reference"))).hasAttribute("href", "../../index.html")
+            checkNavigation(page, snapshot, "../../index.html")
             page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("All demos")).click()
             assertThat(page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("Open demo"))).hasCount(3)
             check(errors.isEmpty()) { "Demo errors at $url: $errors" }
         }
+    }
+
+    private fun checkNavigation(
+        page: Page,
+        snapshot: Boolean,
+        snapshotIndex: String,
+    ) {
+        val brand = page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("STRATA").setExact(true))
+        val api = page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("API reference"))
+        assertThat(brand).hasAttribute("href", if (snapshot) snapshotIndex else "/")
+        assertThat(api).hasAttribute("href", if (snapshot) snapshotIndex else "/api/")
     }
 
     private fun checkStartupFailure(

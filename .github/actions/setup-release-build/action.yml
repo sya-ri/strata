@@ -14,10 +14,10 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
       with:
         directory: product
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
       id: inventory
       with:
         directory: product
@@ -29,7 +29,7 @@ runs:
         gradle-home-cache-excludes: |
           caches/fabric-loom
           caches/modules-2
-    - uses: ./.github/actions/cache-loom-jars
+    - uses: $/.github/actions/cache-loom-jars
       if: inputs.complete-loom == 'true'
       with:
         directory: product
@@ -49,7 +49,7 @@ runs:
     - name: Restore matching remapped inputs
       id: restore
       if: steps.loom.outputs.hash != ''
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('product/gradle/libs.versions.toml') }}-${{ steps.loom.outputs.hash }}
     - name: Stage the project cache in the product checkout
