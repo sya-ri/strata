@@ -353,6 +353,12 @@ class PlanCiTest(unittest.TestCase):
             self.assertEqual(planner.plan([]) | {"web": True, "docs": True}, planner.plan(paths))
             self.assertEqual(planner.plan([], full=True), planner.plan(paths + ["gradle/unknown.js"]))
 
+    def test_publication_checks_the_assembled_site(self):
+        for path in (".github/workflows/pages.yml", ".github/actions/build-documentation/action.yml"):
+            with self.subTest(path=path):
+                self.assertEqual(planner.plan([]) | {"workflow": True, "docs_full": True}, planner.plan([path]))
+        self.assertEqual(planner.plan([]) | {"docs_full": True}, planner.plan(["integration/docs/site/check.py"]))
+
     def test_api_integration_tests_keep_reader_links_without_launching_clients(self):
         path = "integration/api/src/test/kotlin/external/ExternalElement.kt"
         expected = planner.plan(["README.md"])

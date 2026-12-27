@@ -106,8 +106,8 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
 | API/core browser Kotlin sources and testkit JS sources | JVM checks and coverage, workflow fixtures, and Web verification |
-| Root Markdown documents, prose and links | Documentation and Skill consistency |
-| Documentation generation, examples, images, or Dokka | Compiled documentation and generated-output checks |
+| Root Markdown documents, prose and links | Reader links, Skill consistency and a VitePress build |
+| Documentation generation, examples, images or Dokka | Compiled examples, generated outputs and the combined Pages site |
 | One Minecraft runtime or shared source | Every version using that source |
 | API, common runtime, or build-wide settings | Common checks and all affected runtimes |
 | Web or Karma configuration | Linux unit/demo checks and Windows browser parity |
@@ -152,7 +152,8 @@ Shared-source selection uses that output; deletions and both sides of renames pa
 Changes under a shared documentation source root also select documentation verification, including removed files; this conservatively includes files filtered out by that source set.
 The planner creates one matrix job per selected Minecraft version in numeric order, with fail-fast disabled.
 GitHub runs these jobs independently within the available runner concurrency, and a failed version can be retried separately.
-Documentation and Dokka run in their own parallel job and upload the checked site.
+The full documentation job assembles VitePress, Dokka and the browser demos, checks links between them and uploads the `documentation-site` artifact.
+For prose alone, the smaller job [builds the guides](documentation.md#preview-the-guides) without generating the API and demos.
 Only the native showcase comparison and its CPU reference rendering stay with the Minecraft job producing that evidence; the documentation job does not repeat either check or start a game.
 An explicitly empty Minecraft selection admits only the documentation asset owner when full documentation is requested.
 

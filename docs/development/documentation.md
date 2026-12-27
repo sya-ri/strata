@@ -5,7 +5,7 @@ For generated pages, edit the source listed below and run the corresponding chec
 
 ## Choose a check
 
-For prose changes, run the same reader checks as [PR CI](ci.md#changes-and-job-selection) from the repository root.
+For prose changes, [build the site](#preview-the-guides) and run the reader checks from the repository root.
 
 ```shell
 ./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
@@ -13,7 +13,8 @@ For prose changes, run the same reader checks as [PR CI](ci.md#changes-and-job-s
 
 These checks resolve local destinations and fragments, compile the public skill examples and compare generated text.
 Open external links separately.
-When splitting a page, keep useful entry points at existing headings, update the [index](../README.md) and follow the new route from the README.
+Keep related steps on one page.
+When adding a guide, update the [index](../README.md) and the [sidebar](../../integration/docs/site/.vitepress/config.mjs), then follow the new route from the README.
 
 | Changed output | Source or procedure |
 | --- | --- |
@@ -21,7 +22,29 @@ When splitting a page, keep useful entry points at existing headings, update the
 | Animated player list and stills | [README demo](#readme-code-and-screen-demo) |
 | Component catalog, complete screens or gallery images | [Headless showcase](#headless-showcase-generation), [resource inputs](#resource-inputs-and-receipts) and [native evidence](#independent-native-acceptance) |
 | Supported targets or shared source sets | [Compatibility](#compatibility-reference) or [shared runtime matrix](#shared-runtime-source-matrix) |
-| API site or interactive browser demos | [Dokka and Pages](#api-site-and-pages) |
+| Guides, API site or interactive browser demos | [VitePress](#preview-the-guides) and [Dokka](#api-site-and-pages) |
+
+## Preview the guides
+
+The [documentation site](https://strata.s7a.dev/) reads Markdown and screenshots from `docs/`.
+To edit it with live reload, use Node.js and npm from the [documentation workflow](../../.github/actions/build-documentation/action.yml).
+
+```shell
+cd integration/docs/site
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open the local URL printed by VitePress.
+Stop the server and run `npm run build` in the same directory to render the guides into `build/website` at the repository root.
+The Python checker verifies the navigation, internal links, section IDs and assets.
+Use `npm run preview` to serve the result.
+
+Write relative Markdown links so a reader can follow them in a checkout.
+The site resolves links to other guides locally and links to source files on GitHub.
+The [release index](../releases/index.md) and [deprecation guide](../deprecations.md) include the root documents.
+Edit the originals when published behavior changes.
+The files in `docs/publication/` supply other services and have no VitePress route.
 
 ## Writing and canonical ownership
 
@@ -50,7 +73,7 @@ Skip boilerplate about purity, resource use and hypothetical failures in simple 
 Use implementation comments for non-obvious decisions and invariants.
 Leave generated markers and license notices intact.
 
-Link to [Dokka](https://gh.s7a.dev/strata/) and checked AI references for exact declarations.
+Link to [Dokka](https://strata.s7a.dev/api/) and checked AI references for exact declarations.
 Write in English and break lines at natural boundaries, usually one sentence per line.
 Describe only implemented, tested behavior.
 Use layout structure to position components in the showcase.
@@ -173,9 +196,9 @@ Publish the updated image before synchronizing those bodies to the distribution 
 
 ## API site and Pages
 
-`./gradlew :dokkaGenerate` aggregates published modules into `build/dokka/html`, using `docs/publication/dokka-module.md` as its introduction.
-The generated build-only include pins GitHub guide links to `strata.sourceRevision`.
-Reader guides and images remain in the repository.
+`./gradlew :dokkaGenerate` aggregates published modules into `build/dokka/html`, using [the API introduction](../publication/dokka-module.md).
+The development API links to VitePress.
+A tagged API links to the guides at its own Git revision.
 
 The compiled `examples:web` catalog defines the interactive demos, their descriptions and source links.
 `:integration:docs:generateWebDemos` uses the production application and `renderWebDocument` in Chromium to recreate initial HTML without leaving mounted hosts.
@@ -186,10 +209,14 @@ The Minecraft-inspired theme uses original CSS and a local copy of the [Monocraf
 Every generated site includes its license.
 `:integration:docs:stageWebDemos` synchronizes verified output into `build/dokka/html/demos` after Dokka completes.
 The Pages check depends on this staging task, inventories every demo document and asset, and rejects missing pages or stale HTML against the compiled catalog's generated manifest.
-Demo navigation and assets use relative URLs so the same files work inside an immutable release subtree.
+The development demos link to the guides at `/` and the API at `/api/`.
+Tagged demos use relative links to their own API.
 
-`./gradlew :integration:docs:checkDokkaPagesStaging` generates the site and checks inventoried HTML links, anchors, assets, and hard-coded Pages targets against real staged files.
+`./gradlew :integration:docs:checkDokkaPagesStaging` generates the API and demos and checks their HTML links, anchors, assets and source URLs.
 `generateDokkaPagesInventory` records sorted public paths and source receipts.
+After that check, run `npm --prefix integration/docs/site run build:pages` from the repository root to reproduce the full CI artifact.
+It moves the checked Dokka output to `build/website/api/`, moves the current demos to `build/website/demos/` and checks links between the three sections.
+Rerun the Gradle staging task before assembling a second time.
 See the [release contract](release.md#pages-artifacts-and-deployment) for saved version directories, source receipts, deployment permissions and retention.
 
 ## Documentation ownership

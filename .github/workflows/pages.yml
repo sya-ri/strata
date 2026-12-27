@@ -15,10 +15,14 @@ name: Documentation
     - docs/**
     - skills/**
     - README.md
+    - CHANGELOG.md
+    - DEPRECATION.md
+    - icon.svg
     - build.gradle.kts
     - settings.gradle.kts
     - build-logic/**
     - .github/workflows/pages.yml
+    - .github/actions/build-documentation/**
     - .github/actions/setup-strata-java/**
     - release/pages-archive.py
     - gradle/libs.versions.toml
@@ -130,10 +134,15 @@ jobs:
         -Pstrata.minecraftVersions="$MINECRAFT_VERSION" -Pstrata.webDemoInstallSystemDependencies=true
       env:
         MINECRAFT_VERSION: ${{ steps.assets.outputs.docs_version }}
-    - name: Save rendered documentation
+    - name: Stage the original Dokka tree for future releases
       run: |-
         python3 release/pages-archive.py check --store build/dokka/html
         python3 release/pages-archive.py stage --store build/pages-store --source build/dokka/html
+    - uses: ./.github/actions/build-documentation
+      with:
+        include-api: 'true'
+    - name: Save rendered documentation
+      run: |-
         git -C build/pages-store config user.name 'github-actions[bot]'
         git -C build/pages-store config user.email '41898282+github-actions[bot]@users.noreply.github.com'
         if ! git -C build/pages-store diff --cached --quiet; then
@@ -143,7 +152,7 @@ jobs:
     - uses: actions/upload-pages-artifact@v5
       with:
         name: ${{ env.PAGES_ARTIFACT_NAME }}
-        path: build/dokka/html
+        path: build/website
         retention-days: 30
     - name: Save distribution JARs
       if: steps.distribution.outputs.missing-key != ''

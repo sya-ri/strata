@@ -84,7 +84,7 @@ def plan(paths, model=None, full=False):
             result["qodana_build_logic"] |= path.startswith(".github/workflows/qodana")
         elif path.startswith((".github/workflows/", ".github/actions/", "gradle/plan-", "gradle/verify-minecraft-ci")):
             result["workflow"] = True
-            result["docs_full"] |= path.startswith(".github/workflows/pages")
+            result["docs_full"] |= path.startswith((".github/workflows/pages", ".github/actions/build-documentation/"))
         elif path.startswith(NATIVE_SOURCE_PREFIXES):
             consumers = {version for version, roots in native_sources.items() if owns_source(roots, path)}
             if consumers:

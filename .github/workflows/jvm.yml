@@ -861,11 +861,14 @@ jobs:
       env:
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
         MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
+    - uses: ./.github/actions/build-documentation
+      with:
+        include-api: 'true'
     - name: Upload checked documentation
       uses: actions/upload-artifact@v7
       with:
         name: documentation-site
-        path: build/dokka/html
+        path: build/website
         if-no-files-found: error
         retention-days: 7
     - name: Save documentation Loom cache
@@ -891,6 +894,7 @@ jobs:
     - *verification_dependencies
     - name: Check reader documentation
       run: bash gradle/ci-gradle.sh :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
+    - uses: ./.github/actions/build-documentation
   rehearsal:
     if: github.event_name == 'workflow_dispatch' && inputs.rehearsal_source_commit != '' && inputs.paired_manifest == '' && inputs.paired_inputs == '' && inputs.subject_ref == '' && inputs.minecraft_versions == '' && (inputs.minecraft_backend == '' || inputs.minecraft_backend == 'default')
     uses: ./.github/workflows/release-rehearsal.yml

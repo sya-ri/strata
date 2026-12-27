@@ -266,10 +266,9 @@ A project page or Pages failure does not invalidate or rebuild published binarie
 
 ## Pages artifacts and deployment
 
-The Dokka versioning plugin uses the same version catalog entry as Dokka.
-The root site is development documentation (`dev`), and release documentation lives under `older/<version>/`.
-The version menu lists development first and releases in descending numeric order.
-Reader Markdown stays on GitHub; Dokka and Web demos form the Pages site.
+GitHub Pages serves [the guides](https://strata.s7a.dev/) at the site root, the [development API](https://strata.s7a.dev/api/) under `/api/` and [interactive demos](https://strata.s7a.dev/demos/) under `/demos/`.
+Dokka's version menu lists the development API (`dev`) first and releases in descending numeric order.
+Each release stays under `/api/older/<version>/` with its own demos and links to the tagged guides.
 
 `pages.yml` runs for documentation inputs on `master`, or with `release_tag` to add a newly published release.
 The release workflow dispatches that addition separately from binary publication.
@@ -280,8 +279,10 @@ Other tags use their complete project model.
 The first migration imports historical HTML from a successful Pages artifact and adds each version's `version.json` metadata.
 If neither saved history nor an eligible migration artifact exists, migration stops and requires the existing rendered site.
 
-The same generated site is validated, committed to `gh-pages`, uploaded, and deployed through GitHub Pages.
-Staging checks that every saved release retains its source receipt and adds the validated site directly to the Pages worktree's Git index, avoiding a second copy of the site.
-Source receipts retain each version's tag and commit; source links are checked against their own version rather than the development revision.
-Actions retains deployment artifacts for 30 days, while `gh-pages` stores the reusable rendered history.
-The new `older/` layout has no redirects for former URLs.
+Before assembly, staging checks that every saved release retains its source receipt and adds the original Dokka tree to the `gh-pages` worktree's Git index.
+Each receipt records the version's tag and commit, so its source links can be checked against that revision.
+The workflow then [assembles the site](documentation.md#api-site-and-pages) and checks links across the guides, API and demos before pushing the archive.
+The deployment job publishes `build/website` through the `github-pages` environment.
+Actions retains that artifact for 30 days.
+If the archive branch needs to be restored, the release snapshots are in `api/older/` in the artifact.
+The separate `releases/` directory contains the VitePress release notes.

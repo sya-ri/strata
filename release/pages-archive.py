@@ -80,7 +80,7 @@ def snapshot(source, destination, version):
 
 
 def bootstrap(destination):
-    """Import a successful legacy Pages artifact once; never rebuild historical tags."""
+    """Recover rendered releases from a successful Pages artifact without rebuilding historical tags."""
     import os
     repo = os.environ["GITHUB_REPOSITORY"]
     runs = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/actions/workflows/pages.yml/runs?status=success&branch=master&per_page=20"]))["workflow_runs"]
@@ -93,15 +93,19 @@ def bootstrap(destination):
             raise ValueError("Pages migration artifact is ambiguous.")
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            site = root / "site"
             subprocess.run(["gh", "run", "download", str(run["id"]), "--name", candidates[0]["name"], "--dir", str(root)], check=True)
             with tarfile.open(root / "artifact.tar") as archive:
-                archive.extractall(root / "site", filter="data")
-            old = root / "site/releases"
-            if not old.is_dir():
-                old = root / "site/older"
-            for source in sorted(old.iterdir()):
-                if source.is_dir() and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", source.name):
-                    snapshot(source, destination / "older" / source.name, source.name)
+                archive.extractall(site, filter="data")
+            # VitePress uses releases/ for release notes. Only older layouts stored snapshots there.
+            layouts = (site / "api/older", site / "releases", site / "older")
+            history = next((path for path in layouts if path.is_dir()), None)
+            entries = history.iterdir() if history is not None else ()
+            releases = sorted(path for path in entries if path.is_dir() and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", path.name))
+            if not releases:
+                raise ValueError("The saved Pages artifact contains no rendered releases.")
+            for source in releases:
+                snapshot(source, destination / "older" / source.name, source.name)
         return
     raise ValueError("No saved Pages artifact is available. Supply the existing rendered site; historical tags will not be rebuilt.")
 

@@ -144,7 +144,8 @@ In [automatic or fixed parallel correctness verification](ci.md#build-configurat
 
 The unpublished `examples:web` browser application contains the compiled counter, progress, and keyed-list factories.
 Run `./gradlew :integration:docs:generateWebDemos` to bundle that application and render initial documents in version-matched Chromium.
-Serve `integration/docs/build/web-demos/generated` with any local static HTTP server to browse the demo index; its API link expects the Dokka site one directory above the demo directory.
+Serve `integration/docs/build/web-demos/generated` with a local static HTTP server to browse the demos alone.
+To follow links back to the guides and API, [assemble the full site](documentation.md#api-site-and-pages).
 Run `./gradlew :runtime:web:check :examples:web:check :integration:docs:checkWebDemos` to check the runtime, deterministic factories, production adoption, pointer interactions, and current/release URL prefixes.
 The checker recreates screenshots under `integration/docs/build/web-demos/evidence` on every run.
 The browser installation task preserves browser binaries belonging to other Playwright versions so tagged sites can rebuild independently.
@@ -175,7 +176,7 @@ Source archive verification also requires source files and rejects compiled clas
 Published Dokka JARs use the bundled minified jQuery UI script and stylesheet at the URLs already linked by JVM pages.
 The archive task omits unused library copies, theme variants and italic font files and checks the packaged pages for references to the removed paths.
 After a Dokka template change, inspect a JVM and a multiplatform Javadoc JAR offline and check navigation, search and fonts.
-The generated Pages site keeps Dokka's original output.
+The Pages site serves Dokka's original output under `/api/`.
 The published `detekt-rules` module uses the same signed binary, sources, Javadoc, license, metadata, and ABI checks as other JVM publications.
 Run `./gradlew verifyPublishedAuthoringChecks` to resolve the plugin through `detektPlugins` and compile and analyze the [authoring guide](../guides/authoring-checks.md) examples in a standalone build.
 This check is also part of the release's `verifyPublishedConsumer` gate.
