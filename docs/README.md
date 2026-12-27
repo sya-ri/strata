@@ -24,8 +24,8 @@ For Minecraft, [set up the player's client](guides/installation.md#prepare-the-c
 | Run a counter on the Minecraft server thread | [Fabric server](guides/fabric-server.md#definitions-and-ownership) |
 | React to a plugin command on a backend | [Paper and Folia](guides/paper.md#try-the-example-plugin) |
 | Own a screen on a proxy | [Velocity](guides/velocity.md#try-the-example-plugin) |
-| Share the definition with a browser | [Web integration](guides/web.md) and [live demos](https://gh.s7a.dev/strata/demos/) |
-| Test a frame or its controls on the JVM | [Headless rendering and testing](guides/headless.md) |
+| Share the definition with a browser | [Mount a counter](guides/web.md#mount-and-update) and try the [live demos](https://gh.s7a.dev/strata/demos/) |
+| Test a frame or its controls on the JVM | [Check a layout](guides/headless.md#check-a-layout-at-two-times-scale) or [test a button press](guides/headless.md#press-a-button-and-check-the-next-frame) |
 
 ### Compose and test a screen
 
@@ -37,8 +37,8 @@ Start with a [screen design](guides/screen-design.md), then compare the [compone
 | Respond to the player | [Activation](guides/modifiers.md#activation), [selection](guides/modifiers.md#typed-component-actions), [focus](guides/modifiers.md#keyboard-focus-and-text-input), [pointer capture](guides/modifiers.md#pointer-input-and-capture) |
 | Update part of a form | [Own the state](guides/screens-and-state.md#own-component-state) and [observe a region](guides/screens-and-state.md#observe-changing-regions) |
 | Let the player browse many rows | [Connect a scrollbar](guides/scrolling.md) or [size a virtual list](guides/scrolling.md#size-a-virtual-list) |
-| Display and edit text | [Text and editing](guides/text.md), [offline fonts](guides/fonts.md) |
-| Draw a live image or navigate a map | [Canvas](guides/canvas.md), [tiled images](guides/tiled-images.md) |
+| Display and edit text | [Check a draft](guides/text.md#check-a-value-before-displaying-it), [edit a document](guides/text.md#multiline-editing) or [test a font](guides/fonts.md#check-a-pack-override-without-native-libraries) |
+| Draw a live image or navigate a map | [Display a CPU image](guides/canvas.md#cpu-sources) or [draw two tiles and a marker](guides/tiled-images.md#draw-two-tiles-and-a-marker) |
 | Use items from an open container | [Connect resources and slots](guides/screens-and-state.md#connect-minecraft-resources), [inventory example](examples/screens.md#screen-inventory) |
 | Check application code | [Install Detekt checks](guides/authoring-checks.md#installation), [look up a diagnostic](guides/authoring-checks.md#rules-at-a-glance) |
 
@@ -59,6 +59,7 @@ For help in an AI editor, [install the Strata skill](guides/installation.md#inst
 | How do I extend retained behavior? | [Element and Node SPI](reference/element-spi.md), [Modifier SPI](reference/modifier-spi.md) |
 | Which state changes can cross threads? | [External state sources](reference/state-sources.md) |
 | When has a remote screen actually opened? | [Platform events](reference/platform-events.md) |
+| What works in a browser? | [Controls, input and resource limits](reference/web.md) |
 | What crosses a remote connection? | [Declaration projection](reference/declaration-projection.md), [remote protocol](reference/remote-protocol.md) |
 
 ## Changelog
