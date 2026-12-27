@@ -1219,7 +1219,9 @@ The final consumer contains no performance data files; by default its candidate 
 An explicit manual immutable manifest may separately pin `driver_source` with an exact commit `ref` and `tree`, using the same complete source, ancestor, index and live-byte guards as paired JVM collection.
 This keeps the prepared baseline/candidate application, fixture, collector and Java pins bound to their original sources while the independently pinned shared execution driver runs the collection.
 Automatic PR selection cannot override candidate identity through this field; changed driver or subject sources fail before collection and are rechecked around every owned phase.
-The manifest binds all three source trees, permits differences only in explicitly declared Web production files, and pins immutable inputs, both Java roles, the linked testkit JS artifact and each actual application bundle.
+The manifest pins all three source trees, immutable inputs, both Java roles, the linked testkit JS artifact and each application bundle.
+Only explicitly declared Kotlin production files under `runtime/web/src/jsMain/` or `runtime/web/src/webMain/` may differ.
+The paired browser comparison measures the JavaScript application, even when the changed source is shared with Wasm.
 Use the actual `jsJar.archiveFile` path for the collector, including its `.klib` extension when emitted; both variants must pin that same linked archive path.
 Existing `tools/web` adapters receive structured path arguments and retain their full compiled scenario inventories.
 Selection verifies each adapter pin against the materialized candidate source, and execution rechecks every frozen workspace before preparation as well as around collection.

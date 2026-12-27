@@ -95,18 +95,6 @@ tasks.named<ProcessResources>("processGametestResources") {
     from(rootProject.file("runtime/minecraft-fonts-lwjgl/src/test/resources/fonts/strata-test.ttf")) {
         into("assets/strata_font_test/font")
     }
-    inputs.property("version", project.version)
-    inputs.property("minecraftVersion", libs.versions.minecraft1205)
-    inputs.property("integrationModId", "strata-integration-minecraft-fabric-1-20-5")
-    inputs.property("runtimeModId", "strata")
-    filesMatching("fabric.mod.json") {
-        expand(
-            "version" to project.version,
-            "minecraftVersion" to libs.versions.minecraft1205.get(),
-            "integrationModId" to "strata-integration-minecraft-fabric-1-20-5",
-            "runtimeModId" to "strata",
-        )
-    }
 }
 
 dependencies {

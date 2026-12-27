@@ -51,6 +51,7 @@ In a [two-button dialog](docs/guides/modifiers.md#keyboard-focus-and-text-input)
 
 Try the [counter demo](https://gh.s7a.dev/strata/demos/counter/) in your browser.
 The [tutorial](docs/tutorials/first-interface.md) traces a click from the button handler to the updated label.
+For your own project, the [browser guide](docs/guides/web.md) covers Kotlin/JS and Kotlin/Wasm.
 
 <!-- strata-component-showcase:start -->
 <!-- Generated file. Do not edit. -->

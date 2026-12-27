@@ -141,7 +141,8 @@ Every later lifecycle operation, state access, frame, input dispatch, and termin
 It permits serial migration between physical threads, rejects concurrent entry before user code, and restores the caller's context even after failure.
 Different owners remain isolated even when they share one physical thread.
 `RuntimeExecutionOwner.current()` returns an opaque `ExecutionOwnerId`; compare captured identities with value equality.
-The physical-thread fallback retains one distinct identity per JVM thread or JavaScript agent, independently of host thread equality.
+The fallback assigns a distinct identity to each JVM thread, independently of host thread equality.
+JavaScript and browser Wasm use one identity per agent.
 The adapter must separately validate native region ownership; entering a UI owner does not grant platform access.
 Synchronous evaluation contexts remain thread-local, and asynchronous tasks do not inherit the owner implicitly.
 The synchronous runtime bridge uses this ownership rule; coroutine dispatch still checks physical-thread execution and is not a region-scheduling API.
@@ -248,8 +249,8 @@ Stale cancellation code cannot read or write session state or launch into a late
 
 The attachment token is also its coroutine context element.
 On JVM it implements `ThreadContextElement`, so coroutine machinery installs and restores the generation even when execution moves through worker dispatchers.
-On JavaScript the owner dispatcher installs the token only while running one synchronous continuation segment, then restores the caller's token in a `finally` block.
-Failure delivery uses the same scoped installation on both targets.
+On JavaScript and browser Wasm, the owner dispatcher installs the token for one synchronous continuation segment and restores the caller's token in a `finally` block.
+On all three targets, failure delivery uses the same token scope as ordinary execution.
 Ordinary synchronous evaluation contexts do not propagate across suspension or asynchronous callbacks.
 
 The caller supplies a runtime-owned dispatcher that always queues work onto the session's construction thread.

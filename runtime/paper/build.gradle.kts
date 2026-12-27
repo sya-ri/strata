@@ -10,9 +10,11 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+val pluginVersion = project.version.toString()
+
 tasks.processResources {
-    inputs.property("version", project.version)
-    filesMatching("plugin.yml") { expand("version" to project.version) }
+    inputs.property("version", pluginVersion)
+    filesMatching("plugin.yml") { expand("version" to pluginVersion) }
 }
 
 val pluginJar = tasks.register<Jar>("pluginJar") {
@@ -36,6 +38,7 @@ val verifyPluginJar = tasks.register("verifyPluginJar") {
     description = "Verifies the installable plugin descriptor, shared runtime dependencies, and platform API exclusion."
     val archive = pluginJar.flatMap { it.archiveFile }
     inputs.file(archive)
+    inputs.property("version", pluginVersion)
     doLast {
         ZipFile(archive.get().asFile).use { jar ->
             val entries = jar.entries().asSequence().toList()
@@ -60,7 +63,7 @@ val verifyPluginJar = tasks.register("verifyPluginJar") {
             val descriptor = jar.getInputStream(jar.getEntry("plugin.yml")).bufferedReader().use { it.readText() }
             check(descriptor.contains("main: dev.s7a.strata.runtime.paper.StrataPlugin"))
             check(descriptor.contains("folia-supported: true"))
-            check(descriptor.contains("version: '${project.version}'"))
+            check(descriptor.contains("version: '$pluginVersion'"))
             entries.filter { it.isDirectory.not() }.forEach { entry ->
                 val crc = CRC32()
                 jar.getInputStream(entry).use { input ->

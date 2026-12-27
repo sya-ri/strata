@@ -8,7 +8,8 @@ plugins {
 apply(from = rootProject.file("runtime/minecraft-fabric-publication.gradle.kts"))
 
 tasks.withType<Test>().configureEach {
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // Match the launcher's export so LWJGL can select its JDK backend instead of legacy sun.misc.Unsafe.
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED")
 }
 
 dependencies {

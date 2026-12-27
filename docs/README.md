@@ -17,7 +17,7 @@ In Minecraft, the [player's client](guides/installation.md#prepare-the-client) a
 | Fabric server | [Run a counter on the server thread](guides/fabric-server.md#definitions-and-ownership) |
 | Paper or Folia | [Open a screen from a plugin command](guides/paper.md#try-the-example-plugin) |
 | Velocity | [Handle player input on a proxy](guides/velocity.md#try-the-example-plugin) |
-| Browser | [Mount a counter](guides/web.md#mount-and-update) or try the [live demos](https://gh.s7a.dev/strata/demos/) |
+| Browser | [Choose Kotlin/JS or Kotlin/Wasm](guides/web.md#choose-a-browser-target), [mount a counter](guides/web.md#mount-and-update) or try the [live demos](https://gh.s7a.dev/strata/demos/) |
 | Headless JVM | [Check a layout](guides/headless.md#check-a-layout-at-two-times-scale) or [test a button press](guides/headless.md#press-a-button-and-check-the-next-frame) |
 
 ## Build an interface

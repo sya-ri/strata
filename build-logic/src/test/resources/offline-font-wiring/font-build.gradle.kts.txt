@@ -18,3 +18,23 @@ apply(from = rootProject.file("verification.gradle.kts"))
 tasks.withType<Test>().configureEach {
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(JavaVersion.current().majorVersion)) })
 }
+
+// Only the explicit unsafe classifier needs the legacy permission. Check the comparison JVM separately.
+val nativeAccess = "--enable-native-access=ALL-UNNAMED"
+val legacyAccess = "--sun-misc-unsafe-memory-access=allow"
+val jdkAccess = "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED"
+val current = listOf(nativeAccess, jdkAccess)
+mapOf(
+    "test" to emptyList(),
+    "fontTestMinecraft120" to emptyList(),
+    "compareOfflineFontMinecraft120" to emptyList(),
+    "fontTestMinecraft261" to listOf(nativeAccess),
+    "fontTestMinecraft262" to listOf(nativeAccess, legacyAccess),
+    "fontTestMinecraft263" to current,
+    "fontTestMinecraft264" to current,
+    "compareOfflineFontMinecraft263" to current,
+    "compareOfflineFontMinecraft264" to current,
+).forEach { (worker, expected) ->
+    val actual = tasks.named<Test>(worker).get().jvmArgs.orEmpty().filter { it in setOf(nativeAccess, legacyAccess, jdkAccess) }
+    check(actual == expected) { "$worker JVM access was $actual, expected $expected" }
+}

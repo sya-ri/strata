@@ -1,6 +1,7 @@
 dev.s7a.strata:strata-api
 dev.s7a.strata:strata-api-js
 dev.s7a.strata:strata-api-multiplatform
+dev.s7a.strata:strata-api-wasm-js
 dev.s7a.strata:strata-detekt-rules
 dev.s7a.strata:strata-paper-api
 dev.s7a.strata:strata-performance-testkit
@@ -9,6 +10,7 @@ dev.s7a.strata:strata-performance-testkit-multiplatform
 dev.s7a.strata:strata-runtime-core
 dev.s7a.strata:strata-runtime-core-js
 dev.s7a.strata:strata-runtime-core-multiplatform
+dev.s7a.strata:strata-runtime-core-wasm-js
 dev.s7a.strata:strata-runtime-headless
 dev.s7a.strata:strata-runtime-minecraft
 dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl
@@ -17,4 +19,5 @@ dev.s7a.strata:strata-runtime-remote
 dev.s7a.strata:strata-runtime-velocity
 dev.s7a.strata:strata-runtime-web
 dev.s7a.strata:strata-runtime-web-js
+dev.s7a.strata:strata-runtime-web-wasm-js
 dev.s7a.strata:strata-velocity-api

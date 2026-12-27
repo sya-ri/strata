@@ -20,6 +20,18 @@ Run `python3 gradle/java-toolchains.py` to list the required Java majors and `./
 | Verify a Minecraft integration | [Loaded client](#loaded-client-verification), [Paper and Folia](#paper-and-folia-connection-verification) or [Velocity](#velocity-connection-verification) |
 | Inspect published artifacts | [Packaging checks](#packaging-and-publication-checks) |
 
+The [settings](../../settings.gradle.kts) restrict Minecraft, Node.js and Yarn artifacts to their declared repositories.
+Each Fabric project uses Loom's settings marker.
+The JS and Wasm setup tasks resolve distributions through the configured Ivy repositories.
+After updating these plugins, use Gradle's `--warning-mode all` to check for duplicate repository registrations.
+
+Set native access options on the worker that loads the binding.
+Fabric unit tests and isolated font workers follow the target launcher's LWJGL memory access requirements.
+Only the explicit unsafe classifier gets the legacy permission.
+For older JOML bindings that use legacy unsafe access on the current JDK, Fabric tests use JOML's NIO path for world transforms.
+Standalone documentation workers use the foreign memory backend.
+Before changing these arguments for a new binding, check the official client manifest and the isolated font comparison worker.
+
 ## Quality checks
 
 Wait for the checks selected by PR CI before review.
@@ -38,7 +50,7 @@ For a smaller local build, select a project model that includes the tasks you ne
 | Gradle properties | Supported work |
 | --- | --- |
 | `-Pstrata.jvmOnly=true` | Isolated JVM tests, fixture verification, benchmark preparation and collection as described in the [performance testkit](performance-testkit.md#collection-ownership) |
-| `-Pstrata.webOnly=true` | Checks for included Web modules and project-local Kover dependencies of `:integration:web:check` |
+| `-Pstrata.webOnly=true` | Browser checks for Kotlin/JS and Kotlin/Wasm, their JVM parity dependencies and the project-local Kover dependencies of `:integration:web:check` |
 | `-Pstrata.minecraftSourceOnly=true -Pstrata.minecraftVersions=26.3` | Local compilation, module tests, lint and ABI checks for the selected Fabric runtimes, integrations and common dependencies |
 
 Scoped models reject requests for full verification.
@@ -69,17 +81,32 @@ It excludes remapped adapters without tests, loaded-client-only integrations and
 The API and retained core publish JVM variants at `strata-api` and `strata-runtime-core`.
 Fabric bundles the same JVM archive names as before the multiplatform migration.
 Multiplatform consumers select `strata-api-multiplatform` and `strata-runtime-core-multiplatform`.
-Gradle metadata resolves JVM to the existing artifacts and JavaScript to the corresponding `-js` artifacts.
+Gradle metadata selects the existing artifacts for JVM, `-js` artifacts for JavaScript and `-wasm-js` artifacts for browser Wasm.
 The release inventory includes all targets.
-The shared JS target uses the compiler's [`-Xklib-relative-path-base` option](https://kotlinlang.org/docs/native-libraries.html#using-relative-paths-in-klibs) with the root project directory so serialized KLIB source paths are relative to the checkout.
-This compiler input belongs to the source identity; qualification must preserve complete original archive bytes and acquire fresh compiled pins when it changes.
-Common behavior tests run on JVM, Node.js, and headless Chrome, while JVM-only concurrency tests continue to exercise real threads.
+
+The JS and Wasm targets set the compiler's [`-Xklib-relative-path-base` option](https://kotlinlang.org/docs/native-libraries.html#using-relative-paths-in-klibs) to the root project directory so KLIB source paths are relative to the checkout.
+This compiler input is part of the source identity.
+When it changes, preserve the complete original archives and record new compiled pins during qualification.
+
+The API, core and Web runtime share browser implementations in `webMain`.
+Common API and core tests run on the JVM, on JavaScript in Node.js and headless Chrome, and on Wasm in headless Chrome.
+JVM-only concurrency tests use real threads.
+Run `./gradlew "-Pstrata.webOnly=true" :api:wasmJsBrowserTest :runtime:core:wasmJsBrowserTest :runtime:web:wasmJsBrowserTest :runtime:web:jsBrowserTest` to test the API and core on Wasm and the Web runtime on both browser targets.
+
 Published multiplatform modules also compile and package their common metadata during `check`, so target-specific implementations cannot conceal invalid shared declarations until publication.
 KMP documentation uses Dokka HTML in the conventional `javadoc` classifier because the Javadoc output plugin does not support multiplatform declarations.
 
 ## Initial web documents
 
-The JavaScript browser runtime exposes `renderWebHtml` for container markup and `renderWebDocument` for a complete document with initial content and a deferred application script.
+The demo and integration applications target ES2015 and ship one deferred JavaScript file each.
+Their production builds use Kotlin dead code elimination and check minified sizes before compression.
+The build fails if a single asset or the combined entry point exceeds the application's budget.
+The [demo budget](../../examples/web/webpack.config.d/production-size.js) covers the interactive catalog.
+The [integration budget](../../integration/web/webpack.config.d/production-size.js) also covers the browser verification and performance fixtures.
+Applications using the published libraries can set their own limits.
+Separate source maps embed Strata sources under a virtual webpack root so debugging does not depend on the build machine's checkout path.
+
+The browser runtime exposes `renderWebHtml` for container markup and `renderWebDocument` for a complete document with initial content and a deferred application script.
 Both render synchronously in a browser environment and release retained nodes and subscriptions before returning.
 They do not schedule animation frames or install input listeners.
 The complete document uses a relatively positioned `strata-root` container with the supplied viewport dimensions in CSS pixels.

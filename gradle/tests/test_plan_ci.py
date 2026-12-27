@@ -247,6 +247,13 @@ class PlanCiTest(unittest.TestCase):
         expected.update(common=True, web=True, qodana=True)
         self.assertEqual(expected, planner.plan(paths))
 
+    def test_wasm_browser_sources_keep_the_web_checks(self):
+        for module in ("api", "runtime/core", "runtime/web"):
+            for source in ("webMain", "webTest", "wasmJsMain", "wasmJsTest"):
+                path = f"{module}/src/{source}/kotlin/Browser.kt"
+                with self.subTest(path=path):
+                    self.assertEqual(planner.plan([path.replace(source, "jsMain")]), planner.plan([path]))
+
     def test_only_known_web_js_kotlin_roots_skip_product_analysis(self):
         expected = planner.plan([])
         expected["web"] = True
@@ -280,7 +287,7 @@ class PlanCiTest(unittest.TestCase):
     def test_multiplatform_resources_and_unrecognized_source_roots_keep_platform_checks(self):
         expected = planner.plan(["api/src/commonMain/kotlin/Element.kt"])
         for path in ("api/src/jsMain/resources/image.png", "runtime/core/src/jsTest/resources/fixture.json",
-                     "performance-testkit/src/commonTest/resources/evidence.json", "api/src/webMain/kotlin/Implementation.kt",
+                     "performance-testkit/src/commonTest/resources/evidence.json", "api/src/futureMain/kotlin/Implementation.kt",
                      "runtime/future/src/jsTest/kotlin/Test.kt", "runtime/headless/src/commonTest/kotlin/Test.kt",
                      "performance-testkit/src/jsMain/kotlin-fixtures/Fixture.kt", "api/src/jsTest/kotlin/Test.kt.disabled"):
             with self.subTest(path=path):
@@ -729,6 +736,13 @@ class PlanCiTest(unittest.TestCase):
             result = json.loads(output)
             self.assertEqual(["1.20", "26.3"], result["minecraft"])
             self.assertTrue(result["docs_full"] and result["web"])
+
+    def test_central_module_selection_checks_the_publication_inventory(self):
+        controller = planner.plan(["release/prepared-release.py"])
+        self.assertTrue(controller["workflow"])
+        self.assertFalse(controller["common"])
+        selected = planner.plan(["release/central-modules.txt"])
+        self.assertEqual(controller | {"common": True}, selected)
 
     def test_tooling_and_prose_changes_do_not_start_clients(self):
         for path in ("release/hangar-release.py", "docs/guides/screens.md", ".github/workflows/publish-release.yml", "gradle/tests/test_plan_ci.py", "gradle/verify-qodana-model-fixtures.sh"):

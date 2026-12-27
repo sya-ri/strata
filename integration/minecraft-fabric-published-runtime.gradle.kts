@@ -9,8 +9,9 @@ val releaseRepository = providers.gradleProperty("strata.releaseRepository")
 
 val minecraftVersion = project.name.removePrefix("minecraft-fabric-")
 val runtimeArtifactId = "strata-runtime-minecraft-fabric-$minecraftVersion"
-val runtimeCoordinate = "dev.s7a.strata:$runtimeArtifactId:${project.version}"
-val canonicalRuntimeFileName = "$runtimeArtifactId-${project.version}.jar"
+val runtimeVersion = project.version.toString()
+val runtimeCoordinate = "dev.s7a.strata:$runtimeArtifactId:$runtimeVersion"
+val canonicalRuntimeFileName = "$runtimeArtifactId-$runtimeVersion.jar"
 val publishedRuntimeConfiguration =
     configurations.detachedConfiguration(dependencies.create(runtimeCoordinate)).apply {
         isTransitive = false
@@ -53,7 +54,7 @@ tasks.register<Sync>("verifyPublishedRuntimeCoordinate") {
         check(
             module?.group == "dev.s7a.strata" &&
                 module.module == runtimeArtifactId &&
-                module.version == project.version.toString(),
+                module.version == runtimeVersion,
         ) {
             "Published runtime must resolve the requested external module, but resolved ${artifact.id.componentIdentifier}."
         }
@@ -76,7 +77,7 @@ tasks.register<Sync>("verifyPublishedRuntimeCoordinate") {
             check(metadata["id"] == "strata") {
                 "Published runtime must use the stable Fabric mod id."
             }
-            check(metadata["version"] == project.version.toString()) {
+            check(metadata["version"] == runtimeVersion) {
                 "Published runtime metadata must match the requested Strata version."
             }
             check(metadata["name"] == "Strata" && metadata["environment"] == "*" && metadata["license"] == "MIT") {
@@ -110,12 +111,12 @@ tasks.register<Sync>("verifyPublishedRuntimeCoordinate") {
                     .sorted()
             val expectedNestedJars =
                 listOf(
-                    "api-${project.version}.jar",
-                    "core-${project.version}.jar",
-                    "headless-${project.version}.jar",
-                    "minecraft-${project.version}.jar",
-                    "minecraft-fonts-lwjgl-${project.version}.jar",
-                    "remote-${project.version}.jar",
+                    "api-$runtimeVersion.jar",
+                    "core-$runtimeVersion.jar",
+                    "headless-$runtimeVersion.jar",
+                    "minecraft-$runtimeVersion.jar",
+                    "minecraft-fonts-lwjgl-$runtimeVersion.jar",
+                    "remote-$runtimeVersion.jar",
                 ).sorted()
             check(nestedJars == expectedNestedJars) {
                 "Published runtime must contain exactly the canonical common jars: $nestedJars"

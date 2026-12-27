@@ -360,7 +360,7 @@ To let a child keep its preferred size in a fixed region, place a fixed-size `St
 - For a player head, pass a `PlayerSkinSource`. A browser needs pixels or a skin resolver in `WebUiResources`.
 - Bind a `Slot` with `Slots.playerInventory`, `Slots.container` or `Slots.activeMenu`. The active server menu handles changes to inventory.
 
-Shared JVM and JavaScript code parses canonical dashed UUID text with `parseUuid` into `dev.s7a.strata.resource.Uuid`.
+On the JVM and both browser targets, `parseUuid` converts a dashed UUID string to `dev.s7a.strata.resource.Uuid`.
 Its JVM alias works with `java.util.UUID`.
 
 The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
@@ -461,14 +461,16 @@ An ordinary Mod or plugin can keep its screen definitions in its existing JVM pr
 
 ### Experimental browser preview
 
-Use `runtime:web` for browser controls, editors, scrolling and virtual lists, layout, portable Canvas drawing and images.
+The [browser host](https://github.com/sya-ri/strata/blob/master/docs/guides/web.md#choose-a-browser-target) runs on Kotlin/JS and Kotlin/Wasm (`wasmJs`).
+Use a browser with WasmGC for the Wasm target and serve the loader alongside its `.wasm` file.
+Both targets need a DOM. Only one host can own a root element, even when JS and Wasm bundles load separately.
 Both `WebTheme.Native` and `WebTheme.Minecraft` can present the standard components.
 Provide prepared images, fonts, a skin source and any translation resolver through `WebUiResources` as needed.
 A bound Slot stays inert without Minecraft. Keep server inventory actions and native GPU drawing in their platform host.
 
 Build the [compiled shared scenario](https://github.com/sya-ri/strata/blob/master/integration/web/src/commonMain/kotlin/dev/s7a/strata/integration/web/ReactiveScenario.kt) with `:integration:web:buildWeb`, then serve `integration/web/build/site` over HTTP.
-Follow the [browser entry point](https://github.com/sya-ri/strata/blob/master/integration/web/src/jsMain/kotlin/dev/s7a/strata/integration/web/WebApplication.kt) and [initial-document build guide](https://github.com/sya-ri/strata/blob/master/docs/development/build.md#initial-web-documents) for host wiring and browser verification.
-The [interactive demo catalog](https://github.com/sya-ri/strata/tree/master/examples/web) supplies compiled counter, progress, and keyed-list reference harnesses.
+Follow the [Kotlin/JS entry point](https://github.com/sya-ri/strata/blob/master/integration/web/src/jsMain/kotlin/dev/s7a/strata/integration/web/WebApplication.kt) and [initial-document build guide](https://github.com/sya-ri/strata/blob/master/docs/development/build.md#initial-web-documents) for host wiring and browser verification.
+The [interactive demos](https://github.com/sya-ri/strata/tree/master/examples/web) show a counter, a progress bar and a list with stable row keys.
 
 `renderWebHtml` renders root-child markup, and `renderWebDocument` renders a complete initial document on a browser agent without starting interactive listeners or frame scheduling.
 Build rendering and client startup create independent one-shot definitions with identical deterministic initial values, viewport, and theme.

@@ -3,24 +3,44 @@
 The [browser counter](../tutorials/first-interface.md) uses a `UiDefinition` factory that can also run in Minecraft.
 In this smaller version, pressing **Increase** changes **Count: 0** to **Count: 1** without reloading the page.
 
+## Choose a browser target
+
+Kotlin/JS and [Kotlin/Wasm](https://kotlinlang.org/docs/whatsnew25.html#kotlin-wasm-is-stable) use Strata's experimental DOM host.
+In a Kotlin Multiplatform application, configure the browser targets in the `kotlin` block of `build.gradle.kts`.
+Call `binaries.executable()` inside each target you want to run.
+
+| Browser build | Target configuration | Source set for the entry point and browser dependencies |
+| --- | --- | --- |
+| Kotlin/JS | `js { browser() }` | `jsMain` |
+| Kotlin/Wasm | `wasmJs { browser() }` | `wasmJsMain` |
+| Both | Declare both targets | `webMain` for code and dependencies shared by the two targets |
+
+For Wasm, serve the generated JavaScript loader alongside the `.wasm` file and use a browser with WasmGC support.
+Strata needs a DOM, so a WASI target cannot run this host.
+Strata opts in to experimental JavaScript interoperability internally, so you can call `renderWebHtml` and `mountWeb` without adding that opt-in.
+
 ## Choose dependencies
 
-Configure a Kotlin Multiplatform project with a Kotlin/JS browser executable and Maven Central.
-Both source sets need the same Strata release.
+Add Maven Central and use the same Strata version for the API and the runtime.
+The [demo build](../../examples/web/build.gradle.kts) shows the Kotlin/JS setup.
 
-| Source set | Dependency | What goes here |
+| Where to add the dependency | Coordinate | What it supplies |
 | --- | --- | --- |
-| `commonMain` | `dev.s7a.strata:strata-api-multiplatform` | The screen factory, state and actions that work on either host |
-| `jsMain` | `dev.s7a.strata:strata-runtime-web` | DOM access, mounting, browser resources and cleanup |
+| `commonMain` | `dev.s7a.strata:strata-api-multiplatform` | Screen definitions, state and actions shared with Minecraft |
+| Browser source set | `dev.s7a.strata:strata-runtime-web` | DOM rendering, mounting, resources and cleanup |
+| Browser source set | `org.jetbrains.kotlinx:kotlinx-browser` | DOM bindings including `kotlinx.browser.document` and `kotlinx.browser.window` |
 
-The shorter `strata-api` coordinate only supplies the JVM target.
-For `kotlinx.browser` imports, add `org.jetbrains.kotlinx:kotlinx-browser` to `jsMain` as in the [demo build](../../examples/web/build.gradle.kts).
-The [published modules](../../release/central-modules.txt) list the coordinates for this checkout.
+Gradle selects the matching variants of the web runtime, core and API.
+The shorter `strata-api` coordinate supplies only the JVM target.
+
+For Wasm, choose a release that includes `strata-runtime-web-wasm-js`, as shown in this checkout's [module list](../../release/central-modules.txt).
+The 0.4.2 and 0.4.3 tags support only Kotlin/JS in the browser.
+To use Wasm from this checkout, [publish a local candidate](../development/build.md#packaging-and-publication-checks) for the API, core and web runtime.
 
 ## Mount and update
 
-Add an empty `<div id="strata-root"></div>` to the page and load your executable bundle after it.
-The entry point belongs in `jsMain`.
+Add an empty `<div id="strata-root"></div>` to the page and load your application after it.
+Put this counter in the browser source set for your target.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -60,26 +80,29 @@ public fun main() {
 2. Click **Increase** twice. The label should read **Count: 3**.
 3. Reload the page. A fresh call to `counter()` starts at zero.
 
-`mountWeb` draws the first frame and owns the root's children.
-The same host applies changes to `count` on the next animation frame.
+`mountWeb` draws the first frame synchronously on the browser's main thread.
+Only one host can own the root's children at a time, even if the page loads separate JS and Wasm bundles.
+When the button updates `count`, the host renders the new label after the input handler runs.
+The next animation frame picks up any pending state or source changes.
+
 To resize, call `host.render(IntSize(width, height))` with the new logical dimensions from your resize handler.
-Reuse the host for ordinary updates.
+Reuse the host and keep the same keys and state objects so edits, scroll positions and map navigation survive a resize.
 In a single-page application, call `host.close()` before reusing the root for another view.
 The example also closes the host on `pagehide` unless the browser caches the page for a return visit.
 
 To share the screen, move the factory and its Strata imports to `commonMain` and make the function visible to both hosts.
 Each `UiDefinition` can open only once.
 Call the factory for every opening so each host gets independent state.
-The [full demo](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/Main.kt) chooses between several factories and adopts pre-rendered HTML.
+The [Kotlin/JS demo](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/Main.kt) chooses between several factories and adopts pre-rendered HTML.
 
 ### Start from existing HTML
 
 Use `renderWebHtml` for a fragment or `renderWebDocument` for a page.
 Supply a fresh definition with the same initial values, viewport, theme and resources at build time and in the browser.
-Verify that the label appears with JavaScript disabled and that the existing button works when JavaScript loads.
+Check that the label appears with JavaScript disabled and that the original button works once the application loads.
 
-If another host may already own the root, `mountWebOrNull` lets you check for a failed mount.
-A busy root or a HUD returns null and leaves the definition available.
+If another host may already own the root, try `mountWebOrNull`.
+A busy root or a HUD returns null and leaves both the DOM and the definition untouched.
 An [initial HTML mismatch](../reference/web.md#initial-html-and-ownership) also returns null, but consumes the definition while preserving the markup.
 Fix the mismatch and retry with a fresh call to the factory.
 
@@ -134,5 +157,6 @@ Review the [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-gu
 ### Verify the mounted UI
 
 Follow the [demo build](../development/build.md#interactive-web-demos) to run the compiled samples locally.
-The [browser checks](../development/build.md#initial-web-documents) exercise generated HTML, input and resize behavior in Chromium, Firefox and WebKit.
+The [browser checks](../development/build.md#initial-web-documents) exercise generated HTML, input and resizing in Chromium, Firefox and WebKit with the Kotlin/JS application.
+The [runtime tests](../development/build.md#shared-kotlin-targets) cover both JS and Wasm in headless Chrome.
 Test operating-system input methods and touch gestures on real devices separately.

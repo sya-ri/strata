@@ -1,6 +1,6 @@
 # Browser host reference
 
-The browser supports `UiPresentation.Screen` with `UiInteractionMode.Cursor`.
+The [Kotlin/JS and Kotlin/Wasm targets](../guides/web.md#choose-a-browser-target) share a DOM host that supports `UiPresentation.Screen` with `UiInteractionMode.Cursor`.
 The [counter example](../guides/web.md) shows how to mount a screen and release its DOM elements.
 
 ## Controls and presentation
@@ -18,12 +18,16 @@ The [counter example](../guides/web.md) shows how to mount a screen and release 
 
 The host records the definition's input policy, including movement, as session metadata.
 It cannot forward input to gameplay.
-The [host implementation](../../runtime/web/src/jsMain/kotlin/dev/s7a/strata/runtime/web/WebUiHost.kt) rejects requests to switch to a HUD or a game interaction mode.
+The [host implementation](../../runtime/web/src/webMain/kotlin/dev/s7a/strata/runtime/web/WebUiHost.kt) rejects requests to switch to a HUD or a game interaction mode.
 
 ## Initial HTML and ownership
 
 `mountWeb` takes exclusive ownership of a root's children, attaches its session, renders the first frame synchronously and starts receiving native input.
-It can reuse a tree rendered from a fresh instance of the same factory.
+The [ownership check](../../runtime/web/src/webTest/kotlin/dev/s7a/strata/runtime/web/WebRootOwnershipTest.kt) applies across independently loaded JS and Wasm bundles in the same window.
+A second call to `mountWeb` with a screen on that root throws `IllegalStateException` before transferring the new definition or installing listeners.
+Closing the first host frees the root for another mount.
+
+A host can reuse a DOM tree rendered from a fresh instance of the same factory.
 The [adoption tests](../../examples/web/src/jsTest/kotlin/dev/s7a/strata/examples/web/DemoAdoptionTest.kt) check that the original elements survive startup.
 
 | Condition | `mountWebOrNull` result | Definition |
@@ -33,9 +37,11 @@ The [adoption tests](../../examples/web/src/jsTest/kotlin/dev/s7a/strata/example
 | Initial HTML mismatch | Null, existing DOM intact | Consumed. Create a new definition to retry. |
 
 Application, DOM and cleanup failures still propagate.
-The [initial markup tests](../../runtime/web/src/jsTest/kotlin/dev/s7a/strata/runtime/web/WebHydrationTest.kt) cover editor values and configuration.
+The [initial markup tests](../../runtime/web/src/webTest/kotlin/dev/s7a/strata/runtime/web/WebHydrationTest.kt) cover editor values and configuration.
 The serialized and live values, enabled state, length limit and input type or wrapping mode must match.
 Generated fragments and standalone documents preserve leading blank lines in a `TextArea`.
+For sliders, the minimum, maximum and current value must match the serialized ARIA attributes.
+Both targets use [JavaScript number formatting](../../runtime/web/src/webTest/kotlin/dev/s7a/strata/runtime/web/WebControlTest.kt), so a Wasm host can adopt a slider rendered by a JS build.
 
 The next animation frame commits pending state changes.
 `host.render(viewport)` applies them synchronously and keeps the supplied logical dimensions for later frames.
@@ -49,6 +55,7 @@ When a keyed update reuses an editor, the native element stays attached and keep
 During composition, the browser notifies common preedit modifiers.
 Confirming an edit updates the shared text state and notifies committed-character modifiers.
 Filtering invalid input restores the accepted text and selection even when the shared value did not change.
+If an external update shortens the text, the host clamps both selection endpoints to the new length and keeps the selection direction.
 Disabling an editor discards its unfinished composition and prevents delayed input events from changing a shared document.
 Native deletion, replacement, clipboard and selection behavior stay with the browser.
 Application key modifiers may consume shortcuts before native editing.
@@ -135,7 +142,7 @@ For those pack formats, prepare a licensed browser font from the intended resour
 Mapping the same family name to an unrelated system font offers no such guarantee.
 The browser and operating system draw the IME candidate window independently of custom editor frames and caret color.
 
-[`WebUiResources`](../../runtime/web/src/jsMain/kotlin/dev/s7a/strata/runtime/web/WebUiResources.kt) borrows immutable images.
+[`WebUiResources`](../../runtime/web/src/webMain/kotlin/dev/s7a/strata/runtime/web/WebUiResources.kt) borrows immutable images.
 A new resource-pack generation requires a fresh snapshot and host.
 Ordinary asynchronous data revisions retain the current host.
 

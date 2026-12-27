@@ -110,7 +110,8 @@ internal fun partitionFabricMinecraftFrame(
 ): List<FabricMinecraftFrameLayer> {
     require(0 < scale) { "Minecraft GUI scale must be positive." }
     val layers = ArrayList<FabricMinecraftFrameLayer>()
-    val activeClips = ArrayList<IntRect>()
+    // Only integer visibility composes at push time. Keep the original commands for precise fractional coverage and replay.
+    val clipBounds = ArrayList<IntRect>()
     val activeClipCommands = ArrayList<DrawCommand>()
     val viewportBounds = IntRect(0, 0, viewport.width, viewport.height)
     var portable = ArrayList<DrawCommand>()
@@ -118,10 +119,23 @@ internal fun partitionFabricMinecraftFrame(
     val samplingBudget = FabricMinecraftSamplingBudget()
     val samplingComposition = FabricMinecraftSamplingComposition(commands)
 
+    fun currentClip(): IntRect = clipBounds.lastOrNull() ?: viewportBounds
+
+    fun pushClip(
+        command: DrawCommand,
+        bounds: IntRect,
+    ) {
+        clipBounds.add(intersectFabricBounds(bounds, currentClip()))
+        activeClipCommands.add(command)
+        portable.add(command)
+    }
+
     fun flushPortable() {
         val bounds = portableBounds
+        // Without a draw, each matched push/pop adds two extra commands. A bare active prefix already starts the next run.
+        if (bounds == null && portable.size == activeClipCommands.size) return
         if (bounds != null) {
-            repeat(activeClips.size) { portable.add(DrawCommand.PopClip) }
+            repeat(activeClipCommands.size) { portable.add(DrawCommand.PopClip) }
             layers.addAll(tileFabricMinecraftPortable(portable, bounds, scale))
         }
         portable = ArrayList()
@@ -132,22 +146,22 @@ internal fun partitionFabricMinecraftFrame(
     commands.forEachIndexed { occurrence, command ->
         when (command) {
             is DrawCommand.FillRectangle -> {
-                val visible = visibleFabricBounds(command.bounds, activeClips, viewportBounds) ?: return@forEachIndexed
+                val visible = visibleFabricBounds(command.bounds, currentClip()) ?: return@forEachIndexed
                 portable.add(command)
                 portableBounds = includeFabricVisibleBounds(portableBounds, visible)
             }
 
             is DrawCommand.BlitImage -> {
-                val visible = visibleFabricBounds(command.destination, activeClips, viewportBounds) ?: return@forEachIndexed
+                val visible = visibleFabricBounds(command.destination, currentClip()) ?: return@forEachIndexed
                 portable.add(command)
                 portableBounds = includeFabricVisibleBounds(portableBounds, visible)
             }
 
             is DrawCommand.SampledImage -> {
-                val visibleClip = activeClips.fold(viewportBounds, ::intersectFabricBounds)
+                val visibleClip = currentClip()
                 val ordinary = isDirectFabricSampledImage(command, scale, fractionalSource)
                 val extendedEffects = command.tint != ArgbColor(-1) || command.alphaCutoff != 0f
-                val supported = isDirectFabricSampledImage(command, scale, fractionalSource, exactSampling)
+                val supported = ordinary || (exactSampling && isDirectFabricSampledImage(command, scale, fractionalSource, exactSampling = true))
                 val independent = supported && (extendedEffects.not() || samplingComposition.admits(occurrence, command))
                 var directClip =
                     if (independent) {
@@ -164,7 +178,7 @@ internal fun partitionFabricMinecraftFrame(
                 if (directClip != null) {
                     flushPortable()
                     command.destination.enclosingFabricViewportBounds(directClip)?.let { visible ->
-                        layers.add(sampledFabricLayer(command, directClip.takeIf { activeClips.isNotEmpty() }, visible, scale, fractionalSource))
+                        layers.add(sampledFabricLayer(command, directClip.takeIf { activeClipCommands.isNotEmpty() }, visible, scale, ordinary))
                     }
                 } else {
                     val visible = command.destination.enclosingFabricViewportBounds(visibleClip) ?: return@forEachIndexed
@@ -174,20 +188,19 @@ internal fun partitionFabricMinecraftFrame(
             }
 
             is DrawCommand.BlitImagePixels -> {
-                val visible = visibleFabricBounds(command.destination, activeClips, viewportBounds) ?: return@forEachIndexed
+                val visible = visibleFabricBounds(command.destination, currentClip()) ?: return@forEachIndexed
                 portable.add(command)
                 portableBounds = includeFabricVisibleBounds(portableBounds, visible)
             }
 
             is DrawCommand.PushClip -> {
-                activeClips.add(command.bounds)
-                activeClipCommands.add(command)
-                portable.add(command)
+                pushClip(command, command.bounds)
             }
 
             is DrawCommand.PushFractionalClip -> {
                 val bounds = command.bounds
-                activeClips.add(
+                pushClip(
+                    command,
                     IntRect(
                         floor(bounds.left.coerceIn(0f, viewport.width.toFloat())).toInt(),
                         floor(bounds.top.coerceIn(0f, viewport.height.toFloat())).toInt(),
@@ -195,20 +208,18 @@ internal fun partitionFabricMinecraftFrame(
                         ceil(bounds.bottom.coerceIn(0f, viewport.height.toFloat())).toInt(),
                     ),
                 )
-                activeClipCommands.add(command)
-                portable.add(command)
             }
 
             DrawCommand.PopClip -> {
-                require(activeClips.isNotEmpty()) { "Clip pop has no matching push." }
-                activeClips.removeAt(activeClips.lastIndex)
+                require(activeClipCommands.isNotEmpty()) { "Clip pop has no matching push." }
+                clipBounds.removeAt(clipBounds.lastIndex)
                 activeClipCommands.removeAt(activeClipCommands.lastIndex)
                 portable.add(command)
             }
 
             is DrawCommand.Platform -> {
                 val bounds = command.bounds
-                val integerClip = activeClips.fold(viewportBounds, ::intersectFabricBounds)
+                val integerClip = currentClip()
                 val destination = FloatRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
                 val clip =
                     if (fractionalClipsContain(activeClipCommands, destination, integerClip)) {
@@ -218,11 +229,11 @@ internal fun partitionFabricMinecraftFrame(
                     }
                 if (clip.width == 0 || clip.height == 0) return@forEachIndexed
                 flushPortable()
-                layers.add(FabricMinecraftFrameLayer.Platform(command, clip.takeIf { activeClips.isNotEmpty() }))
+                layers.add(FabricMinecraftFrameLayer.Platform(command, clip.takeIf { activeClipCommands.isNotEmpty() }))
             }
         }
     }
-    require(activeClips.isEmpty()) { "Clip push has no matching pop." }
+    require(activeClipCommands.isEmpty()) { "Clip push has no matching pop." }
     flushPortable()
     return layers
 }
@@ -248,9 +259,9 @@ private fun sampledFabricLayer(
     clip: IntRect?,
     visible: IntRect,
     scale: Int,
-    fractionalSource: Boolean,
+    ordinary: Boolean,
 ): FabricMinecraftFrameLayer.Sampled {
-    val sampling = if (isDirectFabricSampledImage(command, scale, fractionalSource)) null else FabricMinecraftSamplingMap(command, visible, scale)
+    val sampling = if (ordinary) null else FabricMinecraftSamplingMap(command, visible, scale)
     return FabricMinecraftFrameLayer.Sampled(command, clip, visible, sampling)
 }
 
@@ -293,10 +304,9 @@ private fun resolveFabricClip(
 
 private fun visibleFabricBounds(
     commandBounds: IntRect,
-    activeClips: List<IntRect>,
-    viewportBounds: IntRect,
+    clip: IntRect,
 ): IntRect? {
-    val visible = activeClips.fold(intersectFabricBounds(viewportBounds, commandBounds), ::intersectFabricBounds)
+    val visible = intersectFabricBounds(commandBounds, clip)
     return visible.takeIf { 0 < it.width && 0 < it.height }
 }
 
@@ -305,6 +315,7 @@ private fun includeFabricVisibleBounds(
     visible: IntRect,
 ): IntRect {
     val previous = accumulated ?: return visible
+    if (previous.encloses(visible)) return previous
     return IntRect(
         minOf(previous.left, visible.left),
         minOf(previous.top, visible.top),
@@ -370,10 +381,13 @@ internal fun localizeFabricPortable(
     }
 }
 
+private fun IntRect.encloses(other: IntRect): Boolean = left <= other.left && top <= other.top && other.right <= right && other.bottom <= bottom
+
 private fun intersectFabricBounds(
     first: IntRect,
     second: IntRect,
 ): IntRect {
+    if (second.encloses(first)) return first
     val left = maxOf(first.left, second.left)
     val top = maxOf(first.top, second.top)
     val right = maxOf(left, minOf(first.right, second.right))

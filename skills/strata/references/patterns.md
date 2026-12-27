@@ -320,7 +320,7 @@ To let a child keep its preferred size in a fixed region, place a fixed-size `St
 - For a player head, pass a `PlayerSkinSource`. A browser needs pixels or a skin resolver in `WebUiResources`.
 - Bind a `Slot` with `Slots.playerInventory`, `Slots.container` or `Slots.activeMenu`. The active server menu handles changes to inventory.
 
-Shared JVM and JavaScript code parses canonical dashed UUID text with `parseUuid` into `dev.s7a.strata.resource.Uuid`.
+On the JVM and both browser targets, `parseUuid` converts a dashed UUID string to `dev.s7a.strata.resource.Uuid`.
 Its JVM alias works with `java.util.UUID`.
 
 The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.

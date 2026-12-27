@@ -20,9 +20,10 @@ It derives task selection, artifact coordinates, sequencing, and runtime Java co
 `verifyMinecraftFabricTargetMatrix` rejects missing owners.
 
 Configuration on demand is off by default because the Kotlin/JS workspace and dependency lock require all JavaScript projects.
-The [combined release checks](release.md#non-publishing-qualification) explicitly select every JavaScript project when using configuration on demand.
-Web-only checks use `-Pstrata.webOnly=true` to include the complete JavaScript workspace and its JVM parity dependencies without loading Minecraft adapters.
-This scope accepts only fully qualified module `check` and `jsTest` tasks; publication and coverage aggregation use the complete build.
+The [combined release checks](release.md#non-publishing-qualification) explicitly select every browser project when using configuration on demand.
+Web-only checks use `-Pstrata.webOnly=true` to include the JavaScript and Wasm browser targets and their JVM parity dependencies without loading Minecraft adapters.
+The browser matrix selects fully qualified module tasks including `check`, `jsTest` and `wasmJsTest`.
+Release publication and coverage aggregation use the complete build.
 An invocation containing only `:ciMinecraftCheck` includes the Minecraft versions selected by `strata.minecraftVersions` and omits the documentation project.
 Adding `:integration:docs:checkMinecraftShowcaseParity` retains that project for the native showcase comparison without loading other Minecraft versions.
 The full documentation job and development Pages generation include every runtime for Dokka and only the integration project supplying their assets.
@@ -93,6 +94,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Changed input | Selected work |
 | --- | --- |
 | Publication tools or workflows | Syntax, controller behavior fixtures, and isolated publication-tool compilation |
+| [Central module list](../../release/central-modules.txt) | Publication inventory, JVM checks and coverage, and workflow fixtures |
 | Workflow linter script and tool configuration | Workflow checks including the linter rejection fixtures |
 | Build-logic tests/resources | Included build checks, workflow fixtures and native build-logic Qodana |
 | Native build-logic analysis workflow or profile | Workflow fixtures and native build-logic Qodana |
@@ -103,7 +105,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Client graphics setup scripts or the dedicated Fabric server controller | Workflow fixtures and all Minecraft targets, including the dedicated server exchange |
 | Paired performance controller Python | Workflow behavior fixtures and compiled JVM/native boundary qualification |
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
-| API/core/testkit Kotlin sources in `jsMain` or `jsTest` | JVM checks and coverage, workflow fixtures, and Web verification |
+| API/core browser Kotlin sources and testkit JS sources | JVM checks and coverage, workflow fixtures, and Web verification |
 | Root Markdown documents, prose and links | Documentation and Skill consistency |
 | Documentation generation, examples, images, or Dokka | Compiled documentation and generated-output checks |
 | One Minecraft runtime or shared source | Every version using that source |
@@ -125,9 +127,11 @@ Native helpers, native compiler inputs, mixed runtime changes and manual full CI
   API integration tests trigger link and Skill checks because the documentation links to their sources.
   Put shared helpers in the declared shared roots.
   The core, Web and loaded-client tests all consume the shared benchmark fixtures and workloads.
-- **JavaScript.** In the API, core and performance testkit, JavaScript sources and common tests select JVM and Web verification, including ABI and static checks, without loading clients or generating full documentation.
-  The product JVM model imports common and JVM Kotlin roots but omits `jsMain/kotlin`, `jsTest/kotlin` and the Web runtime, examples and integration.
-  Changes confined to Kotlin files in those JavaScript roots run the compiler, lint and Web checks without product Qodana.
+- **Browser sources.** In the API, core and performance testkit, browser sources and common tests select JVM and Web verification, including ABI and static checks, without loading clients or generating full documentation.
+  The product JVM model imports common and JVM Kotlin roots.
+  It excludes `jsMain/kotlin` and `jsTest/kotlin` in those modules, the Web runtime, examples and integration.
+  It also excludes shared Web and Wasm sources in the API, core and Web runtime.
+  Changes confined to Kotlin files in these browser roots run the compiler, lint and Web checks without product Qodana.
   Common tests, JVM sources and mixed changes still select analysis.
   Resources and unknown roots can trigger more jobs because fixtures such as fonts are also browser inputs.
 - **Build logic.** Changes confined to build-logic tests or the IDEA analysis model skip loaded clients, Web, documentation generation and compiled performance qualification.
@@ -184,10 +188,11 @@ The shorter controller-failure job also checks resource refusal and terminal cle
 
 **Browser checks and screenshots**
 
-API, core and performance testkit JavaScript tests and Web unit tests run once on Linux; Windows retains the platform-specific browser checks.
 The browser matrix uses the Web project model from [build verification](build.md), avoiding unrelated versioned runtime configuration.
-Linux runs the JavaScript tests and browser checks in one Gradle invocation with one npm installation.
-The documentation job owns demo screenshots when selected.
+Linux tests the API, core and Web runtime on both Kotlin/JS and Kotlin/Wasm and the performance testkit on Kotlin/JS.
+One Gradle invocation runs those tests and the browser integration checks using separate JavaScript and Wasm npm workspaces.
+Windows runs the platform-specific browser integration checks.
+The documentation job captures demo screenshots when selected.
 Otherwise a Web change runs a separate screenshot job that configures the complete JavaScript workspace and demo tasks on demand.
 
 ### Dependency caches and preparation
@@ -217,7 +222,8 @@ The publication inventory and release planner resolve dependencies that a dry ru
 
 TestKit can reuse the common coroutine metadata and versioned font runtimes from the same snapshot in its isolated builds.
 The component benchmark runtime supplies the JMH tools, including the compile-only dependency of the performance testkit, and the Kotlin test adapters.
-The Web runtime's test classpath supplies the Kotlin/JS libraries for browser checks and the documentation build's npm workspace.
+The Web runtime's test classpaths supply the Kotlin/JS and Kotlin/Wasm libraries for browser checks.
+The documentation build also uses the JavaScript workspace.
 Only cache warm-up tolerates missing dependencies.
 Every compilation, check and test must resolve its full classpath.
 
@@ -289,7 +295,7 @@ The original logs are retained, and compilation, verification and checksum failu
 **Gradle state and Loom archives**
 
 One product analysis job saves reusable Gradle state for the next analysis.
-The Linux browser runner saves its own Web build state and avoids restoring an unrelated analysis cache lacking Kotlin/JS dependencies.
+The Linux browser runner saves its own Web build state and skips the analysis cache, which lacks browser dependencies.
 Workflow fixtures, demo screenshots and individual Minecraft jobs keep the Gradle user home read-only in CI.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
@@ -401,7 +407,8 @@ On Windows it accepts native drive paths for binary libraries in `Modules.json` 
 API/core use their `jvmJar` tasks, and multiplatform JVM modules expose common and JVM production/test roots with their real JVM classpaths.
 Production common source sets retain separate analysis modules and their configured `dependsOn` relationships; JVM main and test compilations each retain their own module.
 Each common source-set fragment uses the owning JVM main compilation's platform, binary libraries and project dependencies, with the original compile/runtime scopes and no test dependencies.
-Qodana's JVM model covers that JVM view; JavaScript-specific sources are checked by Detekt, the Kotlin/JS compiler, and browser tests.
+Qodana covers the JVM view.
+Detekt, the Kotlin/JS and Kotlin/Wasm compilers and browser tests check the browser sources.
 Detekt reads each project's declared Kotlin source sets, including shared roots and compiled documentation examples.
 
 **Shared roots and source views**

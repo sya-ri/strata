@@ -4,7 +4,7 @@ Applications declare a UI through the public API, the core retains its nodes bet
 For changes that span modules, follow the [declaration](#declaration-and-retained-behavior), identify [who owns each resource](#resources-and-ownership) and choose the [tests](#verification-boundaries) that exercise each layer.
 The application guide shows [how screens update](../explanation/how-screens-update.md).
 
-The API and retained core share code between JVM and JavaScript.
+The API and retained core share code across the JVM, JavaScript and browser Wasm.
 Platform adapters handle differences in synchronization, identity and coroutine context while exposing the same behavior.
 The headless and Minecraft adapters run on the JVM.
 
@@ -16,7 +16,8 @@ Prefer the Kotlin standard library in shared code and add a platform adapter onl
   Mutation through a cast or Java collection method is unsupported and may succeed without throwing.
 - Use standard atomics for cross-thread ownership and keep experimental opt-ins local to the implementation.
   Synchronous evaluation always restores the caller's value on exit.
-  The JVM isolates owners with a private thread local, while JavaScript stores only the value currently executing in its agent.
+  The JVM isolates owners with a private thread local.
+  Both browser targets store only the value currently executing in their agent.
   [UI sessions](ui-sessions.md#coroutine-generations) describes how sessions propagate coroutine generations.
 - Check coordinates, extents and allocation sizes before accepting external values or narrowing their types.
   Ordinary arithmetic is safe once the input bounds guarantee representable results.
@@ -33,7 +34,7 @@ Prefer the Kotlin standard library in shared code and add a platform adapter onl
 | `runtime:paper` | Plugin messaging, authenticated player ownership, plugin lifecycle, and Paper primary-thread or Folia entity-region scheduling. | Depends on remote and its platform API; bundles common runtime and Kotlin dependencies while keeping Paper API compile-only. |
 | `runtime:velocity` | Authenticated proxy/backend routing, bounded UI requests, and a dedicated UI owner thread. | Depends on remote and its platform API; bundles common runtime and Kotlin while keeping Velocity API compile-only. |
 | `runtime:headless` | Portable command rasterization, immutable frames, and deterministic PNG output. | Uses core contracts without a desktop graphics dependency. |
-| `runtime:web` | Retained native DOM text and editors, portable image presentation, scrolling and browser input, including deterministic initial HTML adoption. | JavaScript browser adapter using shared API/core and caller-prepared resource snapshots. Native inventory bindings stay inert and unsupported platform drawing is omitted. |
+| `runtime:web` | Retained native DOM text and editors, portable image presentation, scrolling and browser input, including deterministic initial HTML adoption. | Kotlin/JS and Kotlin/Wasm browser adapter using shared API/core and caller-prepared resource snapshots. Native inventory bindings stay inert and unsupported platform drawing is omitted. |
 | `runtime:minecraft` | Profile-backed component implementation, resources, bindings, and screen hosts. | Depends on public contracts and core without mapped game types. |
 | `runtime:minecraft-fonts-lwjgl` | Optional CPU font decoding, rasterization, and text ordering. | Uses common font contracts and target-matched native libraries. |
 | `runtime:minecraft-fabric-<version>` | Native screen, resource, input, presentation, and authenticated Fabric server adapters for one exact target. | Owns mapped Minecraft and Fabric dependencies. |

@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JsSourceMapEmbedMode
+
 group = "dev.s7a.strata.integration"
 
 val stageBrowserFont = tasks.register<Copy>("stageBrowserFont") {
@@ -9,6 +11,11 @@ val stageBrowserFont = tasks.register<Copy>("stageBrowserFont") {
 
 kotlin {
     js {
+        compilerOptions {
+            target.set("es2015")
+            sourceMapEmbedSources.set(JsSourceMapEmbedMode.SOURCE_MAP_SOURCE_CONTENT_ALWAYS)
+            sourceMapPrefix.set("webpack://strata/")
+        }
         browser { commonWebpackConfig { outputFileName = "application.js" } }
         binaries.executable()
     }

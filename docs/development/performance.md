@@ -55,6 +55,9 @@ Compare runs on the same controlled host and investigate sustained regressions a
 
 ## Deterministic structural gates
 
+The common API and core tests run on the JVM, JavaScript and browser Wasm.
+See [shared Kotlin targets](build.md#shared-kotlin-targets) for the browser test commands.
+
 | Area | Selected contracts |
 | --- | --- |
 | Tree and layout | [Child geometry](#current-child-geometry-participation), [Grid tracks](#measured-grid-tracks), [clean frames](#clean-frame-reuse) |
@@ -116,7 +119,7 @@ The runtime can borrow the read-only sequence because no caller owns the backing
 This saves one copy without adding a cache.
 Building a chain one append at a time still takes quadratic work overall.
 
-Common JVM/JavaScript tests verify intermediate-chain reuse, self-concatenation, repeated identities, equality/hash/text values and empty shortcuts.
+The common tests verify intermediate-chain reuse, self-concatenation, repeated identities, equality, hashes, text values and empty shortcuts.
 The separate `:quality:benchmarks:jmhHistorical -Pstrata.performance.benchmarks=ModifierCompositionBenchmark -Pstrata.performance.suite=modifier-composition` corpus covers lengths 0, 1, 8, 32 and 128 for individual appends, prepared-half concatenation, self-concatenation and extending an intermediate chain.
 It also measures an actual 128-child declaration rebuild separately from construction-only operations; no retained frame, rasterization, upload or GPU consumption occurs inside these boundaries.
 It uses the existing receipt collector, runtime manifest replacement and standard sampling settings without changing the historical corpus.
@@ -131,7 +134,8 @@ Sparse participation requires no child-count-sized array, collection entry, or c
 The five reference slots per current entry bound storage to the current retained tree, including old markers or offsets still held by unselected children; comparison with the current parent marker excludes those values from geometry.
 Cleanup clears every marker and offset before input or lifecycle callbacks, including terminal failure.
 
-Common JVM and JavaScript tests cover duplicate operations, unmeasured reads and placement, sparse child changes, layout-only updates, keyed reordering and replacement, effective modifier-parent changes, current paint/input/semantics geometry, and cleanup after disposal failure.
+The common tests cover duplicate operations, unmeasured reads and placement, sparse child changes, layout-only updates, keyed reordering and replacement, and effective modifier-parent changes.
+They also check current geometry for paint, input and semantics and cleanup after disposal failure.
 These markers track existing phase participation; they do not skip required measure or layout callbacks or retain historical child lists.
 `ChildLayoutBenchmark` separately measures one, 128, and 4,096 dense children and two participating endpoints among 4,096 current children while leaf measurements stay cached.
 Its `jmhHistorical -Pstrata.performance.benchmarks=ChildLayoutBenchmark -Pstrata.performance.suite=child-layout` corpus uses the shared receipt collector and leaves the historical fixture matrix unchanged.
@@ -146,7 +150,8 @@ Pair every successful entry with an exit in `finally`, even if the observation c
 Exit clears the departing link and the parent's forward link.
 The final exit also clears the tail and execution context.
 Runtime validators check operation phases without running application code.
-Common JVM and JavaScript tests cover guard order, reentry, wrong-order exit, deep nesting, cross-session mutation rejection and failure/close paths; JVM tests also cover physical-thread isolation, serial owner migration and deterministic null-reference checks after release.
+The common tests cover guard order, reentry, wrong-order exit, deep nesting, cross-session mutation rejection, failure and close.
+JVM tests also check physical-thread isolation, serial owner migration and null references after release.
 
 `OperationGuardBenchmark` freezes direct guard depths one, two and eight, actual mutation controls, clean/timed/dirty sessions, 128-session batches, a 10,000-frame headless loop and nested timed sessions.
 The same declarations and caller-owned state are prepared before sampling; dirty frames still reevaluate content and change paint/semantics, and timed frames still notify every capable node.
@@ -161,7 +166,8 @@ A fresh compatible component description sharing the exact previous `Modifier` i
 Complete incoming validation, component updates, deferred content and ordinary child reconciliation still run.
 Structural child reconciliation refreshes effective parent links even when a child's chain is unchanged; distinct chains retain positional type reconciliation and lifecycle/failure ordering.
 This identity guard adds no cache, shared nodes or historical references.
-Common JVM/JavaScript tests cover validation, clean revisions, effective ancestry, shared-chain owner isolation, deferred source cutoff and terminal failure cleanup; the external SPI verifies parent-scope reads.
+The common tests cover validation, clean revisions, effective ancestry, shared-chain owner isolation, deferred source cutoff and terminal failure cleanup.
+The external SPI tests verify parent-scope reads.
 `ModifierReconciliationBenchmark` freezes fresh alternating declarations with chains of zero, one, eight and 32 modifiers across one and 1,000 entries, plus equivalent-chain, changed-description, replacement, add/remove, reorder and keyed controls.
 Select this separate corpus with `-Pstrata.performance.benchmarks=ModifierReconciliationBenchmark -Pstrata.performance.suite=modifier-reconciliation`.
 It measures retained update work including validation and component/child callbacks, with declaration construction and presentation excluded; source-level bookkeeping counts are distinct from measured surviving allocation.
@@ -196,7 +202,8 @@ A scalar first-value slot handles zero and one emission; only the second emissio
 Snapshots keep the existing empty/singleton representations and a compact defensive copy for larger payloads; the mutable buffer and scalar slot are cleared after scope close, including when a caller captures the closed scope.
 This changes collection bookkeeping without additional caching, skipped callbacks, cross-frame scope reuse or spare retained buffer capacity.
 
-Common JVM/JavaScript tests cover ordered unresolved values and bounds, nonparticipants, zero/one/many callbacks, virtual ancestry, unplaced children, input ownership, paint-only payload reuse, geometry, self-invalidation, keyed reorder/removal, old-frame immutability and failure/terminal cleanup.
+The common tests check ordered unresolved values and bounds, nonparticipants, zero/one/many callbacks, virtual ancestry, unplaced children and input ownership.
+They also cover paint-only payload reuse, geometry, self-invalidation, keyed reorder and removal, old-frame immutability and cleanup after failure or close.
 JVM tests additionally verify wrong-thread ownership precedence, captured-scope closure, detached source-list membership and deterministic null-reference release.
 `SmallSemanticsBenchmark` provides thirteen actual-session cases with both ordinary and captured scopes: fixed-cardinality refresh, initial mixed collection, broad/deep mixtures, paint-only/local/geometry changes, clean-frame reuse and keyed reorder/removal.
 Its generic static verifier checks output and callback work and observes buffer presence outside timings; such construction-site observations do not establish which objects survive JVM escape analysis.
@@ -972,7 +979,9 @@ Unplaced branches remain excluded through the ordinary live placement checks, wh
 
 For dynamically materialized children, the current child list identity and the owner's effective path length together determine whether structural validation can be reused.
 The retained owner records a single depth alongside that list, replaces both on reconciliation and retains no previous depth history.
-Common JVM/JavaScript tests cover broad and deep trees, absent/sparse/dense participants, list identity reuse, dynamic insertion/removal, modifier replacement, order, mutable focus acceptance, initial-focus ordering, callback invalidation, exact primary failures, independent owners, source cutoff, full updates, bounded current-child retention and terminal release.
+The common tests exercise broad and deep trees with no participants, sparse participants and dense participation.
+They check list identity reuse, dynamic insertion and removal, modifier replacement, traversal order, mutable focus acceptance and initial-focus order.
+Further checks cover callback invalidation, exact primary failures, independent owners, source cutoff, full updates, bounded current-child retention and terminal release.
 Timing and allocation acceptance use the same frozen generated fixture and shared performance collector on both runtime revisions; removed visits do not establish a latency or frame-rate percentage.
 
 `OverlayRenderingBenchmark` separates retained command generation from full headless source-over composition with one changing opaque lower layer and 1, 16, or 64 immutable translucent foregrounds.
