@@ -29,12 +29,15 @@
 /demos/
 /demos/app.js
 /demos/app.js.map
+/demos/counter/
 /demos/counter/index.html
 /demos/fonts/Monocraft.ttf
 /demos/fonts/OFL.txt
 /demos/index.html
+/demos/keyed-list/
 /demos/keyed-list/index.html
 /demos/pages.txt
+/demos/progress/
 /demos/progress/index.html
 /demos/styles.css
 /detekt-rules/index.html
