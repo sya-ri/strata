@@ -22,7 +22,7 @@ You can test portable output on the JVM without launching the game.
 ## What you can build
 
 - A [screen or HUD](docs/guides/screens-and-state.md) that keeps its state when you switch presentation.
-- A [panel in the world](docs/guides/screens-and-state.md#place-a-ui-in-the-world) that follows an entity and responds to the crosshair on a Fabric client.
+- A [panel in the world](docs/guides/world-displays.md) that follows an entity and responds to the crosshair on a Fabric client.
 - A [server or proxy interface](#installation) whose state and actions stay on the host while the client handles layout and input.
 - A [browser UI](#build-a-web-screen-from-source) or a [headless test](docs/guides/headless.md) using the same portable components.
 

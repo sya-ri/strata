@@ -160,6 +160,25 @@ Entries used by an extracted GUI frame remain pinned through the actual GUI-cons
 Eviction first removes an unpinned least-recently-used cache entry, then transfers its native storage to device-owned retirement; failed destruction remains charged until terminal acknowledgement.
 Screen release drops screen-owned image references immediately, while device shutdown completes submitted work and independently drains every retained native resource.
 
+## World panel textures
+
+A [Fabric world display](../guides/world-displays.md) renders a logical viewport into a texture before placing it in the level.
+World panels use linear filtering to reduce shimmer along glyphs and borders during motion.
+Each logical pixel occupies one texel, with a one-texel transparent border around the texture.
+The visible size and anchor stay unchanged.
+A full upload uses `4 × (width + 2) × (height + 2)` bytes of RGBA data.
+The padded width and height must fit the graphics device's texture limit.
+An oversized viewport is rejected before it consumes the definition.
+Motion alone reuses the uploaded texture.
+Strata skips frame preparation and uploads for back-facing panels and panels entirely outside the camera view unless they retain keyboard focus or a drag.
+Anchor interpolation continues while hidden.
+The next visible frame applies pending content changes.
+When a logical pixel grows beyond roughly four screen pixels, the renderer narrows the blend across each edge to keep close-up text and borders sharp.
+The transition is continuous and uses the same texture at all distances.
+Detailed images with more than 1,024 horizontal color changes across distinct consecutive rows retain ordinary linear filtering to bound the amount of geometry.
+
+The [world display GameTest](../../integration/shared/minecraft-fabric/canvas/common/src/gametest/kotlin/dev/s7a/strata/integration/minecraft/fabric/MinecraftWorldDisplayGameTest.kt) exercises the client adapter in a loaded level.
+
 ## Native verification
 
 The [loaded-client tasks](../development/build.md#loaded-client-verification) independently compare native scenes, Fabric output, portable output, and server-backed interactions.

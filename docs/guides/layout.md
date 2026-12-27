@@ -8,12 +8,12 @@ The [layout reference](../reference/layout.md) defines exact measurement and pla
 
 | Container | Relationship |
 | --- | --- |
-| `Row` | Horizontal siblings on one line. |
-| `FlowRow` | Horizontal siblings that wrap at the available width. |
-| `Column` | Vertical siblings. |
-| `Grid` | Row-major cells in fixed columns with shared track sizes. |
-| `Stack` | Intentional overlap or alignment in one rectangle. |
-| `Spacer` | Empty space, a separator, connector, or fill. |
+| [`Row`](../reference/components.md#row) | Horizontal siblings on one line. |
+| [`FlowRow`](../reference/components.md#flow-row) | Horizontal siblings that wrap at the available width. |
+| [`Column`](../reference/components.md#column) | Vertical siblings. |
+| [`Grid`](../reference/components.md#grid) | Row-major cells in fixed columns with shared track sizes. |
+| [`Stack`](../reference/components.md#stack) | Intentional overlap or alignment in one rectangle. |
+| [`Spacer`](../reference/components.md#spacer) | Empty space, a separator, connector, or fill. |
 
 Use spacing for repeated gaps and padding for a group inset.
 Position a single child through its modifier or parent alignment; it rarely needs an extra Row or Column.
@@ -32,7 +32,8 @@ Buttons, tabs, checkboxes, cycle buttons and sliders request a positive width an
 They follow the allocated width, clip short surfaces, and use the allocated bounds for input.
 On tracks wider than the source sprite, the center stretches between the original borders.
 Labels keep their full semantic text when only the leading glyphs fit.
-A slider with at most eight pixels of width uses a one-pixel handle. At one pixel there is no pointer travel, but keyboard navigation is still available.
+A slider with at most eight pixels of width uses a one-pixel handle.
+At one pixel there is no pointer travel, but keyboard navigation is still available.
 
 Rows and columns sum child extents and gaps along their main axis, taking the largest child extent across it.
 Stacks take the largest width and height; grids share the largest measured width per column and height per row.
@@ -41,10 +42,7 @@ Use `fillMaxWidth`, `fillMaxHeight`, or `fillMaxSize` when natural size is insuf
 
 Containers respect incoming constraints but do not clip overflowing paint or input.
 Use a scrolling or clipping viewport when overflow must be hidden.
-Rows, columns, grids, wrapping rows and padding accumulate extents using wide arithmetic.
-Sizes and placements stop at the largest representable logical coordinate before parent constraints apply.
-Content past that edge cannot wrap back into the viewport.
-Direct construction of geometry values still checks their invariants, and custom nodes must respect the constraints they receive.
+See [coordinate limits](../reference/layout.md#coordinate-limits) for very large content and custom layouts.
 
 ## FlowRow wrapping
 
@@ -52,6 +50,7 @@ FlowRow measures children in declaration order against the full parent maximum w
 A child starts a new row when it and the horizontal gap would exceed the available width; an exact fit stays on the row.
 An unbounded width produces one row.
 
+Use [FlowRow](../reference/components.md#flow-row) for controls that can move to the next line.
 Use `horizontalSpacing` between children and `verticalSpacing` between rows.
 `horizontalArrangement` distributes each row within the final width, while `verticalAlignment` aligns children within their row.
 `FlowRowScope.align` overrides that alignment for one child.
@@ -62,6 +61,7 @@ FlowRow does not shrink fixed-size children, clip excess rows, or support weight
 
 ## Weight allocation
 
+In the [player list walkthrough](../readme-demo/README.md#5-give-text-the-remaining-space), the button keeps its width while the text takes the remaining space.
 In a bounded Row or Column, `weight` divides the space remaining after fixed children and gaps.
 With an unbounded main axis, children use intrinsic size instead of proportional allocation.
 Weights must be positive and finite.
@@ -69,32 +69,8 @@ Weights must be positive and finite.
 Integer rounding leaves the final weighted child the remainder.
 Very small relative weights can receive zero pixels; weights do not guarantee a minimum size.
 
-Omit `viewportSize` from `VirtualList` to use the bounded width and height allocated by its parent.
-Multiple lists sharing one `VirtualListState` follow a common logical scroll position.
-A jump uses the first attached view that can resolve it.
-Use `tryRefresh()` to check that each attached model provided a valid count and anchor index.
-An invalid revision keeps the previous selection and allows an identical select or clear request after the data is corrected.
-For a list below a header or search field, put it directly in a bounded Column with `Modifier.weight(1f)`; the Column measures fixed siblings and spacing before assigning the remaining height.
-The list resolves its viewport before constructing visible rows, retains its state through resize, and constructs no rows when either allocated extent is zero.
-Each row reserves the viewport width and the configured row height.
-When rows or their height change, the list restores the previous first visible key within the new viewport limits.
-If the old offset no longer fits inside a shorter row, the last pixel of that row remains visible where possible.
-Its child can use a smaller natural size, or `Modifier.fillMaxSize()` to occupy the full row.
-Use `Observe` for an independently changing row region.
-If the row factory reads external presentation state directly, call `refresh()` after a change to rebuild rows in the current window.
-With no width limit, the list takes the width of the widest measured row.
-With no height limit, it requests one row.
-An explicit `viewportSize` supplies preferred dimensions for `VirtualList` and `SelectionList`.
-The parent can shrink or expand the allocation.
-Declaration-only remote hosts project a one-row window at the available width by default.
-Supply an explicit viewport for a larger remote window.
-The client can clip it further or leave additional space beyond the projected rows.
-Page sources longer than `Int.MAX_VALUE / rowHeight` rows because only that prefix fits the logical scroll range.
-The default key lookup scans only this prefix.
-For large sources, provide an indexed `indexOfKey` to avoid a linear scan.
-A list shows no rows when the window would require more than 4,096 rows including overscan, or when a lookup encounters missing data or duplicate keys.
-Use a smaller viewport or call `refresh()` after correcting the data.
-Errors from row content still propagate to the UI owner.
+For a list below a fixed header, give the list `Modifier.weight(1f)` directly inside a height-bounded Column.
+See [scrolling and virtual lists](scrolling.md#size-a-virtual-list) for viewport sizing, remote windows and row keys.
 
 ## Arrangement and alignment
 

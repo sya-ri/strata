@@ -21,7 +21,7 @@ Choose the integration that owns the definition and handles its actions.
 
 | Host | Task |
 | --- | --- |
-| [Fabric client](guides/screens-and-state.md) | Open a screen, switch to a HUD or [place a panel in the world](guides/screens-and-state.md#place-a-ui-in-the-world). |
+| [Fabric client](guides/screens-and-state.md) | Open a screen, switch to a HUD or [place a panel in the world](guides/world-displays.md). |
 | [Fabric server](guides/fabric-server.md) | Open for a connected player on a dedicated or integrated server. |
 | [Paper and Folia](guides/paper.md) | Create player-owned state and run handlers on the correct thread or region. |
 | [Velocity](guides/velocity.md) | Queue proxy-owned updates and handle backend changes. |
@@ -35,6 +35,7 @@ Choose the integration that owns the definition and handles its actions.
 | Plan the screen and choose controls | [Screen design](guides/screen-design.md), [component catalog](reference/components.md), [complete screens](examples/screens.md) |
 | Size a panel and arrange its children | [Layout](guides/layout.md), [modifiers](guides/modifiers.md), [responsive panel](guides/layout.md#center-a-responsive-panel) |
 | Keep state and handle input | [State holders](guides/screens-and-state.md#own-component-state), [changing regions](guides/screens-and-state.md#observe-changing-regions), [activation](guides/modifiers.md#activation) |
+| Scroll a panel or a list | [Link a scrollbar](guides/scrolling.md), [size a virtual list](guides/scrolling.md#size-a-virtual-list) |
 | Display and edit text | [Text and editing](guides/text.md), [offline fonts](guides/fonts.md) |
 | Draw a live image or navigate a map | [Canvas](guides/canvas.md), [tiled images](guides/tiled-images.md) |
 | Catch mistakes during development | [Install Detekt checks](guides/authoring-checks.md#installation), [find a rule](guides/authoring-checks.md#rules-at-a-glance) |

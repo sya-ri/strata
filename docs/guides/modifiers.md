@@ -15,7 +15,7 @@ See the [component examples](../reference/components.md) and [exact API contract
 
 `padding` insets the child and adds those insets to its reported size within the parent constraints.
 Apply it to a container to inset the whole group, or to individual children to change their boxes.
-Geometry overflow fails instead of wrapping.
+The combined extent saturates at the [logical coordinate limit](../reference/layout.md#coordinate-limits).
 
 ## Fit a design surface
 
@@ -57,7 +57,7 @@ An enabled Minecraft `Button` uses its highlighted sprite while hovered or while
 Painting this cue does not add a Tab stop or an action.
 Inspect the highlighted sprite in the active pack with the pointer away from the controls.
 
-Pass the same enabled value to the control and modifier.
+Pass the same enabled value to the control and modifier, as in the [counter exercise](../tutorials/first-interface.md#3-predict-the-limit).
 The Boolean overload adds no handler or focus target when false.
 The source overload retains the binding and accepts input only while the committed value is true.
 Other focus modifiers on the same component can still participate in traversal.
