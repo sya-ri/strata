@@ -6,8 +6,7 @@ If parts of a large image load independently, use [TiledImage](tiled-images.md).
 
 ## CPU sources
 
-Build a three-by-two checkerboard and display it at 96 by 64 logical pixels.
-The example uses only the [Strata API](installation.md).
+This [Strata API](installation.md) example enlarges a three-by-two checkerboard to 96 by 64 logical pixels.
 
 ```kotlin
 import dev.s7a.strata.component.Canvas
@@ -34,16 +33,17 @@ At the requested size, each square spans 32 logical pixels per side.
 The top left is teal and the bottom left is navy.
 See the [compiled Canvas example](../reference/components.md#canvas) for a translucent pixel over a background.
 
-- **Input pixels.** Supply straight, non-premultiplied `0xAARRGGBB` values in rows starting at the top left.
-  Pixel `(x, y)` is at `y * width + x`.
-  `createDrawImage` copies the array, so you can reuse it as soon as the call returns.
-- **Unknown dimensions.** Use `createDrawImageOrNull` to check the area before copying or generating pixels.
-  It returns `null` for an array length mismatch or an area above `maxPixels` (16,777,216 by default).
-  A fixed `canvasSource(image)` requires a nonempty image.
-- **Destination.** Request a positive logical size.
-  The parent can change the allocation and Canvas stretches the entire image to fit with nearest sampling.
-  Keep the aspect ratios equal for square pixels.
-  An empty allocation skips painting but keeps the binding.
+The six entries in `pixels` are straight, non-premultiplied `0xAARRGGBB` values in rows starting at the top left.
+Pixel `(x, y)` is at `y * width + x`.
+`createDrawImage` copies the array, so you can reuse it as soon as the call returns.
+
+For unknown dimensions, `createDrawImageOrNull` checks the area before copying or generating pixels.
+It returns `null` if the array length is wrong or the area exceeds `maxPixels` (16,777,216 by default).
+A fixed `canvasSource(image)` requires a nonempty image.
+
+Request a positive logical size with the same aspect ratio as the source to keep the pixels square.
+If the parent allocates a different size, Canvas stretches the entire image to fit using nearest-neighbor sampling.
+An empty allocation skips painting but keeps the binding.
 
 ### Update a running preview
 
@@ -69,12 +69,13 @@ Import `canvasSource` from `dev.s7a.strata.runtime.minecraft.fabric` and call it
 The [native scene](../../integration/shared/minecraft-fabric/canvas/common/src/gametest/kotlin/dev/s7a/strata/integration/minecraft/fabric/MinecraftCanvasNativeExample.kt) combines both paths with clipping and overlays.
 Its [source fixture](../../integration/shared/minecraft-fabric/canvas/common/src/gametest/kotlin/dev/s7a/strata/integration/minecraft/fabric/MinecraftCanvasTestFixture.kt) shows how to implement the providers.
 
-- **Existing texture.** Pass a `MinecraftCanvasTextureProvider` for a sampleable 2D RGBA8 straight-alpha image.
-  Keep the texture stable until Strata closes its lease after GPU capture.
-  Copy-source usage is optional.
-- **Drawing code.** Pass a factory for a fresh `MinecraftCanvasRenderer` per attachment.
-  Choose `depth = true` if needed.
-  Borrow the cleared offscreen target, logical and physical sizes and frame time only during `render`.
+If you already have a sampleable 2D RGBA8 texture with straight alpha, pass a `MinecraftCanvasTextureProvider`.
+Keep the texture stable until Strata closes its lease after GPU capture.
+Copy-source usage is optional.
+
+To draw each frame yourself, pass a factory that creates a fresh `MinecraftCanvasRenderer` per attachment.
+Set `depth = true` if the scene needs a depth buffer.
+The cleared offscreen target, logical and physical sizes and frame time are available only during `render`.
 
 The presenter requests output only after final layout for an actual presentation.
 Measuring, replaying cached paint or running extra host frames never invokes the producer.
@@ -117,5 +118,5 @@ Add [input modifiers](modifiers.md#pointer-input-and-capture) to handle gestures
 
 Keep HDR, multisampled and depth images out of the color source.
 Use the borrowed offscreen target and leave the GUI framebuffer to the presenter.
-See the [API reference](https://gh.s7a.dev/strata/) for signatures.
-Consult [native presentation](../development/rendering.md#native-canvas-presentation) and [per-attachment resource limits](../development/performance.md#canvas-source-and-target-retention) for lifecycle details.
+The [API reference](https://gh.s7a.dev/strata/) lists the provider and renderer signatures.
+[Native presentation](../development/rendering.md#native-canvas-presentation) describes when the renderer runs and the [resource limits](../development/performance.md#canvas-source-and-target-retention) apply per attachment.

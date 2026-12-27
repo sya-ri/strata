@@ -3,29 +3,28 @@
   <h1>Strata</h1>
 </div>
 
-Build Minecraft screens and HUDs in Kotlin.
-Describe what the player should see and what each action does.
-Strata updates the screen when the [state it observes](docs/explanation/how-screens-update.md#what-makes-a-declaration-run-again) changes.
-
-[Try a counter in your browser](https://gh.s7a.dev/strata/demos/counter/) and [trace a click through the Kotlin code](docs/tutorials/first-interface.md).
+Strata is a Kotlin library for building Minecraft screens and HUDs.
+You define the layout and how each control responds to input.
+Strata [updates the screen](docs/explanation/how-screens-update.md#what-makes-a-declaration-run-again) when the state it reads changes.
 
 <!-- strata-readme-demo:start -->
-[![Strata: compose player rows, size the list, and link a scrollbar](docs/readme-demo/demo.gif)](docs/readme-demo/README.md)
+[![Kotlin layout code beside a scrolling list of player names, roles and Invite buttons](docs/readme-demo/demo.gif)](docs/readme-demo/README.md)
 
-[Still frames](docs/readme-demo/README.md) show how to build the player list in [ScrollPlayersExample.kt](integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt).
+The [walkthrough](docs/readme-demo/README.md) shows how to align the Invite buttons and link a scrollbar to the list in [ScrollPlayersExample.kt](integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt).
 <!-- strata-readme-demo:end -->
 
 ## Installation
 
-Every player using a Strata interface needs the [Strata Fabric Mod](https://modrinth.com/mod/strata-ui), Fabric API and Fabric Language Kotlin.
-A vanilla client cannot display it.
+Players need the [Strata Fabric Mod](https://modrinth.com/mod/strata-ui), Fabric API and Fabric Language Kotlin.
+Vanilla clients cannot display Strata screens.
 
-- **Client Mod** — Compile your UI against `strata-api` and open it on the client.
-- **Server or proxy** — Install Strata on the host too. Your Fabric server Mod or Paper, Folia or Velocity plugin owns the actions and state. The client draws the interface.
+For a local screen, compile your UI against `strata-api` and open it from your client Mod.
 
-[Choose a host](docs/README.md#choose-a-host) based on where you want to handle player input.
-Copy its [Gradle setup](docs/guides/installation.md) and use the same Strata release on both ends.
-Check the [changelog](CHANGELOG.md) before upgrading.
+For a remote screen, install the same Strata release on the [server or proxy](docs/README.md#choose-a-host).
+Your Fabric server Mod or Paper, Folia or Velocity plugin handles input and keeps the screen state.
+The client draws the interface.
+
+The [installation guide](docs/guides/installation.md) has the Gradle dependencies and manifest entries for each platform.
 
 ## Open a screen
 
@@ -46,19 +45,27 @@ internal fun openMenu() {
 ```
 <!-- strata-api-open-example:end -->
 
-For a dialog with two choices, [set the initial focus](docs/guides/modifiers.md#keyboard-focus-and-text-input) to decide which button Enter activates.
+In a [two-button dialog](docs/guides/modifiers.md#keyboard-focus-and-text-input), `initialFocus()` determines which button Enter activates when the dialog opens.
 
 ## Documentation
+
+Try the [counter demo](https://gh.s7a.dev/strata/demos/counter/) in your browser.
+The [tutorial](docs/tutorials/first-interface.md) traces a click from the button handler to the updated label.
 
 <!-- strata-component-showcase:start -->
 <!-- Generated file. Do not edit. -->
 
-The [screen design guide](docs/guides/screen-design.md) starts with the player's next action.
-[Browse the components](docs/reference/components.md) to compare individual controls, then see how they fit together in [complete screens](docs/examples/screens.md).
+- [Design a screen that fits Minecraft](docs/guides/screen-design.md)
+- [Component catalog with Kotlin examples](docs/reference/components.md)
+- [Complete screens](docs/examples/screens.md), including a confirmation dialog and a synchronized inventory
 <!-- strata-component-showcase:end -->
 
-The [guides](docs/README.md) show how to handle input, keep state and [test a screen without Minecraft](docs/guides/headless.md).
-Use the [API reference](https://gh.s7a.dev/strata/) to look up signatures and overloads.
+You can [test a screen without Minecraft](docs/guides/headless.md) by sending a key press and checking the next frame on the JVM.
 
-To build Strata locally, follow the [contributor guide](CONTRIBUTING.md).
-Strata uses the [MIT license](LICENSE).
+## Project
+
+- [All guides and references](docs/README.md)
+- [API reference](https://gh.s7a.dev/strata/)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [MIT license](LICENSE)

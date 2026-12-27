@@ -1,9 +1,11 @@
 # Supporting a new Minecraft version
 
-For a new target, follow the steps below from [target selection](#establish-the-target) through [release](#release-the-version).
-For an existing adapter, use [shared source ownership](#shared-source-ownership) and the [source matrix](minecraft-shared-sources.md) to find the affected versions before editing.
-A version adapter reproduces the behavior and presentation of its own Vanilla version; it must not normalize observable differences to another version.
-Minecraft 1.20 is the supported release floor; do not add Minecraft 1.19 or older adapters unless the project scope is explicitly changed.
+Each adapter must match the behavior and appearance of its own Vanilla release, including visible differences between versions.
+Minecraft 1.20 is the oldest supported release.
+Adding 1.19 or earlier requires an explicit change to the project's scope.
+
+For a new adapter, [identify the target](#establish-the-target) and work through [release](#release-the-version).
+Before changing an existing adapter, check [shared source ownership](#shared-source-ownership) and the [source matrix](minecraft-shared-sources.md) to find every affected version.
 
 ## Establish the target
 
@@ -19,7 +21,7 @@ Minecraft 1.20 is the supported release floor; do not add Minecraft 1.19 or olde
 1. Add `runtime/minecraft-fabric-{version}` and `integration/minecraft-fabric-{version}` only when both modules contain working implementation or verification code.
 2. Keep mapped Minecraft and Fabric types inside the versioned runtime.
    Put stable host, resource, text, and lifecycle contracts in `runtime/minecraft` when they can be expressed without version-specific types or behavior.
-   A second adapter is evidence for an abstraction, not a prerequisite for it.
+   A second adapter can confirm a useful abstraction, but you can extract it earlier.
 3. Implement version-specific resource resolution, text conversion, screen lifecycle, rendering, input, and environment defaults through the existing public capabilities.
    Do not add component-type dispatch or a parallel component registry.
 4. Express Vanilla asset, color, geometry, and behavior differences through the version profile or replaceable variants.
@@ -49,11 +51,11 @@ Minecraft 1.20 is the supported release floor; do not add Minecraft 1.19 or olde
 
 ## Close a minor family
 
-Complete an architecture review after the oldest supported patch release in a Minecraft minor family passes every release gate and before the supported minor-family range changes again.
-The review is part of version support, not optional follow-up work.
+Finish every supported patch in the minor family.
+Once the oldest supported patch passes all release checks, complete the following architecture review before changing the supported range again.
 
-1. Revalidate the implementation direction against the differences observed across the completed family.
-   Replace version-name branching and copied adapters with capability-based or shared implementations where the evidence supports them.
+1. Compare the differences between patches and identify where a capability or shared implementation can replace a version-name branch or copied adapter.
+   Make those replacements where the observed behavior supports them.
 2. Review the module graph, published artifact count, source ownership boundaries, and consumer dependency surface.
    Keep a versioned module only when its Minecraft/Fabric compile or distribution boundary requires one, and do not merge modules when doing so would weaken binary compatibility or loaded-game verification.
 3. Review build-model fidelity in IDEs, Qodana, Detekt, Dokka, and Gradle, especially when physical source roots are linked into multiple versioned projects.
@@ -63,14 +65,14 @@ The review is part of version support, not optional follow-up work.
 5. Classify each runtime, integration module, and shared source boundary as retained, consolidated, replaced, or removed, with evidence for the decision.
    Complete required restructuring and its full acceptance gates before adding another minor family.
 
-Complete every supported patch in a minor family before changing that family range.
 Repeat benchmarks and retention tests, inspect loaded-client lifecycle evidence, and audit runtime and build caches against their ownership and acceptance contract.
-Promote durable decisions into architecture, build, rendering, and performance documents instead of appending a completed-family status report here.
+Record lasting changes in the architecture, build, rendering and performance guides.
 
 ## Native adapter boundaries
 
-Consumer artifacts and Java requirements are generated in the [compatibility reference](../reference/compatibility.md).
-The following distinctions describe implementation ownership, not cross-version pixel equivalence.
+The table identifies which native APIs or assets each adapter handles.
+Versions that share an API can still render different pixels.
+See the [compatibility reference](../reference/compatibility.md) for artifacts and Java requirements.
 
 | Minecraft | Native boundary |
 | --- | --- |
@@ -125,7 +127,8 @@ Detekt checks every selected Kotlin main and test root instead of a list of indi
 
 ## Integration runner boundaries
 
-The nonpublished `integration:minecraft-fabric-1.21.11` through `integration:minecraft-fabric-1.20` modules compile the complete shared GUI-graphics loaded-client suite and the matching input-generation and version-name roots against their remapped adapters, required Java toolchains, and exact Fabric API dependencies.
+The unpublished modules from `integration:minecraft-fabric-1.21.11` through `integration:minecraft-fabric-1.20` compile the full shared GUI-graphics suite with the input and version-name sources for each target.
+Each build uses that target's remapped adapter, Java toolchain and exact Fabric API dependencies.
 Targets with the Fabric Client GameTest API use its test thread, controlled client/server ticks, input helpers, screenshots, and disposable-world ownership through a shared acceptance adapter.
 Earlier targets retain the standalone coordinator and explicitly select their native world, pointer, and screenshot adapters.
 Development and production tasks select the activation properties from the configured runner source root; ordinary client launches do not start acceptance.

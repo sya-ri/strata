@@ -1,8 +1,7 @@
 # Place a UI in the world
 
-Use a Fabric client with a loaded level and a runtime that exposes `WorldDisplay`.
-A panel can stay at a fixed point, move between points or follow an entity.
-Use a [HUD](screens-and-state.md#categorize-screens-and-place-huds) for content that should stay on the player's screen instead.
+A `WorldDisplay` can mark a fixed point, move between points or follow an entity in a loaded Fabric client level.
+For content that stays on the player's screen as the camera turns, use a [HUD](screens-and-state.md#categorize-screens-and-place-huds).
 
 ## Open a sign or an entity label
 
@@ -14,8 +13,8 @@ Reusable UI declarations can still compile against `strata-api` alone.
 3. Install the matching runtime on the client and enter a world.
 
 On the Minecraft client thread, import the Fabric `open` extension and pass the initial position or entity when opening a `UiDefinition`.
-The anchor locates the center of the viewport in blocks.
-For example, this sign is two blocks wide and half a block tall, regardless of GUI scale.
+The anchor places the center of the viewport at a position in blocks.
+At the default scale of 0.025 blocks per logical pixel, the 80 by 20 sign below spans two blocks by half a block at any GUI scale.
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -67,7 +66,7 @@ Keep the returned handle to move the same panel without recreating the UI or los
 `moveTo` detaches from any entity and moves the panel in a straight line at constant speed over the specified number of client ticks.
 The example takes about one second at normal speed and stops advancing while the game is paused.
 Omit `durationTicks` or pass zero to move immediately.
-A negative duration is rejected without interrupting the current move.
+`moveTo` rejects negative durations and non-finite coordinates without interrupting the current move.
 Calling `moveTo` again during a move starts from the current interpolated position.
 Calling `follow` cancels the move and attaches the panel to the supplied entity and offset.
 Both operations preserve the viewport and style.
@@ -76,11 +75,13 @@ Read or replace `panel.style` on the Minecraft client thread while the panel is 
 Use `copy` to change selected settings or assign a new `WorldDisplayStyle` to replace them all.
 The next world frame uses the new style without resetting UI state, changing the anchor or interrupting a move.
 
-Pass the actual client entity to `follow`.
+`follow` needs a live client entity in the current level.
+If the target is invalid, the original anchor stays in place.
 The panel uses the same interpolation as the rendered entity and adds the offset along world axes.
 When following the player, it uses the camera clock in first person and the visible player model's clock in third person.
 Turning the entity leaves the offset unchanged.
-Use `blocksPerPixel` to change the default scale of 0.025 blocks per logical pixel.
+
+Adjust `blocksPerPixel` to change the physical size of the panel.
 Leave room for a one-texel border on every edge when checking the device's maximum texture size.
 An oversized viewport leaves the definition available for another attempt.
 See [world panel rendering](../development/rendering.md#world-panel-textures) for upload costs, filtering and offscreen updates.
@@ -102,7 +103,8 @@ Fixed angles use Minecraft degrees.
 Zero yaw faces south and positive pitch tips the face downward.
 Only the front face is visible and interactive.
 For a fixed panel, point that face toward the player.
-By default terrain occludes the panel and the center samples block and sky light.
+
+By default, terrain hides panels behind it and the panel samples block and sky light at its center.
 With `seeThrough = true`, panels draw over terrain and clouds.
 Transparent areas still show the world behind them.
 Within each pass panels draw back to front by center depth, with newer panels on top at equal depth.
@@ -111,8 +113,8 @@ Set `affectedByLight = false` for full brightness in either mode.
 
 Panels display rasterizable content such as text, layouts, images and reactive values.
 Native inventory item drawing and GPU canvases are unsupported.
-Open, move and close panels on the Minecraft client thread.
-Retain the returned handle and call `close()` to remove a panel early.
+Open and move panels on the Minecraft client thread.
+On the same thread, call `close()` on the handle to remove a panel early.
 Leaving the level or removing the tracked entity ends its lifetime automatically.
 
 ## Interact with a world panel
@@ -150,19 +152,21 @@ If it is visible but does not respond, check the range, which face is toward the
 
 ### Overlapping panels and input capture
 
-Aim at an interactive panel to hover.
+The crosshair hovers over the interactive panel that wins the hit test.
 See-through panels take priority over ordinary panels, matching their overlay pass.
-For ordinary panels the nearest intersection wins.
-For overlapping see-through panels the last one drawn wins, even where tilted panels cross.
+The nearest ordinary intersection wins, but among see-through panels the last one drawn wins, even where tilted panels cross.
+
 The hit follows the rendered crosshair even when walking and camera effects shift the view.
 Panels clipped at the camera's near or far plane cannot take a click from a visible panel.
 The viewport is rectangular, including transparent pixels, and the most recently opened panel wins ties.
 Terrain blocks the ray unless `seeThrough` is enabled.
 Only the nearest ordinary hit needs a terrain check, even when multiple interactive panels overlap.
+
 An unhandled press or scroll continues to gameplay.
 A release-only listener still receives the release while targeted.
 It cannot suppress a gameplay press that already started.
 A handled press keeps the matching drag and release on that panel as the camera or panel moves.
+
 Click a text field to edit it and press Escape to clear focus.
 Opening a screen or losing window focus cancels interaction.
 Click again to resume editing after returning to gameplay.

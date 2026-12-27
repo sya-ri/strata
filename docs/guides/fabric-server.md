@@ -34,20 +34,21 @@ Strata.open(owner, player) {
 
 The player sees **Count: 0**.
 Each press of **Increment** updates the value on the server.
-The counter survives content updates because the factory creates its state outside the definition's content.
-Opening a second counter calls the factory again and starts at zero.
+The factory creates `count` once per opening, so the value survives content updates.
+A second counter starts at zero.
 
 Keep the returned `UiSession` to switch between Screen and HUD, adjust visibility and input, or close the interface.
-For later state or session access, enter `Strata.execute(server) { ... }` on the server thread.
-This checks ownership synchronously.
-An asynchronous caller must schedule work onto the native server thread first.
+For later access to state or the session, call `Strata.execute(server) { ... }` on the server thread.
+It checks ownership synchronously.
+From an asynchronous callback, schedule the work on the native server thread first.
 
 ## Readiness, extensions, and lifecycle
 
 `Strata.capabilities(player)` is null until successful negotiation or after the connection ends.
 Register `Strata.listen(server, ownerMod) { event -> ... }` from `ServerLifecycleEvents.SERVER_STARTED` to receive typed readiness, disconnection, opening, presentation-change, and closure notifications.
-Notifications execute on the server owner and cannot cancel committed transitions.
-Opening and presentation-change notifications follow client acknowledgement; opening an API handle alone does not prove native application.
+Listeners run on the server owner after each transition and cannot cancel it.
+The client must acknowledge a new presentation before Strata reports an opening or a presentation change.
+`Strata.open` can return a session before that acknowledgement arrives.
 Close the returned subscription on the server thread when it is no longer needed.
 
 ### Register client extensions
@@ -62,9 +63,12 @@ The [declaration projection contract](../reference/declaration-projection.md) de
 `Strata.release(server, ownerMod)` closes owned UIs, withdraws schemas, and removes that owner's subscriptions.
 Server shutdown automatically releases every owner and all player transports.
 Each integrated server has an independent lifetime, including when singleplayer worlds are opened again in one client process.
-Native container changes retire ordinary remote Screens and Slot-bound HUDs; independent HUDs remain open.
+Changing the native container closes ordinary remote screens and slot-bound HUDs.
+Independent HUDs stay open.
 
-Fabric play disconnection retires the current UI session even when the underlying socket continues through configuration.
-A new play connection negotiates afresh; applications reopen UIs after readiness rather than retaining a session across configuration.
-Paper/Folia and Velocity hosts use the same remote protocol and can coexist with a Fabric backend.
-See [screens and state](screens-and-state.md), [platform events](../reference/platform-events.md), and the [remote protocol](../reference/remote-protocol.md) for the shared contracts.
+When the Fabric play connection ends, the session closes even if the socket stays connected through configuration.
+Wait for the next play connection to negotiate, then reopen the UI when the player is ready.
+The [platform events](../reference/platform-events.md) describe that sequence.
+
+A Fabric backend can coexist with Paper, Folia and Velocity hosts that use the same [remote protocol](../reference/remote-protocol.md).
+[Screens and state](screens-and-state.md) explains how to control a session on any of these hosts.

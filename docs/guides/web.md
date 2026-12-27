@@ -1,13 +1,12 @@
 # Share a UI with the browser
 
-A browser can display the same `UiDefinition` that you use in Minecraft.
-Try the [counter](../tutorials/first-interface.md) first, then build a smaller version in your own page.
-One press of **Increase** should change **Count: 0** to **Count: 1** without replacing the page.
+The [browser counter](../tutorials/first-interface.md) uses a `UiDefinition` factory that can also run in Minecraft.
+In this smaller version, pressing **Increase** changes **Count: 0** to **Count: 1** without reloading the page.
 
 ## Choose dependencies
 
-Use a Kotlin Multiplatform project with a Kotlin/JS browser executable and Maven Central.
-Use the same Strata release in both source sets.
+Configure a Kotlin Multiplatform project with a Kotlin/JS browser executable and Maven Central.
+Both source sets need the same Strata release.
 
 | Source set | Dependency | What goes here |
 | --- | --- | --- |
@@ -20,9 +19,8 @@ The [published modules](../../release/central-modules.txt) list the coordinates 
 
 ## Mount and update
 
-Add `<div id="strata-root"></div>` to an HTML page and load your executable bundle after that element.
-Keep the element empty for the first run.
-Put this example in `jsMain`.
+Add an empty `<div id="strata-root"></div>` to the page and load your executable bundle after it.
+The entry point belongs in `jsMain`.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -65,12 +63,13 @@ public fun main() {
 `mountWeb` draws the first frame and owns the root's children.
 The same host applies changes to `count` on the next animation frame.
 To resize, call `host.render(IntSize(width, height))` with the new logical dimensions from your resize handler.
-Keep the host alive for ordinary updates.
-When removing a view in a single-page application, call `host.close()` before reusing its root.
-The example also handles navigation away from the page, keeping the host alive when the browser caches the page for a return visit.
+Reuse the host for ordinary updates.
+In a single-page application, call `host.close()` before reusing the root for another view.
+The example also closes the host on `pagehide` unless the browser caches the page for a return visit.
 
 To share the screen, move the factory and its Strata imports to `commonMain` and make the function visible to both hosts.
-Call it once per opening so each host gets independent state.
+Each `UiDefinition` can open only once.
+Call the factory for every opening so each host gets independent state.
 The [full demo](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/Main.kt) chooses between several factories and adopts pre-rendered HTML.
 
 ### Start from existing HTML
@@ -79,24 +78,23 @@ Use `renderWebHtml` for a fragment or `renderWebDocument` for a page.
 Supply a fresh definition with the same initial values, viewport, theme and resources at build time and in the browser.
 Verify that the label appears with JavaScript disabled and that the existing button works when JavaScript loads.
 
-If the page might already be in use, try `mountWebOrNull`.
-A busy root or a HUD returns null before the host takes the definition.
-If the initial HTML differs, the attempted mount leaves the markup intact but consumes the definition.
-Fix the mismatch and retry with a new definition.
-See [initial HTML and ownership](../reference/web.md#initial-html-and-ownership) for editor matching and cleanup.
+If another host may already own the root, `mountWebOrNull` lets you check for a failed mount.
+A busy root or a HUD returns null and leaves the definition available.
+An [initial HTML mismatch](../reference/web.md#initial-html-and-ownership) also returns null, but consumes the definition while preserving the markup.
+Fix the mismatch and retry with a fresh call to the factory.
 
 ## Choose portable controls
 
-Use the [browser controls table](../reference/web.md#controls-and-presentation) when adapting an existing screen.
-A bound inventory slot has no backing inventory in a browser.
-Use an unbound slot with a portable item for a preview.
-Use a screen with cursor input for the browser and handle gameplay input on the Minecraft side.
+The [browser controls table](../reference/web.md#controls-and-presentation) lists the differences between hosts.
+For example, a bound inventory slot stays empty in a browser.
+An unbound slot with a portable item can show a preview.
+The browser supports screens with cursor input, so keep gameplay input on the Minecraft side.
 
 ### Preserve focus and editing
 
-Keep editor state outside the content block and use stable keys when items move.
-Try the [keyed list](https://gh.s7a.dev/strata/demos/keyed-list/) and reorder its rows.
-In an editable list, check that focus, selection and composition stay with the same item after a reorder.
+In the [keyed list](https://gh.s7a.dev/strata/demos/keyed-list/), **Reverse** moves each row with its item.
+For an editable list, keep editor state outside the content block and give each row a stable key.
+After a reorder, check that focus, selection and composition follow the same item.
 See [editor behavior](../reference/web.md#editing-and-focus) for filtering, scrolling and composition.
 
 ### Keep actions accessible
@@ -108,14 +106,13 @@ The [input contract](../reference/web.md#accessibility-and-input) describes nati
 
 ## Resolve visible and accessible text
 
-Use `WebUiResources.withTextResolver` for translated or platform labels.
-Check the visible label and its accessible name using the same input.
+`WebUiResources.withTextResolver` resolves translated or platform text for both the visible label and its accessible name.
+Check both with the same input.
 Return null for missing translations to use the [declared fallback](../reference/web.md#text-resolution).
 
 ## Prepare resources
 
-Prepare browser assets before mounting the screen.
-Pass the resulting `WebUiResources` to the resource-aware overload of `mountWeb`.
+Before calling `mountWeb`, prepare the images and fonts for its `WebUiResources` argument.
 
 1. Decode permitted images with `loadWebImage` and register them by `ResourceId` in `images`.
 2. Load fonts with `WebFont.load` and supply `fonts` and an optional `defaultFont`.
@@ -125,10 +122,9 @@ If an image is transparent or text uses the wrong font, check the [lookup rules,
 
 ## Resolve player skins
 
-Use `PlayerSkinSource.Pixels` for a prepared skin.
-For dynamic lookups, supply a stable state source through `WebUiResources.skins` and publish results from the host's network code.
-Keep credentials on the server.
-See [skin source ownership](../reference/web.md#player-skins).
+`PlayerSkinSource.Pixels` displays a prepared skin.
+For dynamic lookups, have `WebUiResources.skins` return a [stable source for each active lookup](../reference/web.md#player-skins).
+Publish results from the host's network code and keep credentials on the server.
 
 ## Assets and verification
 

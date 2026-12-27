@@ -8,7 +8,7 @@ internal object ModrinthProjectMarkdown {
      * Renders a distribution project body from the shared compiled opening example.
      *
      * @param versions supported Minecraft version identifiers discovered from working runtime modules.
-     * @param openExample compiled API-only Kotlin example shared with README and the public skill.
+     * @param openExample compiled confirmation dialog shared with the public skill.
      * @param releaseVersion validated root project version used by every published Strata coordinate.
      * @param projectTitle display title of the distribution project.
      * @return LF-normalized Markdown with one terminal newline.
@@ -23,30 +23,30 @@ internal object ModrinthProjectMarkdown {
 
 # $projectTitle
 
-Strata is a declarative UI library for Minecraft Fabric Mods.
-Build screens from reusable components, keep application state in your own code, and test UI behavior without launching Minecraft.
-A separately installed runtime connects those definitions to the client version and its resources.
+Strata is a Kotlin library for Minecraft screens and HUDs.
+Your Fabric Mod defines the controls and handles player input.
+The Strata runtime lays out and draws the screen using the client's resources.
 
 ${ReadmeDemoReadme.projectRegion}
-## What you can build
+## For players
 
-- Arrange controls with layouts that measure and place their children.
-- Combine text, inputs, scrolling lists, images, and Minecraft inventory bindings into application screens.
-- Add sizing, appearance, focus, and input behavior through composable modifiers.
-- Reuse screen definitions in headless tests and the Minecraft client.
-- Compose your own components, or extend the public Element and Node contracts for retained behavior.
-
-Browse the [component catalog](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md) for images, compiled examples, and individual API links.
+Install one Strata JAR for your exact Minecraft version, along with Fabric API and Fabric Language Kotlin.
+Your other Mods provide the screens you see in the game.
+If a server Mod opens a screen, the server needs the same Strata release and dependencies.
+The [Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) covers setup and player readiness.
 
 ## Install and open a screen
 
-Compile ordinary Mod source against the API only, then install the runtime matching the active Minecraft version together with Fabric Language Kotlin and Fabric API.
-Install the same runtime and dependencies on a Fabric server to use `Strata`; see the [Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md).
+Compile ordinary screen definitions against `strata-api` and keep Strata out of your Mod JAR.
+The [installation guide](https://github.com/sya-ri/strata/blob/master/docs/guides/installation.md) also covers APIs that require the Fabric runtime at compile time.
 
 ${FabricDependencyMarkdown.render(releaseVersion)}
 
-Declare `strata` as a required dependency in the consuming Mod's `fabric.mod.json`.
-The following exact example is compiled against `strata-api` alone and is also used by the README and public Strata skill:
+Declare `strata` as a required dependency in your Mod's `fabric.mod.json`.
+
+Call `openConfirmationScreen` on the Minecraft client thread.
+**Stay here** has focus when the dialog opens. Press Enter to close it.
+Choosing **Walk to camp** calls `onConfirm` before closing.
 
 ```kotlin
 $openExample
@@ -56,14 +56,15 @@ $openExample
 
 ${versions.joinToString(", ") { version -> "`$version`" }}
 
-Install exactly one Strata runtime matching the client version.
-See [Minecraft compatibility](https://github.com/sya-ri/strata/blob/master/docs/reference/compatibility.md) for artifact names and Java requirements.
+[Minecraft compatibility](https://github.com/sya-ri/strata/blob/master/docs/reference/compatibility.md) lists artifact names and Java requirements for each version.
 
 ## Documentation and source
 
 - [Dokka API reference](https://gh.s7a.dev/strata/)
 - [Reader guides on GitHub](https://github.com/sya-ri/strata/blob/master/docs/README.md)
-- [Component catalog and verified images](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
+- [Component catalog with Kotlin examples](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
+- [Test a screen without launching Minecraft](https://github.com/sya-ri/strata/blob/master/docs/guides/headless.md)
+- [Write a custom Element and Node](https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md)
 - [Source repository](https://github.com/sya-ri/strata)
 - [Issue tracker](https://github.com/sya-ri/strata/issues)
 - [Public AI authoring skill](https://github.com/sya-ri/strata/tree/master/skills/strata)

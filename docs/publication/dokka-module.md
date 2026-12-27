@@ -1,16 +1,16 @@
 # Strata API
 
-Strata is a declarative UI library for Minecraft.
-Applications compose reusable components and own their state; retained runtimes provide layout, input, rendering, and lifecycle behavior.
+Strata is a Kotlin library for Minecraft screens and HUDs.
+A `UiDefinition` describes the controls and their responses to input.
+The runtime measures and draws those controls, then updates them when their state changes.
 
-This site contains the generated API declarations and KDoc.
-Try the [interactive web demos](https://gh.s7a.dev/strata/demos/) to explore a counter, progress controls, and a keyed list.
-Start with the [installation guide](https://github.com/sya-ri/strata/blob/master/docs/guides/installation.md) for dependencies, the [waypoint editor](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) for a complete example or the [documentation index](https://github.com/sya-ri/strata/blob/master/docs/README.md) for other tasks.
+The [waypoint editor](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) shows how a text field and a button share a draft.
+The [browser demos](https://gh.s7a.dev/strata/demos/) include a counter, a progress bar and a list with stable row keys.
 
+- [Installation and dependencies](https://github.com/sya-ri/strata/blob/master/docs/guides/installation.md)
 - [Component overview](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
 - [Complete screen examples](https://github.com/sya-ri/strata/blob/master/docs/examples/screens.md)
 - [Runtime compatibility](https://github.com/sya-ri/strata/blob/master/docs/reference/compatibility.md)
 - [Custom Element and Node SPI](https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md)
 - [Modifier SPI](https://github.com/sya-ri/strata/blob/master/docs/reference/modifier-spi.md)
-
-Reader guides and verified example images are rendered on GitHub in this repository.
+- [All guides and references](https://github.com/sya-ri/strata/blob/master/docs/README.md)

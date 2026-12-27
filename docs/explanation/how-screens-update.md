@@ -1,31 +1,26 @@
 # How a screen changes without reopening
 
-Type the first letter of a name in the [waypoint editor](../guides/screens-and-state.md#declare-and-open-a-screen).
+Type the first letter of a name in the waypoint editor.
 **Save** becomes available.
 The cursor stays in the same field even though the Kotlin declaration runs again.
 
-Three things have different lifetimes here.
+The [waypoint editor's factory](../guides/screens-and-state.md#declare-and-open-a-screen) creates the draft before it returns the `UiDefinition`.
+Each time Strata calls the declaration, the callback gets a fresh scope and reads the same `TextFieldState`.
+The declaration can supply new labels, flags and actions while the session keeps the compatible editor, including its caret, focus and unfinished composition.
 
-| Part | What survives an edit? |
-| --- | --- |
-| The application's `TextFieldState` | The committed text. The factory creates this object once for the opening. |
-| The declaration inside `UiDefinition` | The callback can run again and supply new labels, flags and actions. Each invocation has a fresh scope. |
-| The open session | The runtime keeps compatible controls, including the editor that owns the caret, focus and unfinished composition. |
-
-Opening a second definition creates a new session.
-Calling the factory again creates a new draft because the factory chooses where to construct it.
-Passing a caller-owned draft into two definitions would let them share the committed text while each editor kept its own caret.
+Calling the factory again creates a new draft.
+If the caller passed the same draft to two definitions, their sessions would share the committed text but each editor would keep its own caret.
 
 ## What makes a declaration run again?
 
-When Strata evaluates `draft.value.isNotBlank()`, the read records a dependency.
-A change to the committed text makes the declaration eligible to run again.
-An equal assignment leaves it alone.
-Passing `draft` to the editor lets the editor observe its own text, while reading `draft.value` in the surrounding declaration also makes the rest of the form depend on that value.
+Passing `draft` to the editor lets the editor observe its text.
+The rest of the form also depends on that text because the declaration reads `draft.value` in `draft.value.isNotBlank()`.
+Changing the committed text can now trigger another evaluation.
+Assigning the same text leaves the form alone.
 
-In the [counter exercise](../tutorials/first-interface.md), a single local value supplies both the label and the enabled flags.
-For a conditional expression, only the branch that actually ran contributed reads.
-The [state tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/UiSessionObservedStateTest.kt) make the difference visible with the expression `if (branch.value) first.value else second.value`.
+In the [counter exercise](../tutorials/first-interface.md), the label and button states always depend on the count.
+A conditional expression depends only on the values it reads on that pass.
+The [state tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/UiSessionObservedStateTest.kt) track the result of `if (branch.value) first.value else second.value` across five frames.
 
 | Before the next frame | Displayed value | Why |
 | --- | ---: | --- |
@@ -35,21 +30,17 @@ The [state tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/UiSe
 | Change the second value to 21 | 13 | The active branch no longer reads the second value. |
 | Turn the branch off | 21 | The next evaluation sees the latest second value. |
 
-This explains why counting evaluations gives a poor estimate of the number of input events.
-Several writes can lead to one update.
-An ordinary variable or a list changed in place can also change without notifying Strata.
-For an observable list of waypoints, assign a new immutable list to `MutableState.value` when its contents change.
+The writes of 12 and 13 trigger just one evaluation.
+Changing an ordinary Kotlin variable or mutating a list in place can go unnoticed altogether.
+To update a list of waypoints, assign a new immutable list to `MutableState.value`.
 
 ## Two inputs can arrive between frames
 
-Imagine that the last frame displayed `Cam` and installed an enabled **Save** action.
+The last frame showed `Cam` with **Save** enabled.
+The player types `p`, then presses **Save** before the next frame.
+The editor has committed `Camp`, but the handler still comes from the frame that showed `Cam`.
 
-1. The player types `p`.
-   The editor commits `Camp` to its field state.
-2. Before another frame runs, the player presses **Save**.
-3. The active handler is still the one from the frame that displayed `Cam`.
-
-If that handler captured a string computed during declaration, it would save `Cam`.
+If the handler captured a string computed during declaration, it would save `Cam`.
 The [example](../guides/screens-and-state.md#declare-and-open-a-screen) reads `draft.value` again inside the handler and gets `Camp`.
 The same check prevents saving a now-empty value after a deletion.
 Reading a value only inside an event handler does not subscribe the declaration to it.
@@ -63,7 +54,7 @@ For a command that must act on exactly what the player reviewed, capture the dis
 The runtime matches each new child with a retained child under the same parent.
 Without a key, a compatible child at the same position can be reused.
 That works for a form with a prompt, an editor and a row of actions in stable positions.
-It can give the wrong item continuity when the order of a list changes.
+After a reorder, the editor at the first position could keep its focus even though it now belongs to a different item.
 
 In the [keyed list demo](https://gh.s7a.dev/strata/demos/keyed-list/), press **Reverse**.
 Item 3 now occupies the first position.
@@ -89,13 +80,13 @@ Two independent sources have separate revision sequences.
 If a waypoint's name and coordinates must always describe the same edit, publish them together as one immutable value.
 
 For a server-owned screen, the client can move focus and draw hover feedback immediately.
-The server or proxy receives the action and decides how application state changes.
-The client then applies the updated declaration.
-This is why receiving a session handle, receiving [confirmation of native application](../reference/platform-events.md#application-and-terminal-boundaries) and seeing pixels on a display are separate events.
+The server or proxy handles the action and sends the revised declaration back to the client.
+The session handle lets the caller control the session.
+[Client acknowledgement](../reference/platform-events.md#application-and-terminal-boundaries) confirms that the client applied the change, but the frame may still be waiting to appear on the display.
 
 ## When does the state go away?
 
 [Switching between a screen and a HUD](../guides/screens-and-state.md#switch-presentation-and-close) keeps the same session and releases transient input such as focus and pointer capture.
 Closing ends the session and releases its observations.
-The application can still hold its own state on the appropriate execution owner.
-Whether the next opening starts with an empty field or a saved draft is a decision in the factory.
+A draft kept by the caller on the same execution owner can outlive the session.
+Pass that draft into the next definition to resume editing, or create a fresh one to start with an empty field.

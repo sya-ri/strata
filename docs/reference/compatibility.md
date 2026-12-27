@@ -2,9 +2,9 @@
 
 # Minecraft compatibility
 
-Choose the Strata runtime that matches the Minecraft version of your client or Fabric server.
-Install exactly one versioned runtime together with Fabric API and Fabric Language Kotlin; each runtime includes the common Strata libraries.
-The table is generated from the build's target matrix and describes supported artifacts and Java requirements.
+Install one Strata runtime matching the exact Minecraft version of your Fabric client or server.
+Each JAR includes the common Strata libraries and requires Fabric API and Fabric Language Kotlin.
+The Paper column shows whether the [official inventory](https://fill.papermc.io/v3/projects/paper) lists a distribution for that Minecraft version.
 
 | Minecraft | Fabric JAR base name | Required Java | Paper distribution |
 | --- | --- | --- | --- |
@@ -32,12 +32,12 @@ The table is generated from the build's target matrix and describes supported ar
 | 26.3 | `strata-runtime-minecraft-fabric-26.3` | 25 | ✅ |
 | 26.4 | `strata-runtime-minecraft-fabric-26.4` | 25 | ✅ |
 
-Application UI source compiles against `strata-api`; version-specific dependencies belong to the installed runtime.
-Use the same Strata release for the API and runtime as shown in the [Fabric setup](../guides/installation.md#fabric-client-and-server).
-For changes between Strata releases, read the [changelog](../../CHANGELOG.md).
+Compile ordinary UI definitions against `strata-api` and use the same Strata release for the API and runtime.
+The [Fabric setup](../guides/installation.md#fabric-client-and-server) covers version-specific dependencies.
+For upgrade instructions, see the [changelog](../../CHANGELOG.md).
 
-See [adapter development](../development/minecraft-versions.md) for native boundaries and [verification](../development/build.md) for the executable checks.
-This table does not record a test run or replace release acceptance evidence.
-All listed runtimes require Fabric API and support both Fabric clients and logical servers.
-Paper acceptance uses an exact Minecraft version from the [official distribution inventory](https://fill.papermc.io/v3/projects/paper); distribution availability alone is not a successful test receipt.
-See [Paper screens](../guides/paper.md) and [Velocity screens](../guides/velocity.md) for installation, and [remote protocol](remote-protocol.md) for connection and extension contracts.
+For plugin installation, see [Paper and Folia](../guides/paper.md) or [Velocity](../guides/velocity.md).
+The [remote protocol](remote-protocol.md) describes connection and extension requirements.
+
+The table comes from the build's target matrix. A listed distribution does not establish that it passed the tests.
+The [adapter guide](../development/minecraft-versions.md) and [verification procedures](../development/build.md) describe the checks for each target.

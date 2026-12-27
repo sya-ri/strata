@@ -1,8 +1,6 @@
 # Lay out a screen that fits
 
-A waypoint name can grow as the player types.
-The **Edit** button beside it should stay reachable.
-Use a bounded row, give the button a preferred width and let the name [take the remaining space](#weight-allocation).
+To keep **Edit** visible as a waypoint name grows, give the button a preferred width in a bounded row and let the name [take the remaining space](#weight-allocation).
 For two actions with equal priority, [wrap the buttons](#flowrow-wrapping) when the row becomes too narrow.
 
 ## Choose a container
@@ -16,14 +14,13 @@ For two actions with equal priority, [wrap the buttons](#flowrow-wrapping) when 
 | Children aligned within the same rectangle | [`Stack`](../reference/components.md#stack) | [A centered panel that resizes with the viewport](#center-a-responsive-panel) |
 | A deliberate empty or painted region | [`Spacer`](../reference/components.md#spacer) | A one-pixel divider with a background |
 
-Use the parent's `spacing` for repeated gaps between siblings.
-Use [padding](modifiers.md#size-and-padding) on the parent for space around the group.
+The parent's `spacing` sets the gap between siblings, while [padding](modifiers.md#size-and-padding) adds space around the group.
 If the whole group sits at the wrong edge, check its [arrangement and alignment](#arrangement-and-alignment).
 
 ## Keep a button visible beside a long name
 
-This complete definition draws a centered card up to 220 logical pixels wide.
-The caller supplies the name and decides what editing it should do.
+The centered card holds the name and button in a row up to 220 logical pixels wide.
+The caller supplies the name and the `onEdit` action.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -63,8 +60,7 @@ internal fun waypointCard(name: String, onEdit: () -> Unit): UiDefinition =
     }
 ```
 
-Try a name longer than the card.
-The default single-line label clips its display and keeps the full semantic text.
+When the name is too long, the single-line label clips the visible text but keeps the full name in its semantics.
 For names that must remain readable, allow [multiline text](text.md#multiline-display) and budget for the extra height.
 
 ## Container modifiers
@@ -91,8 +87,8 @@ The weighted label receives what remains after those costs and the card's insets
 | 164 | 164 | 148 | 68 | 80 |
 | 84 | 84 | 68 | 68 | 0 |
 
-At 84 pixels the button still fits and the label has disappeared.
-Choose a vertical layout before reaching that point if the label is essential.
+At 84 pixels the button still fits, but the label has no width left.
+If the player needs to see the name, switch to a vertical layout before that point.
 See the [player list walkthrough](../readme-demo/README.md#5-give-text-the-remaining-space) for the same technique with a head, two text lines and an invitation button.
 
 `weight` comes from the enclosing `RowScope` or `ColumnScope`.
@@ -114,8 +110,7 @@ See [virtual list sizing](scrolling.md#size-a-virtual-list) for scroll state and
 ## FlowRow wrapping
 
 In the [waypoint editor](screens-and-state.md#declare-and-open-a-screen), replace the button row with `waypointActions(draft, onSave)` and remove the unused `canSave` variable.
-Pass the original field state so the action can read the latest text.
-The following helper keeps both buttons centered even when they wrap.
+The helper reads the latest text from the original field state and centers each line of buttons.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -155,7 +150,6 @@ internal fun UiScope.waypointActions(draft: TextFieldState, onSave: (String) -> 
 
 At 164 logical pixels, the two buttons and gap fit exactly.
 At 163, **Save** moves to the next line and the group needs 44 pixels of height for two 20-pixel buttons and the four-pixel gap.
-Try both sizes when checking a layout.
 The [wrapping tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/FlowRowLayoutIntegrationTest.kt) also cover padding, zero-width children and changes to keyed items.
 
 Each child is measured against the full available width.
@@ -208,16 +202,13 @@ The [layout reference](../reference/layout.md) covers exact measurements, roundi
 
 ## Center a responsive panel
 
-For a panel that switches from full size to half size, use the [compiled responsive panel](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyResponsivePanel.kt).
-It defines a reusable `UiScope.ResponsivePanel` and a screen factory using the public [Modifier SPI](../reference/modifier-spi.md#extension-guide).
+The [responsive panel](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyResponsivePanel.kt) fills small viewports and switches to half the width and height when both dimensions reach their thresholds.
+Its `UiScope.ResponsivePanel` uses the public [Modifier SPI](../reference/modifier-spi.md#extension-guide) to size and clip the content.
 
-1. Copy the composition and its sizing modifier into the local client project.
-2. Call `ResponsivePanel` at the root so its available space is the viewport.
-   In a nested container the threshold applies to that smaller allocation.
-3. Replace the example's colored `Spacer` with the form.
-   Keep the outer stack for centering and the inner panel for clipping.
-4. Resize across both dimensions of `minimumViewport`.
-   Its default is 480 by 270.
+To adapt the example in a local client project, keep the composition and sizing modifier together.
+Replace the colored `Spacer` with the form, leaving the outer stack to center the panel and the inner one to clip it.
+Call `ResponsivePanel` at the root to compare the viewport with `minimumViewport`, which defaults to 480 by 270.
+Inside another container, the threshold applies to the space that container allocates.
 
 | Available logical size | Panel | Reason |
 | --- | --- | --- |

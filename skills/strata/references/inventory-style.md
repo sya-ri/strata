@@ -2,22 +2,21 @@
 
 # Inventory-style windows
 
-For a workbench, shop or small in-world dialog, start with one raised frame around the decision.
+In a shop, one raised panel can hold the item, its price and the purchase button.
 Keep ordinary labels on the face with `TextStyle.ContainerLabel` and let standard controls paint their own states.
-Reserve recesses for things that actually sit inside the panel, such as item wells.
-An item picture does not need a bound `Slot`.
+Give item wells a recessed edge. A static item picture needs no bound `Slot`.
 
 ## Choose the surface
 
-- Use the project's existing frame or pack image first. Check the target pack before claiming a pixel match.
+- Check the project's existing frame or resource pack at the target GUI scale before choosing new artwork.
 - Use `containerBackground(rows)` for a generic chest layout. Its fixed-width art includes slot rows and player inventory space.
 - For a differently sized window, apply `imageBackground` to its layout before content padding. The nine-slice border protects pixels without adding layout space.
 - Keep the viewport clear around the window unless the host or brief calls for a backdrop. Check the corners over a contrasting world. A black preview clear color alone does not prove that the UI painted black.
 
 ## Compiled example
 
-Copy the composition into application code when no suitable frame exists.
-`inventoryPanel` is a local helper. Its content slot can hold a compact form or a summary, and its caller controls placement.
+If the project has no suitable frame, the local `inventoryPanel` helper below accepts a compact form or summary.
+The caller positions the panel.
 The uniform one-pixel center can stretch without repeating tiles. The immutable pixels have no resource-pack overrides.
 
 ```kotlin

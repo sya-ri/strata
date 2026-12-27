@@ -7,9 +7,8 @@ For a single complete frame, use [Canvas](canvas.md).
 
 ## Draw two tiles and a marker
 
-This [Strata API](installation.md) example puts the seam at content coordinate `x = 0`.
-Each tile has 32 by 32 source pixels.
-Each pixel covers two content units on each axis, so a tile spans 64 by 64 units.
+In this [Strata API](installation.md) example, two tiles meet at `x = 0`.
+A tile has 32 by 32 pixels and each pixel spans two content units per axis, giving a tile size of 64 by 64 content units.
 
 ```kotlin
 import dev.s7a.strata.component.PanZoomState
@@ -88,8 +87,8 @@ At zoom one, `PanZoomFit.Contain` fits all content and centers any spare space.
 Choose `PanZoomFit.Cover` to fill the viewport and clip the excess.
 Zoom multiplies that fit scale.
 
-To try the controls below, create `val navigation = PanZoomState()` and call `tileMap(navigation).open()` on the client thread.
-After measurement, run the operations in order on that same thread with a 128 by 64 viewport.
+Create `val navigation = PanZoomState()` and call `tileMap(navigation).open()` on the client thread.
+Once Strata has measured the 128 by 64 viewport, run these operations in order on the same thread.
 
 | Operation on `navigation` | Result |
 | --- | --- |
@@ -143,8 +142,9 @@ All active tiles share the same [frame cutoff](../development/ui-sessions.md#loc
 
 ## Working set and invalidation
 
-Budget one entry and `width × height × 4` bytes per observed tile, even while empty.
-The example needs two entries and 8,192 bytes to show both halves.
+Each observed tile costs one entry and `width × height × 4` bytes, even while empty.
+At 32 by 32 pixels, each tile in the example costs 4,096 bytes.
+Both halves together need two entries and 8,192 bytes.
 `TiledImageCachePolicy` counts visible tiles, the selected level's overscan margin and visible coarser fallbacks.
 Each attachment can observe at most 65,536 tiles.
 
@@ -153,16 +153,18 @@ If the plan exceeds either limit, Strata tries coarser levels and finally the co
 
 ### Diagnose missing tiles
 
-- **The view reserves space but even the marker is missing.** Check for nonempty bounds and aligned levels.
-  Every edge and axis midpoint must be exactly representable as a `Double`.
-  Full edge tiles must fit in `Long` coordinates.
-  Invalid geometry hides tiles and overlays until corrected.
-  Remote decoding rejects it before resource allocation.
-- **Tiles disappear when zooming out.** Check `maxBytes` and `maxEntries`.
-  If the coarsest visible set cannot fit, the view releases its observations until a plan fits.
-- **One tile stays blurry or blank.** Check its level, dimensions and revision.
-  A wrong-sized image acts as `Empty` until the next publication.
-  A projected rectangle that collapses or overflows contributes no pixels.
+If the view reserves space but even the marker is missing, check for nonempty bounds and aligned levels.
+Every edge and axis midpoint must be exactly representable as a `Double`.
+Full edge tiles must fit in `Long` coordinates.
+Invalid geometry hides tiles and overlays until corrected.
+Remote decoding rejects it before resource allocation.
+
+If tiles disappear as you zoom out, check `maxBytes` and `maxEntries`.
+When even the coarsest visible set exceeds the budget, the view releases its observations until a plan fits.
+
+For a single blurry or blank tile, check its level, dimensions and revision.
+A wrong-sized image acts as `Empty` until the next publication.
+A projected rectangle that collapses or overflows contributes no pixels.
 
 ## Painting and overlays
 
@@ -195,6 +197,7 @@ Pan, zoom and resize reuse the images of tiles that stay in the working set.
 Leaving that set, an empty allocation, detachment, closure or failure releases observations without closing the application source.
 Strata keeps no other offscreen history.
 
-Headless and Minecraft presenters consume the same portable commands.
-See the [API reference](https://gh.s7a.dev/strata/) for signatures.
-Consult the [working-set rules](../development/performance.md#tiled-image-working-set-cache), [Fabric upload cache](../development/performance.md#direct-sampled-image-texture-cache) and [rendering contract](../development/rendering.md) for implementation details.
+The [working-set rules](../development/performance.md#tiled-image-working-set-cache) describe which tiles stay in memory.
+Headless and Minecraft use the same [portable drawing commands](../development/rendering.md).
+On Fabric, the [upload cache](../development/performance.md#direct-sampled-image-texture-cache) also determines when a texture needs another upload.
+The [API reference](https://gh.s7a.dev/strata/) lists the available tile and navigation types.

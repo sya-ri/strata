@@ -2,8 +2,8 @@
 
 # Fit and review artwork
 
-Keep the source of truth in the consuming project's asset pipeline.
-Use Strata to check the delivered texture, crop, state changes, placement and actual input target.
+Edit the original artwork in the project's asset pipeline.
+In Strata, inspect the texture that actually loads, its crop and its position relative to the input target. Check again after a state change.
 For pack content, verify the resolved resource and metadata. Keep a 3D item pose separate from a flat image.
 
 Decide whether the picture identifies an object or also reports its state.
@@ -13,7 +13,7 @@ Several values can share a drawing as long as the picture and the exact reading 
 
 ## Describe the object before drawing
 
-Write a short construction sketch in words. Name the subject and the feature that distinguishes it from its closest wrong reading.
+Name the subject and the feature that distinguishes it from a similar object. For a key, identify the handle, shaft and teeth.
 Place the large forms relative to one another. Include facing direction, proportions, taper, support, overlap and the background that must remain visible through openings.
 Pick the relationships a reviewer can point to and a change that would break each.
 
@@ -75,10 +75,10 @@ Use [nine-slice](inventory-style.md) for extendable borders with a safe center.
 Keep faces, pictures and readable text out of stretch regions.
 Uniform scaling can still drop a thin feature under nearest sampling.
 
-## Try to disprove the result
+## Check the artwork at game size
 
 1. Give the viewer the play situation and goal. Inspect the smallest real placement with its frame, neighbors and labels. Record what they would choose and why. Then isolate the art or hide its name to locate misleading shapes. A player may need to distinguish two items without naming every part.
 2. At source size and magnified, locate each joint, gap and support. Check any claimed symmetry against its own axis. Inspect the alpha outline and the internal drawing separately. Include the role of intentional faint pixels and pack padding.
 3. Render at minimum, intermediate and wide viewports and the supported GUI scales. Check the subject beside its neighbors, in locked, selected or focused states, and after an update. A matching file hash cannot establish how the renderer sampled it.
-4. Treat a missing defining part, broken join, hidden opening or misleading direction as a defect even when the noun was guessed. If the shape works only enlarged, first simplify a competing mass or widen the gap. Try a dedicated small image or a larger slot before removing a required feature. Keep a readable label when the distinction matters.
-5. Save the same before and after views, the failed relationship and the evidence for the fix. For critical art, test a deliberately damaged copy against the same check. State what still requires a visual judgment.
+4. A recognizable key can still have a missing tooth or a closed handle. Correct missing parts, broken joins and misleading directions. If the shape works only enlarged, first simplify a competing mass or widen the gap. Try a dedicated small image or a larger slot before removing a required feature. Keep a readable label when the distinction matters.
+5. Save comparable before and after views. Mark the gap, join or outline that changed. For critical art, test a deliberately damaged copy against the same check. State what still requires a visual judgment.

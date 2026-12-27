@@ -1,7 +1,7 @@
 # Browser host reference
 
-Use this reference to check which parts of a screen carry over to the browser, how the host takes ownership and what resources it can display.
-For a working counter, follow [Share a UI with the browser](../guides/web.md).
+The browser supports `UiPresentation.Screen` with `UiInteractionMode.Cursor`.
+The [counter example](../guides/web.md) shows how to mount a screen and release its DOM elements.
 
 ## Controls and presentation
 
@@ -16,9 +16,8 @@ For a working counter, follow [Share a UI with the browser](../guides/web.md).
 | Menu and container backgrounds | Flat colors with Minecraft's preferred container dimensions |
 | `Slot` | Portable item and hover border when unbound. A bound slot reserves an empty cell without inventory input. |
 
-The host supports `UiPresentation.Screen` with `UiInteractionMode.Cursor`.
-It keeps the definition's input policy, including movement, as session metadata.
-There is no gameplay forwarding target.
+The host records the definition's input policy, including movement, as session metadata.
+It cannot forward input to gameplay.
 The [host implementation](../../runtime/web/src/jsMain/kotlin/dev/s7a/strata/runtime/web/WebUiHost.kt) rejects requests to switch to a HUD or a game interaction mode.
 
 ## Initial HTML and ownership
@@ -29,7 +28,7 @@ The [adoption tests](../../examples/web/src/jsTest/kotlin/dev/s7a/strata/example
 
 | Condition | `mountWebOrNull` result | Definition |
 | --- | --- | --- |
-| Root is available, empty or contains matching initial HTML | Live `WebUiHost` | Transferred to the host |
+| Root is available and either empty or contains matching initial HTML | Live `WebUiHost` | Transferred to the host |
 | HUD presentation or root already in use | Null, existing DOM intact | Available for another host |
 | Initial HTML mismatch | Null, existing DOM intact | Consumed. Create a new definition to retry. |
 
@@ -46,24 +45,24 @@ The caller owns prepared fonts and skin sources until all borrowers close.
 
 ## Editing and focus
 
-The native editing element remains attached across matching keyed reevaluations.
-Selection, native composition and focus stay with that element.
-Composition updates notify common preedit modifiers; confirmed edits update canonical text state and notify committed-character modifiers.
+When a keyed update reuses an editor, the native element stays attached and keeps its selection, composition and focus.
+During composition, the browser notifies common preedit modifiers.
+Confirming an edit updates the shared text state and notifies committed-character modifiers.
 Filtering invalid input restores the accepted text and selection even when the shared value did not change.
 Disabling an editor discards its unfinished composition and prevents delayed input events from changing a shared document.
 Native deletion, replacement, clipboard and selection behavior stay with the browser.
 Application key modifiers may consume shortcuts before native editing.
 Tab and Shift+Tab use shared focus traversal, including its visibility and virtualization rules.
 
-A connected TextArea contributes its measured range to the shared scroll state.
-Each editor applies that position within its own bounds, so browser pixel rounding or a collapsed mirror cannot move the other editors.
+A connected `TextArea` contributes its measured range to the shared scroll state.
+Each editor applies the shared position within its own bounds, so browser pixel rounding or a collapsed mirror cannot move the other editors.
 
 ## Accessibility and input
 
-Composition with `Modifier.semantics` preserves standard roles, accessible names and disabled, selected or checked state in DOM, including controls drawn from ordinary layout, image and text primitives.
-Outer semantic modifiers override matching fields supplied by the native component.
-The host retains each logical operation surface across keyed updates, synchronizes native focus with the common owner and places the surface in paint order so an overlapping editor remains usable.
-Transparent operation surfaces leave focus visuals to the common definition's painters.
+`Modifier.semantics` exposes roles, accessible names and disabled, selected or checked states in the DOM, even for a control built from layout, image and text primitives.
+An outer modifier can override a field supplied by the native component.
+The host keeps the DOM element for each action across keyed updates, synchronizes native and shared focus and orders elements by paint order so overlapping editors stay usable.
+The shared definition draws the focus indicator for transparent controls.
 Button surfaces use native buttons following the [browser button accessibility contract](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role).
 Pointer, keyboard and accessibility activation route through common input behavior.
 When an action handles Space on press, releasing the key does not activate the button again, even if a tap overlaps the key press.
@@ -72,7 +71,8 @@ Pointer coordinates account for CSS scaling of the root.
 Pointer capture preserves an active drag outside its initial bounds.
 Another pointer or button does not take over the drag.
 Cancellation, window blur and close release captured input.
-Wheel input is normalized before shared scroll or map navigation.
+The host normalizes wheel input before shared scroll or map navigation.
+
 Touch taps use pointer events and native editors request the browser's own text input.
 The common `PointerGesture` protocol pans maps or scrolls lists on one-finger swipes and magnifies maps on two-finger pinches.
 The host waits until release before activating a tap and checks that the same input targets remain under the finger in the same order.
@@ -90,7 +90,7 @@ Keep it deterministic and independent of live session state because it also runs
 Return null when a lookup is unavailable.
 Translations then display the declared literal fallback or the key.
 Unresolved opaque text displays the Unicode replacement character.
-The same fallback bounds composed labels that exceed 65,536 visited nodes or 1,048,576 UTF-16 code units.
+Composed labels also resolve to the replacement character if they exceed 65,536 visited nodes or 1,048,576 UTF-16 code units.
 
 Text clips to its allocated box, including when only part of the first line fits.
 Multiline layout applies spacing between lines and can mark lines that exceed the width or hide further lines with an ellipsis when the marker fits.
@@ -116,21 +116,24 @@ Same-origin authenticated requests follow browser cookie policy.
 Cross-origin responses must permit the application's origin, and the deployment's content security policy must allow those resources.
 
 Use `WebFont.load(family, url)` to prepare a browser font before creating a resource snapshot.
-Register it under the ResourceId used by `UiText.WithFont` or an editor's `font` argument; `defaultFont` supplies the application's ordinary font.
+Register it under the `ResourceId` used by `UiText.WithFont` or an editor's `font` argument.
+Set `defaultFont` for ordinary text.
 The same prepared face supplies measurement and native drawing.
 A missing or released font uses the prepared default or the selected theme for new declarations.
-Use `WebFont.measure` for application-owned text layout that must use that prepared face.
-For optional faces, use `WebFont.loadOrNull` and handle a null result before updating the snapshot.
-`measureOrNull` also returns null after release or when measurement fails.
+`WebFont.measure` measures application text with the prepared face.
+`WebFont.loadOrNull` lets the application skip a missing optional face before building the snapshot.
+`measureOrNull` returns null after release or when measurement fails.
 Both optional loaders preserve coroutine cancellation.
-Supply complete glyph coverage for every language the application accepts; selecting a family without those glyphs permits the browser's ordinary fallback and does not establish resource-font parity.
-Native theme defaults are browser fonts, so a resource-font application must explicitly supply its default font.
+
+The native theme uses browser fonts by default.
+If a resource pack supplies the default face, register it explicitly and check glyph coverage in every supported language.
+For missing glyphs, the browser may silently substitute a different face with different metrics.
 
 The loader accepts browser-supported TTF, OTF and WOFF resources.
 It does not parse Minecraft font JSON, bitmap provider atlases or Unihex archives.
-Applications using those pack formats must prepare a licensed browser font from the intended resource-font data as part of their asset pipeline, and independently verify metrics and glyph coverage.
-Mapping an unrelated system font to a missing pack family is not a verified conversion.
-Browser-native IME candidate decoration is owned by the browser and operating system; custom editor frames and caret color do not control the candidate window.
+For those pack formats, prepare a licensed browser font from the intended resource data and verify the metrics and glyph coverage independently.
+Mapping the same family name to an unrelated system font offers no such guarantee.
+The browser and operating system draw the IME candidate window independently of custom editor frames and caret color.
 
 [`WebUiResources`](../../runtime/web/src/jsMain/kotlin/dev/s7a/strata/runtime/web/WebUiResources.kt) borrows immutable images.
 A new resource-pack generation requires a fresh snapshot and host.
@@ -140,9 +143,9 @@ Ordinary asynchronous data revisions retain the current host.
 
 `PlayerSkinSource.Pixels` uses a normalized 64 by 64 skin.
 The renderer paints the face before the optional hat.
-For current-player, name or UUID lookups, provide `WebUiResources.skins`, returning a stable StateSource of WebPlayerSkin for each active lookup.
-Publish Loading, Ready or Failed from the host's network integration.
-The shared Observe implementation commits updates at its frame cutoff and closes subscriptions when the head is removed or the host closes.
+For current-player, name or UUID lookups, `WebUiResources.skins` must return a stable `StateSource<WebPlayerSkin>` for each active lookup.
+The host's network code publishes `Loading`, `Ready` or `Failed`.
+`Observe` commits updates at the frame cutoff and closes subscriptions when the head disappears or the host closes.
 The resolver owns requests, retries, authentication, legacy-skin normalization, source generations and any external cache.
 No browser request is implicitly sent to a third-party avatar service.
 

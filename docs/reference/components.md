@@ -2,54 +2,53 @@
 
 # Component catalog
 
-Choose components by the responsibility they serve in your screen.
-Each entry shows a rendered example, practical composition guidance, and a link to the API reference for signatures and overloads.
-Use the [complete screen examples](../examples/screens.md) to see how these primitives work together.
+The tables link to a Kotlin example for each component and its API reference.
+For layouts that combine several controls, see the [complete screen examples](../examples/screens.md).
 
 ## Choose a component
 
 ### Layout
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
-| [Row](#row) | Arrange siblings horizontally on one line. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-row.html) |
-| [FlowRow](#flow-row) | Wrap horizontal siblings when the available width changes. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-flow-row.html) |
-| [Column](#column) | Arrange siblings vertically. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-column.html) |
-| [Stack](#stack) | Overlap children intentionally within one rectangle. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-stack.html) |
+| [Row](#row) | Place controls side by side on one line. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-row.html) |
+| [FlowRow](#flow-row) | Move controls onto a new line when they no longer fit. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-flow-row.html) |
+| [Column](#column) | Place controls one below another. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-column.html) |
+| [Stack](#stack) | Layer a label or icon over another element. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-stack.html) |
 | [Grid](#grid) | Align repeated content in a fixed number of columns. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-grid.html) |
-| [Spacer](#spacer) | Reserve an intentional gap or flexible space in a layout. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-spacer.html) |
-| [Observe](#observe) | Update one retained region when explicitly supplied sources change. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-observe.html) |
+| [Spacer](#spacer) | Leave a fixed or flexible gap. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-spacer.html) |
+| [Observe](#observe) | Update part of a screen when one of its state sources changes. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-observe.html) |
 
 ### Text and editing
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
 | [Text](#text) | Display labels, messages, or wrapped read-only text. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text.html) |
-| [TextField](#text-field) | Edit a single line of caller-owned text. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-field.html) |
+| [TextField](#text-field) | Edit one line of text. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-field.html) |
 | [TextArea](#text-area) | Edit multiline text inside a scrollable viewport. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-area.html) |
 
 ### Actions and choices
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
-| [Button](#button) | Present an action with activation supplied by modifiers. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-button.html) |
-| [Checkbox](#checkbox) | Let the user toggle a boolean value. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-checkbox.html) |
+| [Button](#button) | Show an action and handle it with `onActivate`. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-button.html) |
+| [Checkbox](#checkbox) | Turn a setting on or off. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-checkbox.html) |
 | [CycleButton](#cycle-button) | Cycle through a finite set of choices. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-cycle-button.html) |
 | [Slider](#slider) | Adjust a value within a bounded numeric range. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slider.html) |
-| [Tab](#tab) | Present an externally selected navigation option. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tab.html) |
+| [Tab](#tab) | Show which page is selected. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tab.html) |
 
 ### Scrolling and lists
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
 | [ScrollArea](#scroll-area) | Scroll content that extends beyond its viewport. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scroll-area.html) |
-| [Scrollbar](#scrollbar) | Show and control the position of a shared scroll state. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scrollbar.html) |
-| [VirtualList](#virtual-list) | Build only the visible rows of a large or loadable list. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-virtual-list.html) |
+| [Scrollbar](#scrollbar) | Show the current scroll position and let the player drag the thumb. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scrollbar.html) |
+| [VirtualList](#virtual-list) | Build the visible rows of a long list and a few nearby rows. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-virtual-list.html) |
 | [SelectionList](#selection-list) | Select entries in a virtualized list. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-selection-list.html) |
 
 ### Images and external rendering
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
 | [Image](#image) | Display an immutable image or a region of that image. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-image.html) |
 | [Canvas](#canvas) | Present frames from an external renderer or image producer. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-canvas.html) |
@@ -58,38 +57,31 @@ Use the [complete screen examples](../examples/screens.md) to see how these prim
 
 ### Inventory
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
 | [Slot](#slot) | Show an inventory slot bound to a typed slot source. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slot.html) |
 
 ### Progress feedback
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
-| [LoadingIndicator](#loading-indicator) | Show that work is in progress when no completion value is available. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-loading-indicator.html) |
-| [ProgressBar](#progress-bar) | Show progress toward a known completion value. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-progress-bar.html) |
+| [LoadingIndicator](#loading-indicator) | Indicate that work is in progress when the total is unknown. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-loading-indicator.html) |
+| [ProgressBar](#progress-bar) | Show how much of a task is complete. | [Reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-progress-bar.html) |
 
 ## Rendered examples
 
-Images come from the compiled examples included with Strata.
-Expand an entry for its source, modifier and parent-scope guidance, or component tree.
+Each image shows the result of the Kotlin code below it.
 Menu and container backgrounds are modifiers on layout components.
 
 <a id="row"></a>
 
 ## Row
 
-Arrange siblings horizontally on one line.
+![Row example](../components/row.png)
 
-![Row headless showcase](../components/row.png)
+`Row` lays out its children from left to right. Set the gaps and vertical alignment for the whole row, then override alignment on individual children.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-row.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Row places an ordered sibling sequence on one horizontal main axis, with typed arrangement, spacing, default vertical alignment, and direct-child overrides.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -126,13 +118,11 @@ internal fun createRowShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Apply sizing, padding, backgrounds, and input to the Row. Use `spacing` and `horizontalArrangement` for sibling structure.
+Size, pad or paint the entire row with a modifier. Use `spacing` and `horizontalArrangement` to position children. Attach an input modifier to the row if the whole row should respond.
 
 ### Parent scope
 
-`RowScope` exposes vertical `align` and `weight` for direct children; the scope expires with its callback.
-
-</details>
+Direct children can use `RowScope.align` for vertical alignment and `weight` to share the remaining width. The scope expires when the callback returns.
 
 <details><summary>Component tree</summary>
 
@@ -144,27 +134,17 @@ Apply sizing, padding, backgrounds, and input to the Row. Use `spacing` and `hor
 
 </details>
 
-<details><summary>Image verification</summary>
-
-136 by 64 PNG; 136 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+136 by 64 PNG, 136 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="flow-row"></a>
 
 ## FlowRow
 
-Wrap horizontal siblings when the available width changes.
-
-![FlowRow headless showcase](../components/flow-row.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-flow-row.html)
-
-<details><summary>Usage and compiled example</summary>
+![FlowRow example](../components/flow-row.png)
 
 FlowRow wraps an ordered sibling sequence at the available width and arranges each row independently.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-flow-row.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -212,8 +192,6 @@ Use `fillMaxWidth()` to arrange rows across the available width; `horizontalSpac
 
 `FlowRow` evaluates a callback-lifetime `FlowRowScope` and exposes only vertical alignment parent data. Wrapping preserves its direct children's retained identity and focus without synthetic Row parents. It has no weight, row-count limit, implicit clipping, or truncation; with unbounded width it produces one row.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -226,27 +204,17 @@ Use `fillMaxWidth()` to arrange rows across the available width; `horizontalSpac
 
 </details>
 
-<details><summary>Image verification</summary>
-
-168 by 60 PNG; 168 by 60 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+168 by 60 PNG, 168 by 60 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="column"></a>
 
 ## Column
 
-Arrange siblings vertically.
+![Column example](../components/column.png)
 
-![Column headless showcase](../components/column.png)
+`Column` lays out its children from top to bottom. Set the gaps and horizontal alignment for the whole column, then override alignment on individual children.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-column.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Column places an ordered sibling sequence on one vertical main axis, with typed arrangement, spacing, default horizontal alignment, and direct-child overrides.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -283,13 +251,11 @@ internal fun createColumnShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Apply sizing, padding, backgrounds, and input to the Column. Use `spacing` and `verticalArrangement` for sibling structure.
+Apply sizing, padding, background and input modifiers to the column. Use `spacing` and `verticalArrangement` to position children.
 
 ### Parent scope
 
-`ColumnScope` exposes horizontal `align` and `weight` for direct children; the scope expires with its callback.
-
-</details>
+Direct children can use `ColumnScope.align` for horizontal alignment and `weight` to share the remaining height. The scope expires when the callback returns.
 
 <details><summary>Component tree</summary>
 
@@ -301,27 +267,17 @@ Apply sizing, padding, backgrounds, and input to the Column. Use `spacing` and `
 
 </details>
 
-<details><summary>Image verification</summary>
-
-120 by 64 PNG; 120 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+120 by 64 PNG, 120 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="stack"></a>
 
 ## Stack
 
-Overlap children intentionally within one rectangle.
+![Stack example](../components/stack.png)
 
-![Stack headless showcase](../components/stack.png)
+`Stack` places children in the same rectangle and draws them in declaration order. Align each overlay on both axes. For a single background behind a row of buttons, apply a background modifier to the row.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-stack.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Stack is the explicit overlay primitive: children share one content rectangle, receive two-axis alignment, and paint in declaration order. It is not a generic div-like container.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -362,13 +318,11 @@ internal fun createStackShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Use Stack only when children intentionally overlap. Ordinary sizing and background modifiers belong on the Stack; `StackScope.align` positions an individual overlay child without coordinate padding.
+Size the stack and give it a background with modifiers. Use `StackScope.align` to position an overlay at a corner or in the center.
 
 ### Parent scope
 
 `StackScope.align` positions direct overlays, which paint in declaration order.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -380,27 +334,17 @@ Use Stack only when children intentionally overlap. Ordinary sizing and backgrou
 
 </details>
 
-<details><summary>Image verification</summary>
-
-64 by 64 PNG; 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+64 by 64 PNG, 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="grid"></a>
 
 ## Grid
 
-Align repeated content in a fixed number of columns.
+![Grid example](../components/grid.png)
 
-![Grid headless showcase](../components/grid.png)
+`Grid` fills a fixed number of columns one row at a time. The widest child sets each column's width and the tallest child sets each row's height. An incomplete final row needs no placeholders.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-grid.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Grid assigns children row-major to a fixed column count, measures each column and row from its largest member, and supports an incomplete final row without placeholders.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -436,13 +380,11 @@ internal fun createGridShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Sizing, padding, and paint modifiers apply to the Grid. Fixed columns, independent horizontal and vertical spacing, and `GridScope.align` replace repeated Row declarations and per-cell coordinate padding.
+Apply size, padding and paint to the grid. Set gaps independently for rows and columns, and use `GridScope.align` to position a child inside its cell.
 
 ### Parent scope
 
 `GridScope.align` positions a direct child within its measured cell.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -461,27 +403,17 @@ Sizing, padding, and paint modifiers apply to the Grid. Fixed columns, independe
 
 </details>
 
-<details><summary>Image verification</summary>
-
-64 by 64 PNG; 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+64 by 64 PNG, 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="spacer"></a>
 
 ## Spacer
 
-Reserve an intentional gap or flexible space in a layout.
+![Spacer example](../components/spacer.png)
 
-![Spacer headless showcase](../components/spacer.png)
+A `Spacer` takes up space without drawing content of its own. It can separate groups, connect two milestones or fill the space left over in a row.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-spacer.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Spacer is an empty measurable primitive for genuine visual separators, connectors, and weighted empty regions; it carries no screen-specific meaning.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -519,13 +451,11 @@ internal fun createSpacerShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Sizing, weight, and paint modifiers give Spacer a deliberate empty footprint, such as a separator or progress connector; ordinary parent spacing and alignment should remain layout arguments rather than placeholder children.
+Give a spacer a size or weight and add a background for a visible separator. For a uniform gap between all children, set the parent's spacing.
 
 ### Parent scope
 
-No children or content scope; modifiers define its empty footprint.
-
-</details>
+A spacer has no children. Its modifiers determine how much room it takes.
 
 <details><summary>Component tree</summary>
 
@@ -538,27 +468,17 @@ No children or content scope; modifiers define its empty footprint.
 
 </details>
 
-<details><summary>Image verification</summary>
-
-160 by 64 PNG; 160 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+160 by 64 PNG, 160 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="observe"></a>
 
 ## Observe
 
-Update one retained region when explicitly supplied sources change.
+![Observe example](../components/observe.png)
 
-![Observe headless showcase](../components/observe.png)
+`Observe` updates one region when any of up to 22 typed `StateSource` values change. Use it to add or remove a child or change its layout or style. Compatible nodes with stable keys survive an update.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-observe.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Observe recomputes one region from up to 22 typed StateSource values, for conditional children or layout/style changes. Compatible keyed nodes survive reevaluation.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -607,9 +527,7 @@ Observe is one child of its containing layout. Apply weight, alignment, sizing, 
 
 ### Parent scope
 
-Content emits zero or one root inside the execution owner. Keep editing and navigation state outside reevaluation.
-
-</details>
+The callback runs on the execution owner and may emit zero or one root. Create editing and navigation state outside the callback so updates preserve it.
 
 <details><summary>Component tree</summary>
 
@@ -622,27 +540,17 @@ Content emits zero or one root inside the execution owner. Keep editing and navi
 
 </details>
 
-<details><summary>Image verification</summary>
-
-160 by 48 PNG; 160 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+160 by 48 PNG, 160 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="text"></a>
 
 ## Text
 
-Display labels, messages, or wrapped read-only text.
-
-![Text headless showcase](../components/text.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text.html)
-
-<details><summary>Usage and compiled example</summary>
+![Text example](../components/text.png)
 
 Text renders Unicode literals and composed text from the selected resource pack. Use `TextLayout.Multiline` for hard breaks, wrapping, line limits, and overflow.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text.html)
 
 ```kotlin
 import dev.s7a.strata.component.Stack
@@ -695,8 +603,6 @@ Single-line text clips to its allocation and keeps its complete label. Use `Text
 
 No children. Fixed and source-backed labels share font and geometry rules; source values commit at frame boundaries.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -706,27 +612,17 @@ No children. Fixed and source-backed labels share font and geometry rules; sourc
 
 </details>
 
-<details><summary>Image verification</summary>
-
-384 by 176 PNG; 192 by 88 logical viewport at GUI scale 2. [Image verification](#image-verification).
-
-</details>
+384 by 176 PNG, 192 by 88 logical viewport at GUI scale 2. [Image verification](#image-verification).
 
 <a id="text-field"></a>
 
 ## TextField
 
-Edit a single line of caller-owned text.
-
-![TextField headless showcase](../components/text-field.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-field.html)
-
-<details><summary>Usage and compiled example</summary>
+![TextField example](../components/text-field.png)
 
 TextField uses the 200 by 20 Minecraft EditBox sprites with Unicode scalar editing and inline IME composition.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-field.html)
 
 ```kotlin
 import dev.s7a.strata.component.Stack
@@ -766,13 +662,11 @@ internal fun createTextFieldShowcaseScreenDefinition(
 
 ### Modifiers
 
-Pointer, keyboard, committed-character, preedit, and focus modifiers run as active retained behavior around `TextField`; a consuming focused modifier overrides built-in editing. The `font: ResourceId` overload changes metrics and drawing together, including cursor placement and horizontal scrolling.
+A focused modifier can consume pointer, keyboard, committed-character, preedit or focus events before the editor handles them. The `font: ResourceId` overload uses the same font for drawing, cursor placement and horizontal scrolling.
 
 ### Parent scope
 
 Keep caller-owned `TextFieldState` inside its execution owner with a positive UTF-16 maximum length. Editing uses scalars, not grapheme clusters. Preedit stays separate until committed; it does not reproduce Minecraft's native IME popup.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -783,27 +677,17 @@ Keep caller-owned `TextFieldState` inside its execution owner with a positive UT
 
 </details>
 
-<details><summary>Image verification</summary>
-
-432 by 128 PNG; 216 by 64 logical viewport at GUI scale 2. [Image verification](#image-verification).
-
-</details>
+432 by 128 PNG, 216 by 64 logical viewport at GUI scale 2. [Image verification](#image-verification).
 
 <a id="text-area"></a>
 
 ## TextArea
 
-Edit multiline text inside a scrollable viewport.
-
-![TextArea headless showcase](../components/text-area.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-area.html)
-
-<details><summary>Usage and compiled example</summary>
+![TextArea example](../components/text-area.png)
 
 TextArea supports note editing and message drafts with multiline scalar navigation, inline IME composition, and independent scrolling.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-text-area.html)
 
 ```kotlin
 import dev.s7a.strata.component.Row
@@ -863,8 +747,6 @@ Choose `TextAreaViewport.Size` or `Lines` for a preferred size. Minecraft uses a
 
 One attached editor per owner-thread `TextAreaState`; reuse after detach is allowed. State stores LF text and a positive UTF-16 limit. `SemanticsRole.TextArea` and `Semantics.value` expose committed text; selection, clipboard, typed accessibility edit actions, and grapheme editing are unavailable.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -875,27 +757,17 @@ One attached editor per owner-thread `TextAreaState`; reuse after detach is allo
 
 </details>
 
-<details><summary>Image verification</summary>
-
-452 by 160 PNG; 226 by 80 logical viewport at GUI scale 2. [Image verification](#image-verification).
-
-</details>
+452 by 160 PNG, 226 by 80 logical viewport at GUI scale 2. [Image verification](#image-verification).
 
 <a id="button"></a>
 
 ## Button
 
-Present an action with activation supplied by modifiers.
-
-![Button headless showcase](../components/button.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-button.html)
-
-<details><summary>Usage and compiled example</summary>
+![Button example](../components/button.png)
 
 Button renders a label and enabled state. It owns no implicit focus or activation. In Strata, reusable input actions live in modifiers. An enabled Minecraft button uses its highlighted sprite for hover or focus supplied by a modifier such as `onActivate`.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-button.html)
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -944,8 +816,6 @@ Give `onActivate` and the button the same enabled value. The Boolean overload om
 
 The screen runtime installs its selected Minecraft profile only for the definition callback. Button has no child scope.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -955,27 +825,17 @@ The screen runtime installs its selected Minecraft profile only for the definiti
 
 </details>
 
-<details><summary>Image verification</summary>
-
-166 by 64 PNG; 166 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+166 by 64 PNG, 166 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="checkbox"></a>
 
 ## Checkbox
 
-Let the user toggle a boolean value.
+![Checkbox example](../components/checkbox.png)
 
-![Checkbox headless showcase](../components/checkbox.png)
+The caller supplies a Boolean state. `Checkbox` draws Minecraft's 20-pixel box and label, handles focused input and reports the checked state to accessibility tools.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-checkbox.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Checkbox reproduces the verified 20-pixel Minecraft checkbox surface, label spacing, focused input, checked semantics, and caller-owned boolean state.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Checkbox
@@ -1012,8 +872,6 @@ Use typed checked-change modifiers with caller-owned boolean state.
 
 No children. Retain `CheckboxState` inside its execution owner.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -1023,27 +881,17 @@ No children. Retain `CheckboxState` inside its execution owner.
 
 </details>
 
-<details><summary>Image verification</summary>
-
-166 by 36 PNG; 166 by 36 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+166 by 36 PNG, 166 by 36 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="cycle-button"></a>
 
 ## CycleButton
 
-Cycle through a finite set of choices.
+![CycleButton example](../components/cycle-button.png)
 
-![CycleButton headless showcase](../components/cycle-button.png)
+`CycleButton` displays one option at a time on a Minecraft button. Players can move forward or backward through the choices with a click, the mouse wheel or the keyboard.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-cycle-button.html)
-
-<details><summary>Usage and compiled example</summary>
-
-CycleButton reuses the verified button surface for a finite generic option sequence with forward, backward, wheel, and keyboard navigation.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.CycleButton
@@ -1092,8 +940,6 @@ Use `onCycle(state)` for a handler tied to this option set. `CycleButtonState.cr
 
 No children. Labels are snapshotted for the validated option set.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -1103,27 +949,17 @@ No children. Labels are snapshotted for the validated option set.
 
 </details>
 
-<details><summary>Image verification</summary>
-
-166 by 36 PNG; 166 by 36 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+166 by 36 PNG, 166 by 36 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="slider"></a>
 
 ## Slider
 
-Adjust a value within a bounded numeric range.
+![Slider example](../components/slider.png)
 
-![Slider headless showcase](../components/slider.png)
+`Slider` maps the caller's finite numeric range to a Minecraft track and handle. Its state normalizes values and can round them to discrete steps.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slider.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Slider reproduces Minecraft's profile-backed track and handle while normalizing finite numeric ranges and optional discrete steps in caller-owned state.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Slider
@@ -1160,8 +996,6 @@ Use typed value-change modifiers with caller-owned range and step state.
 
 No children. `SliderState` owns normalization and quantization.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -1171,27 +1005,17 @@ No children. `SliderState` owns normalization and quantization.
 
 </details>
 
-<details><summary>Image verification</summary>
-
-166 by 36 PNG; 166 by 36 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+166 by 36 PNG, 166 by 36 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="tab"></a>
 
 ## Tab
 
-Present an externally selected navigation option.
+![Tab example](../components/tab.png)
 
-![Tab headless showcase](../components/tab.png)
+`Tab` draws a Minecraft button with external selection semantics. The caller supplies the selected state and can mark it with an underline or custom indicator. Add a modifier for focus and activation.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tab.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Tab combines the verified button surface with external selection semantics and a reusable underline or caller-defined selected indicator, without encoding a particular screen's tab model or owning implicit focus and activation.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Row
@@ -1241,13 +1065,11 @@ internal fun createTabShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Selection is caller-owned data, while `Underline` or `Custom` controls its reusable selected-state presentation. Compose `onActivate(enabled)` for shared primary-pointer and focused Enter-or-Space activation; raw pointer actions remain ordinary event modifiers.
+Use `Underline` or `Custom` to mark the selected tab. Add `onActivate(enabled)` for the primary pointer button and for Enter or Space while focused. Use pointer modifiers for individual events.
 
 ### Parent scope
 
 `Tab` is a top-level extension on the active `UiScope`. A custom selected indicator appears when it emits exactly one nested root. The application owns selection and event actions.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -1259,27 +1081,17 @@ Selection is caller-owned data, while `Underline` or `Custom` controls its reusa
 
 </details>
 
-<details><summary>Image verification</summary>
-
-160 by 64 PNG; 160 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+160 by 64 PNG, 160 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="scroll-area"></a>
 
 ## ScrollArea
 
-Scroll content that extends beyond its viewport.
+![ScrollArea example](../components/scroll-area.png)
 
-![ScrollArea headless showcase](../components/scroll-area.png)
+`ScrollArea` clips its content and handles the mouse wheel. It draws the Minecraft menu list background and separators. Place a scrollbar separately if needed.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scroll-area.html)
-
-<details><summary>Usage and compiled example</summary>
-
-ScrollArea reproduces the verified Minecraft menu-list background, clipping, separators, and wheel behavior without owning or positioning a scrollbar.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -1313,13 +1125,11 @@ internal fun createScrollAreaShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Ordinary sizing and placement modifiers define only the clipped viewport. The shared `ScrollState` links optional external controls without forcing a scrollbar into the component tree.
+Size and position the clipped viewport with modifiers. Give a separate scrollbar the same `ScrollState` to keep the two in sync.
 
 ### Parent scope
 
-`ScrollArea` evaluates a callback-lifetime `UiScope` that emits exactly one content root; the caller owns the linked state and may omit a scrollbar.
-
-</details>
+The `UiScope` callback must emit exactly one content root. The scope expires when the callback returns. Keep the scroll state with the caller, even when there is no scrollbar.
 
 <details><summary>Component tree</summary>
 
@@ -1334,27 +1144,17 @@ Ordinary sizing and placement modifiers define only the clipped viewport. The sh
 
 </details>
 
-<details><summary>Image verification</summary>
-
-120 by 48 PNG; 120 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+120 by 48 PNG, 120 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="scrollbar"></a>
 
 ## Scrollbar
 
-Show and control the position of a shared scroll state.
+![Scrollbar example](../components/scrollbar.png)
 
-![Scrollbar headless showcase](../components/scrollbar.png)
+`Scrollbar` uses a tiled track. The size and position of its thumb reflect the visible fraction of the content and the current scroll offset.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-scrollbar.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Scrollbar reproduces the verified tiled track and proportional thumb while remaining an independently placed observer of shared scroll metrics.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -1392,13 +1192,11 @@ internal fun createScrollbarShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Sizing and parent placement modifiers position `Scrollbar` independently from its viewport; sharing `ScrollState` is the only link required.
+Place the bar anywhere in the layout and share its `ScrollState` with the viewport.
 
 ### Parent scope
 
-An independent leaf observing caller-owned `ScrollState`; disposal releases that observation.
-
-</details>
+A scrollbar has no children. Disposal stops observation of the caller's `ScrollState`.
 
 <details><summary>Component tree</summary>
 
@@ -1417,27 +1215,17 @@ An independent leaf observing caller-owned `ScrollState`; disposal releases that
 
 </details>
 
-<details><summary>Image verification</summary>
-
-94 by 48 PNG; 94 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+94 by 48 PNG, 94 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="virtual-list"></a>
 
 ## VirtualList
 
-Build only the visible rows of a large or loadable list.
-
-![VirtualList headless showcase](../components/virtual-list.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-virtual-list.html)
-
-<details><summary>Usage and compiled example</summary>
+![VirtualList example](../components/virtual-list.png)
 
 VirtualList retains only visible fixed-height rows plus bounded overscan, supports prepended and appended loading, and can jump by index or stable key.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-virtual-list.html)
 
 ```kotlin
 import dev.s7a.strata.component.Stack
@@ -1477,9 +1265,7 @@ Omit `viewportSize` to fill bounded axes, including height assigned by a Column'
 
 ### Parent scope
 
-`VirtualList` evaluates row callbacks only for visible rows plus bounded overscan; stable keys preserve retained identity while the caller owns source and navigation state.
-
-</details>
+Row callbacks run for the visible rows and a bounded number of nearby rows. Give each row a stable key to preserve identity. The caller supplies the data and navigation state.
 
 <details><summary>Component tree</summary>
 
@@ -1489,27 +1275,17 @@ Omit `viewportSize` to fill bounded axes, including height assigned by a Column'
 
 </details>
 
-<details><summary>Image verification</summary>
-
-120 by 48 PNG; 120 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+120 by 48 PNG, 120 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="selection-list"></a>
 
 ## SelectionList
 
-Select entries in a virtualized list.
-
-![SelectionList headless showcase](../components/selection-list.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-selection-list.html)
-
-<details><summary>Usage and compiled example</summary>
+![SelectionList example](../components/selection-list.png)
 
 SelectionList adds caller-owned selection and typed change actions to virtual rows.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-selection-list.html)
 
 ```kotlin
 import dev.s7a.strata.component.SelectionList
@@ -1550,9 +1326,7 @@ Compose row visuals and use `onSelectionChange(selection)` for a handler tied to
 
 ### Parent scope
 
-`SelectionList` wraps visible virtual rows with generic selection semantics and press handling while leaving each row's single content root to the caller.
-
-</details>
+Supply one content root per visible row. The list handles presses and exposes the row's selection state.
 
 <details><summary>Component tree</summary>
 
@@ -1562,27 +1336,17 @@ Compose row visuals and use `onSelectionChange(selection)` for a handler tied to
 
 </details>
 
-<details><summary>Image verification</summary>
-
-120 by 48 PNG; 120 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+120 by 48 PNG, 120 by 48 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="image"></a>
 
 ## Image
 
-Display an immutable image or a region of that image.
-
-![Image headless showcase](../components/image.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-image.html)
-
-<details><summary>Usage and compiled example</summary>
+![Image example](../components/image.png)
 
 Image maps immutable pixels or a resource to the allocated rectangle using nearest sampling. An unavailable image or invalid region leaves the area transparent.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-image.html)
 
 ```kotlin
 import dev.s7a.strata.component.Column
@@ -1636,9 +1400,7 @@ Use Image as a child; use `imageBackground` to paint the same resource behind a 
 
 ### Parent scope
 
-No children. The description retains detached pixels, not a mapped Minecraft resource.
-
-</details>
+An image has no children. It retains a copy of the pixels independent of the mapped Minecraft resource.
 
 <details><summary>Component tree</summary>
 
@@ -1649,27 +1411,17 @@ No children. The description retains detached pixels, not a mapped Minecraft res
 
 </details>
 
-<details><summary>Image verification</summary>
-
-64 by 64 PNG; 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+64 by 64 PNG, 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="canvas"></a>
 
 ## Canvas
 
-Present frames from an external renderer or image producer.
+![Canvas example](../components/canvas.png)
 
-![Canvas headless showcase](../components/canvas.png)
+`Canvas` shows CPU frames or native drawing from an external renderer. Your application decodes and draws each frame. Strata places the canvas and manages its attachment to the source.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-canvas.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Canvas displays external CPU frames or native drawing in an input-passive rectangle. The application owns decoding and rendering; Strata owns placement and attachment lifetimes.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Canvas
@@ -1724,13 +1476,11 @@ internal fun createCanvasShowcaseScreenDefinition(): UiDefinition {
 
 ### Modifiers
 
-Request a positive logical `size`. The source stretches to the allocation with nearest sampling, and changes to source pixel extent only repaint that destination. Canvas is input-passive. Compose `onCapturedPointerEvent` to forward unclamped local logical pointer coordinates, and use ordinary focus and keyboard modifiers only when the application needs them.
+Set a positive logical `size`. Nearest sampling stretches the source to the allocation. A change in pixel dimensions repaints that area without resizing it. Canvas ignores input by default. `onCapturedPointerEvent` forwards unclamped local logical coordinates. Add focus and keyboard modifiers if the application needs them.
 
 ### Parent scope
 
-No children. Each attachment observes its source without owning it. Native factories need the matching runtime; portable capture requires a snapshot matching the presented generation and extent. See the Canvas guide for lease and capture contracts.
-
-</details>
+A canvas has no children. Each attachment observes the source and leaves ownership with the caller. Native factories require the matching runtime. Portable capture needs a snapshot with the same generation and extent as the displayed frame.
 
 <details><summary>Component tree</summary>
 
@@ -1741,27 +1491,17 @@ No children. Each attachment observes its source without owning it. Native facto
 
 </details>
 
-<details><summary>Image verification</summary>
-
-96 by 64 PNG; 96 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+96 by 64 PNG, 96 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="tiled-image"></a>
 
 ## TiledImage
 
-Navigate large maps or images supplied as independent tiles.
-
-![TiledImage headless showcase](../components/tiled-image.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tiled-image.html)
-
-<details><summary>Usage and compiled example</summary>
+![TiledImage example](../components/tiled-image.png)
 
 TiledImage displays maps, scans, or schematics from independently revisioned immutable tiles, observing only a bounded visible set and coarser fallbacks.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-tiled-image.html)
 
 ```kotlin
 import dev.s7a.strata.component.PanZoomState
@@ -1875,8 +1615,6 @@ Set a positive preferred `size` for the clipped viewport, keep navigation in cal
 
 `TiledImageScope.atContentPosition` anchors fixed-size children using fixed or source-backed coordinates. Marker movement changes placement without changing tile identities. The source fixes bounds and levels; attachment replacement or detach closes observations, not the source.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -1887,27 +1625,17 @@ Set a positive preferred `size` for the clipped viewport, keep navigation in cal
 
 </details>
 
-<details><summary>Image verification</summary>
-
-112 by 88 PNG; 112 by 88 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+112 by 88 PNG, 112 by 88 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="slot"></a>
 
 ## Slot
 
-Show an inventory slot bound to a typed slot source.
+![Slot example](../components/slot.png)
 
-![Slot headless showcase](../components/slot.png)
+A `Slot` uses Minecraft's 18 by 18 hit region and 24 by 24 back-item-front highlight order. A bound slot reads the current `ItemStack` and sends interactions through the active container menu.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-slot.html)
-
-<details><summary>Usage and compiled example</summary>
-
-Slot reproduces the native 18 by 18 hit region and 24 by 24 back-item-front highlight order; its binding overload polls real ItemStack state and delegates interaction through Minecraft's active container menu.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.Slot
@@ -1942,13 +1670,11 @@ internal fun createSlotShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-A native item needs at least 18 by 18 pixels and a live menu binding. A smaller or unavailable slot skips native drawing and input. `Slots.playerInventory(index)` binds player storage, `Slots.container(index)` addresses logical storage exposed by chests, ender chests, furnaces, and custom server menus, and `Slots.activeMenu(index)` remains the raw-menu escape hatch; the optional-content overload remains portable for custom item visuals.
+A native item needs a live binding and at least 18 by 18 pixels. Smaller or unavailable slots skip native drawing and input. `Slots.playerInventory(index)` selects player storage. `Slots.container(index)` addresses logical storage in a chest, ender chest, furnace or custom menu. Use `Slots.activeMenu(index)` for a raw menu index. The portable overload accepts custom content.
 
 ### Parent scope
 
 `Slot` is a member extension on the active `UiScope`. Its optional callback emits at most one 16 by 16 content root, while its bound overload obtains the version platform implicitly and retains no public Minecraft type.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -1959,27 +1685,17 @@ A native item needs at least 18 by 18 pixels and a live menu binding. A smaller 
 
 </details>
 
-<details><summary>Image verification</summary>
-
-64 by 64 PNG; 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+64 by 64 PNG, 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="player-head"></a>
 
 ## PlayerHead
 
-Display a player's skin face and hat layers.
+![PlayerHead example](../components/player-head.png)
 
-![PlayerHead headless showcase](../components/player-head.png)
+`PlayerHead` uses face-then-hat rendering. `PlayerHeadScale` draws each skin texel at an integer scale. The deprecated size overload can interpolate between texels.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-player-head.html)
-
-<details><summary>Usage and compiled example</summary>
-
-PlayerHead provides face-then-hat rendering from a skin. Prefer `PlayerHeadScale` for equal integer-sized texels; the deprecated arbitrary-size overload interpolates when needed.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.PlayerHead
@@ -2020,8 +1736,6 @@ Use `PlayerHeadScale(1)` for an 8 by 8 head, or a larger positive factor. Apply 
 
 `Pixels` retains a detached skin. `CurrentPlayer`, `Name`, and `Uuid` defer asynchronous lookup to attachment, which owns its release.
 
-</details>
-
 <details><summary>Component tree</summary>
 
 ```text
@@ -2031,27 +1745,17 @@ Use `PlayerHeadScale(1)` for an 8 by 8 head, or a larger positive factor. Apply 
 
 </details>
 
-<details><summary>Image verification</summary>
-
-64 by 64 PNG; 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+64 by 64 PNG, 64 by 64 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="loading-indicator"></a>
 
 ## LoadingIndicator
 
-Show that work is in progress when no completion value is available.
-
-![LoadingIndicator headless showcase](../components/loading-indicator.png)
-
-[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-loading-indicator.html)
-
-<details><summary>Usage and compiled example</summary>
+![LoadingIndicator example](../components/loading-indicator.png)
 
 LoadingIndicator displays the profile's discrete loading animation using host frame time.
 
-### Compiled example
+[API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-loading-indicator.html)
 
 ```kotlin
 import dev.s7a.strata.component.LoadingIndicator
@@ -2079,13 +1783,11 @@ internal fun createLoadingIndicatorShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Position it with layout modifiers; host time advances the animation without application timer state.
+Use layout modifiers for placement. The host clock drives the animation, so the application needs no timer.
 
 ### Parent scope
 
 No children. The retained node invalidates only when its animation cell changes.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -2096,27 +1798,17 @@ No children. The retained node invalidates only when its animation cell changes.
 
 </details>
 
-<details><summary>Image verification</summary>
-
-32 by 24 PNG; 32 by 24 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+32 by 24 PNG, 32 by 24 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 <a id="progress-bar"></a>
 
 ## ProgressBar
 
-Show progress toward a known completion value.
+![ProgressBar example](../components/progress-bar.png)
 
-![ProgressBar headless showcase](../components/progress-bar.png)
+`ProgressBar` uses the bundle border and separate partial and completed fills. The nine-slice sprites keep their two-pixel edges. The bar reports read-only progress to accessibility tools.
 
 [API reference](https://gh.s7a.dev/strata/api/dev.s7a.strata.component/-progress-bar.html)
-
-<details><summary>Usage and compiled example</summary>
-
-ProgressBar uses the reusable bundle progress border, partial fill, and completed fill with their native two-pixel nine-slice borders and exposes read-only progress semantics.
-
-### Compiled example
 
 ```kotlin
 import dev.s7a.strata.component.ProgressBar
@@ -2144,13 +1836,11 @@ internal fun createProgressBarShowcaseScreenDefinition(): UiDefinition =
 
 ### Modifiers
 
-Position it with layout modifiers; the active profile supplies fill, completed-fill, and border sprites.
+Position the bar with layout modifiers. The active profile supplies the border and the two fill sprites.
 
 ### Parent scope
 
 No children. The profile resolves resource-pack sprites before retaining their pixels.
-
-</details>
 
 <details><summary>Component tree</summary>
 
@@ -2161,18 +1851,15 @@ No children. The profile resolves resource-pack sprites before retaining their p
 
 </details>
 
-<details><summary>Image verification</summary>
-
-116 by 28 PNG; 116 by 28 logical viewport at GUI scale 1. [Image verification](#image-verification).
-
-</details>
+116 by 28 PNG, 116 by 28 logical viewport at GUI scale 1. [Image verification](#image-verification).
 
 ## Image verification
 
-Each image is the complete frame of its compiled dedicated `UiDefinition`, sampled at the stated physical density without upscaling or cropping.
-Generation renders these definitions with the headless runtime and explicit Minecraft assets without starting Minecraft or creating a GPU context.
-Animated examples use the frame at time zero; the independent native check accepts a complete supported animation phase.
+Each PNG shows the full frame of its `UiDefinition` at the listed GUI scale.
+The headless renderer draws it from Minecraft assets without starting Minecraft or creating a GPU context.
+It preserves the original size and captures animations at time zero.
+The separate in-game check accepts a complete frame from any supported animation phase.
 
-The [headless render receipt](../components/headless-render.properties) records source, asset, viewport, and image hashes.
-The separate [native parity receipt](../evidence/minecraft-26.3-parity.properties) records loaded-game comparisons.
-See [documentation maintenance](../development/documentation.md) for regeneration and acceptance tasks.
+The [headless render receipt](../components/headless-render.properties) records source, asset, viewport and image hashes.
+The [native parity receipt](../evidence/minecraft-26.3-parity.properties) records comparisons with the running game.
+[Documentation maintenance](../development/documentation.md) explains how to regenerate and check the images.

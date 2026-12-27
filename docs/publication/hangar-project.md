@@ -2,29 +2,23 @@
 
 # Strata
 
-Build custom Minecraft interfaces that connect Paper, Folia, and Velocity plugins with a Fabric client mod.
-Plugin code owns screen state and handles player actions, while the matching Strata Fabric runtime renders the interface on the client.
+Strata lets Paper, Folia, and Velocity plugins open screens and HUDs on a player's Fabric client.
+Your plugin defines the interface, keeps its state and handles input.
+The client draws each frame.
 
-[![Strata: compose player rows, size the list, and link a scrollbar](https://raw.githubusercontent.com/sya-ri/strata/master/docs/readme-demo/demo.gif)](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md)
+[![Kotlin layout code beside a scrolling list of player names, roles and Invite buttons](https://raw.githubusercontent.com/sya-ri/strata/master/docs/readme-demo/demo.gif)](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md)
 
-[Still frames](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md) show how to build the player list in [ScrollPlayersExample.kt](https://github.com/sya-ri/strata/blob/master/integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt).
-
-## Plugin and Mod integration
-
-- Compose layouts, text, buttons, inputs, scrolling content, images, and native inventory bindings.
-- Keep application state in plugin code and receive typed input events from the client.
-- Extend the UI with matching plugin and client Mod components.
-- On Folia, screen updates and handlers follow the player's owning region.
+The [walkthrough](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md) shows how to align the Invite buttons and link a scrollbar to the list in [ScrollPlayersExample.kt](https://github.com/sya-ri/strata/blob/master/integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt).
 
 ## Installation
 
-Choose the Paper download for Paper or Folia servers, or the Velocity download for a proxy, and place it in that platform's `plugins` directory.
-Players need the Strata Fabric runtime for their exact Minecraft version, Fabric API, and Fabric Language Kotlin.
-Use the same Strata release on the client and server or proxy.
-Vanilla clients cannot render Strata screens.
+1. Put the Strata Paper JAR in `plugins/` on Paper or Folia, or the Velocity JAR in `plugins/` on the proxy. Install it where the plugin opens the screen.
+2. Each player needs the Strata Fabric Mod for their exact Minecraft version, Fabric API and Fabric Language Kotlin. Use the same Strata release on both ends.
 
-Strata is a developer library; another plugin or Mod defines the screens and application behavior.
-See the integration guides for consumer dependencies and examples.
+Vanilla clients cannot render Strata screens.
+Installing Strata by itself adds no menus.
+The example plugins below open a counter where you can type your name and click a button to change the greeting.
+On Folia, the player's region handles input and screen updates.
 
 ## Documentation
 
@@ -33,7 +27,9 @@ See the integration guides for consumer dependencies and examples.
 - [Component catalog](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
 - [Minecraft compatibility](https://github.com/sya-ri/strata/blob/master/docs/reference/compatibility.md)
 - [Dokka API reference](https://gh.s7a.dev/strata/)
-- [Source and issue tracker](https://github.com/sya-ri/strata)
+- [Source repository](https://github.com/sya-ri/strata)
+- [Issue tracker](https://github.com/sya-ri/strata/issues)
 
 Licensed under MIT.
-Generative AI substantially assisted implementation, tests, documentation, and release-page text; the maintainer directs the design and validates release artifacts through the public test suite.
+Generative AI substantially assisted implementation, tests, documentation, and release-page text.
+The maintainer directs the design and validates release artifacts through the public test suite.

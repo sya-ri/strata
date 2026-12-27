@@ -150,7 +150,7 @@ internal object ShowcasePipeline {
         frames["screen.${scenario.screen.slug}"] = frame
         return ShowcaseOutput.Screen(
             scenario.screen,
-            ShowcaseScreenMarkdown.section(scenario, region.source),
+            region.source,
             png,
         )
     }

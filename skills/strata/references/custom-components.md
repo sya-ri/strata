@@ -2,21 +2,18 @@
 
 # Custom components
 
-Downstream Mods and plugins may create purpose-specific components as ordinary `UiScope` extension functions.
-An energy gauge, social-entry row, advancement graph, machine controller, or application settings section belongs downstream when its meaning is specific to that product.
+An energy gauge or player row can be a `UiScope` extension in the Mod or plugin that uses it.
+It needs no registration.
 
-Admit a component to Strata's standard built-ins only when all of these are true:
-
-- it has one focused UI responsibility;
-- it has at least two natural independent use cases;
-- it does not encode one screen or application-domain model;
-- composition from existing primitives is insufficient.
+For a proposed Strata built-in, check that it has one UI responsibility and at least two independent uses.
+Keep screen-specific models in the application.
+Before adding a primitive, show why a composition of the existing controls cannot provide the behavior.
 
 ## Compiled downstream composition
 
-The frame receives a content lambda and owns only its shared structure.
-Its caller owns screen selection and passes the appropriate application content; branches for loading, empty, error, and ready remain valid inside that application.
-Apply the caller's modifier once to the frame root; internal decoration uses its own modifiers.
+The caller chooses which screen to show and supplies its content to the frame.
+A screen can branch on loading, empty, error and ready states.
+The frame applies the caller's modifier once to its root and keeps its own decoration on internal elements.
 
 ```kotlin
 import dev.s7a.strata.component.Column

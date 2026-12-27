@@ -1,13 +1,15 @@
 # Build a screen that keeps its input
 
-Create a waypoint editor with a focused text field, a **Save** button that requires a name and a **Cancel** button that discards the draft.
-[Run the form on a Fabric client](#open-on-the-local-client) or start with the simpler [counter exercise](../tutorials/first-interface.md) in your browser.
+In this waypoint editor, **Save** stays disabled until the player enters a name.
+**Cancel** closes the form and discards the draft.
+You can [run the form on a Fabric client](#open-on-the-local-client) or try the [counter exercise](../tutorials/first-interface.md) in your browser.
 
 ## Declare and open a screen
 
-Create the draft once per editing session, or [keep it with the caller](#own-component-state) if the player should be able to resume it later.
-Read its value inside `UiDefinition` so Strata can update the controls when the player edits it.
-Put the three parts of the form inside one root `Column`.
+The factory creates a fresh `draft` for each opening.
+The text field gets focus when the form appears.
+A single `Column` holds the prompt, field and actions.
+To let the player resume editing later, [keep the draft with the caller](#own-component-state).
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -59,18 +61,17 @@ internal fun waypointEditor(onSave: (String) -> Unit): UiDefinition {
 }
 ```
 
-The two reads of `draft.value` serve different purposes.
-The first supplies the enabled flag when Strata evaluates the screen.
-The second gets the latest committed name at the moment of activation.
-[Consecutive input events can arrive between frames](../explanation/how-screens-update.md#two-inputs-can-arrive-between-frames), so a previously enabled button still checks that the name is usable.
+`canSave` reads `draft.value` during declaration, so a committed edit can enable or disable the button.
+[Two inputs can arrive between frames](../explanation/how-screens-update.md#two-inputs-can-arrive-between-frames).
+If the player deletes the name and immediately presses **Save**, the button may still be enabled.
+The handler reads the latest text and checks it again before calling `onSave`.
 
 The 164-pixel field matches the two 80-pixel buttons and their four-pixel gap.
 For narrower layouts, [let the buttons wrap](layout.md#flowrow-wrapping).
-The constructor title supplies the narration name.
-The visible prompt comes from `Text`.
-Omit the title to use Strata's translated default.
+The `UiDefinition` title supplies the narration name and defaults to Strata's translated title.
+`Text` draws the prompt the player sees.
 The default presentation is a screen.
-Set `pausesGame = true` to request pausing during screen presentation.
+Set `pausesGame = true` to request a pause while the screen is open.
 
 ### Open on the local client
 
@@ -86,8 +87,7 @@ The runtime supplies the active resources and returns a `UiSession` for the open
 4. Call the factory again, enter a different name and choose **Cancel**.
    The callback never runs.
 
-Replace the print call with your own save operation.
-For a slow save, [keep the screen open to show progress](#observe-changing-regions).
+For a slow save, replace the print call with a request and [keep the screen open to show progress](#observe-changing-regions).
 
 Each definition can open once.
 Use `open()` when the presenter and thread are known, or inspect the result of `tryOpen()` when opening is optional.
@@ -107,8 +107,7 @@ After opening, use `session.close()`.
 
 ### Open on another host
 
-Use the same factory in the opening callback for your host.
-This creates an independent draft on the execution owner responsible for that player's UI.
+Calling the factory in the host's opening callback gives each player an independent draft on the thread or region that manages their UI.
 
 | Host | Where to create the definition |
 | --- | --- |
@@ -123,18 +122,17 @@ The Fabric client handles typing and drawing.
 
 ## Own component state
 
-Choose the lifetime of each value before writing the layout.
+The location of `TextFieldState` determines when a draft disappears.
+Creating it inside the declaration can replace the editor's state on the next update.
+The factory above creates it once per opening.
+To resume an unfinished draft, keep the object with the caller on the same execution owner and pass it to each new definition.
 
-- To reset on each opening, construct the state in the factory, as with `draft`.
-- To restore an unfinished draft on reopening, keep the `TextFieldState` with the caller on the same owner and pass it into each new definition.
-- To keep a value after a row or branch disappears, store it outside that branch.
-  For reorderable items, give each direct child a stable `ElementKey` based on the item ID.
+To preserve edits when a row disappears, store them outside the conditional branch that displays the row.
+When rows can move, give each direct child a stable `ElementKey` based on the item ID.
 
-A declaration can run repeatedly.
-Creating the draft inside it can replace the editor's state on the next update.
-Keep declaration, measurement, placement and painting free of state writes.
-Use an event handler to change state and let Strata evaluate the affected content again.
-The callback's `UiScope` is valid only during that invocation.
+Change state in event handlers.
+Declaration, measurement, placement and painting must remain free of state writes.
+A `UiScope` is valid only while the declaration runs.
 
 | Value you need | Keep outside the declaration | How to use it |
 | --- | --- | --- |
@@ -144,28 +142,24 @@ The callback's `UiScope` is valid only during that invocation.
 | A linked scrollbar | `ScrollState`, or the editor's `TextAreaState.scrollState` | Give the [viewport and bar](scrolling.md#link-a-scrollbar) the same state. |
 | A map's center and zoom | `PanZoomState` | Share it with [tiled images](tiled-images.md) and navigation controls. |
 
-The waypoint editor reads `draft.value` during declaration because the button needs to react to every committed edit.
-When only the save action needs the name, reading the value inside that action avoids subscribing the whole form.
+If only the save action needs the name, reading `draft.value` inside the handler avoids subscribing the whole form.
 Changing an ordinary captured Kotlin variable alone cannot schedule a UI update.
 For the effect of conditional reads, equal assignments and row keys, see [how screens update](../explanation/how-screens-update.md).
 
 ### If the form stays blank or shows old controls
 
-Keep one root even when a condition hides every field.
-Use a stable outer `Column` with the condition inside it.
+Even when a condition hides every field, the declaration needs one root.
+A `Column` with the condition inside it keeps that root in place.
 Check for repeated sibling keys and [invalid component arguments](authoring-checks.md#invalidcomponentargument), such as a zero button width.
 For these rejected declarations, the screen keeps the previous valid tree and its actions, or stays empty until the first valid declaration.
 Exceptions thrown by your own code follow the host's failure path.
 
 ## Observe changing regions
 
-Use a [`StateSource`](../reference/state-sources.md) when another owner publishes data.
-For example, a background task can publish whether a save is in progress.
-Choose the narrowest place that needs the value.
-
-1. For an existing source-backed parameter, pass the source directly, as in `Text(status)`.
-2. For a derived value, create a reusable projection such as `val enabled = saving.map { it.not() }` before returning the definition.
-3. For a change to the set of children, put the conditional content in `Observe`.
+A background save task can publish its busy flag through a [`StateSource`](../reference/state-sources.md).
+Pass a source directly to a parameter that accepts one, as in `Text(status)`.
+`val enabled = saving.map { it.not() }` derives the button's enabled flag before the factory returns the definition.
+If the value determines which children appear, wrap the conditional content in `Observe`.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -192,9 +186,8 @@ internal fun saveProgress(saving: StateSource<Boolean>, requestSave: () -> Unit)
 }
 ```
 
-Here the publisher controls the busy flag.
-The handler should start the operation promptly and guard against duplicate requests while the next update is pending.
-The screen stays open to show progress.
+While `saving` is true, **Save** is disabled and **Saving...** appears.
+The publisher controls that flag, so `requestSave()` should start work promptly and guard against duplicate requests before the next update.
 The [compiled messaging example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/ReactiveScreenExample.kt) also binds the label and a list directly to sources.
 
 An `Observe` occupies one child position even when its content is empty.
@@ -203,17 +196,16 @@ Emit one root, wrapping siblings in a layout, or emit nothing to hide the conten
 Zero or multiple roots produce an empty region whose natural size is zero, subject to its parent's constraints.
 A parent can still reserve space for it through spacing or an exact allocation.
 
-Keep the source and its projections stable.
-Reading a single snapshot into a literal loses future updates.
+Reuse the source and its projections across updates.
+A literal copied from a snapshot will never receive later values.
 An `Observe` callback can read local state and observe up to 22 sources in argument order.
 Group fields that must agree in one immutable snapshot because independent sources can advance separately.
 
 ## Add actions and focus
 
-The waypoint form gives initial focus to the input field.
+The waypoint form gives initial focus to the input field and uses `canSave` in two places.
 `Button(enabled = canSave)` controls the appearance and semantics of **Save**.
-`Modifier.onActivate(canSave)` controls pointer and keyboard activation.
-Supply the same flag to both.
+`Modifier.onActivate(canSave)` applies the same condition to pointer and keyboard input.
 See [activation](modifiers.md#activation) for keyboard behavior and [focus traversal](modifiers.md#keyboard-focus-and-text-input) for Tab order.
 
 Inside `onActivate`, `this` is the session delivering the event.
@@ -224,7 +216,7 @@ Wrap an existing parameterless function in `onActivate { handler() }` and qualif
 
 For an editor that can stay on screen while the player walks, give a button `Modifier.onActivate { switch(UiPresentation.Hud) }`.
 The session keeps its tree, text and scrolling state.
-Switching releases keyboard focus, pointer capture and forwarded gameplay keys.
+The switch releases keyboard focus, pointer capture and forwarded gameplay keys.
 Switching the current screen to a HUD returns to gameplay and leaves unrelated native screens alone.
 
 A HUD starts passive.
@@ -248,8 +240,8 @@ Set `presentation = UiPresentation.Hud` on the definition for an overlay that fo
 To keep an existing editor's draft while returning to gameplay, [switch its presentation](#switch-presentation-and-close).
 Set `visibility = UiVisibilityPolicy(screens = mapOf(UiScreenKind.Chat to UiVisibility.KeepVisible))` to keep it visible while chat is open.
 
-For a particular screen, assign a category such as `UiCategory(ResourceId("example", "map"))` and use that category in the HUD's `categories` rules.
-A category match wins over the screen kind (`Strata`, `Inventory`, `Chat`, `Pause` or `Other`), followed by the default rule.
+To target one screen, assign it a category such as `UiCategory(ResourceId("example", "map"))` and add that category to the HUD's `categories` rules.
+Strata checks the category first, then the screen kind (`Strata`, `Inventory`, `Chat`, `Pause` or `Other`), then the default rule.
 With no ordinary screen, the HUD remains visible.
 
 | Policy | Effect while another screen is open |

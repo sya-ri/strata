@@ -2,7 +2,7 @@
 
 The [industrial controller](../../../docs/examples/screens.md#screen-industrial) and [power milestones](../../../docs/examples/screens.md#screen-progress) share an original set of pixel art.
 The [four textures](../../shared/minecraft-fabric/lifecycle/gui-extractor/src/gametest/resources/assets/strata_test/textures/gui/) are ordinary Mod resources.
-The samples use the PNGs. Editing the recipes is optional and requires no change to the build.
+The samples load the PNGs directly, so editing the recipes is optional and requires no build changes.
 
 | Lilac paint recipe | Display size | What to check |
 | --- | --- | --- |
@@ -13,12 +13,14 @@ The samples use the PNGs. Editing the recipes is optional and requires no change
 
 ## Review at game size
 
-Check each symbol in the player's task, on its frame and next to its neighbors. Can a returning player pick out the next goal?
-Then hide the label to isolate the drawing. Check whether the wheel looks like a flat panel or the pipe appears to float.
-Look for lost gaps, an uneven step in a diagonal, a weak outline or a label that covers the artwork.
-Compare both the first impression and the exact connections.
-Only the gear's silhouette needs quarter-turn symmetry. Its lighting still comes from the upper left.
-The arrow sits on a light face. Check contrast again if moving it to a darker surface.
+At game size, can a returning player pick out the next goal from the symbols on the panel?
+Check the symbols with their neighbors and labels in place, then hide the labels.
+A gap under the pipe can disappear at this size, or the wheel can look like a flat panel.
+Look for a floating pipe, uneven diagonals, weak outlines and labels covering the artwork.
+
+Only the gear's silhouette needs quarter-turn symmetry.
+Its lighting still comes from the upper left.
+The arrow sits on a light face, so check its contrast again if you move it to a darker surface.
 
 The power reading, storage gauge, labels and live slots are separate components.
 The slot background follows the same bounds as its input target, including when a resource pack changes a texture.
@@ -27,7 +29,7 @@ A neutral panel leaves enough room to read the inventory without artwork underne
 ## Check a change
 
 Run these commands from the repository root with a Lilac CLI that supports `paint`.
-Use a new path for drafts. Compare the candidate at game scale before replacing any resource.
+Save drafts to a new path and compare them at game scale before replacing any resource.
 
 ```sh
 recipes=integration/docs/artwork
@@ -38,7 +40,7 @@ do
 done
 ```
 
-If `lilac silhouette --help` is available, the two optional guides also check the shape claims.
+If `lilac silhouette --help` is available, you can also check the gaps and connections defined in the two guides.
 
 ```sh
 lilac silhouette "$textures/coal_generator.png" --guide "$recipes/coal_generator.shape.json"
@@ -53,6 +55,7 @@ If the palette changes, update these selections before judging the geometry.
 The rectangles use the texture's coordinates and exclude their right and bottom edges.
 Each standalone emblem is centered in its own crop.
 The machine's flue and wheel sit off the centerline, so only the entire assembly has a centering constraint.
-An exact match to a recipe proves the pixels were reproduced. Shape checks test only the declared properties.
-Review the actual placement and smaller variants even when both checks pass.
+
+The recipe checks pixel reproduction and the guides check only the shapes they describe.
+Review placement and smaller variants in the game even when both checks pass.
 Follow [showcase generation and native checks](../../../docs/development/documentation.md) after replacing a recipe and its texture.

@@ -13,19 +13,20 @@ internal object StrataReactiveSkillMarkdown {
     ): String =
         """### StateSource extensions
 
-Import `dev.s7a.strata.state.map` to derive a read-only source. Retain projections outside reevaluation; direct component inputs observe them automatically and suppress equal mapped results. Transformations must be pure and inexpensive. Ordinary subscriptions retain the source's revision and close contracts.
+Import `dev.s7a.strata.state.map` to derive a read-only source.
+Create the projection once outside reevaluation and keep the transformation pure and inexpensive.
+A component observes the projection directly and skips equal mapped results.
+Ordinary subscriptions still receive each revision and follow the original source's close contract.
 
 ```kotlin
 ${signatures.stateExtensions.values.flatten().joinToString("\n")}
 ```
 
-<details><summary>Compiled extension fingerprints</summary>
+Compiled extension fingerprints
 
 ```text
 ${stateExtensions.values.flatten().joinToString("\n")}
-```
-
-</details>"""
+```"""
 
     /**
      * Renders reactive authoring choices and counterexamples around the compiled API-only example.
@@ -35,21 +36,27 @@ ${stateExtensions.values.flatten().joinToString("\n")}
 
 ## Choose the smallest reactive boundary
 
-1. Fixed value: pass a literal.
-2. Existing `StateSource`: pass it directly to the supported argument.
-3. Transformed display: retain `source.map { ... }` outside reevaluated content and pass that projection directly.
-4. External-source-driven structural addition, removal, or switching: use a narrow `Observe` (one through 22 typed sources).
-5. Retain editor, selection, and scrolling state outside every observed callback.
-6. Large histories: use `VirtualList` with stable keys and retained navigation state.
+For a fixed label, pass a literal.
+If the label already comes from a `StateSource`, pass the source directly to the supported argument.
+To transform its value, create `source.map { ... }` once outside reevaluated content and pass the projection.
+
+When a source adds, removes or replaces controls, wrap the affected region in `Observe` with one to 22 typed sources.
+Retain editor, selection and scrolling state outside the callback.
+For long histories, use `VirtualList` with stable keys and retained navigation state.
 
 ```kotlin
 $reactiveExample
 ```
 
-The example requires unique history strings as keys; real messages should use their immutable message ID.
-Caller-owned sources publish immutable snapshots. No manual screen refresh or close/reopen is needed.
-Text, progress, image/head/source descriptors, slot binding/highlighting, labels, enabled/selected flags, cycle label formatting, list items, and leading/trailing availability have direct source overloads. Literal and source arguments may be mixed; consult the exact component signatures.
-Editing values and selections still use their dedicated mutable state. Size, color, decoration, and layout arguments take literals produced by tracked local-state reads or a narrow external-source `Observe`.
+This example uses unique history strings as keys.
+For real messages, use an immutable ID so two messages can have the same text.
+The caller publishes immutable snapshots. Updates reach the open screen without a manual refresh.
+
+Direct source overloads cover text, progress, image and player head sources, slot bindings and highlights, labels, enabled and selected states, cycle label formatting, list items and availability at either end of a list.
+A call can mix literal and source arguments. Check the overload for each component.
+Editing and selection still need their own mutable state.
+For size, color, decoration or layout, read local state during evaluation or compute a literal inside a narrow `Observe`.
+
 For a light or colored editor, use `TextInputAppearance.Custom` with `TextStyle.ContainerLabel`.
 Supply normal/focused/disabled nine-slice frames, caret and composition colors, and nonempty image centers after borders.
 Custom frames replace the editor frame, including transparent pixels; a background modifier cannot replace it.
@@ -58,7 +65,19 @@ Appearance-only changes repaint without remeasurement or loss of focus/compositi
 Indexed list counts and lookup functions remain one coherent caller-owned indexed API: mutate the backing model and call its existing `refresh()`. Do not split count and lookup into independent sources.
 Canvas frame and tiled-image tile delivery retain their dedicated lifetimes; a direct source replaces the source descriptor itself.
 
-## Avoid unnecessary reevaluation
+$UPDATE_COST
+
+## Rendering cost
+
+Cached foreground callbacks still contribute commands to composition.
+A lower-layer change can require rasterizing and uploading an unchanged translucent foreground; geometry changes can also invalidate ancestor overlays.
+Strata does not promise per-component damage rectangles or skip fully occluded updates.
+Limit full-area translucent layers around frequent updates, or measure their complete composition at the intended resolution and rate.
+Use test-owned callback probes, actual texture identity, external timing and final pixels; production runtimes contain no measurement hooks. See [measurement boundaries](https://github.com/sya-ri/strata/blob/master/docs/development/render-monitoring.md).
+Diagnostics belong in the runtime test harness, outside application UI source."""
+
+    private const val UPDATE_COST: String =
+        """## Avoid unnecessary reevaluation
 
 Default Text requests its natural single-line size and clips overflow inside a smaller allocation.
 A fixed-size Observe can reserve a rectangle for a changing label. Use `TextLayout.Multiline()` for wrapping or ellipsis.
@@ -77,16 +96,7 @@ Projections share committed source snapshots in a tree; equal results stop downs
 Ordinary subscriptions retain every revision, including equal mapped values.
 Owner-confined state read inside an `Observe` callback belongs to that retained region's dependency set, so it can refresh without reevaluating a clean root.
 Mappers and declaration callbacks must not mutate sources or perform I/O; publish one immutable model for atomic field changes.
-Changed parent callbacks refresh captures even with stable keys, and real text-width changes still require ancestor measurement.
-
-## Rendering cost
-
-Cached foreground callbacks still contribute commands to composition.
-A lower-layer change can require rasterizing and uploading an unchanged translucent foreground; geometry changes can also invalidate ancestor overlays.
-Strata does not promise per-component damage rectangles or skip fully occluded updates.
-Limit full-area translucent layers around frequent updates, or measure their complete composition at the intended resolution and rate.
-Use test-owned callback probes, actual texture identity, external timing and final pixels; production runtimes contain no measurement hooks. See [measurement boundaries](https://github.com/sya-ri/strata/blob/master/docs/development/render-monitoring.md).
-Diagnostics belong in the runtime test harness, outside application UI source."""
+Changed parent callbacks refresh captures even with stable keys, and real text-width changes still require ancestor measurement."""
 
     private const val STATE_OWNERSHIP: String =
         """## Choose state ownership first

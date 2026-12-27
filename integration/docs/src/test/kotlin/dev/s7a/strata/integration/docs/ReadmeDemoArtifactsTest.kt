@@ -49,10 +49,14 @@ internal class ReadmeDemoArtifactsTest {
                 "The full-color still must contain the original complete screen pixels.",
             )
             val source = ReadmeDemoSource.read(root, stage)
-            assertVisibleSource(source, walkthrough)
-            assertTrue(walkthrough.contains("[![${stage.caption}]($stem.png)]($stem-screen.png)"))
-            assertTrue(walkthrough.contains("(../../${ReadmeDemoSource.DIRECTORY}/${stage.sourceName}.kt)"))
+            assertVisibleSource(source)
+            val heading = "## ${stage.ordinal + 1}. ${stage.title}\n"
+            assertTrue(walkthrough.contains(heading))
+            val section = walkthrough.substringAfter(heading).substringBefore("\n## ")
+            assertTrue(section.contains("[![${stage.caption}]($stem.png)]($stem-screen.png)"))
+            assertTrue(section.contains("[${stage.sourceName}.kt](../../${ReadmeDemoSource.DIRECTORY}/${stage.sourceName}.kt)"))
         }
+        assertFalse(walkthrough.contains("<details"))
         assertTrue(walkthrough.contains("19.25-second GIF"))
         assertTrue(
             first.files
@@ -125,10 +129,7 @@ internal class ReadmeDemoArtifactsTest {
         assertThrows(IllegalArgumentException::class.java) { ReadmeDemoReadme.replace("no anchors") }
     }
 
-    private fun assertVisibleSource(
-        source: ReadmeDemoSource,
-        markdown: String,
-    ) {
+    private fun assertVisibleSource(source: ReadmeDemoSource) {
         assertEquals(1, source.lines.count { it.contains("PlayerHead(") }, "Every stage must retain the complete row method.")
         assertEquals(
             3,
@@ -149,8 +150,7 @@ internal class ReadmeDemoArtifactsTest {
         assertTrue(excerpt.contains(".background(ArgbColor(0xFF4A4A4A.toInt()))"))
         assertTrue(excerpt.contains(".padding(6)"))
         assertTrue(excerpt.contains("verticalAlignment = VerticalAlignment.Center"))
-        assertTrue(markdown.contains(source.lines.joinToString("\n")))
-        assertTrue(source.full.contains(source.lines.first()))
+        assertTrue(source.full.contains("// readme-demo:start\n$excerpt\n// readme-demo:end"))
     }
 
     private fun verifyGif(bytes: ByteArray) {

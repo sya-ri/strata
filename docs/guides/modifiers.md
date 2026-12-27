@@ -1,7 +1,8 @@
 # Make a control respond to input
 
-Start with what a player should be able to do.
-Use [`onActivate`](#activation) to perform an action, [typed component actions](#typed-component-actions) to react to a new value, or [pointer capture](#pointer-input-and-capture) to follow a drag beyond the original target.
+[`onActivate`](#activation) lets a button handle both a click and a key press.
+[Typed component actions](#typed-component-actions) tell you which value a control accepted.
+For a drag that continues outside a control, request [pointer capture](#pointer-input-and-capture).
 
 A modifier chain also determines the rectangle each behavior sees.
 `Modifier` alone is the empty chain.
@@ -12,8 +13,8 @@ For example, [moving `padding` before or after `onActivate`](#size-and-padding) 
 ## Activation
 
 A button supplies its appearance and semantics.
-Add `onActivate` to handle a primary press and focused Enter or Space.
-This helper gives callers control over placement and accepts the same enabled flag for both appearance and input.
+`onActivate` handles a primary press or, when the button has focus, Enter or Space.
+The **Save** button below uses `draft.value.isNotBlank()` to enable both the button and the action.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -46,8 +47,8 @@ internal fun UiScope.saveButton(
 
 In the [waypoint editor](screens-and-state.md#declare-and-open-a-screen), this helper can replace the **Save** button with `saveButton(draft, onSave)`.
 Keep the **Cancel** button and remove the unused local `canSave`.
-The caller's `modifier` reaches one component boundary and the helper appends its own behavior there.
-The action receives the delivering [`UiSession`](screens-and-state.md#switch-presentation-and-close), so `close()` affects the screen the player used.
+The helper appends `onActivate` to the caller's `modifier` and passes the resulting chain to the button.
+The handler runs on the [`UiSession`](screens-and-state.md#switch-presentation-and-close) that delivered the event, so `close()` closes that screen.
 
 | Symptom | Check |
 | --- | --- |
@@ -64,8 +65,7 @@ Repeated key presses can activate again, so protect operations that must run onl
 
 ## Typed component actions
 
-Listen for the value the control has accepted.
-For example, a waypoint picker should update its caption when the selection changes.
+In a waypoint picker, `onSelectionChange` updates the caption after the list accepts a new selection.
 Call `waypointPicker().open()` on the Minecraft client thread and click **Harbor**.
 The caption changes to **Selected: Harbor**.
 Choosing the same row again leaves the selection unchanged.
@@ -134,9 +134,8 @@ The [migration examples](../../DEPRECATION.md#erased-cycle-and-selection-handler
 
 ## Size and padding
 
-Suppose a label needs a colored, clickable margin.
-Put both the background and activation outside the padding, as in `Modifier.background(color).onActivate { close() }.padding(4)`.
-Move either one after `padding` to limit that behavior to the inner rectangle.
+For a label with a colored, clickable margin, place both behaviors before `padding`, as in `Modifier.background(color).onActivate { close() }.padding(4)`.
+Moving either modifier after `padding` limits that behavior to the inner rectangle.
 
 For a parent with zero minimums and enough space, these chains allocate different sizes.
 
@@ -145,7 +144,7 @@ For a parent with zero minimums and enough space, these chains allocate differen
 | `Modifier.size(80, 20).padding(4)` | 80 × 20 | 72 × 12 |
 | `Modifier.padding(4).size(80, 20)` | 88 × 28 | 80 × 20 |
 
-One way to check the order is to click just inside the outer edge.
+Click just inside the outer edge to check which part of the margin responds.
 The [modifier tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/BuiltinModifierIntegrationTest.kt) compare the bounds sent to the child, the background and the semantics output.
 
 - `size`, `width` and `height` request exact non-negative extents within the parent's constraints.
@@ -156,9 +155,8 @@ The [modifier tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integr
 
 ## Backgrounds and semantics
 
-Choose the surface that owns the rectangle.
-Put `menuBackground()` on a screen-sized layout for the standard menu surface.
-Use `background(color)` for a solid panel or `imageBackground` for a stretched, tiled or nine-slice image.
+`menuBackground()` paints the standard menu surface when applied to a screen-sized layout.
+For a smaller panel, `background(color)` fills its bounds and `imageBackground` supports stretched, tiled and nine-slice images.
 `containerBackground(rows)` also provides the preferred dimensions of a generic container.
 The [inventory example](../examples/screens.md#screen-inventory) shows how slots fit that surface.
 
@@ -170,8 +168,8 @@ Use a [tooltip](#tooltips) for extra context that players can skip.
 
 ## Keyboard focus and text input
 
-Start with the pointer away from the controls.
-Call `openConfirmationScreen` from the [two-button example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenScreenExample.kt) on the Minecraft client thread and press Enter.
+Call `openConfirmationScreen` from the [two-button example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenScreenExample.kt) on the Minecraft client thread.
+With the pointer away from the controls, press Enter.
 **Stay here** owns initial focus and closes the screen.
 Reopen it and use Tab or Shift+Tab to move focus before pressing Space.
 
@@ -197,18 +195,17 @@ A key listener alone cannot request an IME.
 
 ## Pointer input and capture
 
-Use ordinary hit testing for isolated presses and capture when a drag has to continue outside the original target.
+`onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll` and `onPointerEvent` use ordinary hit testing.
+A typed local callback receives the event and a position relative to its modifier.
+Return `InputResult.Consumed` to stop dispatch or `Ignored` to let another candidate handle it.
 
-- Use `onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll` or `onPointerEvent` for ordinary hit testing.
-  A typed local callback receives both the event and a position relative to this modifier.
-  Return `InputResult.Consumed` to stop dispatch or `Ignored` to let another candidate handle it.
-- Use `onHover` for enter and exit notifications.
-  Moving or dragging the pointer updates hover without consuming movement.
-  A layout change under a stationary pointer waits for another pointer event.
-- Use `onCapturedPointerEvent` to keep receiving the drag and release across ancestor clips.
+`onHover` reports entry and exit without consuming moves or drags.
+If the layout changes under a stationary pointer, hover waits for another pointer event.
 
-This local modifier tracks the primary button and reports unclamped positions to a drawing surface.
-Create the `dragging` state once outside the definition's content.
+`onCapturedPointerEvent` keeps receiving a drag and its release outside the original target, even across ancestor clips.
+
+For a drawing surface, the modifier below tracks the primary button and reports unclamped positions.
+Create `dragging` once outside the definition's content.
 
 ```kotlin
 import dev.s7a.strata.geometry.IntOffset
@@ -250,8 +247,8 @@ A matching release clears capture before the callback.
 Replacement, removal, unplacement, input reset, detachment, close or failure can instead trigger `onCancel`.
 Clear caller-owned gesture state there and avoid accessing closed session resources.
 Replacing callbacks at the same retained position preserves capture.
-See the [canvas example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyCanvas.kt) and [capture tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/PointerInputModifierTest.kt).
-For a scaled canvas, check [which coordinate system receives input](#fit-a-design-surface).
+The [canvas example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyCanvas.kt) shows a drawing surface and the [capture tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/PointerInputModifierTest.kt) cover cancellation.
+On a scaled canvas, modifier order determines [which coordinates the handler receives](#fit-a-design-surface).
 
 For a [remote UI](../reference/remote-protocol.md#editing-and-local-behavior), use overloads that declare the immediate result or button filter up front.
 The client must decide propagation before a server callback can run.

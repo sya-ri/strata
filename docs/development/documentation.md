@@ -1,7 +1,7 @@
 # Documentation maintenance
 
-Use this page when editing documentation, comments, or their generators.
-The [index](../README.md) owns navigation; each contract has one canonical home.
+Keep each contract in one place and link to it from the [index](../README.md).
+For generated pages, edit the source listed below and run the corresponding check.
 
 ## Choose a check
 
@@ -25,9 +25,7 @@ When splitting a page, keep useful entry points at existing headings, update the
 
 ## Writing and canonical ownership
 
-Choose detail by the reader's task:
-
-| Surface | Reader needs | Include |
+| Document | Reader's task | Include |
 | --- | --- | --- |
 | Root README | Decide whether Strata fits | What the library does, what players need, how to try it and a compiled example. Keep version-specific steps in the installation guide. |
 | Documentation index | Find a task or contract | Links by purpose, with separate routes for UI authors and maintainers. |
@@ -40,27 +38,30 @@ Choose detail by the reader's task:
 | Release notes | Upgrade from an earlier version | User-visible changes, compatibility, migration. |
 
 Link the README to `CHANGELOG.md`, which summarizes each version and links to its detailed notes under `docs/releases`.
-Those detailed notes also serve as the standalone publication bodies consumed verbatim by release services.
+Release services publish the detailed notes verbatim, so each version's notes must make sense on their own.
 Maintain the root [deprecation list](../../DEPRECATION.md) whenever a public API is deprecated, replaced, removed, or assigned a removal version.
 Record the first released deprecation version, scheduled removal version, replacement, and migration example from source and release history.
 
-Lead with the answer or ordinary use; link to specialist detail instead of repeating it.
-A short declaration may need only one KDoc sentence.
-Enum values need their own explanation only when their name or enclosing contract is insufficient; duplicating adjacent display text is unnecessary.
-Use parameter/return tags when they explain units, bounds, ownership, or another fact absent from the signature.
-Do not add boilerplate about purity, lack of resources, or every possible failure to simple helpers.
-Implementation comments explain non-obvious rationale and invariants; generated markers and license notices remain intact.
+Start with the answer or the common use case and link to specialist details.
+For a simple declaration, one KDoc sentence may be enough.
+Explain an enum value only when its name, display text and enclosing contract leave something unclear.
+Parameter and return tags are useful for units, bounds, ownership or other details missing from the signature.
+Skip boilerplate about purity, resource use and hypothetical failures in simple helpers.
+Use implementation comments for non-obvious decisions and invariants.
+Leave generated markers and license notices intact.
 
-Keep exact declarations in [Dokka](https://gh.s7a.dev/strata/) and checked AI references, rather than hand-maintained copies.
-Write English prose with line breaks at semantic boundaries, not a fixed column.
-Advertise only implemented, tested behavior.
-Showcase layout uses structural arrangement; padding of 20 logical pixels or more needs a geometry or native-frame rationale in its source.
+Link to [Dokka](https://gh.s7a.dev/strata/) and checked AI references for exact declarations.
+Write in English and break lines at natural boundaries, usually one sentence per line.
+Describe only implemented, tested behavior.
+Use layout structure to position components in the showcase.
+For padding of 20 logical pixels or more, explain in the source which geometry or native frame requires it.
 
 ## Shared runtime source matrix
 
 Run `./gradlew generateMinecraftSharedSources` after changing shared Fabric source ownership.
-The generated [matrix](minecraft-shared-sources.md) reads each runtime's configured main source directories and groups its version-by-source check tables by responsibility.
-`./gradlew checkMinecraftSharedSources` checks freshness without rewriting the document and participates in `check` and documentation link verification.
+The [matrix](minecraft-shared-sources.md) groups each runtime's configured main source directories by responsibility and shows which versions use them.
+`./gradlew checkMinecraftSharedSources` reports stale output without changing the file.
+Both `check` and documentation link verification run it.
 
 ## Headless showcase generation
 
@@ -72,30 +73,34 @@ Disable configuration on demand for the cross-project render tasks.
 ./gradlew :integration:docs:checkComponentShowcase --no-configure-on-demand
 ```
 
-Generation owns the component overview, complete screens, their PNGs and receipt, and the README links to the gallery and catalog.
+The generator writes the component overview, complete screens, their PNGs and receipt, and the README links to the gallery and catalog.
 The check rerenders into staging and compares tracked output without modifying it.
-Canvas uses a portable CPU source; TiledImage uses immutable independent tiles and an overlay.
-Native acceptance is separate.
+The Canvas example uses a portable CPU source.
+TiledImage uses independent immutable tiles and an overlay.
+These checks cover only the headless output.
 
 ## Compatibility reference
 
 `./gradlew :generateCompatibilityDocumentation` renders the typed target matrix and artifact rules into `docs/reference/compatibility.md`.
 `./gradlew :checkCompatibilityDocumentation` checks freshness.
-Edit the matrix, not generated rows; a model entry is not evidence of a successful native run.
+Edit the matrix and regenerate the rows.
+Confirm native support separately with a successful client run.
 
 ## Resource inputs and receipts
 
 Showcase and README render tasks use a client archive, asset index, objects directory, and version manifest.
 By default, dedicated Loom asset publications from `integration:minecraft-fabric-26.3` provision them without adding game or graphics classes to the documentation runtime.
-To use existing inputs, supply all four properties; relative paths resolve from the repository root:
+To use existing inputs, supply all four properties.
+Relative paths resolve from the repository root.
 
 ```shell
 ./gradlew :integration:docs:generateComponentShowcase --no-configure-on-demand -Pstrata.showcase.clientJar=assets/minecraft-client.jar -Pstrata.showcase.assetIndex=assets/index.json -Pstrata.showcase.assetObjects=assets/objects -Pstrata.showcase.versionManifest=assets/version.json
 ```
 
-Inputs are read-only regular files or directories without symbolic links.
-The launcher verifies manifests and consumed object hashes on every run; render tasks do not reuse build-cache evidence.
-Mojang's declared client, index, and object checksums require SHA-1 for format compatibility; the caller supplies inputs from a trusted source because these checksums do not authenticate them.
+Use read-only regular files or directories without symbolic links.
+The launcher checks manifests and hashes of consumed objects on every run, even when a build cache is available.
+Supply inputs from a trusted source.
+Mojang's client, index and object checksums use SHA-1 for format compatibility and cannot authenticate the inputs.
 `ShowcaseAssetIntegrity` confines this compatibility exception to one digest factory with a rule-specific Sonar suppression, while retained identities and mutation checks use SHA-256.
 Receipts record consumed asset/source identities, logical paths, viewports, GUI scales, output dimensions, origins, and hashes without absolute paths or timestamps.
 Unrelated asset-index entries do not invalidate unchanged consumed identities.
@@ -106,11 +111,13 @@ Review the changed images at their intended size before copying the reported SHA
 The showcase and skill checks run this comparison without building release artifacts.
 Release preparation repeats it on the signed source.
 
-The inventory example additionally requires `docs/evidence/minecraft-26.3-inventory.png` and its receipt.
-Its original source is compiled with the native Slot verification suite and remains an explicit documentation input without joining the documentation compiler.
-Generation checks dimensions, game version, PNG hash, and the current example's LF-normalized source hash before copying it; refreshing that evidence requires the native task below.
-Text previews use GUI scale 2; other showcase images use scale 1.
-Animated examples store time zero; native comparison accepts an exact supported animation phase.
+The inventory example also requires `docs/evidence/minecraft-26.3-inventory.png` and its receipt.
+The native Slot suite compiles the example.
+The documentation generator reads the source without compiling it and checks the dimensions, game version, PNG hash and LF-normalized source hash before copying the image.
+Use the native task below to refresh this evidence.
+
+Text previews use GUI scale 2 and other showcase images use scale 1.
+Animated examples show time zero, but a native comparison can match any supported animation phase exactly.
 
 ## Independent native acceptance
 
@@ -130,15 +137,17 @@ See [loaded-client verification](build.md#loaded-client-verification) and [font 
 ./gradlew :integration:docs:checkStrataSkill :integration:docs:checkDocumentationLinks
 ```
 
-Generation owns the eight skill references registered in `StrataGeneratedDocument`, including the inventory frame and artwork recipes, the [installation guide](../guides/installation.md) dependency and manifest blocks, the README opening example, and the Modrinth, CurseForge and Hangar project bodies.
-The skill entrypoint owns everyday screen and component selection, content-slot composition, modifier placement, state ownership and review decisions.
-The standalone screen design and retained-component references are maintained separately.
+The generator writes eight skill references registered in `StrataGeneratedDocument`, including the inventory frame and artwork recipes.
+It also updates the dependency and manifest blocks in the [installation guide](../guides/installation.md), the README opening example and the project descriptions for Modrinth, CurseForge and Hangar.
+
+Edit the skill entrypoint directly for guidance on screen and component selection, content slots, modifier placement, state ownership and review.
+The standalone screen design and retained-component references have separate sources.
 The checker pairs source declarations with compiled API inventories, validates state/binding fingerprints, and checks byte-exact freshness and repository-local links.
 Skill and README examples compile against `:api` alone.
 The README shows the [menu function](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenMenuExample.kt) inline and links to its imports.
 The skill and distribution pages use the [two-button example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenScreenExample.kt).
-README rendering consumes that compilation's output through a Kotlin compilation association instead of compiling its sources again.
-Keep release coordinates in the installation guide so publishing a new version leaves the README introduction alone.
+README rendering reuses the compiled examples through a Kotlin compilation association.
+Keep release coordinates in the installation guide so the README introduction stays current across releases.
 Preserve each marker pair in the guide and README.
 Edit the templates or source examples for the content between the markers, then regenerate and check the result.
 
@@ -158,7 +167,7 @@ No loaded client or inventory evidence is needed.
 Receipts hash sources after CRLF/CR-to-LF normalization and retain exact binary input/output hashes.
 The looping GIF uses a shared palette, complete opaque frames, explicit delays, and a final hold without change highlighting; full-color stills retain the original screen pixels.
 The stages demonstrate natural sizing, outer width, weight, a fixed eight-player roster, overflow, and linked ScrollArea/Scrollbar behavior with fixed wheel inputs.
-Visual settings and timings belong in the generator, not a second prose specification.
+Change visual settings and timings in the generator.
 The distribution project bodies reuse the demo with absolute GitHub image, compiled-source, and walkthrough links.
 Publish the updated image before synchronizing those bodies to the distribution services.
 
@@ -168,22 +177,24 @@ Publish the updated image before synchronizing those bodies to the distribution 
 The generated build-only include pins GitHub guide links to `strata.sourceRevision`.
 Reader guides and images remain in the repository.
 
-The compiled `examples:web` catalog owns the interactive web demos, their descriptions, and source links.
+The compiled `examples:web` catalog defines the interactive demos, their descriptions and source links.
 `:integration:docs:generateWebDemos` uses the production application and `renderWebDocument` in Chromium to recreate initial HTML without leaving mounted hosts.
 The client creates independent initial state and adopts the generated DOM through `mountWeb`.
-The documentation harness owns generation, browser verification, and fresh screenshot evidence; the application sources, shell stylesheet, and licensed font inputs are tracked.
-The shell's Minecraft-inspired theme uses original CSS and the locally bundled [Monocraft typeface](../../examples/web/FONTS.md); its license is included in every generated site.
+The documentation harness generates the site, checks it in a browser and captures fresh screenshots.
+Track the application sources, shell stylesheet and licensed fonts in the repository.
+The Minecraft-inspired theme uses original CSS and a local copy of the [Monocraft typeface](../../examples/web/FONTS.md).
+Every generated site includes its license.
 `:integration:docs:stageWebDemos` synchronizes verified output into `build/dokka/html/demos` after Dokka completes.
 The Pages check depends on this staging task, inventories every demo document and asset, and rejects missing pages or stale HTML against the compiled catalog's generated manifest.
 Demo navigation and assets use relative URLs so the same files work inside an immutable release subtree.
 
 `./gradlew :integration:docs:checkDokkaPagesStaging` generates the site and checks inventoried HTML links, anchors, assets, and hard-coded Pages targets against real staged files.
 `generateDokkaPagesInventory` records sorted public paths and source receipts.
-The [release contract](release.md#pages-artifacts-and-deployment) owns saved version directories, source receipts, deployment permissions, and retention.
+See the [release contract](release.md#pages-artifacts-and-deployment) for saved version directories, source receipts, deployment permissions and retention.
 
 ## Documentation ownership
 
-Track canonical contracts, guides, release notes, publication bodies, compiled examples, and deterministic generated images/receipts.
-Regenerate checked outputs from their owners.
-Keep plans, working notes, status reports, drafts, loaded worlds, transient screenshots, benchmarks, and quality reports under ignored `build/` directories.
-Promote durable decisions into their canonical document; leave incident timelines and service-status snapshots out of reader guides.
+Commit contracts, guides, release notes, publication bodies, compiled examples and reproducible images and receipts.
+Regenerate checked outputs from their sources.
+Use ignored `build/` directories for plans, notes, drafts, status reports, loaded worlds, temporary screenshots, benchmarks and quality reports.
+If an incident changes a procedure, document the revised procedure in its guide and keep the incident timeline and service status with the working notes.

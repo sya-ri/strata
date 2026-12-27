@@ -1,7 +1,7 @@
 # Install Strata
 
-Choose the place where the player's actions should run.
-For example, a local preferences dialog can run in the client Mod.
+Install Strata where the player's actions run.
+A local preferences dialog can run in the client Mod.
 A shop that spends a player's balance belongs on the server that owns the balance.
 
 | Your project | What to install on the host | What to compile against |
@@ -71,8 +71,7 @@ When upgrading from 0.4.2 or earlier, replace the old `dev.s7a.strata` Fabric ru
 Keep existing Fabric API and Fabric Language Kotlin dependencies if your Mod already declares them.
 <!-- strata-installation:end -->
 
-Declare Strata in the `depends` object of your `fabric.mod.json`.
-Merge the entry into your existing manifest.
+Add the `strata` entry to the existing `depends` object in `fabric.mod.json`.
 
 <!-- strata-manifest:start -->
 ```json
@@ -96,9 +95,8 @@ On a Fabric server, install the same three Mods as on the client, then check [pl
 ## Paper, Folia, and Velocity
 
 For releases after 0.4.2, switch any installer that fetched the `plugin` classifier from Maven Central to the matching release asset.
-Place the plugin JAR from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) in the host's `plugins` directory.
-Choose the row for the host that opens the UI.
-A Velocity-owned screen needs no Strata plugin on the backend unless the backend also opens screens.
+Download the JAR for the host that opens the UI from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and put it in the host's `plugins` directory.
+If Velocity opens the UI, the backend needs Strata only if it also opens screens.
 
 <!-- strata-plugins:start -->
 | Platform | Plugin JAR | Compile dependency |
@@ -139,8 +137,11 @@ dependencies {
 Declare the dependency in your plugin metadata so Strata loads first.
 Leave Strata out of your plugin JAR.
 
-- **Paper and Folia** — Add `depend: [Strata]` to `plugin.yml`. On Folia also set `folia-supported: true`. See the [example project](../../examples/paper/build.gradle.kts) and its [descriptor](../../examples/paper/src/main/resources/plugin.yml).
-- **Velocity** — Declare a required dependency on plugin ID `strata`. See the [example project](../../examples/velocity/build.gradle.kts) and its [descriptor](../../examples/velocity/src/main/resources/velocity-plugin.json).
+On Paper and Folia, add `depend: [Strata]` to [`plugin.yml`](../../examples/paper/src/main/resources/plugin.yml).
+Folia also needs `folia-supported: true`.
+The [Paper example](../../examples/paper/build.gradle.kts) shows the build configuration for both.
+
+On Velocity, declare `strata` as a required plugin in [`velocity-plugin.json`](../../examples/velocity/src/main/resources/velocity-plugin.json), as in the [Velocity example](../../examples/velocity/build.gradle.kts).
 
 ## Check the installation
 
@@ -160,7 +161,7 @@ Preview the instructions with GitHub CLI.
 gh skill preview sya-ri/strata skills/strata
 ```
 
-To install the skill with the Skills CLI, run the following command in the project that uses Strata.
+Run the Skills CLI in your project to install it.
 
 ```sh
 npx skills add sya-ri/strata --skill strata

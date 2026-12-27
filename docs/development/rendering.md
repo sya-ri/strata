@@ -1,35 +1,34 @@
 # Rendering contracts
 
-This document is for retained-engine and platform-presenter implementers.
-It defines pipeline ownership, command interpretation, portable rasterization, and native presentation.
-Use [headless rendering](../guides/headless.md) for application and testing entry points, and [performance](../development/performance.md) for cache keys, bounds, and release gates.
+The retained engine emits drawing commands in paint order.
+Headless and platform renderers must preserve that order, including when they mix portable commands with native content.
+See [headless rendering](../guides/headless.md) for application and test entry points and [performance](../development/performance.md) for cache keys, limits and release checks.
 
 ## Retained operation contract
 
 `UiTree` binds to its creating thread and rejects reentrant operational methods and close calls.
 An empty tree measures to `IntSize.Zero`, performs no layout work, and returns empty paint, input, and semantics results.
 Validation runs before mutation, so recursive structure checks, duplicate keyed siblings, and element-local validation failures leave the active tree unchanged.
-Failures after validation begins reconciliation, lifecycle, or pipeline work poison the tree, clear retained ownership, attempt cleanup, preserve the primary `Throwable` instance, and suppress later distinct cleanup failures.
-Lifecycle callback and pipeline callback failures poison through `UiTree` only when they escape the active callback.
-`close` records `Closed` before callbacks, continues cleanup after failures, remains closed after a failure, and is a no-op when called again after completion.
-Close cleanup failures do not poison the tree because the tree is already `Closed`.
+Once reconciliation, lifecycle or pipeline work begins, an uncaught failure poisons the tree.
+Callback errors, including capability and scope errors, poison `UiTree` only if they escape the active callback.
+The tree clears retained ownership and attempts cleanup, preserving the primary `Throwable` instance and suppressing later distinct cleanup failures.
+`close` records `Closed` before callbacks and continues cleanup even if a callback fails.
+Even if cleanup fails, the tree stays `Closed` and calling close again after completion has no effect.
 
-Measure, layout, paint, input, and semantics enforce their phase preconditions.
-A clean equal-constraint measurement can reuse its cached size.
-Clean layout can reuse placements.
-Clean paint reuses complete local display lists through the current accumulated transform.
-Clean paint branches share immutable subtree command concatenations; propagated paint and structural invalidation refresh their current ordered membership without changing clean local callbacks.
-Clean semantics reuses complete local payloads and combines them with current outward-projected bounds.
+Measure, layout, paint, input and semantics each enforce their phase preconditions.
 Invalidation inside a callback remains pending because the current dirty bit is cleared before the callback runs.
-Capability and scope failures after pipeline work begins poison the tree only when their exceptions escape the active callback.
 
-Dirty phases are deliberately narrow.
-Measure invalidation dirties local measure, layout, paint, and semantics and marks every ancestor for measurement.
-Measure invalidation does not directly dirty descendants.
-Layout invalidation dirties local layout, paint, and semantics.
-Ancestor traversal reaches an invalidated node only while that node is currently placed.
-Layout invalidation does not dirty descendants.
-Paint and semantics invalidation affect only their respective local caches.
+| Phase | What a clean node can reuse | What invalidation marks dirty |
+| --- | --- | --- |
+| Measure | Cached size under equal constraints | Local measure, layout, paint and semantics, plus measurement on every ancestor |
+| Layout | Child placements | Local layout, paint and semantics |
+| Paint | Complete local display lists under the current accumulated transform | Local paint cache |
+| Semantics | Complete local payloads combined with current outward-projected bounds | Local semantics cache |
+
+Neither measure nor layout invalidation directly marks descendants dirty.
+Ancestor traversal reaches an invalidated node only while it is placed.
+Clean paint branches share immutable sequences of subtree commands.
+When a paint or structural change propagates, the engine updates which commands appear and in what order without rerunning clean local callbacks.
 
 Scope objects are owner-thread and callback-lifetime capabilities.
 An out-of-range child index throws `IllegalArgumentException`.
@@ -59,7 +58,7 @@ It checks physical width, height, and row-major area with checked integer arithm
 Low-level commands are snapshotted in list order, validated for balanced nested child clips, intersected with those clips and the positive logical viewport, and painted onto transparent black.
 Clips use final physical pixel-center coverage, including fractional transformed viewport edges.
 A partial physical block does not change the source coordinate used by an integer image command.
-BlitImage preserves its original rule: select a nearest source texel at each logical pixel center and replicate it at the requested integer scale.
+BlitImage selects the nearest source texel at each logical pixel center and replicates it at the requested integer scale.
 BlitImagePixels instead samples each physical output pixel center, preserving the full resolution of a native Canvas capture.
 Subsequent logical fills and image overlays blend separately against each physical destination pixel, without erasing existing subpixel detail.
 Coordinates are top-left origin, x-right, y-down, and half-open.
@@ -123,18 +122,26 @@ The next presentation reevaluates both limits.
 After rendering, the device checks `NativeCanvasCapture.frameAvailable` and any snapshot extent before assigning a generation.
 A declined capture or mismatched snapshot keeps the previous generation or stays transparent, while its lease still waits for its own fence.
 A successful native render without a CPU snapshot remains visible and cannot supply a portable capture.
-Target allocation has its own completion fence because a backend may enqueue initialization work before any producer returns a capture.
-The external image lease survives its capture-completion fence, while the owned target survives a distinct fence issued after actual GUI consumption.
-Older GUI families flush queued draws before fencing; queued GUI-renderer families fence at the version-owned render-consumption boundary, not during extraction.
-The newest GPU family uses the backend-neutral GPU abstraction for OpenGL and Vulkan instead of exposing raw OpenGL through common contracts.
-When that abstraction exposes one host-owned command encoder, allocation, capture, upload, and GUI-completion fences remain in Minecraft's current submission instead of submitting ordinary Canvas work independently.
-For that shared-encoder family, only terminal device teardown may explicitly submit the encoder before waiting for completion.
+
+Allocation, capture and GUI consumption can finish at different times.
+
+- Allocation needs its own fence because the backend can queue initialization before a producer returns a capture.
+- The external image lease must survive the capture-completion fence.
+- The owned target must survive a separate fence issued after the GUI consumes it.
+  Older GUI implementations flush queued draws before fencing.
+  Queued renderers issue the fence when they consume the draws, after extraction.
+
+The newest GPU adapters use a common abstraction for OpenGL and Vulkan that keeps raw OpenGL out of shared contracts.
+With a single host-owned command encoder, Minecraft's current submission includes allocation, capture, upload and GUI-completion fences.
+Only terminal device teardown may explicitly submit that encoder before waiting for completion.
+
 Screen removal stops bindings and input immediately, but a screen-independent render-thread registry polls retired GPU work without waiting.
 Source replacement, resize, reattachment, reload, failed capture, failed GUI work, unsubmitted cancellation, and device shutdown follow the same ownership protocol.
 Only device teardown after GUI queues have been discarded may wait for GPU completion; it may also submit recorded work as required.
 Allocation, capture, or GUI-fence uncertainty quarantines affected resources until that teardown; cleanup failures preserve the primary exception and never return a permit before successful physical destruction.
-Deferred native destruction is acknowledged separately from `close()`: Vulkan texture and view retirement is counted until the backend actually destroys every owned attachment.
-Terminal cleanup drains that native destruction queue only after GPU completion and GUI discard; it cannot release a target permit merely because retirement was requested.
+On Vulkan, `close()` can request retirement before the backend destroys the textures and views.
+These resources count against the target limit until the backend acknowledges destruction of every owned attachment.
+Terminal cleanup drains the native destruction queue only after GPU completion and GUI discard.
 Device shutdown rejects new screen attachments and source owners before invoking application cleanup callbacks, including reentrant attempts to install another screen.
 
 Public provider, renderer, and capture obligations are in the [Canvas guide](../guides/canvas.md).
@@ -142,8 +149,8 @@ The [Canvas resource contract](../development/performance.md#canvas-source-and-t
 
 ## Direct sampled-image presentation
 
-Portable correctness does not require a native cache, but repeatedly rasterizing a moved tile run into a viewport-sized CPU image would defeat the component's invalidation boundary.
-Fabric presenters therefore directly draw eligible `SampledImage` commands from a bounded device-owned texture cache.
+Fabric draws eligible `SampledImage` commands directly from a bounded texture cache on the device.
+This avoids rasterizing a viewport-sized CPU image each time a tile moves.
 
 The native cache key is the physical device generation and `DrawImage` referential identity.
 Source and destination rectangles, clip, GUI scale, overlay state, and frame revision are deliberately excluded.
@@ -195,6 +202,6 @@ An image crossing a fractional boundary uses the existing bounded portable fallb
 Opaque platform payloads crossing such boundaries are rejected during partition preflight rather than drawn with an expanded clip.
 No frame history or additional image cache is introduced; static frames reuse their prepared layers.
 
-Verify coverage independently of backend equality: both backends can agree on the same incorrect rounded clip.
+Check coverage against an independent reference because both backends can round the same clip incorrectly.
 The shared loaded-client scenario compares a three-quarter-scaled VirtualList with an independently defined integer reference, then requires 100 stable host frames without new preparation, rasterization, or upload.
 Headless tests additionally mask an unclipped reference by physical pixel-center predicates across output scales 1-4, all portable primitive types, mixed nested clips, and empty or offscreen bounds.

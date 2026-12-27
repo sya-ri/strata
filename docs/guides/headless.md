@@ -1,8 +1,7 @@
 # Test a Strata UI on the JVM
 
-Use a regular JVM test to check the pixels and accessibility information a layout produces.
-For a screen that changes in response to input, keep a host open and compare the frames before and after the action.
-Neither example needs a running Minecraft client, a window or a GPU.
+A JVM test can check pixels and accessibility information without starting Minecraft, opening a window or using a GPU.
+For an interaction test, keep the same host open across frames so a key press can change what the next frame draws.
 
 ## Choose the rendering boundary
 
@@ -92,11 +91,9 @@ internal class HeadlessLayoutTest {
 ```
 
 Run `./gradlew test --tests HeadlessLayoutTest` from the project root.
-The test should pass.
-In the image, columns 0 through 5 are blue, 6 and 7 are transparent and 8 through 11 are green.
-The goal still begins at logical x = 4.
-Try changing only `spacing` to zero.
-The assertion at physical x = 6 now finds green where it expected transparency.
+At scale 2, columns 0 through 5 are blue, 6 and 7 are transparent and 8 through 11 are green.
+The goal starts at physical x = 8 but its logical bounds still start at x = 4.
+Changing only `spacing` to zero makes the assertion at physical x = 6 fail because that column turns green.
 
 `evaluateComponentTree` builds a single root without installing a Minecraft profile.
 The [headless tests](../../runtime/headless/src/test/kotlin/dev/s7a/strata/runtime/headless/HeadlessRenderTest.kt) also use this approach for portable [CPU canvases](canvas.md#cpu-sources).
@@ -164,13 +161,11 @@ internal class CounterHostTest {
 ```
 
 Run `./gradlew test --tests CounterHostTest`.
-The first frame establishes the layout and initial focus.
-The attached host ignores keyboard input until it has a frame.
-The next frame exposes **Count: 1** through the button's semantics.
-The synthetic glyphs make layout repeatable, so the test checks the label directly instead of trying to recognize characters from pixels.
+The attached host ignores keyboard input until its first frame establishes the layout and initial focus.
+Pressing Enter then changes the button's accessible label to **Count: 1** on the next frame.
+The fixture uses synthetic glyphs for repeatable layout, so the test checks the label through semantics.
 
-Use the same sequence with your own screen factory.
-Let the test host consume the definition directly and keep the host on its creating thread.
+Pass your own factory's definition directly to the test host and keep the host on its creating thread.
 Calling `open()` first would transfer the definition to another presenter.
 The [external host tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/ExternalMinecraftUiHostIntegrationTest.kt) demonstrate editors, pointer input and image sources.
 
@@ -178,8 +173,7 @@ The [external host tests](../../integration/api/src/test/kotlin/dev/s7a/strata/i
 
 Choose a positive logical viewport and a positive integer scale.
 A 160 by 90 viewport at scale 2 produces a 320 by 180 image.
-Change the viewport to test [responsive layout](layout.md#center-a-responsive-panel).
-Change the scale to test physical sampling at the same logical size.
+Vary the viewport to test [responsive layout](layout.md#center-a-responsive-panel), or vary just the scale to check physical sampling at the same logical size.
 
 For resource-pack text, build a complete profile with [offline fonts](fonts.md) and supply its backend when creating the host.
 A font snapshot supplies only the font part of that profile.
@@ -227,6 +221,6 @@ The returned frame retains the image and semantics without retaining a live tree
 
 ## Keep native evidence separate
 
-Portable output cannot establish how Minecraft draws a server-bound inventory item or an opaque GPU command.
-A [native Canvas capture](canvas.md#capture-a-presented-frame) needs an exact snapshot for each presented generation before portable rasterization.
+A headless frame cannot show how Minecraft draws a server-bound inventory item or an opaque GPU command.
+To rasterize a [native Canvas capture](canvas.md#capture-a-presented-frame), supply an exact snapshot for each presented generation.
 For native comparisons, use the [loaded-client checks](../development/build.md#loaded-client-verification) and [independent font verification](../development/font-verification.md).

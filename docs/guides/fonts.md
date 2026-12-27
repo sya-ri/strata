@@ -1,11 +1,11 @@
 # Load and test offline fonts
 
-Use this guide when a JVM tool needs to load a resource pack, inspect a missing font or render text without starting Minecraft.
-[Check a pack override](#check-a-pack-override-without-native-libraries) with two JSON documents or [render a bitmap font](#render-a-bitmap-font-on-a-screen) using an image generated in memory.
-If you already have the target's assets, [load the resource stack from disk](#loading-an-offline-resource-stack).
+On Fabric, the installed runtime supplies the fonts.
+[Select a font on the text or editor](text.md#selecting-a-font) to use one in a screen.
 
-If you are writing an application screen for Fabric, [select a font on the text or editor](text.md#selecting-a-font).
-The installed runtime provides the font environment.
+A JVM tool can inspect a resource pack without starting Minecraft.
+You can [check how a broken override affects a family](#check-a-pack-override-without-native-libraries) with two JSON documents or [measure a bitmap glyph](#render-a-bitmap-font-on-a-screen) with an image generated in memory.
+With the target's assets on hand, you can [load the resource stack from disk](#loading-an-offline-resource-stack).
 
 ## Choose modules and a profile
 
@@ -22,10 +22,9 @@ Each host opens its own backend on its owner thread.
 
 ## Check a pack override without native libraries
 
-Start with the [Kotlin/JVM and JUnit Jupiter setup](headless.md#check-a-layout-at-two-times-scale).
-You can omit the headless dependency for this test.
-Add the following dependencies, replacing `<strata-version>` with your Strata version and `<gson-version>` with the Gson version for your target.
-For these examples, the [documentation build](../../integration/docs/build.gradle.kts) selects a compatible set of libraries from the [version catalog](../../gradle/libs.versions.toml).
+The [Kotlin/JVM and JUnit Jupiter setup](headless.md#check-a-layout-at-two-times-scale) works for this test without the headless dependency.
+Replace `<strata-version>` and `<gson-version>` with the Strata and Gson versions for your target.
+The [documentation build](../../integration/docs/build.gradle.kts) uses a compatible set from the [version catalog](../../gradle/libs.versions.toml).
 
 ```kotlin
 dependencies {
@@ -77,13 +76,13 @@ Loading JSON records the rasterizer choice without opening FreeType.
 ## Supply resources and native dependencies
 
 For a real pack, supply the exact target's [compatibility settings](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-compatibility/index.html), including its pack format, overlay and provider support, and TrueType rasterizer.
-The Fabric adapter selects these at its game boundary.
-An offline caller must choose them explicitly.
+Fabric selects these settings automatically, but offline tools must specify them.
 Use [font options](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-options/index.html) to capture forced Unicode, Japanese variants and fallback paragraph direction.
 
-For the bitmap test below, keep the previous dependencies and add the following to your test project.
+The bitmap test needs these dependencies in addition to the previous ones.
 Include `strata-runtime-headless` only once.
-Replace the library version placeholders with the set used by the [documentation build](../../integration/docs/build.gradle.kts) and `<native-classifier>` with the classifier for your JVM's operating system and architecture, such as `natives-linux` on Linux x86-64.
+The [documentation build](../../integration/docs/build.gradle.kts) lists compatible library versions.
+Choose the `<native-classifier>` for your JVM's operating system and architecture, such as `natives-linux` on Linux x86-64.
 
 ```kotlin
 dependencies {
@@ -245,8 +244,8 @@ Use each diagnostic's `kind` to decide what to fix and its `source`, `font` and 
 | `MissingReference` or `CyclicReference` | Follow each referenced font ID to its document and remove missing links or cycles. |
 | The family loaded but a glyph is missing | Verify the exact font ID, provider filters and code point. The resource engine uses the missing glyph for an unknown family. |
 
-For a direct check, open `MinecraftFontEngine(snapshot, LwjglMinecraftFontBackendFactory)` with `use`, request `engine.glyph(font, 'A'.code)` and inspect `engine.diagnostics` afterward.
-This includes failures discovered when the engine first prepares the providers.
+Some failures appear only when the engine first prepares the providers.
+Open `MinecraftFontEngine(snapshot, LwjglMinecraftFontBackendFactory)` with `use`, request `engine.glyph(font, 'A'.code)` and inspect `engine.diagnostics` afterward.
 Keep engine access and cleanup on its creating thread.
 Source enumeration and fatal backend errors can throw directly.
 See the [loading contract](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-snapshot/-companion/load.html) for recovery rules.
@@ -286,4 +285,4 @@ Closing the host on its owner thread releases that backend.
 See [font caches](../development/performance.md#resource-font-caches) for the lifetime of decoded images and faces.
 
 Use [headless rendering](headless.md#inspect-the-result) to inspect a frame or save it as a PNG.
-To claim a match with Minecraft's renderer, follow the [independent font verification procedure](../development/font-verification.md#acceptance-evidence).
+For a comparison with Minecraft's renderer, follow the [independent font verification procedure](../development/font-verification.md#acceptance-evidence).

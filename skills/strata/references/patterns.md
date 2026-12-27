@@ -4,13 +4,16 @@
 
 ## Read the structure first
 
-- Use `Row` for horizontal siblings, `FlowRow` for horizontal siblings that wrap at the available width, `Column` for vertical siblings, and `Grid` for repeated cells.
-- `FlowRow` preserves direct-child identity when the width changes. Use `horizontalSpacing` and `verticalSpacing` for gaps, `horizontalArrangement` for each row, and `FlowRowScope.align` for a child's vertical alignment within its row; use `fillMaxWidth()` when the container should fill the available width.
-- Use `Stack` only when children intentionally overlap or align against the same rectangle. It is not a generic `div` or box container.
-- Do not wrap one element in a `Row` or `Column`. Put its modifier on that element or use the consuming parent's alignment API.
-- Prefer layout spacing, arrangement, alignment, and weight over coordinate-shaped padding.
-- Choose padding for the intended inset; express relationships between siblings with layout spacing and alignment.
-- A background is paint: apply `background`, `imageBackground`, `menuBackground`, or `containerBackground` to the layout that owns the surface.
+Place children side by side in a `Row`, vertically in a `Column` or in repeated cells with `Grid`.
+Use `Stack` when several children share a rectangle, such as a label over an image.
+A single control can often take its modifier or parent alignment directly.
+
+For wrapping, `FlowRow` keeps its direct children when the width changes.
+Set `horizontalSpacing` and `verticalSpacing` for gaps, `horizontalArrangement` for each line and `FlowRowScope.align` to align one child vertically.
+Add `fillMaxWidth()` to fill the available width.
+
+Use spacing, alignment, arrangement and weight to position siblings. Padding sets the local inset.
+Apply `background`, `imageBackground`, `menuBackground` or `containerBackground` to the layout that paints the surface.
 
 ## Compiled structural example
 
@@ -155,12 +158,13 @@ See [screens and state](https://github.com/sya-ri/strata/blob/master/docs/guides
 
 ## Choose the smallest reactive boundary
 
-1. Fixed value: pass a literal.
-2. Existing `StateSource`: pass it directly to the supported argument.
-3. Transformed display: retain `source.map { ... }` outside reevaluated content and pass that projection directly.
-4. External-source-driven structural addition, removal, or switching: use a narrow `Observe` (one through 22 typed sources).
-5. Retain editor, selection, and scrolling state outside every observed callback.
-6. Large histories: use `VirtualList` with stable keys and retained navigation state.
+For a fixed label, pass a literal.
+If the label already comes from a `StateSource`, pass the source directly to the supported argument.
+To transform its value, create `source.map { ... }` once outside reevaluated content and pass the projection.
+
+When a source adds, removes or replaces controls, wrap the affected region in `Observe` with one to 22 typed sources.
+Retain editor, selection and scrolling state outside the callback.
+For long histories, use `VirtualList` with stable keys and retained navigation state.
 
 ```kotlin
 import dev.s7a.strata.component.Button
@@ -230,10 +234,15 @@ internal fun reactiveScreen(
 }
 ```
 
-The example requires unique history strings as keys; real messages should use their immutable message ID.
-Caller-owned sources publish immutable snapshots. No manual screen refresh or close/reopen is needed.
-Text, progress, image/head/source descriptors, slot binding/highlighting, labels, enabled/selected flags, cycle label formatting, list items, and leading/trailing availability have direct source overloads. Literal and source arguments may be mixed; consult the exact component signatures.
-Editing values and selections still use their dedicated mutable state. Size, color, decoration, and layout arguments take literals produced by tracked local-state reads or a narrow external-source `Observe`.
+This example uses unique history strings as keys.
+For real messages, use an immutable ID so two messages can have the same text.
+The caller publishes immutable snapshots. Updates reach the open screen without a manual refresh.
+
+Direct source overloads cover text, progress, image and player head sources, slot bindings and highlights, labels, enabled and selected states, cycle label formatting, list items and availability at either end of a list.
+A call can mix literal and source arguments. Check the overload for each component.
+Editing and selection still need their own mutable state.
+For size, color, decoration or layout, read local state during evaluation or compute a literal inside a narrow `Observe`.
+
 For a light or colored editor, use `TextInputAppearance.Custom` with `TextStyle.ContainerLabel`.
 Supply normal/focused/disabled nine-slice frames, caret and composition colors, and nonempty image centers after borders.
 Custom frames replace the editor frame, including transparent pixels; a background modifier cannot replace it.
@@ -274,19 +283,45 @@ Diagnostics belong in the runtime test harness, outside application UI source.
 
 ## State, scrolling, resources, and bindings
 
-- Use caller-owned `mutableStateOf` for application values read during content evaluation; changed assignments schedule reevaluation and equal assignments do not.
-- Keep mutable values in caller-owned state objects and receive typed changes through modifiers. Use direct sources for immutable arguments that change automatically.
-- Place `ScrollArea` and `Scrollbar` separately and link them with one `ScrollState`. A viewport may omit its scrollbar or place it away from the content.
-- Use `TextAreaState` for multiline editing and link an optional `Scrollbar` to `state.scrollState`. Editors can share committed text. Each view keeps its own caret and composition. Use `trySetValue` to reject invalid external input without replacing text.
-- Use the dynamic `VirtualList(itemCount = { ... })` overload for a loadable indexed source. Complete each prepend, append, or same-count row mutation inside its leading or trailing request handler, then call owner-thread `VirtualListState.refresh()` so the list resamples the count, rebuilds visible rows, and preserves its stable-key anchor when possible. The `Int` and `List` overloads are immutable snapshots. Use the same state for index or stable-key jumps. Use `tryRefresh()` to check count and anchor acceptance.
-- Use `viewportSize` for the preferred size of `VirtualList` and `SelectionList`. Omit it on `VirtualList` to fill bounded axes locally. An unbounded height or a declaration-only remote host defaults to one row. Render both endpoint viewports.
-- Use `size` for the preferred destination of `Image`, `Canvas`, `LoadingIndicator`, and `ProgressBar`. A fill modifier can expand that destination. An empty allocation skips painting.
-- A single-child `Observe` passes its constraints through. Use a fixed-size `Stack` inside it when the child should stay at its preferred size within that rectangle.
-- Use `ImageSource.Resource(ResourceId(...))` and image backgrounds for resource-pack-replaceable Mod assets.
-- Use `TiledImageSource` for a large logical raster whose tiles load or change independently, keep navigation in `PanZoomState`, compose `panZoom(state)` for direct input, and place fixed-size markers through `TiledImageScope.atContentPosition`; pass a `StateSource<DoubleOffset>` when marker positions change independently.
-- Use `PlayerSkinSource` for profile-driven heads rather than pre-rendering a skin outside the component.
-- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. For browser player heads, supply pixels or a skin resolver in `WebUiResources`.
-- Bind `Slot` with `Slots.playerInventory`, `Slots.container`, or `Slots.activeMenu`; authoritative inventory mutation belongs to the active server menu.
+### Editing and scrolling
+
+Keep application values in `mutableStateOf` outside the content callback.
+Changing a value read by that callback schedules reevaluation. Assigning an equal value leaves it unchanged.
+Retain editing state with its owner, receive typed changes through modifiers and pass sources directly for changing, read-only arguments.
+
+A `ScrollArea` can stand alone or share one `ScrollState` with a separately placed `Scrollbar`.
+For a multiline editor, link the scrollbar to `TextAreaState.scrollState`.
+Two editors can share committed text while keeping their own caret and composition.
+`trySetValue` rejects invalid external input without replacing the current text.
+
+### Virtual lists
+
+The `Int` and `List` overloads are immutable snapshots.
+For a list that loads more rows, pass `VirtualList(itemCount = { ... })`.
+
+1. Finish prepending, appending or changing the rows in the leading or trailing request handler. A replacement can leave the count unchanged.
+2. Call `VirtualListState.refresh()` on the owner thread. It reads the count again, rebuilds the visible rows and preserves the stable-key anchor when possible. Choose `tryRefresh()` instead if the caller needs to check count and anchor acceptance.
+
+Keep the same state for jumps by index or key.
+
+`viewportSize` sets a preferred size for `VirtualList` and `SelectionList`.
+Without it a local `VirtualList` fills bounded axes. An unbounded height or a declaration-only remote host defaults to one row.
+Render the smallest and largest supported viewports.
+
+### Images and items
+
+`size` sets a preferred destination for `Image`, `Canvas`, `LoadingIndicator` and `ProgressBar`.
+A fill modifier can enlarge the destination. An empty allocation skips painting.
+A single-child `Observe` passes its constraints through.
+To let a child keep its preferred size in a fixed region, place a fixed-size `Stack` inside the region.
+
+- A resource pack can replace `ImageSource.Resource(ResourceId(...))` assets, including image backgrounds.
+- For a large image with independently changing tiles, use `TiledImageSource`. Keep navigation in `PanZoomState` and add `panZoom(state)` for input. Place fixed-size markers with `TiledImageScope.atContentPosition`. A `StateSource<DoubleOffset>` can move an individual marker.
+- For a player head, pass a `PlayerSkinSource`. A browser needs pixels or a skin resolver in `WebUiResources`.
+- Bind a `Slot` with `Slots.playerInventory`, `Slots.container` or `Slots.activeMenu`. The active server menu handles changes to inventory.
+
+Shared JVM and JavaScript code parses canonical dashed UUID text with `parseUuid` into `dev.s7a.strata.resource.Uuid`.
+Its JVM alias works with `java.util.UUID`.
 
 The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
 Read the [rendering contracts](https://github.com/sya-ri/strata/blob/master/docs/development/rendering.md) when extending a backend.

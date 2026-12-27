@@ -2,31 +2,34 @@
 
 ## Purpose and acceptance
 
-The rendering benchmarks provide repeatable local evidence about retained-frame cost, rasterization cost, and allocation behavior.
-Their timing results are diagnostic measurements rather than a release promise or a hard continuous-integration threshold.
-Performance changes are accepted through deterministic cache-identity, bounded-retention, lifecycle-release, and rendering-parity tests, with JMH used to confirm the practical effect.
-
-For a proposed optimization, check the [cache requirements](#cache-review-contract), locate the [structural tests](#deterministic-structural-gates) and then [interpret the measurements](#interpreting-measurements).
-The [testkit](performance-testkit.md#quick-investigation) covers collection and comparison.
+Before accepting a rendering optimization, check the [cache requirements](#cache-review-contract) and run the [structural tests](#deterministic-structural-gates) for identity, retention limits, cleanup and pixel parity.
+Then use JMH to measure frame time, rasterization and allocation on a controlled host.
+The [testkit](performance-testkit.md#quick-investigation) explains how to collect comparable runs.
+Use the [measurements](#interpreting-measurements) for diagnosis only.
+They carry no release guarantee or fixed CI threshold.
 
 ## Cache review contract
 
-Every runtime cache must declare its exact key, the events that invalidate it, the maximum retained state, its owning lifecycle and thread, and the path that releases it after replacement, detachment, failure, and close.
-Only derived immutable or owner-confined presentation data may be cached.
-Bindings, inventory contents, server state, and other authoritative inputs remain outside the cache and publish an invalidation when their observable snapshot changes.
-A cache whose key cannot represent every rendering input is rejected rather than repaired with periodic refresh, and a cache without a fixed current-state or explicit size bound is rejected rather than relying on expected usage.
+Cache only derived presentation data that is immutable or confined to its owner.
+Bindings, inventory contents, server state and other authoritative inputs stay outside the cache and publish an invalidation when their visible snapshot changes.
+For each proposed cache, document and verify the following.
+
+- **Key and invalidation.** Include every rendering input in the key and identify which events invalidate the entry.
+  A periodic refresh cannot compensate for an incomplete key.
+- **Capacity.** Bound retention by the current state or specify an explicit size limit.
+  Expected usage alone cannot bound the cache.
+- **Ownership.** Identify the owning lifecycle and thread, and show where replacement, detachment, failure and close release the data.
 
 Deterministic tests must prove identity reuse on a clean request, replacement after each relevant input changes, bounded retention across unrelated history, terminal release, and unchanged pixels, command order, input behavior, and semantics.
 Benchmarks then measure whether the cache removes meaningful work and whether its transfer, hashing, synchronization, or allocation cost outweighs reuse.
-The same distinction applies to the build: dependency and tool-derived intermediates may use content- or model-addressed caches, while loaded worlds, screenshots, parity receipts, generated documentation, and quality reports are current-revision evidence and are always recreated.
+Build caches can reuse dependencies and intermediate outputs keyed by content or build model.
+Always recreate worlds, screenshots, parity receipts, generated documentation and quality reports for the revision under review.
 
 ## Benchmark methodology
 
 Run `./gradlew :quality:benchmarks:jmh` for average time and normalized allocation using the `gc` profiler.
-The [benchmark build](../../quality/benchmarks/build.gradle.kts) owns iteration, fork, and output settings; [benchmark sources](../../quality/benchmarks/src/jmh/kotlin) own scenes and viewports.
-Use the [performance testkit](performance-testkit.md) for shared collection, native host boundaries, work assertions, and evidence contracts instead of adding application-specific meters.
-
-Compare these costs separately:
+Set iterations, forks and output locations in the [benchmark build](../../quality/benchmarks/build.gradle.kts) and define scenes and viewports in the [benchmark sources](../../quality/benchmarks/src/jmh/kotlin).
+Use the [performance testkit](performance-testkit.md) to measure each case separately, check the work performed and record the native host where applicable.
 
 | Case | Measurement |
 | --- | --- |
@@ -44,10 +47,11 @@ Reports under `quality/benchmarks/build/` are temporary and untracked.
 
 ## Why wall-clock time is not a hard CI gate
 
-Microbenchmark time changes with processor model, power management, thermal state, operating-system scheduling, background load, JVM compilation decisions, and virtualized CI contention.
-The single-fork configuration keeps a local run practical but does not make a fixed microsecond threshold portable across machines.
-CI must therefore not fail solely because an average-time score crosses a fixed wall-clock boundary.
-Reviewers should compare runs made on the same controlled host and investigate sustained regressions together with allocation and deterministic structural evidence.
+The single-fork configuration keeps local runs practical.
+Processor model, power and thermal state, OS scheduling, background load, JVM compilation and competition for a virtualized runner can all change the reported time.
+A fixed microsecond threshold would make the same code pass on one host and fail on another.
+CI therefore cannot fail on average time alone.
+Compare runs on the same controlled host and investigate sustained regressions alongside allocation and structural test results.
 
 ## Deterministic structural gates
 
@@ -73,22 +77,24 @@ Stable changed writes can avoid repeated membership copies; equal/unobserved wri
 
 ### Current CycleButton selection
 
-Each retained CycleButton borrows at most one immutable live selected-value reference and its derived first matching index.
+Each retained CycleButton remembers only the current immutable selection by reference and its first matching index.
 Paint and semantics always read the state under its execution owner before checking that reference by identity.
-Only the exact same immutable selected object can reuse an index; a different accepted alias uses the existing directional `indexOf` search, even when it also compares equal to a cached later option.
+Only the same selected object can reuse an index.
+A different accepted alias repeats the directional `indexOf` search, even if it compares equal to a cached later option.
 The current state identity owns the immutable option snapshot, and state replacement, detach and disposal clear the borrowed key.
 Labels and enabled colors always come from the current declaration rather than a cached label pair.
 This key does not depend on notifications and therefore resolves a changed value after an earlier observer failure or a bounded nested write when the relevant consumer next evaluates.
 Validation, publication, cycling and declaration preparation retain their existing work.
 
-The separate CycleButton selection corpus registers nine immutable option-count/position fixtures with two complete-operation modes and thirty independent controls.
-Its deterministic admission compares typed input, action and observer order, semantics, command geometry and actual detached Headless pixels; loaded adapter input and presentation require their own native evidence.
-Use the shared collection and comparison contract for all forty-eight rows, including the clean and one-option controls, without an elapsed-time CI threshold.
+The CycleButton benchmarks vary option count and position across nine immutable fixtures, with two modes per fixture and thirty independent controls.
+Before timing, compare typed input, action and observer order, semantics, command geometry and detached Headless pixels.
+Collect and compare all forty-eight rows, including clean and one-option controls, without an elapsed-time threshold.
 
-The existing loaded-client suite separately runs sixteen independent CycleButton adapter cases through version-owned screen callbacks and real native cursor movement.
+The loaded-client suite tests sixteen CycleButton cases using each version's screen callbacks and native cursor movement.
 It checks selection, callback consumption, notification and action order, native semantics, state and label replacement, detach/reattach, and exact full-viewport screenshots against fresh literal-input Headless references.
 Completed host frames fence every capture, and each case writes its own native PNG, Headless PNG and parity receipt in the ordinary runner output directory.
-These checks establish native adapter callback and presentation parity; operating-system device input and operation performance require their own evidence.
+These tests cover native callbacks and rendering.
+Measure operation cost and test OS device input separately.
 
 ### Repeated sampled rows
 
@@ -103,10 +109,12 @@ The sampled and dense sampled JMH corpora measure this CPU fallback separately f
 
 ### Immutable modifier membership construction
 
-Modifier values accept only internally created empty, singleton or concatenated membership through their private constructor.
-Each concatenation transfers its newly owned list directly and never mutates it, preserving earlier chains, duplicate description references, order and value equality.
-Public caller-owned lists are not admitted, and the runtime continues to borrow a stable read-only description sequence.
-This removes one redundant membership snapshot; individual appends still perform quadratic aggregate concatenation work and introduce no retained cache.
+The private Modifier constructor accepts only empty, singleton or concatenated lists created internally.
+Concatenation passes its new list directly to the constructor and never mutates it again.
+Earlier chains, duplicate references, order and value equality stay intact.
+The runtime can borrow the read-only sequence because no caller owns the backing list.
+This saves one copy without adding a cache.
+Building a chain one append at a time still takes quadratic work overall.
 
 Common JVM/JavaScript tests verify intermediate-chain reuse, self-concatenation, repeated identities, equality/hash/text values and empty shortcuts.
 The separate `:quality:benchmarks:jmhHistorical -Pstrata.performance.benchmarks=ModifierCompositionBenchmark -Pstrata.performance.suite=modifier-composition` corpus covers lengths 0, 1, 8, 32 and 128 for individual appends, prepared-half concatenation, self-concatenation and extending an intermediate chain.
@@ -130,18 +138,22 @@ Its `jmhHistorical -Pstrata.performance.benchmarks=ChildLayoutBenchmark -Pstrata
 
 ### Synchronous operation guards
 
-`StateObservation` links only the currently entered observations instead of allocating an outer-operation list and backing array.
-The execution context owns the outermost guard, whose tail supports constant-time entry, reentry detection and reverse-order exit; state-write validation follows the forward links in outer-to-inner order.
-The links are bounded by current synchronous nesting, belong to the paired owner-confined operation, and do not cache observations or retain a historical nesting maximum.
-Every successful entry must leave in `finally`, including after observation close or terminal session failure; leaving clears the departing link and the parent's forward link, and the final exit clears the tail and execution context.
+`StateObservation` links only active observations, avoiding a separate list and backing array for the outer operation.
+The execution context holds the outermost guard.
+Its tail supports constant-time entry, reentry detection and reverse-order exit, while state-write validation follows links from outer to inner.
+Links belong to the operation's owner and grow only with current synchronous nesting.
+Pair every successful entry with an exit in `finally`, even if the observation closes or the session fails.
+Exit clears the departing link and the parent's forward link.
+The final exit also clears the tail and execution context.
 Runtime validators check operation phases without running application code.
 Common JVM and JavaScript tests cover guard order, reentry, wrong-order exit, deep nesting, cross-session mutation rejection and failure/close paths; JVM tests also cover physical-thread isolation, serial owner migration and deterministic null-reference checks after release.
 
 `OperationGuardBenchmark` freezes direct guard depths one, two and eight, actual mutation controls, clean/timed/dirty sessions, 128-session batches, a 10,000-frame headless loop and nested timed sessions.
 The same declarations and caller-owned state are prepared before sampling; dirty frames still reevaluate content and change paint/semantics, and timed frames still notify every capable node.
 The generic collector selects the compiled fixture with `strata.performance.benchmarks=OperationGuardBenchmark` and discovers its static work verifier.
-Report both batch metrics and their declared operation/frame counts; the high-rate and many-session controls are not single-frame results.
-Removing list bookkeeping does not establish a CPU-time or FPS improvement, and the JVM execution context may still allocate a ThreadLocal entry; paired measurements determine the surviving allocation change.
+Report the operation and frame counts alongside each batch result so readers can distinguish high-rate and many-session controls from a single frame.
+The JVM may still allocate a ThreadLocal entry.
+Measure surviving allocations in paired runs before attributing any CPU or FPS change to list removal.
 
 ### Identical immutable modifier chains
 
@@ -156,21 +168,24 @@ It measures retained update work including validation and component/child callba
 
 ### Measured Grid tracks
 
-A fixed-column Grid owns only the column-width and row-height maxima from its current successful measurement.
-The validity key is that node's completed measurement of the current row-major child membership, columns, child constraints and resulting sizes; the core must complete a new measure after child size, membership, columns, spacing or constraint invalidation before layout can reuse the tracks.
-Default and child parent-data alignment changes retain their existing layout-only behavior, read live parent data during placement and reuse those maxima.
+A fixed-column Grid keeps two arrays from its latest successful measurement, one with the maximum width per column and one with the maximum height per row.
+The key includes the children in row-major order, column count, child constraints and resulting sizes.
+Changes to child size, membership, columns, spacing or constraints require a fresh measurement before layout can reuse the tracks.
+Changes to default alignment or a child's parent-data alignment require only layout, which reads current parent data and reuses the maxima.
 Measure first drops the old arrays and publishes replacements only after all child measurement and checked natural-size/constrain work succeeds.
 Each replacement has exactly C = min(columns, N) column values and R = ceil(N / columns) row values, including empty arrays for an empty Grid; shrinking never preserves historical capacity.
 The two owner-thread-confined primitive arrays retain no scope, child, description, callback or resource, and independent Grid nodes share no track storage.
 A transient session detach preserves the retained tree and derived geometry; terminal lifecycle detach/dispose releases both arrays after removal, replacement, failure or close, even when the retired node remains externally reachable or descendant cleanup throws.
-The existing completed-measure precondition rejects stale geometry rather than falling back to an older successful measurement.
+Layout rejects stale geometry if the new measurement fails.
 
 Layout builds current offsets and performs one checked size read and placement for each current child.
 Child measurement, placement, live parent-data lookup, [saturation of large extents and offsets](../reference/layout.md#coordinate-limits), overflow visibility and command/semantics order retain their original contracts.
 Require common/JVM geometry and exact-read controls, current-array churn and failure controls, core terminal cleanup and headless full-pixel/input/semantics parity before accepting the tradeoff.
 The supplemental `GridTrackBenchmark` selects seven empty/single, one-column, partial-row and large-square shapes through the ordinary generated-fixture selector.
-Its four separate boundaries are a primed clean frame, one retained leaf size mutation plus frame, actual constraint change plus frame, and default-alignment publication plus declaration rebuild and frame; preparation, oracle checks and terminal cleanup are untimed.
-Source-derived C + R retained Int values and two avoided layout track-array constructions are primitive-payload and operation estimates, not observed heap savings.
+Measure a primed clean frame, a retained leaf resize plus frame, a constraint change plus frame and a default-alignment update plus declaration rebuild and frame separately.
+Exclude preparation, reference checks and terminal cleanup.
+The code predicts C + R retained Int values and two fewer array constructions in layout.
+Measuring heap savings requires a separate observation.
 Compare the same frozen fixture/collector with three independent Standard baseline and candidate runs, report actual AverageTime and normalized allocation for every case, and disclose controls and regressions without a fixed time threshold.
 
 ### Small local semantics collection
@@ -236,12 +251,16 @@ A nonzero-alpha source over a transparent destination is its exact straight-ARGB
 Unscaled integer blits with matching source and destination extents use direct source offsets and physical row indices after clipping, without nearest-coordinate division.
 When the first command is an unscaled, unclipped whole-viewport image blit, its detached pixel copy becomes the output storage directly.
 Zero-alpha pixels normalize to transparent black as in source-over onto an empty output; source ownership and pixels remain unchanged, and no second image-sized buffer is retained.
-Straight-ARGB blend numerators are bounded below 16,613,888, so integer arithmetic preserves the exact equations without Long division; coordinate calculations retain their overflow checks.
+Straight-ARGB blend numerators stay below 16,613,888, so integer arithmetic preserves the exact equations without Long division.
+Coordinate calculations still check for overflow.
 An integer or physical-pixel blit whose source rectangle is 1×1 delegates to the existing fill path, reading its immutable source color once instead of resampling it for every covered pixel.
 This equivalence retains source-over blending for transparent and translucent texels and uses the same clipped physical coverage.
 Fractional sampled images also overwrite with the source color when both the sampled pixel and tint are opaque and the tint leaves RGB unchanged.
 An opaque white source pixel with an opaque tint similarly overwrites with the exact tint color, including colored bitmap glyphs.
 Fractional clipping, nearest coordinate mapping, alpha cutoff, and non-identity tint continue through their existing paths; this does not broaden direct native eligibility or remove portable fallback uploads.
+
+**Reusing translucent blends**
+
 The headless rasterizer resolves the viewport and nested physical clip before each row overwrite, including fractional clips that cut through scaled logical texels.
 Translucent fills use the same clipped physical row coverage and preserve straight-ARGB half-up rounding for every command.
 Within one fill, a destination matching its first covered pixel reuses that pixel's exact blend result; other destination colors still blend independently.
@@ -251,6 +270,9 @@ Two 64-entry Int arrays and a validity mask expire with the command and retain n
 An exact equality check on every covered palette result can restore the invocation's uniform state only after complete physical-viewport coverage.
 Partial coverage never establishes this state; subsequent ordered fills retain each intermediate rounding and materialize before reading primitives.
 This removes repeated arithmetic over uniform surfaces without combining layers or changing intermediate rounding, including transparent colors and fractional clips.
+
+**Deferring uniform fills**
+
 When the entire output remains uniform, full-viewport fills apply each ordered blend to one scalar and materialize the pixel array once.
 Before a partial fill or image materializes the pending color, the dispatcher tests whether it can touch any physical pixel.
 Integer fill and both integer-image commands intersect their destination with the output region and current physical clip without allocating coverage storage or inspecting source pixels.
@@ -261,6 +283,9 @@ Zero-alpha integer fills and transparent images retain source-over normalization
 Every required output pixel is initialized before return, including all-nonpainting lists and reused dirty borrowed storage, while excess borrowed capacity remains untouched.
 Clip changes alone do not read pixels, and only a clip covering the complete physical viewport permits a deferred fill.
 This state belongs to one rasterization invocation, introduces no retained cache, and preserves intermediate per-layer rounding.
+
+**Large nonuniform outputs**
+
 For a nonuniform output of at least 262,144 physical pixels, two or more consecutive full-viewport translucent fills use an exact channel lookup table keyed by the initial alpha and channel value.
 At 1,048,576 physical pixels or more, a single full-area translucent fill uses the same bounded lookup instead of repeating its divisions at every pixel.
 The table applies each original blend in order, retains 196,864 bytes only for that invocation, and maps each physical destination once; its source array is bounded by the current fill run.
@@ -268,9 +293,11 @@ During table construction, two scalar values reuse the remaining blends only whe
 Unequal prefix results retain every original rounded blend; this adds no retained state or lookup storage.
 If every alpha and channel lookup entry is equal, the result is identical for every possible initial ARGB value and a row fill replaces per-pixel lookup.
 Smaller single fills, partial clips, opaque fills and intervening primitives preserve the scalar or bounded palette paths.
-These invocation-local paths create no retained cache and preserve command order, pixels, physical density, and the native portable-generation lifetime.
-Its regression compares independent physical pixel-center coverage across density, empty/offscreen extents, nested integer/fractional clips, and translucent destination pixels.
-Native measurements must continue to report actual rasterizations and uploads; reducing raster CPU work does not eliminate those operations.
+
+These tables expire when rasterization returns.
+The command order, pixels, physical density and lifetime of the native portable generation stay the same.
+Regression tests check physical pixel centers independently across densities, empty or offscreen extents, nested integer and fractional clips, and translucent destinations.
+Report native rasterizations and uploads separately, even when rasterization uses less CPU time.
 
 ### Fractional portable sampling
 
@@ -291,7 +318,10 @@ An opaque tint result depends only on source; a translucent result additionally 
 Tint and discard cutoff stay fixed on this exclusively owned invocation, unequal keys recompute the original Float equations, and these values expire when the command returns.
 The pixel traversal reuses an exactly matching source/destination pair before calling color composition.
 This reuses repeated magnified texels without retaining any image reference.
-For the same large-span admission, an opaque nonwhite RGB tint may use 768 exact normalized channel products, bounded to three 256-entry primitive tables.
+
+**Per-command tables**
+
+For the same large spans, an opaque nonwhite RGB tint may use 768 exact normalized channel products in three 256-entry primitive tables.
 Translucent composition lazily records rounded channel results by source alpha and source channel only while every admitted destination has the same complete ARGB value.
 Destination-result tables are admitted only after 32 qualifying blends have observed that same destination; earlier pixels keep the original scalar composition and early destination changes allocate no tables.
 Adjacent identical source/destination pairs and discarded or zero-byte-alpha results do not advance admission, since they already avoid channel work.
@@ -300,12 +330,18 @@ Each lazy alpha row contains 768 entries, with at most 16 rows (48 KiB of primit
 The common fixed-alpha image requires only one row, and alternating uncommon alpha values cannot churn table allocations.
 The tables belong to one invocation, retain no source or destination image, preserve the original multiplication/division/rounding order, and expire before return.
 Whole one-texel images and smaller spans keep their existing paths.
-Large nonconstant sampled spans additionally reuse unquantized source-color products independently of destination pixels.
-One owner-thread raster scratch keys these products by the complete ARGB tint and promotes accesses in a four-entry LRU.
-Each tint admits at most sixteen source-alpha rows; all primitive storage remains below 256 KiB, and excess alpha rows use the original scalar multiplication.
-The products preserve each original Float multiplication and contain no intermediate byte quantization; cutoff, coverage and destination blending still execute for every applicable command.
+
+**Sharing source-color products**
+
+Large nonconstant sampled spans can reuse unquantized source-color products across different destination pixels.
+The rasterizer keeps a four-entry LRU on the owner thread, keyed by the complete ARGB tint.
+Each tint can store up to sixteen source-alpha rows, keeping total primitive storage below 256 KiB.
+Extra rows use scalar multiplication.
+The products preserve the original Float multiplication order without intermediate byte rounding.
+Every applicable command still checks cutoff and coverage and blends the destination.
 Ordinary headless rasterization owns scratch for one call, while Fabric shares it across changed CPU tiles in one frame preparation.
 Both paths release every table on return or failure, retaining no image, command, destination or frame history.
+
 A zero-alpha tint preserves the destination without traversing its covered pixels.
 Scalar sampling skips destination reads and writes for a source pixel with zero alpha, preserving even hidden RGB in transparent destinations.
 A white source pixel over an opaque destination matching the tint's RGB preserves that destination for every source and tint alpha, so this exact no-op skips channel composition.
@@ -325,17 +361,18 @@ Run `:quality:benchmarks:jmhHistorical -Pstrata.performance.benchmarks=Destinati
 Its one-to-one sampling prevents magnified spans and repeated source rows from hiding destination-table allocation; it leaves the historical and other independent matrices unchanged.
 Its fixture-owned untimed verifier requires all 15 compiled cases, fixed command and input work, independent scalar Float pixels, fresh output and unchanged inputs.
 
-The following gates encode the intended ownership and reuse behavior without depending on machine speed.
-Existing exact headless-to-Fabric rendering parity tests remain required so caching cannot change pixels, command order, or native presentation.
+Each cache must pass the exact headless-to-Fabric comparisons for pixels, command order and native presentation.
 
 ### Clean frame reuse
 
-An unchanged session with equal constraints and an unchanged whole-tree revision must return the same immutable core frame instance.
-The public runtime bridge returns the session's read-only frame directly, including the same draw-command and semantics lists for that clean frame.
-A content rebuild, changed constraints, retained invalidation, or invalidation raised during a frame must prevent stale reuse and produce a fresh snapshot before the next clean frame can be retained.
-Failure and close paths must clear cached references so a session cannot keep a released tree or content graph alive.
-The time-aware clean path must preserve the same complete frame snapshot when no time-aware node changes observable state.
-Loading indicators and delayed tooltips additionally verify that timestamps inside one discrete animation or delay cell reuse the complete snapshot and that crossing the boundary creates exactly one fresh snapshot.
+With equal constraints and an unchanged tree revision, the session returns the same immutable core frame.
+The public bridge returns it directly, including the same command and semantics lists.
+Rebuilding content, changing constraints or invalidating a retained node requires a fresh snapshot, even if invalidation occurs during a frame.
+Failure and close clear cached references to the tree and content.
+
+A timestamp alone leaves the snapshot intact if no time-aware node changes observable state.
+Loading indicators and delayed tooltips test both sides of this rule.
+Timestamps within one animation step or delay interval reuse the snapshot, and crossing the boundary creates exactly one new snapshot.
 
 ### Owned semantics frame handoff
 
@@ -388,23 +425,34 @@ Unavailable direct images use the same bounded tiling.
 The screen owns only the current tile descriptions and generation, and unchanged frames still skip partitioning, rasterization and uploads.
 A changed layer count does not invalidate an unchanged prefix or suffix whose index shifts.
 There is no historical content lookup or new application-facing cache.
-The independent `:quality:benchmarks:jmhPortableTiles` corpus invokes the JVM-synthetic common partition entry point from the actual JAR supplied by `-Pstrata.performance.portableTileRuntime=<path>` without initializing Minecraft.
+
+**Measuring tile partitioning**
+
+`:quality:benchmarks:jmhPortableTiles` invokes the shared JVM-synthetic partition function from the JAR supplied by `-Pstrata.performance.portableTileRuntime=<path>` without starting Minecraft.
 Its four cases use 128 or 4096 primitives across 64 tiles, either dispersed among individual tiles or covering every tile, with unchanged enclosing integer and fractional clips.
 It includes the same reflective invocation overhead on both revisions, preserves the ordinary JMH execution settings and shared fork provenance, and does not change the historical corpus or its runtime classpath.
 Collect repetitions 0, 1 and 2 into separate `strata.performance.portableTileOutput` roots for the baseline and candidate, then compare through the shared evidence processor.
 The separate `strata.performance.portableTileControls=true` corpus retains the same execution settings and primitive counts, with four nested clips around every dispersed primitive or a single 128-by-128-pixel run.
 Its independent default output directory preserves the original four-case receipts and measures clip-pop distribution without claiming small-run acceleration.
-Cached foreground paint callbacks do not make overlapping composition free: changing a lower command can invalidate the portable run containing the foreground, requiring its rasterization and upload again.
+
+**When a texture needs another upload**
+
+Changing a lower command can invalidate the portable run containing the foreground.
+Even if the foreground painter stays cached, the run may need another rasterization and upload.
 The full ordered commands and clips are replayed, so translucent overlays blend against the updated background and erased lower pixels do not persist.
 See [measurement boundaries](render-monitoring.md#overlapping-content-and-overlays) for the distinction between callback counts and composition work and the corresponding pixel regressions.
 Sampled glyph geometry is rasterized at physical resolution, so a scale change requires a new raster and texture even when the logical display list is identical.
-Changed portable inputs reserve a complete replacement generation before any GUI output, sharing immutable resources for equal layers and allocating only changed layers, rather than modifying a texture that unconsumed GUI work may still reference.
+Unconsumed GUI commands can still reference a texture.
+Before producing GUI output for changed inputs, the presenter reserves a replacement generation, shares immutable resources for equal layers and allocates only changed layers.
 Unchanged prefix and suffix layers retain their textures when insertion or removal shifts their indices; remaining equal layers may reuse the same previous index.
 Matching scans the two lists linearly, does not hash source pixels, and retains no historical image cache beyond the current generation.
 The screen retains only its current portable generation, and equivalent replacement commands replace old CPU input references without uploading identical pixels again.
 Prepared display-list inputs also retain their sampled-image list and portable descriptions for the same command identity, viewport and GUI scale, avoiding reconstruction during static extraction.
 Native texture availability is resolved inside every pinned borrow; resource reload or capacity exhaustion still selects the current portable fallback without retaining native handles in prepared CPU state.
 Both adapter families resolve unsupported or unavailable source images to the current CPU fallback within the pinned borrow.
+
+**Retiring portable generations**
+
 Detachment, a zero-sized viewport, and terminal screen cleanup immediately clear every screen-owned texture, prepared-layer, and capture-receipt reference.
 Already queued native resources move to the screen-independent device owner and release only after their initialization and actual GUI-consumption fences complete.
 The complete prepared texture list is pinned across ordered submission, including intermediate legacy GUI flushes; reentrant screen close cannot free a later overlay or repopulate a closed screen's cache afterward.
@@ -415,6 +463,9 @@ The last retired reference retains its permit through physical destruction, incl
 These permits remain independent of Canvas's native target-set budget; sharing does not increase the reserved extent or generation limits.
 Portable pool exhaustion fails before GUI output; it never attaches stale pixels to new portable commands or needs another permit to close an existing generation.
 Terminal cleanup submits as required and completes recorded work, closes both native Canvas and portable resources, drains native destruction, and checks physical acknowledgements in that order.
+
+**Testing reuse and retirement**
+
 Pointer dispatch and inventory or skin refresh coalescing must still invalidate the frame path when observable presentation state changes.
 Loaded-client GameTests observe completed framework frames, verify reuse of actual preparation inputs and texture owners, and compare final pixels with independent references.
 These identity checks do not establish rasterization or upload counts; unavailable metrics remain explicit under the [measurement boundary](render-monitoring.md).
@@ -442,7 +493,9 @@ Screen release removes the source-image reference from its owner cache, while th
 Resource reload invalidates every derived entry.
 After GUI queues are consumed or discarded, terminal shutdown stops acquisition, submits recorded work as required, completes it once, closes Canvas, portable-layer, and direct sampled-image resources, drains deferred native destruction, and requires physical acknowledgement before releasing entry and byte accounting.
 
-The accelerated subset is normal orientation, white tint, zero alpha cutoff, a contained source rectangle, nearest sampling, and ordinary straight-alpha source-over pixels within the native texture limit.
+**Native quads and exact lookups**
+
+Ordinary native quads require normal orientation, white tint, zero alpha cutoff, a contained source rectangle, nearest sampling and straight-alpha source-over pixels within the native texture limit.
 Ordinary native quads require both sample axes to select the headless texel with a rounding margin; this check includes integer source rectangles, because normalized UV interpolation can also misselect an integer-source boundary.
 Floating-UV adapters admit stable fractional sources with integer-aligned physical destination edges.
 Preparation checks at most 4,096 samples per axis without reading source pixels; ambiguous, oversized, or unrepresentable native quad samples use exact lookup presentation when available, otherwise CPU region sampling.
@@ -455,8 +508,10 @@ The CPU constructs only two axis-index rows and one output-extent row, using the
 Each little-endian RGBA integer encodes a source index plus one, with zero for an uncovered physical pixel; the shader decodes it and uses `texelFetch` without normalized source interpolation or GPU source-coordinate arithmetic.
 The index texture is at most 4,096 by three texels, including padding, and no source pixels are read while deriving it.
 Its third row also carries an opaque RGB channel mask and an integer source-alpha threshold.
-New effects require a cutoff of one and opaque tints whose RGB channels are each zero or 255; the shader discards every non-opaque source texel and either preserves or zeroes each remaining color channel.
-Newly accelerated effects additionally require independent composition: opaque fills may provide backgrounds or replace pixels, and other exact opaque masks must be disjoint.
+For masked effects the cutoff must be one and the tint must be opaque with each RGB channel either zero or 255.
+The shader discards non-opaque source texels and preserves or zeroes each remaining channel.
+These masks also require independent composition.
+Opaque fills can supply backgrounds or replace pixels, and other exact opaque masks must be disjoint.
 Any potentially translucent image, fill, blit or platform primitive retains CPU composition even outside the admitted image's bounds, because a new native barrier can split and change the rounding of those other commands' portable run.
 A preparation-local proof checks at most 8,192 command occurrences per frame, ignores clips and barriers conservatively, distinguishes repeated command identities, and falls back when exhausted.
 This preserves rounding across overlapping glyph shadows and foregrounds instead of splitting one exact CPU composition into independently quantized native layers.
@@ -465,8 +520,10 @@ Lookup width is at least three texels, and both frame admission and lifetime res
 Offscreen passes write straight RGBA without blending, while direct GUI lookup applies the same ordered source-over composition as ordinary portable images.
 Legacy OpenGL and direct-texture adapters retain exact CPU region sampling for individual commands outside their proven native quad subset; complete portable tiles may use the ordered composition path below.
 
-Portable tiles containing sampled images can instead compose their complete original command sequence on the GPU, including transparent destinations, overlapping translucent images and integer glyph blits.
-This admission preserves every existing tile and native boundary rather than separating those translucent commands into new GUI layers.
+**Composing a complete tile on the GPU**
+
+Portable tiles containing sampled images can compose their entire command sequence on the GPU, including transparent destinations, overlapping translucent images and integer glyph blits.
+The commands stay in their original tiles and native layers, preserving the order and rounding of translucent blends.
 Two generation-owned RGBA8 destinations alternate after every visible drawing command; each pass quantizes its result to bytes and copies preceding pixels outside exact physical coverage.
 Fill and integer-image passes use the existing bounded integer source-over equations.
 Sampled-image passes emulate binary32 addition, multiplication, division and ties-to-even rounding with GLSL 32-bit unsigned integers, then retain the existing positive half-up byte conversion.
@@ -475,11 +532,16 @@ The smallest nonzero presentation product is `(1 / 255)^4`, so this nonnegative 
 Normalization, tint prefixes, source alpha and inverse alpha arrive as the exact CPU Float bit patterns rather than GPU floating-point calculations.
 Original-coordinate x/y index rows, coverage and typed command controls preserve reversed axes, fractional crops and nested clips without translating their Float operands.
 
-Ordered admission requires at least 4,096 physical pixels, output and metadata axes supported by the device, output axes at most 4,096, and at most 1,024 composition passes across the complete prepared frame.
-Production admission additionally requires a sampled crop covering at least 16,384 source texels, using rounded-up crop extents bounded by the immutable source dimensions.
-Smaller source footprints keep the existing CPU span reuse, which avoids offscreen pass overhead for repeated source pixels; this check precedes metadata allocation and does not restrict the exact composition arithmetic.
-It shares the existing 256-output and 64 MiB frame ledger with individual exact outputs, including both destinations, all CPU/staging/GPU metadata payload copies and conservative fixed and per-pass metadata overhead.
-Small, unsupported, over-budget or unavailable-source tiles retain their whole existing CPU command sequence.
+The device must support both the output and metadata dimensions.
+Each tile needs at least 4,096 physical pixels with neither output axis exceeding 4,096.
+The entire frame can use at most 1,024 composition passes.
+Production also requires a sampled crop covering at least 16,384 source texels after rounding the crop extents up and bounding them by the immutable source dimensions.
+This check runs before metadata allocation.
+Smaller crops can reuse CPU spans for repeated source pixels and avoid the offscreen pass without changing the composition arithmetic.
+
+Tiles and individual exact outputs share a frame limit of 256 outputs and 64 MiB.
+Count both destinations, every CPU, staging and GPU copy of metadata, and conservative overhead per frame and pass.
+If a tile is too small, unsupported, over budget or missing a source, the CPU executes its entire command sequence.
 Current-frame metadata and source identities are the complete reuse key; a source replacement or any changed axis, coverage, tint, cutoff or pass order invalidates the output.
 The existing source-image borrow pins every requested image before preparation and marks it queued before any pass can read it.
 All partial allocations, reload retirement, GUI-consumption fences, screen detachment and physical destruction remain with the existing source and portable-generation owners.
@@ -489,7 +551,10 @@ Repeated performance comparisons use one frozen fixture on both revisions and re
 Ordered composition metadata transfers its fresh private index buffer into an immutable image through the opt-in runtime ownership bridge, avoiding a second full index array.
 The bridge validates the complete extent before ownership transfers; callers relinquish every mutable alias, while application image construction and pixel extraction keep their defensive copies.
 
-Exact GPU output and its axis texture, or the direct GUI index texture alone, belong to the existing current portable generation, with no additional history, identity lookup, or cache.
+**Ownership and reuse after movement**
+
+The current portable generation owns the exact GPU output and its axis texture, or just the index texture for direct GUI lookup.
+It needs no additional history, identity lookup or cache.
 One prepared frame admits at most 256 exact outputs, 1,024 passes and 64 MiB of output and metadata storage before deriving metadata or allocating native resources; individual lookup exhaustion selects exact CPU fallback and is counted as capacity fallback.
 Their key includes commands, original sampling origin, logical extent, GUI density, and presentation mode.
 The generation reserves a conservative rectangle covering both allocations before acquiring either; direct GUI lookup keeps this upper bound even though it allocates only metadata.
@@ -509,10 +574,15 @@ Preparation omits fills and integer blits proven invisible under the current vie
 Their color or source updates cannot invalidate a visible footer or neighboring text; nested fractional clips stay intact, and visible sampling anchors and direct-image barriers remain unchanged.
 Constant one-pixel sources need only equal coverage because every contained source coordinate selects their sole texel; no source pixel is read by the proof.
 Exhausted proofs retain the exact CPU raster path, and rasterization never translates the original Float coordinates.
-Changed CPU layers share one traversal-local ARGB scratch array sized to the largest newly rasterized layer after native lifetime reservation.
-Reused and GPU-only layers consume no scratch space; unchanged frames allocate none. The array is not retained beyond preparation or used as an immutable image backing.
+
+After reserving native resources, the presenter allocates a shared ARGB scratch array as large as the biggest CPU layer it needs to rasterize.
+Reused and GPU-only layers need no scratch space, and unchanged frames allocate none.
+The array expires after preparation and never backs an immutable image.
 The internal borrowed raster bridge validates dimensions, capacity and command balance before lazily materializing the transparent output prefix, preserves original-coordinate arithmetic, and copies into independently owned native upload storage before the next layer can reuse it.
 Failed allocation or rasterization follows the existing generation seal and release path; there is no additional cache or resource pool.
+
+**Verifying crop and clip boundaries**
+
 The loaded parity scene covers integer, quarter, eighth and decimal crops on both axes at GUI scales one through four, including exact texel boundaries and the original-coordinate translation regression.
 Fractional clips intersecting that subset are also submitted directly when their half-open physical pixel-center coverage can be expressed by an integer GUI scissor at the current final density.
 The presenter intersects the active clips, resolves each edge with `ceil(edge * density - 0.5)`, and admits the resulting range only when every physical edge is aligned to an integer GUI coordinate.
@@ -525,6 +595,9 @@ Unsupported sampled images wholly outside the logical viewport or the intersecte
 Direct-image barriers retain their exact display-list positions even when the image is clipped away; adjacent portable runs are not merged into a larger raster/upload extent.
 Fractional clip envelopes are conservative; partially covered images retain their original destinations and the existing physical pixel-center checks.
 Other command shapes retain exact output through a portable layer bounded to their visible command run rather than the complete viewport.
+
+**Uploading pixels**
+
 Both portable and direct-image uploads copy immutable ARGB source pixels into newly allocated NativeImage storage in one checked sequential write, preserving the native packed ABGR representation without an intermediate pixel array.
 The allocation address is borrowed only for the synchronous render-thread copy; the existing generation or sampled-image owner retains the NativeImage and GPU storage through upload and consumption fences.
 Copy preflight rejects a closed allocation, mismatched extents, non-RGBA format and overflowing address arithmetic before writing.
@@ -538,12 +611,14 @@ The first `ImageSource.Resource` request for a structural `ResourceId` calls the
 
 The cache contains only derived immutable presentation snapshots and is keyed solely by `ResourceId`.
 It admits at most 512 identifiers and 128 MiB of straight-RGBA8 payload, charging each result as width multiplied by height multiplied by four bytes.
-Admission is append-only: entries are never evicted, while a successful result that would exceed either limit is returned without retention and may therefore resolve again on a later request.
-Admitted entries remain until terminal release so deferred row churn cannot change their identity.
+The resolver keeps admitted entries until terminal release, so replacing deferred rows cannot change their identity.
+If a new result would exceed either limit, the resolver returns it without caching it.
+The next request may need to resolve it again.
 Resolution, cache access, and release are confined to the host owner thread.
 Each callback-lifetime context drops its resolver reference when evaluation completes or fails, while retained evaluators share the host resolver without owning an independent cache.
 Terminal close or failure first releases the retained tree, then invalidates the resolver and clears every entry before closing version services.
-Resolution is lazy: the first use of an identifier observes the resource-pack stack active at that call, including after a reload, while an identifier admitted earlier stays pinned to its existing pixels for the host lifetime.
+On first use, each identifier sees the resource-pack stack active at that moment.
+A reload changes what a new identifier can see, but identifiers already in the cache keep their pixels for the host's lifetime.
 A new host always performs its own platform resolution and can therefore observe replacement pixels, although a platform is allowed to return the same immutable image identity from that new resolution.
 
 Common JVM tests require identity reuse across initial and far-jumped retained evaluation, mixed image components and backgrounds, independent identifiers, both admission limits, pixel bypass, failure retry without failed-entry retention, owner-thread rejection, terminal invalidation after close and construction failure, and a new platform resolution per host with replacement pixels.
@@ -594,12 +669,17 @@ Later preparation, cancellation, consumption, reload and device shutdown cannot 
 Ordinary Canvas-free Fabric presentation bypasses this preparation boundary entirely.
 Resource reload discards committed generations and retires old producers; new instances open lazily when a target permit is available.
 
-At most three target sets may exist for one stable CanvasId across source replacement and detach/reattach, and at most 64 active, retired, partially allocated, or quarantined sets may exist on one device.
+**Target limits and fallback**
+
+Each stable CanvasId can have at most three target sets across source replacement and detach/reattach.
+Each device can have at most 64 sets in total, including active, retired, partially allocated and quarantined sets.
 A permit is reserved before allocation and is held until physical destruction succeeds; incomplete allocation rollback transfers its partial target with NativeCanvasAllocationFailure instead of returning the permit.
 Asynchronous native retirement is still incomplete rollback even when its `close()` request returns successfully.
 No close path allocates a replacement target or requires a free slot.
 When capacity is unavailable, preparation skips the producer and reuses the exact last committed token and snapshot without assigning a newer generation to older pixels; a never-committed canvas remains transparent.
 Retired targets remain counted for arbitrarily many frames while their fences are unsignalled or their physical destruction is unacknowledged, and render-thread polling never waits for queued but unsubmitted GUI work.
+
+**Fences and shutdown**
 
 Source leases and temporary sampling resources release after capture completion, while targets and producer-owned resources survive their last GUI completion.
 Every target allocation is fenced separately, including presentations whose provider returns no capture, so backend initialization commands cannot outlive their resources.
@@ -803,9 +883,11 @@ Primitive output uses the standard DataOutputStream format over exclusively owne
 
 ### Player-skin lifecycle
 
-The asynchronous skin completion path must retain only its detached lifecycle target and must not capture the screen, platform bridge, or binding owner after close.
-Close must atomically reject late publication, drop a queued completion, clear a committed ready-image snapshot, clear its observer, and remain idempotent.
-Owner-thread draining must transfer an accepted completion at most once, and a closed lifecycle must never accept another snapshot commit.
+After close, an asynchronous skin callback may retain only its detached lifecycle target.
+It must release references to the screen, platform bridge and binding owner.
+Closing atomically rejects late updates, drops any queued completion and clears the ready-image snapshot and observer.
+Repeated closes have no effect.
+The owner thread transfers each accepted completion at most once, and a closed lifecycle rejects all further snapshot commits.
 
 ### Editable literal widths
 
@@ -837,7 +919,6 @@ The separate stress corpus records initial ownership, clean frames and real upda
 Untruncated lines transfer the original offsets directly; an ellipsis cut first trims offsets to exactly the admitted visible boundaries.
 Positions are constructed at their final visible length, and neither array is mutated or retained by the producer after transfer.
 The privileged factory exposes no array or mutable view; the existing six-argument constructor still snapshots arbitrary caller arrays.
-The general constructor copies caller arrays before delegating to private admission, which directly retains the two exclusive arrays.
 
 Every line keeps only its detached run, private current metrics and derived admission/ink data.
 Layout replacement releases the owner's old reference; editor detach clears current composition/layout, and terminal component disposal clears borrowed input/service references.
@@ -907,7 +988,7 @@ Every verification image is compared pixel-for-pixel with an independently calcu
 For a longer local soak, invoke `OverlayWorkEvidence` from the JMH jar with explicit update count, raster frame count, and viewport width; it keeps the same assertions and never accumulates frame history.
 Record those counts and any elapsed-time measurements with the review evidence; no elapsed-time threshold gates CI.
 
-Record the measured revision, configuration, and environment with each temporary report.
-Compare wall-clock results only when host load and power conditions are controlled; normalized allocation and deterministic retention checks provide different evidence.
-Historical measurements in Git history do not establish performance on the current revision.
-Promote a verified architectural conclusion into this contract instead of accumulating host-specific result tables in it.
+Record the revision, configuration and environment with each temporary report.
+Repeat historical measurements on the current revision and control host load and power conditions before comparing elapsed times.
+Report normalized allocation and deterministic retention checks separately.
+Document verified design decisions here and keep host-specific result tables with the run reports.

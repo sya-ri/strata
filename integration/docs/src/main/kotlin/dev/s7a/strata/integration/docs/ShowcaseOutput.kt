@@ -90,11 +90,11 @@ internal class ShowcaseOutput internal constructor(
     }
 
     /**
-     * A verified complete-screen section and its extracted source-backed Markdown.
+     * A complete screen with its compiled Kotlin source and verified image.
      */
     internal class Screen internal constructor(
-        screen: DocumentedScreen,
-        internal val section: String,
+        internal val screen: DocumentedScreen,
+        internal val source: String,
         png: ByteArray,
     ) {
         private val pngSnapshot: ByteArray = png.copyOf()

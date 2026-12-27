@@ -18,12 +18,15 @@ internal object StrataSkillMarkdown {
 
 # Component catalog
 
-Strata exposes ${signatures.size} focused standard components from `dev.s7a.strata.component`.
-Every Kotlin declaration below is paired with the compiled `strata-api` overload inventory; generation fails when source and binary identities diverge or an undocumented component enters the API.
-Use the [component showcase on GitHub]($COMPONENT_GUIDE_URL) for complete compiled examples and Minecraft-verified images.
-The catalog describes the shared API; host support differs, especially for the experimental browser runtime. Check [setup](setup.md) before selecting profile-dependent components.
-The Minecraft profile treats positive control widths as preferred sizes. Labels clip inside narrow allocations and retain their full semantic text.
-Lists and images treat explicit dimensions as preferred sizes. Fill and weight can change their allocation.
+The ${signatures.size} standard components live in `dev.s7a.strata.component`.
+The [component showcase]($COMPONENT_GUIDE_URL) pairs compiled examples with rendered images.
+Check [host support](setup.md) before choosing a profile-dependent component, especially for the experimental browser runtime.
+
+Minecraft controls treat positive widths as preferred sizes.
+A narrow control clips its label but retains the full text for accessibility.
+Lists and images also treat explicit sizes as preferences. Fill and weight can change their allocation.
+
+Generation checks every declaration below against the compiled `strata-api` overloads and rejects mismatches or missing components.
 
 ${signatures.entries.joinToString("\n\n") { (component, overloads) -> component(component, overloads) }}
 """,
@@ -48,9 +51,9 @@ ${signatures.entries.joinToString("\n\n") { (component, overloads) -> component(
 
 # Modifiers and layout scopes
 
-Modifiers are active retained behavior, not a passive settings bag.
-The `Modifier` companion object is the empty chain and the starting receiver for built-in and custom modifier extensions.
-Order matters: layout and input elements wrap the behavior that follows them in the chain.
+Start a chain with `Modifier`, the empty companion object.
+Each layout or input modifier wraps the behavior that follows it.
+For example, moving padding across a pointer handler can change which pixels respond to input.
 The ${inventory.modifiers.values.sum()} compiled overloads below form ${inventory.modifiers.size} top-level extension groups.
 
 | Extension | Overloads | Category | Use |
@@ -63,8 +66,8 @@ ${inventory.modifiers.keys.joinToString("\n\n") { name -> signatureGroup(name, s
 
 ## Parent-layout modifiers
 
-These extensions are available only inside the layout scope that consumes their parent data.
-Do not move them to a generic global helper or use them outside a direct child declaration.
+A parent reads these modifiers from its direct children.
+Keep the call inside the matching layout scope.
 
 | Scope extension | Overloads | Meaning |
 | --- | ---: | --- |
@@ -76,27 +79,16 @@ ${inventory.parentScopeModifiers.keys.joinToString("\n\n") { entry -> signatureG
 
 $scaleToFitGuidance
 
-## Selection guide
-
-- Use `spacing`, `horizontalArrangement`, `verticalArrangement`, and parent alignment to describe sibling structure.
-- Use `weight` only for remaining main-axis space and `align` only for a direct-child override.
-- A very small relative weight can receive zero pixels; weight guarantees no minimum size. See the [layout contract](https://github.com/sya-ri/strata/blob/master/docs/reference/layout.md#weight-allocation) for rounding and unbounded axes.
-- Use `padding` for local insets, and describe sibling relationships with layout spacing and alignment.
-- Use `fillMaxSize().scaleToFit(contentSize)` for a fixed design surface that should shrink uniformly with the viewport while retaining the user's GUI-scale accessibility setting.
-- Put images on `imageBackground` when they paint a container; use `Image` when the image is itself a logical child.
-- Put reusable actions on modifiers. `Button`, `Tab`, `Checkbox`, `CycleButton`, `Slider`, and list components keep application callbacks out of their component signatures.
-- Use `onActivate(enabled)` for an action shared by primary pointer and focused Enter or Space input; use `onPress` only when the action is pointer-specific.
-- For Paper or Velocity notifications, choose typed input overloads with explicit local `propagation` and optional key/button filters; event-dependent synchronous results require a client implementation. See the [remote input contract](https://github.com/sya-ri/strata/blob/master/docs/reference/remote-protocol.md#editing-and-local-behavior).
-- The host declares subscriptions before input occurs; only subscribed variants matching their key/button filters are transmitted. Standard controls declare their required binding events automatically.
-- Match physical keys with `KeyCode` and pointer buttons with `PointerButton`, rather than native GLFW or SDL constants. Adapters normalize recognized keys; `KeyCode.Unknown` and `KeyboardEvent.scanCode` preserve the distinction for unrecognized native keys. Text arrives separately through `TextInputEvent`.
+$MODIFIER_SELECTION
 
 ## State and binding signatures
 
 ${StrataReactiveSkillMarkdown.extensions(signatures, stateExtensions)}
 
-The following declarations are extracted from the public state and binding source files that compile into `strata-api`.
-Use them to choose ownership and source types; application state remains authoritative.
-Members marked `@InternalStrataRuntimeApi` are deliberately omitted from consumer signatures; the collapsed JVM fingerprints retain them only so binary drift still invalidates generation.
+The Kotlin signatures below come from the public state and binding sources in `strata-api`.
+Keep application state with its owner.
+The JVM fingerprints also track members marked `@InternalStrataRuntimeApi` so generation catches binary changes.
+Those members are internal to the runtime and are omitted from the public signatures.
 
 ${StateBindingDocumentationCatalog.entries.joinToString("\n\n") { entry -> stateBindingGroup(entry, signatures.stateAndBindings.getValue(entry.typeName), compiledStateAndBindings.getValue(entry.typeName)) }}
 """,
@@ -160,12 +152,11 @@ Review the guide's per-rule examples and detection limits alongside the actual c
 ## Local Fabric installation
 
 Install exactly one matching Strata Fabric runtime as a separate Mod together with Fabric API and Fabric Language Kotlin.
-The same runtime also supports dedicated and integrated servers; see [the Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) for `Strata`.
-Use the component catalog for available primitives and the guides for composition and resource ownership.
+The [Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) shows how to open a screen from a dedicated or integrated server using the same runtime.
 
 ${FabricDependencyMarkdown.render(releaseVersion)}
 
-Declare the runtime as a required Mod dependency so a production instance cannot start without the presenter used by `UiDefinition.open()`:
+Add `strata` to the required dependencies in `fabric.mod.json`. This ensures that the presenter for `UiDefinition.open()` is installed.
 
 ```json
 {
@@ -176,7 +167,8 @@ Declare the runtime as a required Mod dependency so a production instance cannot
 ```
 
 Do not import `runtime` packages, `MinecraftUiContext`, or a platform screen factory in ordinary UI definitions.
-The definition remains owned by the caller when no runtime is installed or the client-thread preflight fails; a successful presentation transfers its one-shot payload.
+The caller keeps the definition if the runtime is missing or the client thread check fails.
+A successful presentation consumes the definition. Create a fresh one to open the screen again.
 
 ## Compiled API-only example
 
@@ -185,13 +177,13 @@ $openExample
 ```
 
 `UiDefinition.open()` returns the owning `UiSession`.
-The optional title is narration metadata, and Screen is the default presentation.
+The optional title supplies narration. The default presentation is `UiPresentation.Screen`.
 Choose `presentation = UiPresentation.Hud` on the definition, then use `session.switch(...)` or `session.close()` for the live UI.
-Every `onXxx` callback receives that session as `this`; event controls apply after delivery returns.
+In an `onXxx` callback, `this` is the session. Event controls apply after delivery returns.
 For Paper, import the `dev.s7a.strata.paper.open` extension from `paper-api` and call `definition.open(plugin, player)`.
 See the [UI session guide](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) for categories, visibility, game input, and migration.
 
-See [Authoring patterns](patterns.md) for state, input, and resource ownership.
+[Authoring patterns](patterns.md) covers state, input and resource ownership.
 
 $WORLD_PANELS
 
@@ -227,13 +219,16 @@ Select one exact runtime matching the active game version; multiple versioned ru
 
 ## Read the structure first
 
-- Use `Row` for horizontal siblings, `FlowRow` for horizontal siblings that wrap at the available width, `Column` for vertical siblings, and `Grid` for repeated cells.
-- `FlowRow` preserves direct-child identity when the width changes. Use `horizontalSpacing` and `verticalSpacing` for gaps, `horizontalArrangement` for each row, and `FlowRowScope.align` for a child's vertical alignment within its row; use `fillMaxWidth()` when the container should fill the available width.
-- Use `Stack` only when children intentionally overlap or align against the same rectangle. It is not a generic `div` or box container.
-- Do not wrap one element in a `Row` or `Column`. Put its modifier on that element or use the consuming parent's alignment API.
-- Prefer layout spacing, arrangement, alignment, and weight over coordinate-shaped padding.
-- Choose padding for the intended inset; express relationships between siblings with layout spacing and alignment.
-- A background is paint: apply `background`, `imageBackground`, `menuBackground`, or `containerBackground` to the layout that owns the surface.
+Place children side by side in a `Row`, vertically in a `Column` or in repeated cells with `Grid`.
+Use `Stack` when several children share a rectangle, such as a label over an image.
+A single control can often take its modifier or parent alignment directly.
+
+For wrapping, `FlowRow` keeps its direct children when the width changes.
+Set `horizontalSpacing` and `verticalSpacing` for gaps, `horizontalArrangement` for each line and `FlowRowScope.align` to align one child vertically.
+Add `fillMaxWidth()` to fill the available width.
+
+Use spacing, alignment, arrangement and weight to position siblings. Padding sets the local inset.
+Apply `background`, `imageBackground`, `menuBackground` or `containerBackground` to the layout that paints the surface.
 
 ## Compiled structural example
 
@@ -243,24 +238,7 @@ $layoutExample
 
 ${StrataReactiveSkillMarkdown.patterns(reactiveExample)}
 
-## State, scrolling, resources, and bindings
-
-- Use caller-owned `mutableStateOf` for application values read during content evaluation; changed assignments schedule reevaluation and equal assignments do not.
-- Keep mutable values in caller-owned state objects and receive typed changes through modifiers. Use direct sources for immutable arguments that change automatically.
-- Place `ScrollArea` and `Scrollbar` separately and link them with one `ScrollState`. A viewport may omit its scrollbar or place it away from the content.
-- Use `TextAreaState` for multiline editing and link an optional `Scrollbar` to `state.scrollState`. Editors can share committed text. Each view keeps its own caret and composition. Use `trySetValue` to reject invalid external input without replacing text.
-- Use the dynamic `VirtualList(itemCount = { ... })` overload for a loadable indexed source. Complete each prepend, append, or same-count row mutation inside its leading or trailing request handler, then call owner-thread `VirtualListState.refresh()` so the list resamples the count, rebuilds visible rows, and preserves its stable-key anchor when possible. The `Int` and `List` overloads are immutable snapshots. Use the same state for index or stable-key jumps. Use `tryRefresh()` to check count and anchor acceptance.
-- Use `viewportSize` for the preferred size of `VirtualList` and `SelectionList`. Omit it on `VirtualList` to fill bounded axes locally. An unbounded height or a declaration-only remote host defaults to one row. Render both endpoint viewports.
-- Use `size` for the preferred destination of `Image`, `Canvas`, `LoadingIndicator`, and `ProgressBar`. A fill modifier can expand that destination. An empty allocation skips painting.
-- A single-child `Observe` passes its constraints through. Use a fixed-size `Stack` inside it when the child should stay at its preferred size within that rectangle.
-- Use `ImageSource.Resource(ResourceId(...))` and image backgrounds for resource-pack-replaceable Mod assets.
-- Use `TiledImageSource` for a large logical raster whose tiles load or change independently, keep navigation in `PanZoomState`, compose `panZoom(state)` for direct input, and place fixed-size markers through `TiledImageScope.atContentPosition`; pass a `StateSource<DoubleOffset>` when marker positions change independently.
-- Use `PlayerSkinSource` for profile-driven heads rather than pre-rendering a skin outside the component.
-- Shared JVM/JavaScript code uses `dev.s7a.strata.resource.Uuid` and `parseUuid` with canonical dashed UUID text; the JVM alias preserves existing `java.util.UUID` interoperability. For browser player heads, supply pixels or a skin resolver in `WebUiResources`.
-- Bind `Slot` with `Slots.playerInventory`, `Slots.container`, or `Slots.activeMenu`; authoritative inventory mutation belongs to the active server menu.
-
-The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
-Read the [rendering contracts](https://github.com/sya-ri/strata/blob/master/docs/development/rendering.md) when extending a backend.
+$STATE_AND_RESOURCES
 
 ${FONT_SETUP.replace(RELEASE_VERSION_PLACEHOLDER, releaseVersion)}
 """,
@@ -278,21 +256,18 @@ ${FONT_SETUP.replace(RELEASE_VERSION_PLACEHOLDER, releaseVersion)}
 
 # Custom components
 
-Downstream Mods and plugins may create purpose-specific components as ordinary `UiScope` extension functions.
-An energy gauge, social-entry row, advancement graph, machine controller, or application settings section belongs downstream when its meaning is specific to that product.
+An energy gauge or player row can be a `UiScope` extension in the Mod or plugin that uses it.
+It needs no registration.
 
-Admit a component to Strata's standard built-ins only when all of these are true:
-
-- it has one focused UI responsibility;
-- it has at least two natural independent use cases;
-- it does not encode one screen or application-domain model;
-- composition from existing primitives is insufficient.
+For a proposed Strata built-in, check that it has one UI responsibility and at least two independent uses.
+Keep screen-specific models in the application.
+Before adding a primitive, show why a composition of the existing controls cannot provide the behavior.
 
 ## Compiled downstream composition
 
-The frame receives a content lambda and owns only its shared structure.
-Its caller owns screen selection and passes the appropriate application content; branches for loading, empty, error, and ready remain valid inside that application.
-Apply the caller's modifier once to the frame root; internal decoration uses its own modifiers.
+The caller chooses which screen to show and supplies its content to the frame.
+A screen can branch on loading, empty, error and ready states.
+The frame applies the caller's modifier once to its root and keeps its own decoration on internal elements.
 
 ```kotlin
 $customExample
@@ -315,6 +290,81 @@ Read [remote extensions](remote-extensions.md) only when sharing custom projecti
     private const val TEXT_GUIDE_URL = "https://github.com/sya-ri/strata/blob/master/docs/guides/text.md"
     private const val FONT_GUIDE_URL = "https://github.com/sya-ri/strata/blob/master/docs/guides/fonts.md"
     private const val RELEASE_VERSION_PLACEHOLDER = "<generated-strata-release-version>"
+
+    private const val MODIFIER_SELECTION: String =
+        """## Selection guide
+
+### Layout
+
+Set sibling gaps with `spacing`. The parent controls `horizontalArrangement`, `verticalArrangement` and alignment.
+Use `padding` for a local inset and `align` to override one child's alignment.
+`weight` divides leftover space on the main axis.
+A small weight can round to zero pixels. The [layout contract](https://github.com/sya-ri/strata/blob/master/docs/reference/layout.md#weight-allocation) also covers unbounded axes.
+
+For a fixed design surface, `fillMaxSize().scaleToFit(contentSize)` shrinks the layout uniformly and respects the player's GUI scale.
+Use `imageBackground` to paint a container or `Image` to give the image its own layout space.
+
+### Input
+
+Attach callbacks to modifiers on `Button`, `Tab`, `Checkbox`, `CycleButton`, `Slider` and list components.
+`onActivate(enabled)` handles a primary pointer click or a focused Enter or Space press.
+Choose `onPress` for a pointer-only action.
+
+Paper and Velocity receive events that match the host's declared subscriptions and key or button filters.
+Standard controls subscribe to their binding events automatically.
+Set local `propagation` on typed input overloads.
+Implement synchronous decisions that depend on the event in the client. See [remote input](https://github.com/sya-ri/strata/blob/master/docs/reference/remote-protocol.md#editing-and-local-behavior).
+
+Match keys with `KeyCode` and buttons with `PointerButton`.
+Adapters normalize recognized GLFW and SDL keys.
+For `KeyCode.Unknown`, check `KeyboardEvent.scanCode`.
+Text arrives separately through `TextInputEvent`."""
+
+    private const val STATE_AND_RESOURCES: String =
+        """## State, scrolling, resources, and bindings
+
+### Editing and scrolling
+
+Keep application values in `mutableStateOf` outside the content callback.
+Changing a value read by that callback schedules reevaluation. Assigning an equal value leaves it unchanged.
+Retain editing state with its owner, receive typed changes through modifiers and pass sources directly for changing, read-only arguments.
+
+A `ScrollArea` can stand alone or share one `ScrollState` with a separately placed `Scrollbar`.
+For a multiline editor, link the scrollbar to `TextAreaState.scrollState`.
+Two editors can share committed text while keeping their own caret and composition.
+`trySetValue` rejects invalid external input without replacing the current text.
+
+### Virtual lists
+
+The `Int` and `List` overloads are immutable snapshots.
+For a list that loads more rows, pass `VirtualList(itemCount = { ... })`.
+
+1. Finish prepending, appending or changing the rows in the leading or trailing request handler. A replacement can leave the count unchanged.
+2. Call `VirtualListState.refresh()` on the owner thread. It reads the count again, rebuilds the visible rows and preserves the stable-key anchor when possible. Choose `tryRefresh()` instead if the caller needs to check count and anchor acceptance.
+
+Keep the same state for jumps by index or key.
+
+`viewportSize` sets a preferred size for `VirtualList` and `SelectionList`.
+Without it a local `VirtualList` fills bounded axes. An unbounded height or a declaration-only remote host defaults to one row.
+Render the smallest and largest supported viewports.
+
+### Images and items
+
+`size` sets a preferred destination for `Image`, `Canvas`, `LoadingIndicator` and `ProgressBar`.
+A fill modifier can enlarge the destination. An empty allocation skips painting.
+A single-child `Observe` passes its constraints through.
+To let a child keep its preferred size in a fixed region, place a fixed-size `Stack` inside the region.
+
+- A resource pack can replace `ImageSource.Resource(ResourceId(...))` assets, including image backgrounds.
+- For a large image with independently changing tiles, use `TiledImageSource`. Keep navigation in `PanZoomState` and add `panZoom(state)` for input. Place fixed-size markers with `TiledImageScope.atContentPosition`. A `StateSource<DoubleOffset>` can move an individual marker.
+- For a player head, pass a `PlayerSkinSource`. A browser needs pixels or a skin resolver in `WebUiResources`.
+- Bind a `Slot` with `Slots.playerInventory`, `Slots.container` or `Slots.activeMenu`. The active server menu handles changes to inventory.
+
+Shared JVM and JavaScript code parses canonical dashed UUID text with `parseUuid` into `dev.s7a.strata.resource.Uuid`.
+Its JVM alias works with `java.util.UUID`.
+
+The sealed `UiText` and `DrawCommand` hierarchies include `WithFont` and `SampledImage`; exhaustive visitors must handle every case.
+Read the [rendering contracts](https://github.com/sya-ri/strata/blob/master/docs/development/rendering.md) when extending a backend."""
 
     private const val HOSTS: String =
         """| Host | Public opening API | State and handler owner |
@@ -366,7 +416,7 @@ Custom retained renderers, modifiers, or synchronous input implementations need 
 Velocity can own screens without Strata on its backends; install the Paper plugin as well when a backend also owns screens.
 
 Follow the [Paper guide]($PAPER_GUIDE_URL) or [Velocity guide]($VELOCITY_GUIDE_URL) for the compiled consumer build, descriptor, and opening examples.
-The Paper guide includes a compiled typed-input screen; use these examples when wiring host APIs instead of changing the API-only declaration classpath.
+The Paper example also handles typed input. Keep the host dependencies in the plugin and compile shared screen definitions against the API alone.
 
 ### Opening, state, and lifecycle
 
@@ -506,13 +556,11 @@ ${entry.purpose}
 
 $ownerGroups
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 ${compiledFingerprints.joinToString("\n")}
-```
-
-</details>"""
+```"""
     }
 
     private fun modifierRow(
