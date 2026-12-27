@@ -16,7 +16,7 @@ The [component catalog](../reference/components.md) compares the individual buil
 
 The title asks one question. The message names the consequence of returning.
 This example preserves the native confirmation layout and its Yes and No labels.
-The [opening example](../../README.md#open-a-screen) shows the same decision with action names and initial focus on staying.
+The [keyboard focus example](../guides/modifiers.md#keyboard-focus-and-text-input) shows the same decision with action names and initial focus on staying.
 
 ![Confirmation screen](../components/overview.png)
 

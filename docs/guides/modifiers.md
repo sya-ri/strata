@@ -171,7 +171,7 @@ For standard buttons, keep the visible label meaningful even when the allocated 
 ## Keyboard focus and text input
 
 Start with the pointer away from the controls.
-Open the [confirmation example](../../README.md#open-a-screen) and press Enter.
+Call `openConfirmationScreen` from the [two-button example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenScreenExample.kt) on the Minecraft client thread and press Enter.
 **Stay here** owns initial focus and closes the screen.
 Reopen it and use Tab or Shift+Tab to move focus before pressing Space.
 

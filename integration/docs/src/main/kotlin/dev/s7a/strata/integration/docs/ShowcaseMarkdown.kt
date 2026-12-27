@@ -47,7 +47,7 @@ See [documentation maintenance](../development/documentation.md) for regeneratio
         )
 
     /**
-     * Builds the generated root README region for the overview page.
+     * Links the README to the full gallery and component catalog.
      *
      * @return UTF-8-ready LF Markdown with one terminal newline.
      */
@@ -55,14 +55,7 @@ See [documentation maintenance](../development/documentation.md) for regeneratio
         markdown(
             """<!-- Generated file. Do not edit. -->
 
-## Two screens built from components
-
-The [generator](docs/examples/screens.md#screen-industrial) pairs a machine illustration with inventory slots and an energy gauge.
-The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller icons from the same set in the active pack's advancement frames.
-
-![Fuel and charge slots around a coal generator](docs/components/screen-industrial.png) ![Generator and battery completed with automation still to do](docs/components/screen-progress.png)
-
-[Browse the components](docs/reference/components.md) or [design a screen for your game](docs/guides/screen-design.md).
+[Screen examples](docs/examples/screens.md) · [Browse the components](docs/reference/components.md) · [Screen design](docs/guides/screen-design.md)
 """,
         )
 

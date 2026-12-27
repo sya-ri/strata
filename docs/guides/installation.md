@@ -145,7 +145,7 @@ Leave Strata out of your plugin JAR.
 ## Check the installation
 
 Run the example for [Paper and Folia](paper.md#try-the-example-plugin) or [Velocity](velocity.md#try-the-example-plugin) from a matching checkout.
-For Fabric, start with the [client confirmation screen](../../README.md#open-a-screen) or the [server counter](fabric-server.md#definitions-and-ownership).
+For Fabric, start with the [client menu](../../README.md#open-a-screen) or the [server counter](fabric-server.md#definitions-and-ownership).
 
 If a player can connect but the host cannot open a screen, check the client's installed Mods and the host's [connection and readiness events](../reference/platform-events.md).
 If a Fabric extension fails to resolve at compile time, check that the runtime is on the compile classpath and that the chosen release contains the extension.

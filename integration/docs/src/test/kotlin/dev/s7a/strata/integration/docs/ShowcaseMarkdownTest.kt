@@ -65,13 +65,10 @@ internal class ShowcaseMarkdownTest {
     }
 
     @Test
-    fun rootPreviewLinksToTheCatalogWithoutDuplicatingExampleSource() {
+    fun rootPreviewLinksToTheCatalogAndGalleryWithoutCopyingTheirContents() {
         val root = ShowcaseMarkdown.rootReadme()
-        assertTrue(root.contains("## Two screens built from components"))
-        listOf(DocumentedScreen.IndustrialController, DocumentedScreen.PowerMilestones).forEach { screen ->
-            assertTrue(root.contains("(docs/components/screen-${screen.slug}.png)"))
-            assertTrue(root.contains("(docs/examples/screens.md#screen-${screen.slug})"))
-        }
+        assertTrue(root.contains("(docs/examples/screens.md)"))
+        assertTrue(root.contains("![").not())
         assertTrue(root.contains("(docs/guides/screen-design.md)"))
         assertTrue(root.contains("```kotlin").not())
         assertTrue(root.contains("GameTest").not())

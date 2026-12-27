@@ -72,7 +72,7 @@ Disable configuration on demand for the cross-project render tasks.
 ./gradlew :integration:docs:checkComponentShowcase --no-configure-on-demand
 ```
 
-Generation owns the component overview, complete screens, their PNGs and receipt, and the README showcase region.
+Generation owns the component overview, complete screens, their PNGs and receipt, and the README links to the gallery and catalog.
 The check rerenders into staging and compares tracked output without modifying it.
 Canvas uses a portable CPU source; TiledImage uses immutable independent tiles and an overlay.
 Native acceptance is separate.
@@ -135,6 +135,8 @@ The skill entrypoint owns everyday screen and component selection, content-slot 
 The standalone screen design and retained-component references are maintained separately.
 The checker pairs source declarations with compiled API inventories, validates state/binding fingerprints, and checks byte-exact freshness and repository-local links.
 Skill and README examples compile against `:api` alone.
+The README shows the [menu function](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenMenuExample.kt) inline and links to its imports.
+The skill and distribution pages use the [two-button example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenScreenExample.kt).
 README rendering consumes that compilation's output through a Kotlin compilation association instead of compiling its sources again.
 Keep release coordinates in the installation guide so publishing a new version leaves the README introduction alone.
 Preserve each marker pair in the guide and README.

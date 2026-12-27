@@ -46,5 +46,5 @@ In [ProgressDemo.kt](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/example
 Select **Reset** to clear both at once.
 
 You've traced a change from an action to its visible effects.
-Next, [open a confirmation screen in Minecraft](../../README.md#open-a-screen) or explore [why the value survives an update](../explanation/how-screens-update.md).
+Next, [open a menu in Minecraft](../../README.md#open-a-screen) or explore [why the value survives an update](../explanation/how-screens-update.md).
 For more exercises, try the [player list walkthrough](../readme-demo/README.md) to see how the layout changes as you add controls.

@@ -13,7 +13,7 @@ import java.nio.file.Path
  */
 internal class StrataSkillPipelineTest {
     @Test
-    fun realInputsProduceAllReferencesAndOneSharedOpeningExample() {
+    fun realInputsProduceAllReferencesAndCompiledOpeningExamples() {
         val root = repositoryRoot()
         val releaseVersion = "9.8.7"
         val launch =
@@ -33,6 +33,7 @@ internal class StrataSkillPipelineTest {
         assertEquals(first, second)
         assertGeneratedPaths(first.keys)
         val readme = first.getValue("README.md")
+        assertInlineMenu(readme, launch.exampleSourceRoot)
         val modrinthProject = first.getValue("docs/publication/modrinth-project.md")
         assertDistributionDemos(first)
         val setup = first.getValue("skills/strata/references/setup.md")
@@ -58,6 +59,19 @@ internal class StrataSkillPipelineTest {
         assertPatternReferences(patterns)
         assertTrue(customComponents.contains("https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md"))
         assertDocumentationLinks(first)
+    }
+
+    private fun assertInlineMenu(
+        readme: String,
+        sourceRoot: Path,
+    ) {
+        val path = "dev/s7a/strata/integration/docs/skill/OpenMenuExample.kt"
+        val source = ShowcaseSources.extract(SourceReference(path, "readme-menu"), sourceRoot).source
+        val menu = readme.substringAfter("<!-- strata-api-open-example:start -->\n```kotlin\n").substringBefore("\n```")
+        assertTrue(menu.startsWith("internal fun openMenu()"))
+        assertTrue(source.endsWith(menu))
+        assertTrue(readme.contains("(integration/docs/src/skillExamples/kotlin/$path)"))
+        assertTrue(readme.contains("<details", ignoreCase = true).not())
     }
 
     private fun assertGeneratedPaths(paths: Set<String>) {
@@ -216,11 +230,13 @@ internal class StrataSkillPipelineTest {
         fencedExample: String,
         releaseVersion: String,
     ) {
-        listOf(readme, modrinthProject, setup).forEach { document -> assertTrue(document.contains(fencedExample)) }
         assertTrue(readme.contains("docs/guides/installation.md"))
         assertTrue(readme.contains(releaseVersion).not())
         assertTrue(readme.contains("maven.modrinth:strata-ui:").not())
-        listOf(modrinthProject, setup).forEach { document -> assertExactReleaseVersion(document, releaseVersion) }
+        listOf(modrinthProject, setup).forEach { document ->
+            assertTrue(document.contains(fencedExample))
+            assertExactReleaseVersion(document, releaseVersion)
+        }
         val panels = setup.substringAfter("## Fabric world panels", "").substringBefore("\n## ")
         listOf(
             "dev.s7a.strata.runtime.minecraft.fabric.open",

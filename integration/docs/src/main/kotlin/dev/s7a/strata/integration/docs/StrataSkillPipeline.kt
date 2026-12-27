@@ -36,6 +36,7 @@ internal object StrataSkillPipeline {
             require(signatures.stateExtensions.getValue(name).size == compiled.size) { "StateSource extension overload count differs: $name" }
         }
         validateSignatures(compiledComponents, compiledModifiers, compiledStateAndBindings, signatures)
+        val menuExample = example(launch.exampleSourceRoot, "OpenMenuExample.kt", "readme-menu")
         val openExample = example(launch.exampleSourceRoot, "OpenScreenExample.kt", "skill-open")
         val layoutExample = example(launch.exampleSourceRoot, "StructuredScreenExample.kt", "skill-layout")
         val reactiveExample = example(launch.exampleSourceRoot, "ReactiveScreenExample.kt", "skill-reactive")
@@ -44,7 +45,7 @@ internal object StrataSkillPipeline {
         val artworkExample = example(launch.exampleSourceRoot, "FittedArtworkExample.kt", "skill-artwork")
         val versions = supportedVersions(launch.projectRoot)
         return linkedMapOf(
-            StrataGeneratedDocument.Readme.relativePath to StrataReadmeMarkdown.render(launch.projectRoot, openExample),
+            StrataGeneratedDocument.Readme.relativePath to StrataReadmeMarkdown.render(launch.projectRoot, menuExample),
             StrataGeneratedDocument.Installation.relativePath to StrataReadmeMarkdown.installation(launch.projectRoot, launch.releaseVersion),
             "docs/publication/modrinth-project.md" to ModrinthProjectMarkdown.render(versions, openExample, launch.releaseVersion),
             "docs/publication/curseforge-project.md" to ModrinthProjectMarkdown.render(versions, openExample, launch.releaseVersion, "Strata UI"),

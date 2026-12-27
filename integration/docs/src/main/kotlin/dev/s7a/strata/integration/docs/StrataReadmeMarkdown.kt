@@ -9,17 +9,20 @@ import java.nio.file.Path
  */
 internal object StrataReadmeMarkdown {
     /**
-     * Embeds the same opening example used by the public skill and distribution pages.
+     * Shows the compiled menu function inline. The linked source file supplies the imports.
      */
     internal fun render(
         projectRoot: Path,
-        openExample: String,
-    ): String =
-        replaceGeneratedRegion(
+        menuExample: String,
+    ): String {
+        val function = menuExample.lineSequence().dropWhile { it.startsWith("internal fun ").not() }.joinToString("\n")
+        require(function.isNotBlank()) { "The README example must define a top-level function." }
+        return replaceGeneratedRegion(
             Files.readString(projectRoot.resolve(StrataGeneratedDocument.Readme.relativePath), StandardCharsets.UTF_8),
             "api-open-example",
-            "```kotlin\n$openExample\n```",
+            "```kotlin\n$function\n```",
         )
+    }
 
     /**
      * Updates only the version-dependent parts of the guide, preserving the surrounding instructions.
