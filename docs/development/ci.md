@@ -495,6 +495,18 @@ Cold and reused-index runs must produce equivalent owner, root and dependency in
 If a JMH source set is missing, even a clean compile, a passing Detekt run and zero Qodana findings cannot show that Qodana analyzed it.
 Disable an inspection only with an actionable rationale in the checked-in configuration.
 
+## Update workflow dependencies
+
+GitHub resolves each workflow's direct and transitive actions through [`actions.lock`](../../.github/workflows/actions.lock).
+Use `$/.github/actions/…` for a composite action from this repository so its own dependencies are included.
+Keep `./.github/workflows/…` for a reusable workflow.
+
+Install [gh-actions-lock](https://github.com/github/gh-actions-lock) with `gh extension install github/gh-actions-lock`.
+After editing a workflow or composite action, run `gh actions-lock --no-narrow` to keep the existing major tags.
+Run `gh actions-lock --verify-local` to check coverage or `gh actions-lock --verify` to check the locked commits against GitHub.
+Review and commit the lockfile with the action changes.
+Use `gh actions-lock --relock --no-narrow` to deliberately refresh the commits behind existing tags.
+
 ## Controller regression checks
 
 `Workflow checks` runs ShellCheck and Pyflakes on scripts in `.github/actions/`, checks shell syntax in Gradle and release scripts, and exercises the Java toolchain fixtures.

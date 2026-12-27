@@ -67,7 +67,7 @@ fi
 composite_workflows=(jvm.yml pages.yml qodana.yml)
 for workflow_name in "${composite_workflows[@]}"; do
   workflow="$repository_root/.github/workflows/$workflow_name"
-  grep --fixed-strings 'uses: ./.github/actions/setup-strata-java' "$workflow" >/dev/null ||
+  grep --fixed-strings 'uses: $/.github/actions/setup-strata-java' "$workflow" >/dev/null ||
     fail "$workflow_name does not use the catalog-backed Java setup action."
   if grep --fixed-strings 'uses: actions/setup-java' "$workflow" >/dev/null; then
     fail "$workflow_name retains a hand-maintained Java setup block."

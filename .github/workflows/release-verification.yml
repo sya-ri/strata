@@ -66,8 +66,8 @@ jobs:
         persist-credentials: false
     - name: Record selected source before provisioning
       run: python3 release/verification.py init
-    - uses: ./.github/actions/setup-release-build
-    - uses: ./.github/actions/cache-loom-assets
+    - uses: $/.github/actions/setup-release-build
+    - uses: $/.github/actions/cache-loom-assets
       id: client_assets
       with:
         directory: product

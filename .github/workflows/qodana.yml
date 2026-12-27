@@ -80,7 +80,7 @@ jobs:
       id: identity
       run: echo "source_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
     - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
+      uses: $/.github/actions/setup-strata-java
     - name: Check analysis disk space
       id: analysis_disk
       shell: bash
@@ -110,7 +110,7 @@ jobs:
     - name: Restore shared verification dependencies
       id: verification_dependencies
       if: hashFiles('.github/actions/restore-verification-dependencies/action.yml') != ''
-      uses: ./.github/actions/restore-verification-dependencies
+      uses: $/.github/actions/restore-verification-dependencies
       with:
         use-plan: ${{ inputs.ref != '' }}
     - name: Set up Gradle
@@ -138,13 +138,13 @@ jobs:
     - name: Restore Minecraft Loom project cache
       id: loom_cache
       if: hashFiles('.github/actions/cache-loom-project/action.yml') != ''
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.analysis_inputs.outputs.hash }}
         restore-keys: |
           loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-
           loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-
-    - uses: ./.github/actions/cache-loom-jars
+    - uses: $/.github/actions/cache-loom-jars
       id: distribution
       if: hashFiles('.github/actions/cache-loom-jars/action.yml') != ''
     - name: Prepare the compiler model and select inspection paths
@@ -227,12 +227,12 @@ jobs:
         key: ${{ steps.analysis_cache.outputs.cache-primary-key }}
     - name: Save verified distribution JARs
       if: ${{ needs.plan.outputs.pr_inventory != 'true' && steps.distribution.outputs.missing-key != '' }}
-      uses: ./.github/actions/cache-loom-jars
+      uses: $/.github/actions/cache-loom-jars
       with:
         save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Save complete Minecraft Loom project cache
       if: ${{ !cancelled() && steps.model.outcome == 'success' && steps.activity.outcome == 'success' && steps.loom_cache.outputs.cache-primary-key != '' && steps.loom_cache.outputs.cache-hit != 'true' }}
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         save: 'true'
         key: ${{ steps.loom_cache.outputs.cache-primary-key }}

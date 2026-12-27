@@ -122,7 +122,7 @@ jobs:
         RELEASE_SCOPE: rehearsal
         TOPOLOGY: ${{ inputs.topology }}
         ALL_RESULTS: ${{ toJSON(needs) }}
-    - uses: ./.github/actions/prepare-release-product
+    - uses: $/.github/actions/prepare-release-product
       with:
         tag: ${{ needs.source.outputs.tag }}
         source-commit: ${{ inputs.source_commit }}

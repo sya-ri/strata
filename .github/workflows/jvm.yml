@@ -155,9 +155,9 @@ jobs:
         BACKEND: ${{ inputs.minecraft_backend }}
         SUBJECT: ${{ inputs.subject_ref }}
         GH_TOKEN: ${{ github.token }}
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
       if: steps.plan.outputs.source_model == 'true'
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
       if: steps.plan.outputs.source_model == 'true'
     - uses: gradle/actions/setup-gradle@v6
       if: steps.plan.outputs.source_model == 'true'
@@ -173,10 +173,10 @@ jobs:
         bash gradle/loom-cache-key.sh >> "$GITHUB_OUTPUT"
     - name: Restore complete Loom inputs for source discovery
       if: steps.plan.outputs.source_model == 'true'
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.full_loom.outputs.hash }}
-    - uses: ./.github/actions/cache-loom-jars
+    - uses: $/.github/actions/cache-loom-jars
       if: steps.plan.outputs.source_model == 'true'
     - name: Resolve native source ownership
       if: steps.plan.outputs.source_model == 'true'
@@ -212,7 +212,7 @@ jobs:
     - name: Check for shared dependencies before starting multiple clients
       if: steps.plan.outputs.common == 'true' && steps.matrix.outputs.matrix != '' && fromJSON(steps.matrix.outputs.matrix).include[1] != null
       id: client_cache
-      uses: ./.github/actions/restore-verification-dependencies
+      uses: $/.github/actions/restore-verification-dependencies
       with:
         lookup-only: 'true'
   paired-jvm:
@@ -242,7 +242,7 @@ jobs:
         @{run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT; head=$actualHead; event_sha=$env:GITHUB_SHA; manifest=$env:MANIFEST; data_ref=$env:DATA_REF; manifest_sha256=$env:MANIFEST_SHA256; status='pending'; runner=$env:RUNNER_NAME} | ConvertTo-Json | Set-Content build/performance-ci/bootstrap.json
     - name: Install the catalog-backed fixed Java profile
       id: java
-      uses: ./.github/actions/setup-strata-java
+      uses: $/.github/actions/setup-strata-java
       with:
         paired: 'true'
     - name: Set up Gradle intermediates
@@ -286,7 +286,7 @@ jobs:
       with:
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
       id: java
       with:
         paired: 'true'
@@ -321,12 +321,12 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
     - &browser_mirror
       name: Check Ubuntu package mirror speed
       if: runner.os == 'Linux'
@@ -360,14 +360,14 @@ jobs:
     - name: Check the shell and Python scripts used by local actions
       run: bash .github/check-workflows.sh
     - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
+      uses: $/.github/actions/setup-strata-java
     - name: Set up Gradle for release fixtures
       uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: true
         gradle-home-cache-strict-match: false
         gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
     - name: Check shell syntax
       shell: bash
       run: |
@@ -421,7 +421,7 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: ${{ runner.os != 'Linux' }}
@@ -430,7 +430,7 @@ jobs:
         gradle-home-cache-excludes: |
           caches/fabric-loom
           ${{ runner.os == 'Linux' && needs.plan.outputs.common == 'true' && 'caches/modules-2' || '' }}
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
       if: runner.os == 'Linux'
     - *browser_mirror
     - name: Verify Web runtime and static build
@@ -470,12 +470,12 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
     - name: Check the included build independently of the product
       run: bash gradle/ci-gradle.sh -p build-logic check --build-cache -Pstrata.testKitForks=2
     - name: Upload build logic test results and ABI dumps
@@ -501,10 +501,10 @@ jobs:
       with:
         persist-credentials: false
     - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
+      uses: $/.github/actions/setup-strata-java
     - name: Restore shared verification dependencies
       id: verification_dependencies
-      uses: ./.github/actions/restore-verification-dependencies
+      uses: $/.github/actions/restore-verification-dependencies
       with:
         exact: 'true'
     - name: Set up Gradle
@@ -515,10 +515,10 @@ jobs:
           caches/fabric-loom
           caches/modules-2
     - name: Restore complete Loom inputs for publication checks
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
-    - uses: ./.github/actions/cache-loom-jars
+    - uses: $/.github/actions/cache-loom-jars
       id: distribution
     # The inventory reads configured game tasks on every host. Only the coverage job aggregates Kover.
     - name: Run publication checks or prepare client dependencies
@@ -530,13 +530,13 @@ jobs:
         if [[ "$PREPARE_ONLY" == true ]]; then args+=(--dry-run); fi
         if [[ "$SEED_MODULES" == true ]]; then args+=(--init-script gradle/resolve-verification-dependencies.gradle); fi
         bash gradle/ci-gradle.sh :check :quality:component-benchmarks:check -Pkover -x :build-logic:check -x :koverVerify "${args[@]}"
-    - uses: ./.github/actions/save-verification-dependencies
+    - uses: $/.github/actions/save-verification-dependencies
       if: steps.verification_dependencies.outputs.restored != 'true'
       with:
         key: ${{ steps.verification_dependencies.outputs.cache-primary-key }}
     - name: Save verified distribution JARs
       if: steps.distribution.outputs.missing-key != ''
-      uses: ./.github/actions/cache-loom-jars
+      uses: $/.github/actions/cache-loom-jars
       with:
         save-key: ${{ steps.distribution.outputs.missing-key }}
     - name: Upload compiler ABI dumps
@@ -562,7 +562,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
+      uses: $/.github/actions/setup-strata-java
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
@@ -573,7 +573,7 @@ jobs:
     - &verification_dependencies
       name: Restore shared verification dependencies
       if: needs.plan.outputs.subject_ref == ''
-      uses: ./.github/actions/restore-verification-dependencies
+      uses: $/.github/actions/restore-verification-dependencies
     # The inventory job verifies every published ABI and the Web runner owns JS and Wasm tests.
     - name: Check JVM modules and generate coverage once
       shell: bash
@@ -618,12 +618,12 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: true
         gradle-home-cache-excludes: caches/fabric-loom
-    - uses: ./.github/actions/restore-verification-dependencies
+    - uses: $/.github/actions/restore-verification-dependencies
     - name: Verify scoped JVM collection without fixture registration
       run: python3 -B gradle/verify-jvm-fixture-collection.py
     - name: Upload scoped collection evidence
@@ -691,7 +691,7 @@ jobs:
         BACKEND: ${{ needs.plan.outputs.client_backend }}
       run: bash "$CONTROLLER/gradle/parallel-client-setup.sh" start bash "$CONTROLLER/gradle/install-client-libraries.sh" "$BACKEND"
     - name: Set up Java
-      uses: ./.github/actions/setup-strata-java
+      uses: $/.github/actions/setup-strata-java
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
       with:
@@ -711,7 +711,7 @@ jobs:
       with:
         path: .gradle/loom-cache/remapped_mods
         key: loom-mods-${{ runner.os }}-${{ matrix.version }}-${{ steps.loom_inputs.outputs.hash }}
-    - uses: ./.github/actions/cache-loom-assets
+    - uses: $/.github/actions/cache-loom-assets
       id: client_assets
       if: needs.plan.outputs.subject_ref == ''
       with:
@@ -825,7 +825,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: false
@@ -845,12 +845,12 @@ jobs:
         MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
     - name: Restore documentation Loom cache
       id: loom_cache
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         key: loom-${{ runner.os }}-minecraft-all-${{ hashFiles('gradle/libs.versions.toml') }}-${{ needs.plan.outputs.full_loom_hash }}
         restore-keys: |
           loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
-    - uses: ./.github/actions/cache-loom-jars
+    - uses: $/.github/actions/cache-loom-jars
     - *browser_mirror
     - name: Generate and check documentation
       run: |-
@@ -861,7 +861,7 @@ jobs:
       env:
         COMMON_CHECKS: ${{ needs.plan.outputs.common }}
         MINECRAFT_VERSION: ${{ needs.plan.outputs.docs_version }}
-    - uses: ./.github/actions/build-documentation
+    - uses: $/.github/actions/build-documentation
       with:
         include-api: 'true'
     - name: Upload checked documentation
@@ -873,7 +873,7 @@ jobs:
         retention-days: 7
     - name: Save documentation Loom cache
       if: success() && needs.plan.outputs.qodana != 'true' && steps.loom_cache.outputs.cache-matched-key == ''
-      uses: ./.github/actions/cache-loom-project
+      uses: $/.github/actions/cache-loom-project
       with:
         save: 'true'
         key: loom-${{ runner.os }}-documentation-${{ hashFiles('gradle/libs.versions.toml') }}-${{ steps.loom_inputs.outputs.hash }}
@@ -886,7 +886,7 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - uses: ./.github/actions/setup-strata-java
+    - uses: $/.github/actions/setup-strata-java
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: true
@@ -894,7 +894,7 @@ jobs:
     - *verification_dependencies
     - name: Check reader documentation
       run: bash gradle/ci-gradle.sh :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
-    - uses: ./.github/actions/build-documentation
+    - uses: $/.github/actions/build-documentation
   rehearsal:
     if: github.event_name == 'workflow_dispatch' && inputs.rehearsal_source_commit != '' && inputs.paired_manifest == '' && inputs.paired_inputs == '' && inputs.subject_ref == '' && inputs.minecraft_versions == '' && (inputs.minecraft_backend == '' || inputs.minecraft_backend == 'default')
     uses: ./.github/workflows/release-rehearsal.yml
