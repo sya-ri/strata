@@ -10,6 +10,9 @@ Copy-paste detection excludes the explicit list of generated per-component overl
 `:api:checkStateComponentOverloads` verifies those overloads against the maintained component declarations.
 Rule analysis still includes the generated files; handwritten declarations and runtime code remain subject to duplication checks.
 
+Use [job selection](#changes-and-job-selection) to explain a PR's checks, [Qodana](#qodana-model) for analysis scope and [controller regression checks](#controller-regression-checks) for workflow edits.
+See [waiting for CI](#waiting-for-ci) for status checks.
+
 ## Build configuration and concurrency
 
 The typed Minecraft target matrix owns versions, toolchains, distributions, paired projects, and linked Dokka sources.
@@ -165,6 +168,8 @@ Linux runs the JavaScript tests and browser checks in one Gradle invocation with
 The documentation job owns demo screenshots when selected.
 Otherwise a Web change runs a separate screenshot job that configures the complete JavaScript workspace and demo tasks on demand.
 
+### Dependency caches and preparation
+
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
 When a plan includes publication checks and multiple clients, the planner checks for an available dependency snapshot without downloading it.
 If the inventory cache misses, JVM jobs can read an exact dependency snapshot from the unsigned release plan.
@@ -287,6 +292,8 @@ The client confirms server-owned input, visible revisions and two independent co
 The server confirms both closures and clean shutdown.
 Targets with a Canvas shutdown receipt use the terminal scope for this extra client and keep both full-suite receipts intact.
 Fresh logs and receipts are uploaded separately from build caches.
+
+### Select loaded clients manually
 
 For loaded client verification alone, dispatch `jvm.yml` with `minecraft_versions` as comma-separated exact paired targets, `minecraft_backend` as `opengl` or `vulkan`, and `subject_ref` as the full lowercase public commit SHA in this repository.
 The planner binds the selected target directories to the immutable subject.

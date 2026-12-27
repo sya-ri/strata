@@ -2,7 +2,8 @@
 
 Strata separates application declarations from retained UI behavior and platform presentation.
 This document defines module responsibilities and extension boundaries for contributors.
-For application use, start with [screens and state](../guides/screens-and-state.md).
+For the application perspective, start with [how screens update](../explanation/how-screens-update.md).
+For a change that crosses modules, trace the [declaration](#declaration-and-retained-behavior), [resource ownership](#resources-and-ownership) and [verification boundary](#verification-boundaries).
 
 The API and retained core share their implementation between JVM and JavaScript; platform-specific synchronization, identity, and coroutine-context adapters preserve the same observable contracts.
 Headless and Minecraft integration remain JVM adapters.
@@ -31,6 +32,7 @@ Use ordinary arithmetic when validated input bounds guarantee representable resu
 | `runtime:minecraft` | Profile-backed component implementation, resources, bindings, and screen hosts. | Depends on public contracts and core without mapped game types. |
 | `runtime:minecraft-fonts-lwjgl` | Optional CPU font decoding, rasterization, and text ordering. | Uses common font contracts and target-matched native libraries. |
 | `runtime:minecraft-fabric-<version>` | Native screen, resource, input, presentation, and authenticated Fabric server adapters for one exact target. | Owns mapped Minecraft and Fabric dependencies. |
+| `performance-testkit` | Shared workloads, collection and evidence validation for tests. | [Measurement code](render-monitoring.md) stays outside production runtimes. |
 | `integration:*` | External API, loaded-client, and documentation verification. | Not published. |
 | `detekt-rules` | Optional type-aware application authoring checks for components, modifiers, state, and UI roots. | Published build-tool plugin; Detekt API is compile-only, and Strata API/runtime modules are test dependencies only. |
 | `examples:web` | Interactive browser demos and deterministic initial-document factories. | Uses public API and web runtime contracts; not published. |
@@ -38,7 +40,8 @@ Use ordinary arithmetic when validated input bounds guarantee representable resu
 | `examples:velocity` | Installable proxy example and compiled owner-thread screen factory. | Uses public Velocity/Strata APIs and the installed Strata plugin; not published. |
 
 Keep this module graph acyclic and include a module only when it contains working, tested behavior.
-Application source does not need a runtime module on its compile classpath.
+Reusable UI declarations compile against `api`.
+Host entry points can require additional dependencies, including the versioned Fabric runtime for [server openings](../guides/fabric-server.md#installation) and [world displays](../guides/world-displays.md).
 Platform integration belongs at runtime and integration boundaries, and the public SPI never dispatches on a concrete component class.
 
 Each versioned Fabric artifact owns its metadata, dependencies, native ABI, distribution, publication, and verification.

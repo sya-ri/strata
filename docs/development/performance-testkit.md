@@ -7,6 +7,15 @@ It is available starting with Strata 0.2.2; development candidates can be publis
 
 Consumers supply their real components, stable input, actions, readiness predicates, and expected work.
 
+| Goal | Start here |
+| --- | --- |
+| Investigate a candidate locally | [Quick profile](#quick-investigation) and [local verification](#local-verification) |
+| Add an application workload | [Collection ownership](#collection-ownership), [work assertions](#evidence-and-work-assertions) and [host boundaries](#host-boundaries) |
+| Measure rendering | [Native presentation](#native-component-presentation) and [independent image evidence](#independent-sampled-image-gpu-and-cold-image-evidence) |
+| Compare revisions | [Paired JVM CI](#opt-in-paired-jvm-ci) or [paired Web collection](#complete-paired-web-collection) |
+
+For an example of how a comparison separates fixtures, controls and pending measurements, see the [Unihex comparison inputs](../../quality/component-benchmarks/src/jmh/resources/unihex-bounds/README.md).
+
 ## Quick investigation
 
 Use `-Pstrata.performance.quick=true` while finding candidates or checking an intermediate change.

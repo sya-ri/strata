@@ -9,6 +9,7 @@ Portable parity alone cannot prove agreement with Minecraft's native renderer.
 `./gradlew :runtime:minecraft-fonts-lwjgl:check` runs the isolated CPU dependency matrix without starting Minecraft.
 `./gradlew :runtime:minecraft-fonts-lwjgl:verifyOfflineFontParity` recreates the representative native runs and compares their metrics and complete images with fresh renders from separate CPU workers.
 
+See the [font parity fixtures](../../integration/shared/font-parity/fixtures/README.md) for the original bitmap and Unihex inputs and their regeneration command.
 CPU tests and browser interactions share the original TrueType fixture in `runtime/minecraft-fonts-lwjgl/src/test/resources/fonts`.
 The Web build stages those bytes as `strata-browser-test.ttf`.
 Regenerate both the original and its derived bitmap-strike fixture with `python runtime/minecraft-fonts-lwjgl/src/test/resources/fonts/generate_fixture.py`.

@@ -5,6 +5,14 @@ Deprecated APIs are scheduled for removal in 1.0.0; already replaced contracts i
 Source deprecations warn before removal; builds that treat warnings as errors must migrate or explicitly suppress compatibility uses.
 JVM-only binary bridges may be hidden from source as documented below.
 
+| Migrating | Replacements |
+| --- | --- |
+| Modifier chains and handlers | [Empty chain](#modifierempty), [cycle and selection callbacks](#erased-cycle-and-selection-handlers) |
+| Component calls | [Observed JVM facade](#observedcomponentskt-jvm-facade), [text styles](#textstyle-enum), [player heads](#playerhead-with-an-integer-size) |
+| UI opening | [Client](#client-ui-entry-points), [Paper and Folia](#paper-ui-entry-points), [Velocity](#velocity-ui-entry-points) |
+
+See the [changelog](CHANGELOG.md) for other changes in each release.
+
 ## Modifiers
 
 ### Modifier.Empty

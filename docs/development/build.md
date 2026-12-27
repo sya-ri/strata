@@ -3,6 +3,59 @@
 Use this document to build and check Strata locally.
 [CI](ci.md), [release publication](release.md), and [documentation maintenance](documentation.md) describe their separate operational boundaries.
 
+## Environment
+
+Run commands from the repository root with the checked-in wrapper: `./gradlew`, or `.\gradlew.bat` in PowerShell.
+Install the Java toolchains declared by the version catalog; automatic toolchain downloads are disabled.
+The [wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties) and [version catalog](../../gradle/libs.versions.toml) are the source of build-tool and dependency versions.
+Common modules use the baseline toolchain, while adapters use their target's required toolchain from the [compatibility reference](../reference/compatibility.md).
+
+Run `python3 gradle/java-toolchains.py` to list the required Java majors and `./gradlew --version` to check the JVM used by the wrapper.
+
+| Task | Procedure |
+| --- | --- |
+| Edit guides or generated examples | [Documentation checks](documentation.md#choose-a-check) |
+| Check a module or run the full suite | [Quality checks](#quality-checks) |
+| Build a browser example | [Initial HTML](#initial-web-documents) or [interactive demos](#interactive-web-demos) |
+| Verify a Minecraft integration | [Loaded client](#loaded-client-verification), [Paper and Folia](#paper-and-folia-connection-verification) or [Velocity](#velocity-connection-verification) |
+| Inspect published artifacts | [Packaging checks](#packaging-and-publication-checks) |
+
+## Quality checks
+
+Run affected module checks while developing and wait for change-scoped PR CI before review.
+Manual full CI runs the complete suite:
+
+```shell
+./gradlew check koverHtmlReport koverXmlReport -Pkover
+```
+
+The unqualified `check` includes each selected project's checks; `:check` alone checks only the root project.
+The full command includes development and production loaded-client gates, isolated CPU font contracts, and configured native-to-offline comparisons.
+First release preparation runs the same inventory through the qualified [partitioned release route](release.md#prepare-and-publish), with the original command available as its `full` fallback.
+
+For isolated JVM tests, fixture verification, benchmark preparation and collection, use `-Pstrata.jvmOnly=true` as described in the [performance testkit](performance-testkit.md#collection-ownership).
+The Web model, `-Pstrata.webOnly=true`, supports its included module checks and the project-local Kover verification dependencies of `:integration:web:check`.
+Root coverage reports retain the complete model.
+Scoped models reject complete acceptance requests instead of silently narrowing them; component benchmark `check` and published inventory acceptance also require the complete model when using `strata.webOnly`.
+IDE/Qodana imports always require the complete project model, including every versioned runtime and integration project.
+
+For local Fabric source preparation, opt into `-Pstrata.minecraftSourceOnly=true -Pstrata.minecraftVersions=26.3` with the original module test, compilation, lint and ABI tasks.
+This source model retains the selected runtime/integration projects and common dependencies; it does not replace full acceptance or change the selected tasks, compiler toolchains, native fixtures or resource limits.
+Exact nonempty distinct supported versions are required, and ordinary Gradle task options retain their normal meaning.
+Do not combine it with the JVM/Web models or IDE/Qodana; complete checks, publication, Kover and loaded clients require their existing complete/native route.
+The ordinary version flag alone keeps the complete model for mixed source requests.
+
+Every Kotlin compilation uses explicit API mode and treats warnings as errors.
+Canvas GUI-consumption hooks compile against the Mixin and MixinExtras versions already supplied by the configured Fabric Loader.
+Those dependencies are compile-only, remain in the version catalog, and add neither a nested runtime library nor a Fabric rendering API requirement.
+The exact Loader dependency versions are checked against [its primary build configuration](https://github.com/FabricMC/fabric-loader) and the [MixinExtras setup contract](https://github.com/LlamaLad7/MixinExtras#setup).
+Detekt and Kotlinter are applied to all project modules.
+Root Detekt also analyzes the production and test sources of `build-logic`; the included build owns their compilation, formatting, ABI and TestKit checks.
+Detekt reads each project's configured Kotlin source sets after version-specific roots and filters are applied, including shared runtime code, loaded tests, and compiled documentation examples.
+Kover exposes HTML and XML reports without enforcing a coverage threshold.
+Run aggregate coverage with `./gradlew :koverHtmlReport :koverXmlReport -Pkover`; each fully qualified root report task first runs the ordinary JVM test suite selected by `koverJvmTests` without discovering same-named tasks in unrelated projects.
+`gradle/kover-jvm-projects.txt` is the single source of truth for that aggregation boundary: it includes modules with ordinary JVM tests and excludes testless remapped adapters, loaded-client-only integrations, and benchmarks so coverage does not configure or compile unrelated Loom projects.
+
 ## Shared Kotlin targets
 
 The API and retained core publish JVM variants at their existing `strata-api` and `strata-runtime-core` coordinates.
@@ -58,49 +111,6 @@ The checker recreates screenshots under `integration/docs/build/web-demos/eviden
 The browser installation task preserves browser binaries belonging to other Playwright versions so tagged sites can rebuild independently.
 On Linux CI, add `-Pstrata.webDemoInstallSystemDependencies=true` to install Chromium's operating-system dependencies as well; local builds install only the browser binary.
 The Playwright version belongs in the version catalog, and browser provisioning caches are separate from freshly generated acceptance evidence.
-
-## Environment
-
-Run commands from the repository root with the checked-in wrapper: `./gradlew`, or `.\gradlew.bat` in PowerShell.
-Install the Java toolchains declared by the version catalog; automatic toolchain downloads are disabled.
-The [wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties) and [version catalog](../../gradle/libs.versions.toml) are the source of build-tool and dependency versions.
-Common modules use the baseline toolchain, while adapters use their target's required toolchain from the [compatibility reference](../reference/compatibility.md).
-
-## Quality checks
-
-Run affected module checks while developing and wait for change-scoped PR CI before review.
-Manual full CI runs the complete suite:
-
-```shell
-./gradlew check koverHtmlReport koverXmlReport -Pkover
-```
-
-The unqualified `check` includes each selected project's checks; `:check` alone checks only the root project.
-The full command includes development and production loaded-client gates, isolated CPU font contracts, and configured native-to-offline comparisons.
-First release preparation runs the same inventory through the qualified [partitioned release route](release.md#prepare-and-publish), with the original command available as its `full` fallback.
-
-For isolated JVM tests, fixture verification, benchmark preparation and collection, use `-Pstrata.jvmOnly=true` as described in the [performance testkit](performance-testkit.md#collection-ownership).
-The Web model, `-Pstrata.webOnly=true`, supports its included module checks and the project-local Kover verification dependencies of `:integration:web:check`.
-Root coverage reports retain the complete model.
-Scoped models reject complete acceptance requests instead of silently narrowing them; component benchmark `check` and published inventory acceptance also require the complete model when using `strata.webOnly`.
-IDE/Qodana imports always require the complete project model, including every versioned runtime and integration project.
-
-For local Fabric source preparation, opt into `-Pstrata.minecraftSourceOnly=true -Pstrata.minecraftVersions=26.3` with the original module test, compilation, lint and ABI tasks.
-This source model retains the selected runtime/integration projects and common dependencies; it does not replace full acceptance or change the selected tasks, compiler toolchains, native fixtures or resource limits.
-Exact nonempty distinct supported versions are required, and ordinary Gradle task options retain their normal meaning.
-Do not combine it with the JVM/Web models or IDE/Qodana; complete checks, publication, Kover and loaded clients require their existing complete/native route.
-The ordinary version flag alone keeps the complete model for mixed source requests.
-
-Every Kotlin compilation uses explicit API mode and treats warnings as errors.
-Canvas GUI-consumption hooks compile against the Mixin and MixinExtras versions already supplied by the configured Fabric Loader.
-Those dependencies are compile-only, remain in the version catalog, and add neither a nested runtime library nor a Fabric rendering API requirement.
-The exact Loader dependency versions are checked against [its primary build configuration](https://github.com/FabricMC/fabric-loader) and the [MixinExtras setup contract](https://github.com/LlamaLad7/MixinExtras#setup).
-Detekt and Kotlinter are applied to all project modules.
-Root Detekt also analyzes the production and test sources of `build-logic`; the included build owns their compilation, formatting, ABI and TestKit checks.
-Detekt reads each project's configured Kotlin source sets after version-specific roots and filters are applied, including shared runtime code, loaded tests, and compiled documentation examples.
-Kover exposes HTML and XML reports without enforcing a coverage threshold.
-Run aggregate coverage with `./gradlew :koverHtmlReport :koverXmlReport -Pkover`; each fully qualified root report task first runs the ordinary JVM test suite selected by `koverJvmTests` without discovering same-named tasks in unrelated projects.
-`gradle/kover-jvm-projects.txt` is the single source of truth for that aggregation boundary: it includes modules with ordinary JVM tests and excludes testless remapped adapters, loaded-client-only integrations, and benchmarks so coverage does not configure or compile unrelated Loom projects.
 
 ## Generated source-backed component overloads
 

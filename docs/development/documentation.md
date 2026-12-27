@@ -3,6 +3,26 @@
 Use this page when editing documentation, comments, or their generators.
 The [index](../README.md) owns navigation; each contract has one canonical home.
 
+## Choose a check
+
+For prose changes, run the same reader checks as [PR CI](ci.md#changes-and-job-selection) from the repository root.
+
+```shell
+./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
+```
+
+These checks resolve local destinations and fragments, compile examples and compare generated text.
+Open external links separately.
+When splitting a page, keep useful entry points at existing headings, update the [index](../README.md) and follow the new route from the README.
+
+| Changed output | Source or procedure |
+| --- | --- |
+| Installation, opening example, generated skill references or distribution descriptions | [Compiled examples and public skill](#compiled-examples-and-public-skill) |
+| Animated player list and stills | [README demo](#readme-code-and-screen-demo) |
+| Component catalog, complete screens or gallery images | [Headless showcase](#headless-showcase-generation), [resource inputs](#resource-inputs-and-receipts) and [native evidence](#independent-native-acceptance) |
+| Supported targets or shared source sets | [Compatibility](#compatibility-reference) or [shared runtime matrix](#shared-runtime-source-matrix) |
+| API site or interactive browser demos | [Dokka and Pages](#api-site-and-pages) |
+
 ## Writing and canonical ownership
 
 Choose detail by the reader's task:
@@ -10,6 +30,8 @@ Choose detail by the reader's task:
 | Surface | Reader needs | Include |
 | --- | --- | --- |
 | README and index | Decide whether Strata fits; find the next step | Verified capabilities, installation, a minimal compiled example, module choices, links. |
+| Tutorial | Learn through a complete exercise | Starting conditions, actions, visible results and the next task. |
+| Explanation | Understand how or why behavior works | One concrete example, the reasons behind the design and links to the exact contract. |
 | Guide | Complete an application task | Ordinary use, examples, constraints that affect that choice. |
 | Reference and KDoc | Call or implement a contract correctly | Exact semantics, edge cases, ownership, threading, and failures where relevant. |
 | Development document | Change or operate Strata | Invariants, procedures, verification boundaries, rationale that code cannot convey. |
@@ -42,7 +64,7 @@ The generated [matrix](minecraft-shared-sources.md) reads each runtime's configu
 ## Headless showcase generation
 
 `integration:docs` renders compiled API-only examples on the CPU without launching Minecraft or creating a GPU context.
-Disable configuration on demand for the cross-project render tasks:
+Disable configuration on demand for the cross-project render tasks.
 
 ```shell
 ./gradlew :integration:docs:generateComponentShowcase --no-configure-on-demand

@@ -5,7 +5,7 @@ A disabled callback still couples instrumentation to ordinary processing and is 
 Application frame timestamps, protocol deadlines, cache admission limits, resource ownership and GPU-consumption fences remain part of normal behavior.
 Their authoritative current state must not be removed merely because a test also inspects it.
 
-The optional performance testkit owns operation timers, CPU and allocation collection, sample storage, distributions, provenance and report serialization.
+The optional [performance testkit](performance-testkit.md#collection-ownership) owns operation timers, CPU and allocation collection, sample storage, distributions, provenance and report serialization.
 Use `JvmPerformanceRunner`, `JvmPerformanceSchedule` or the existing JMH harness to surround complete public operations.
 Preparation, independent assertions and report storage stay outside the measured interval.
 Native collection observes the real application through framework frame boundaries; it does not install Strata-specific production callbacks.

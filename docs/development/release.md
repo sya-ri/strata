@@ -4,6 +4,14 @@ Use **Publish release** on `master` to prepare, publish, or verify a signed rele
 The tagged build owns the distribution inventory; no current/predecessor version list is maintained in the controller.
 [CI](ci.md) owns routine verification, and [documentation maintenance](documentation.md) owns generated reader content.
 
+| Goal | Procedure |
+| --- | --- |
+| Test a release without publishing | [Non-publishing qualification](#non-publishing-qualification) |
+| Publish a new signed tag | [Credentials](#credentials-and-project-setup), [preparation](#prepare-and-publish) and [destinations](#choose-publication-destinations) |
+| Resume a partial publication or compare remote files | [Retry and verification](#retry-and-verification) with the original `prepared_run_id` |
+| Follow a pending approval | [Approval monitoring and recovery](#approval-monitoring-and-recovery) |
+| Verify the documentation snapshot | [Pages artifacts and deployment](#pages-artifacts-and-deployment) |
+
 ## Prepare and publish
 
 Finish the release notes under `docs/releases`, update the product version, and create a signed annotated tag pointing at the product commit.

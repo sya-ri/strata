@@ -22,18 +22,21 @@ See [build and verification](docs/development/build.md) for environment details 
 
 ## Before review
 
-Run affected module checks during development, then:
+Run the checks for the modules you changed and inspect the [change-scoped CI results](docs/development/ci.md#changes-and-job-selection) on your pull request.
+For documentation and public skill changes, start with the reader checks.
+
+```shell
+./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
+```
+
+For generated content, also run the [checks for the affected output](docs/development/documentation.md#choose-a-check).
+For artifact packaging or publication definitions, run `./gradlew publishToMavenLocal` and inspect artifacts and metadata.
+Use isolated publication tests for controller-only changes.
+
+Manual full verification recreates the acceptance evidence, including loaded clients, on the revision under review.
 
 ```shell
 ./gradlew check koverHtmlReport koverXmlReport -Pkover
-```
-
-Acceptance evidence must be recreated on the revision being reviewed.
-For publication-code changes, also run `./gradlew publishToMavenLocal` and inspect the artifacts and metadata.
-For documentation or public-skill changes, run:
-
-```shell
-./gradlew :integration:docs:checkStrataSkill :integration:docs:checkDocumentationLinks
 ```
 
 ## Commits and pull requests

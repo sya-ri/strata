@@ -1,15 +1,20 @@
 # Independent reactive screen exercise
 
+To run a new evaluation, use the [authoring procedure](#repeating-independent-authoring-exercises) or [design comparison](#comparing-design-guidance).
+The preserved submissions below document the baseline.
+
+## Original submission
+
 An independent implementation agent received a messaging-screen task and the Strata skill/API references without the intended API-selection answer or runtime tests. The task supplied a minute clock, sending/loading flags, immutable message history with stable IDs, a caller-owned multiline draft, and a send callback. It required automatic updates and preserved editing/scroll ownership within a 200 by 180 screen.
 
-The first result is preserved unchanged in `integration/docs/src/skillForwardFirst/kotlin/InboxMessage.kt` and compiled in a source set with only `strata-api`. It correctly retained clock/label/enabled projections and list state, used direct source inputs, and restricted Observe to loading structure. No whole-screen observation, polling, screen recreation, or runtime imports were introduced.
+The first result is preserved unchanged in [the original InboxMessage](../../integration/docs/src/skillForwardFirst/kotlin/InboxMessage.kt) and compiled in a source set with only `strata-api`. It correctly retained clock/label/enabled projections and list state, used direct source inputs, and restricted Observe to loading structure. No whole-screen observation, polling, screen recreation, or runtime imports were introduced.
 
 The original submission passed fixed 160 by 12 constraints to default single-line Text, including inside the loading Observe.
 The first render failed under the former natural-size requirement.
 `SkillForwardTest` now renders the unchanged submission and verifies the clock inside its allocation.
 Use `TextLayout.Multiline()` when the design calls for wrapping or explicit lines.
 
-The corrected `integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/InboxMessage.kt` keeps the original update structure and uses multiline text in the two reserved rectangles. Its deterministic runtime test measures clock/sending update boundaries, equal clock projection, row construction bounds for 10,000 messages, stable prepend anchors, and draft/focus/composition retention. Both source sets compile against API alone; the independent runtime harness alone imports diagnostics. Agent availability and nondeterministic code generation are not CI requirements.
+The corrected [InboxMessage example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/InboxMessage.kt) keeps the original update structure and uses multiline text in the two reserved rectangles. Its deterministic runtime test measures clock/sending update boundaries, equal clock projection, row construction bounds for 10,000 messages, stable prepend anchors, and draft/focus/composition retention. Both source sets compile against API alone; the independent runtime harness alone imports diagnostics. Agent availability and nondeterministic code generation are not CI requirements.
 
 ## Fresh-author recheck
 

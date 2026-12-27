@@ -6,6 +6,9 @@ The rendering benchmarks provide repeatable local evidence about retained-frame 
 Their timing results are diagnostic measurements rather than a release promise or a hard continuous-integration threshold.
 Performance changes are accepted through deterministic cache-identity, bounded-retention, lifecycle-release, and rendering-parity tests, with JMH used to confirm the practical effect.
 
+For a proposed optimization, check the [cache requirements](#cache-review-contract), locate the [structural tests](#deterministic-structural-gates) and then [interpret the measurements](#interpreting-measurements).
+The [testkit](performance-testkit.md#quick-investigation) covers collection and comparison.
+
 ## Cache review contract
 
 Every runtime cache must declare its exact key, the events that invalidate it, the maximum retained state, its owning lifecycle and thread, and the path that releases it after replacement, detachment, failure, and close.
@@ -47,6 +50,13 @@ CI must therefore not fail solely because an average-time score crosses a fixed 
 Reviewers should compare runs made on the same controlled host and investigate sustained regressions together with allocation and deterministic structural evidence.
 
 ## Deterministic structural gates
+
+| Area | Selected contracts |
+| --- | --- |
+| Tree and layout | [Child geometry](#current-child-geometry-participation), [Grid tracks](#measured-grid-tracks), [clean frames](#clean-frame-reuse) |
+| Images and drawing | [Raster textures](#bounded-raster-texture-cache), [sampled images](#direct-sampled-image-texture-cache), [tiles](#tiled-image-working-set-cache), [Canvas](#canvas-source-and-target-retention) |
+| Text | [Font raster ownership](#resource-font-raster-ownership), [font caches](#resource-font-caches), [glyph submission](#visible-glyph-submission) |
+| State | [Virtual lists](#virtual-list-retention), [observed regions](#observed-region-retention), [remote edits](#remote-editable-membership) |
 
 ### Standard component notification membership
 

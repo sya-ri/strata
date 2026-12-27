@@ -1,6 +1,7 @@
 # Supporting a new Minecraft version
 
-This document defines the durable process for adding a Minecraft version to Strata.
+For a new target, follow the steps below from [target selection](#establish-the-target) through [release](#release-the-version).
+For an existing adapter, use [shared source ownership](#shared-source-ownership) and the [source matrix](minecraft-shared-sources.md) to find the affected versions before editing.
 A version adapter reproduces the behavior and presentation of its own Vanilla version; it must not normalize observable differences to another version.
 Minecraft 1.20 is the supported release floor; do not add Minecraft 1.19 or older adapters unless the project scope is explicitly changed.
 

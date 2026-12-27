@@ -9,6 +9,8 @@
 
 Each version below summarizes the release and links to its detailed changes and upgrade notes.
 Keep all Strata artifacts on the same release version.
+Check [Minecraft and Java compatibility](docs/reference/compatibility.md) before changing runtimes.
+For a compiler warning or removed entry point, look up the [replacement and migration example](DEPRECATION.md).
 
 ## 0.4.2 - 2026-12-19
 

@@ -4,6 +4,12 @@ This is the internal session contract for runtime implementers.
 `runtime:core` coordinates retained trees, local state, revisioned sources, input, and coroutine work so adapters share one lifecycle and failure model.
 Application authors use [UiDefinition and component state](../guides/screens-and-state.md); the local delegates and coroutine generations described here are not a public screen-definition API.
 
+| Investigating | Relevant contract |
+| --- | --- |
+| Open, switch or close | [Presentation](#public-presentation-controls), [adapter bridge](#runtime-adapter-bridge) and [ownership](#ownership-and-lifecycle) |
+| Missed or repeated updates | [State reads](#local-and-external-state), [observed regions](#retained-observed-regions) and [frame order](#frames-and-input) |
+| Work arriving after detachment | [Coroutine generations](#coroutine-generations) and [cleanup failures](#task-and-cleanup-failures) |
+
 ## Public presentation controls
 
 The public `dev.s7a.strata.ui.UiSession` is a stable event/control handle; the retained engine below owns content independently of native wrappers.
