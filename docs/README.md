@@ -9,8 +9,6 @@ Strata updates the screen when the data changes.
 - [Install Strata](guides/installation.md)
 - [Try the counter](tutorials/first-interface.md)
 
-[![A scrolling player list with names, roles and Invite buttons](readme-demo/8-bar-screen.png)](readme-demo/README.md)
-
 </div>
 
 ## Choose a host
