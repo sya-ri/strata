@@ -2,22 +2,25 @@
 
 # Component catalog
 
-Strata exposes 26 focused standard components from `dev.s7a.strata.component`.
-Every Kotlin declaration below is paired with the compiled `strata-api` overload inventory; generation fails when source and binary identities diverge or an undocumented component enters the API.
-Use the [component showcase on GitHub](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md) for complete compiled examples and Minecraft-verified images.
-The catalog describes the shared API; host support differs, especially for the experimental browser runtime. Check [setup](setup.md) before selecting profile-dependent components.
-The Minecraft profile treats positive control widths as preferred sizes. Labels clip inside narrow allocations and retain their full semantic text.
-Lists and images treat explicit dimensions as preferred sizes. Fill and weight can change their allocation.
+The 26 standard components live in `dev.s7a.strata.component`.
+The [component showcase](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md) pairs compiled examples with rendered images.
+Check [host support](setup.md) before choosing a profile-dependent component, especially for the experimental browser runtime.
+
+Minecraft controls treat positive widths as preferred sizes.
+A narrow control clips its label but retains the full text for accessibility.
+Lists and images also treat explicit sizes as preferences. Fill and weight can change their allocation.
+
+Generation checks every declaration below against the compiled `strata-api` overloads and rejects mismatches or missing components.
 
 <a id="row"></a>
 
 ## Row
 
-Row places an ordered sibling sequence on one horizontal main axis, with typed arrangement, spacing, default vertical alignment, and direct-child overrides.
+`Row` lays out its children from left to right. Set the gaps and vertical alignment for the whole row, then override alignment on individual children.
 
 - Compiled overloads: 1
-- Modifiers: Apply sizing, padding, backgrounds, and input to the Row. Use `spacing` and `horizontalArrangement` for sibling structure.
-- Parent scope: `RowScope` exposes vertical `align` and `weight` for direct children; the scope expires with its callback.
+- Modifiers: Size, pad or paint the entire row with a modifier. Use `spacing` and `horizontalArrangement` to position children. Attach an input modifier to the row if the whole row should respond.
+- Parent scope: Direct children can use `RowScope.align` for vertical alignment and `weight` to share the remaining width. The scope expires when the callback returns.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#row)
 
 ```kotlin
@@ -43,11 +46,11 @@ fun UiScope.FlowRow(modifier: Modifier = Modifier, key: ElementKey<*>? = null, h
 
 ## Column
 
-Column places an ordered sibling sequence on one vertical main axis, with typed arrangement, spacing, default horizontal alignment, and direct-child overrides.
+`Column` lays out its children from top to bottom. Set the gaps and horizontal alignment for the whole column, then override alignment on individual children.
 
 - Compiled overloads: 1
-- Modifiers: Apply sizing, padding, backgrounds, and input to the Column. Use `spacing` and `verticalArrangement` for sibling structure.
-- Parent scope: `ColumnScope` exposes horizontal `align` and `weight` for direct children; the scope expires with its callback.
+- Modifiers: Apply sizing, padding, background and input modifiers to the column. Use `spacing` and `verticalArrangement` to position children.
+- Parent scope: Direct children can use `ColumnScope.align` for horizontal alignment and `weight` to share the remaining height. The scope expires when the callback returns.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#column)
 
 ```kotlin
@@ -58,10 +61,10 @@ fun UiScope.Column(modifier: Modifier = Modifier, key: ElementKey<*>? = null, sp
 
 ## Stack
 
-Stack is the explicit overlay primitive: children share one content rectangle, receive two-axis alignment, and paint in declaration order. It is not a generic div-like container.
+`Stack` places children in the same rectangle and draws them in declaration order. Align each overlay on both axes. For a single background behind a row of buttons, apply a background modifier to the row.
 
 - Compiled overloads: 1
-- Modifiers: Use Stack only when children intentionally overlap. Ordinary sizing and background modifiers belong on the Stack; `StackScope.align` positions an individual overlay child without coordinate padding.
+- Modifiers: Size the stack and give it a background with modifiers. Use `StackScope.align` to position an overlay at a corner or in the center.
 - Parent scope: `StackScope.align` positions direct overlays, which paint in declaration order.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#stack)
 
@@ -73,10 +76,10 @@ fun UiScope.Stack(modifier: Modifier = Modifier, key: ElementKey<*>? = null, con
 
 ## Grid
 
-Grid assigns children row-major to a fixed column count, measures each column and row from its largest member, and supports an incomplete final row without placeholders.
+`Grid` fills a fixed number of columns one row at a time. The widest child sets each column's width and the tallest child sets each row's height. An incomplete final row needs no placeholders.
 
 - Compiled overloads: 1
-- Modifiers: Sizing, padding, and paint modifiers apply to the Grid. Fixed columns, independent horizontal and vertical spacing, and `GridScope.align` replace repeated Row declarations and per-cell coordinate padding.
+- Modifiers: Apply size, padding and paint to the grid. Set gaps independently for rows and columns, and use `GridScope.align` to position a child inside its cell.
 - Parent scope: `GridScope.align` positions a direct child within its measured cell.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#grid)
 
@@ -88,11 +91,11 @@ fun UiScope.Grid(columns: Int, modifier: Modifier = Modifier, key: ElementKey<*>
 
 ## Spacer
 
-Spacer is an empty measurable primitive for genuine visual separators, connectors, and weighted empty regions; it carries no screen-specific meaning.
+A `Spacer` takes up space without drawing content of its own. It can separate groups, connect two milestones or fill the space left over in a row.
 
 - Compiled overloads: 1
-- Modifiers: Sizing, weight, and paint modifiers give Spacer a deliberate empty footprint, such as a separator or progress connector; ordinary parent spacing and alignment should remain layout arguments rather than placeholder children.
-- Parent scope: No children or content scope; modifiers define its empty footprint.
+- Modifiers: Give a spacer a size or weight and add a background for a visible separator. For a uniform gap between all children, set the parent's spacing.
+- Parent scope: A spacer has no children. Its modifiers determine how much room it takes.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#spacer)
 
 ```kotlin
@@ -103,11 +106,11 @@ fun UiScope.Spacer(modifier: Modifier = Modifier, key: ElementKey<*>? = null)
 
 ## Observe
 
-Observe recomputes one region from up to 22 typed StateSource values, for conditional children or layout/style changes. Compatible keyed nodes survive reevaluation.
+`Observe` updates one region when any of up to 22 typed `StateSource` values change. Use it to add or remove a child or change its layout or style. Compatible nodes with stable keys survive an update.
 
 - Compiled overloads: 22
 - Modifiers: Observe is one child of its containing layout. Apply weight, alignment, sizing, and event modifiers to the region itself. Use an inner Row or Column for multiple children. A callback with zero or multiple roots leaves an empty region that still obeys incoming constraints.
-- Parent scope: Content emits zero or one root inside the execution owner. Keep editing and navigation state outside reevaluation.
+- Parent scope: The callback runs on the execution owner and may emit zero or one root. Create editing and navigation state outside the callback so updates preserve it.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#observe)
 
 ```kotlin
@@ -168,7 +171,7 @@ fun UiScope.Text(text: UiText, style: TextStyle = TextStyle.Normal, modifier: Mo
 TextField uses the 200 by 20 Minecraft EditBox sprites with Unicode scalar editing and inline IME composition.
 
 - Compiled overloads: 16
-- Modifiers: Pointer, keyboard, committed-character, preedit, and focus modifiers run as active retained behavior around `TextField`; a consuming focused modifier overrides built-in editing. The `font: ResourceId` overload changes metrics and drawing together, including cursor placement and horizontal scrolling.
+- Modifiers: A focused modifier can consume pointer, keyboard, committed-character, preedit or focus events before the editor handles them. The `font: ResourceId` overload uses the same font for drawing, cursor placement and horizontal scrolling.
 - Parent scope: Keep caller-owned `TextFieldState` inside its execution owner with a positive UTF-16 maximum length. Editing uses scalars, not grapheme clusters. Preedit stays separate until committed; it does not reproduce Minecraft's native IME popup.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#text-field)
 
@@ -239,7 +242,7 @@ fun UiScope.Button(label: UiText, width: Int = 150, enabled: StateSource<Boolean
 
 ## Checkbox
 
-Checkbox reproduces the verified 20-pixel Minecraft checkbox surface, label spacing, focused input, checked semantics, and caller-owned boolean state.
+The caller supplies a Boolean state. `Checkbox` draws Minecraft's 20-pixel box and label, handles focused input and reports the checked state to accessibility tools.
 
 - Compiled overloads: 8
 - Modifiers: Use typed checked-change modifiers with caller-owned boolean state.
@@ -261,7 +264,7 @@ fun UiScope.Checkbox(label: UiText, state: CheckboxState, width: Int = 150, enab
 
 ## CycleButton
 
-CycleButton reuses the verified button surface for a finite generic option sequence with forward, backward, wheel, and keyboard navigation.
+`CycleButton` displays one option at a time on a Minecraft button. Players can move forward or backward through the choices with a click, the mouse wheel or the keyboard.
 
 - Compiled overloads: 8
 - Modifiers: Use `onCycle(state)` for a handler tied to this option set. `CycleButtonState.createOrNull` returns null for an empty option set, duplicates or a missing initial choice.
@@ -283,7 +286,7 @@ fun <T : Any> UiScope.CycleButton(state: CycleButtonState<T>, width: Int = 150, 
 
 ## Slider
 
-Slider reproduces Minecraft's profile-backed track and handle while normalizing finite numeric ranges and optional discrete steps in caller-owned state.
+`Slider` maps the caller's finite numeric range to a Minecraft track and handle. Its state normalizes values and can round them to discrete steps.
 
 - Compiled overloads: 8
 - Modifiers: Use typed value-change modifiers with caller-owned range and step state.
@@ -305,10 +308,10 @@ fun UiScope.Slider(label: UiText, state: SliderState, width: Int = 150, enabled:
 
 ## Tab
 
-Tab combines the verified button surface with external selection semantics and a reusable underline or caller-defined selected indicator, without encoding a particular screen's tab model or owning implicit focus and activation.
+`Tab` draws a Minecraft button with external selection semantics. The caller supplies the selected state and can mark it with an underline or custom indicator. Add a modifier for focus and activation.
 
 - Compiled overloads: 16
-- Modifiers: Selection is caller-owned data, while `Underline` or `Custom` controls its reusable selected-state presentation. Compose `onActivate(enabled)` for shared primary-pointer and focused Enter-or-Space activation; raw pointer actions remain ordinary event modifiers.
+- Modifiers: Use `Underline` or `Custom` to mark the selected tab. Add `onActivate(enabled)` for the primary pointer button and for Enter or Space while focused. Use pointer modifiers for individual events.
 - Parent scope: `Tab` is a top-level extension on the active `UiScope`. A custom selected indicator appears when it emits exactly one nested root. The application owns selection and event actions.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#tab)
 
@@ -335,11 +338,11 @@ fun UiScope.Tab(label: UiText, selected: StateSource<Boolean>, width: Int = 150,
 
 ## ScrollArea
 
-ScrollArea reproduces the verified Minecraft menu-list background, clipping, separators, and wheel behavior without owning or positioning a scrollbar.
+`ScrollArea` clips its content and handles the mouse wheel. It draws the Minecraft menu list background and separators. Place a scrollbar separately if needed.
 
 - Compiled overloads: 1
-- Modifiers: Ordinary sizing and placement modifiers define only the clipped viewport. The shared `ScrollState` links optional external controls without forcing a scrollbar into the component tree.
-- Parent scope: `ScrollArea` evaluates a callback-lifetime `UiScope` that emits exactly one content root; the caller owns the linked state and may omit a scrollbar.
+- Modifiers: Size and position the clipped viewport with modifiers. Give a separate scrollbar the same `ScrollState` to keep the two in sync.
+- Parent scope: The `UiScope` callback must emit exactly one content root. The scope expires when the callback returns. Keep the scroll state with the caller, even when there is no scrollbar.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#scroll-area)
 
 ```kotlin
@@ -350,11 +353,11 @@ fun UiScope.ScrollArea(state: ScrollState, modifier: Modifier = Modifier, key: E
 
 ## Scrollbar
 
-Scrollbar reproduces the verified tiled track and proportional thumb while remaining an independently placed observer of shared scroll metrics.
+`Scrollbar` uses a tiled track. The size and position of its thumb reflect the visible fraction of the content and the current scroll offset.
 
 - Compiled overloads: 1
-- Modifiers: Sizing and parent placement modifiers position `Scrollbar` independently from its viewport; sharing `ScrollState` is the only link required.
-- Parent scope: An independent leaf observing caller-owned `ScrollState`; disposal releases that observation.
+- Modifiers: Place the bar anywhere in the layout and share its `ScrollState` with the viewport.
+- Parent scope: A scrollbar has no children. Disposal stops observation of the caller's `ScrollState`.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#scrollbar)
 
 ```kotlin
@@ -369,7 +372,7 @@ VirtualList retains only visible fixed-height rows plus bounded overscan, suppor
 
 - Compiled overloads: 32
 - Modifiers: Omit `viewportSize` to fill bounded axes, including height assigned by a Column's `weight`. Unbounded width follows measured rows. Unbounded height and declaration-only remote projection start with one row. An explicit size is a preference within parent constraints.
-- Parent scope: `VirtualList` evaluates row callbacks only for visible rows plus bounded overscan; stable keys preserve retained identity while the caller owns source and navigation state.
+- Parent scope: Row callbacks run for the visible rows and a bounded number of nearby rows. Give each row a stable key to preserve identity. The caller supplies the data and navigation state.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#virtual-list)
 
 ```kotlin
@@ -415,7 +418,7 @@ SelectionList adds caller-owned selection and typed change actions to virtual ro
 
 - Compiled overloads: 8
 - Modifiers: Compose row visuals and use `onSelectionChange(selection)` for a handler tied to the caller-owned selection state.
-- Parent scope: `SelectionList` wraps visible virtual rows with generic selection semantics and press handling while leaving each row's single content root to the caller.
+- Parent scope: Supply one content root per visible row. The list handles presses and exposes the row's selection state.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#selection-list)
 
 ```kotlin
@@ -437,7 +440,7 @@ Image maps immutable pixels or a resource to the allocated rectangle using neare
 
 - Compiled overloads: 4
 - Modifiers: Use Image as a child; use `imageBackground` to paint the same resource behind a container.
-- Parent scope: No children. The description retains detached pixels, not a mapped Minecraft resource.
+- Parent scope: An image has no children. It retains a copy of the pixels independent of the mapped Minecraft resource.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#image)
 
 ```kotlin
@@ -451,11 +454,11 @@ fun UiScope.Image(source: StateSource<ImageSource>, sourceRegion: IntRect, size:
 
 ## Canvas
 
-Canvas displays external CPU frames or native drawing in an input-passive rectangle. The application owns decoding and rendering; Strata owns placement and attachment lifetimes.
+`Canvas` shows CPU frames or native drawing from an external renderer. Your application decodes and draws each frame. Strata places the canvas and manages its attachment to the source.
 
 - Compiled overloads: 2
-- Modifiers: Request a positive logical `size`. The source stretches to the allocation with nearest sampling, and changes to source pixel extent only repaint that destination. Canvas is input-passive. Compose `onCapturedPointerEvent` to forward unclamped local logical pointer coordinates, and use ordinary focus and keyboard modifiers only when the application needs them.
-- Parent scope: No children. Each attachment observes its source without owning it. Native factories need the matching runtime; portable capture requires a snapshot matching the presented generation and extent. See the Canvas guide for lease and capture contracts.
+- Modifiers: Set a positive logical `size`. Nearest sampling stretches the source to the allocation. A change in pixel dimensions repaints that area without resizing it. Canvas ignores input by default. `onCapturedPointerEvent` forwards unclamped local logical coordinates. Add focus and keyboard modifiers if the application needs them.
+- Parent scope: A canvas has no children. Each attachment observes the source and leaves ownership with the caller. Native factories require the matching runtime. Portable capture needs a snapshot with the same generation and extent as the displayed frame.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#canvas)
 
 ```kotlin
@@ -483,10 +486,10 @@ fun UiScope.TiledImage(source: TiledImageSource, state: PanZoomState, size: IntS
 
 ## Slot
 
-Slot reproduces the native 18 by 18 hit region and 24 by 24 back-item-front highlight order; its binding overload polls real ItemStack state and delegates interaction through Minecraft's active container menu.
+A `Slot` uses Minecraft's 18 by 18 hit region and 24 by 24 back-item-front highlight order. A bound slot reads the current `ItemStack` and sends interactions through the active container menu.
 
 - Compiled overloads: 4
-- Modifiers: A native item needs at least 18 by 18 pixels and a live menu binding. A smaller or unavailable slot skips native drawing and input. `Slots.playerInventory(index)` binds player storage, `Slots.container(index)` addresses logical storage exposed by chests, ender chests, furnaces, and custom server menus, and `Slots.activeMenu(index)` remains the raw-menu escape hatch; the optional-content overload remains portable for custom item visuals.
+- Modifiers: A native item needs a live binding and at least 18 by 18 pixels. Smaller or unavailable slots skip native drawing and input. `Slots.playerInventory(index)` selects player storage. `Slots.container(index)` addresses logical storage in a chest, ender chest, furnace or custom menu. Use `Slots.activeMenu(index)` for a raw menu index. The portable overload accepts custom content.
 - Parent scope: `Slot` is a member extension on the active `UiScope`. Its optional callback emits at most one 16 by 16 content root, while its bound overload obtains the version platform implicitly and retains no public Minecraft type.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#slot)
 
@@ -501,7 +504,7 @@ fun UiScope.Slot(bind: StateSource<SlotBinding?>, highlightable: StateSource<Boo
 
 ## PlayerHead
 
-PlayerHead provides face-then-hat rendering from a skin. Prefer `PlayerHeadScale` for equal integer-sized texels; the deprecated arbitrary-size overload interpolates when needed.
+`PlayerHead` uses face-then-hat rendering. `PlayerHeadScale` draws each skin texel at an integer scale. The deprecated size overload can interpolate between texels.
 
 - Compiled overloads: 3
 - Modifiers: Use `PlayerHeadScale(1)` for an 8 by 8 head, or a larger positive factor. Apply ordinary placement modifiers around it.
@@ -521,7 +524,7 @@ fun UiScope.PlayerHead(source: StateSource<PlayerSkinSource>, scale: PlayerHeadS
 LoadingIndicator displays the profile's discrete loading animation using host frame time.
 
 - Compiled overloads: 1
-- Modifiers: Position it with layout modifiers; host time advances the animation without application timer state.
+- Modifiers: Use layout modifiers for placement. The host clock drives the animation, so the application needs no timer.
 - Parent scope: No children. The retained node invalidates only when its animation cell changes.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#loading-indicator)
 
@@ -533,10 +536,10 @@ fun UiScope.LoadingIndicator(size: IntSize = IntSize(10, 4), modifier: Modifier 
 
 ## ProgressBar
 
-ProgressBar uses the reusable bundle progress border, partial fill, and completed fill with their native two-pixel nine-slice borders and exposes read-only progress semantics.
+`ProgressBar` uses the bundle border and separate partial and completed fills. The nine-slice sprites keep their two-pixel edges. The bar reports read-only progress to accessibility tools.
 
 - Compiled overloads: 2
-- Modifiers: Position it with layout modifiers; the active profile supplies fill, completed-fill, and border sprites.
+- Modifiers: Position the bar with layout modifiers. The active profile supplies the border and the two fill sprites.
 - Parent scope: No children. The profile resolves resource-pack sprites before retaining their pixels.
 - [Showcase image and compiled example](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md#progress-bar)
 

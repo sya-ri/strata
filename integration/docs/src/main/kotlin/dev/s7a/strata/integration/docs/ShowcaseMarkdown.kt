@@ -18,9 +18,8 @@ internal object ShowcaseMarkdown {
 
 # Component catalog
 
-Choose components by the responsibility they serve in your screen.
-Each entry shows a rendered example, practical composition guidance, and a link to the API reference for signatures and overloads.
-Use the [complete screen examples](../examples/screens.md) to see how these primitives work together.
+The tables link to a Kotlin example for each component and its API reference.
+For layouts that combine several controls, see the [complete screen examples](../examples/screens.md).
 
 ## Choose a component
 
@@ -28,26 +27,26 @@ ${ShowcaseComponentGuide.comparison(sections)}
 
 ## Rendered examples
 
-Images come from the compiled examples included with Strata.
-Expand an entry for its source, modifier and parent-scope guidance, or component tree.
+Each image shows the result of the Kotlin code below it.
 Menu and container backgrounds are modifiers on layout components.
 
 ${sections.joinToString("\n\n") { section -> section.section.trimEnd('\n') }}
 
 ## Image verification
 
-Each image is the complete frame of its compiled dedicated `UiDefinition`, sampled at the stated physical density without upscaling or cropping.
-Generation renders these definitions with the headless runtime and explicit Minecraft assets without starting Minecraft or creating a GPU context.
-Animated examples use the frame at time zero; the independent native check accepts a complete supported animation phase.
+Each PNG shows the full frame of its `UiDefinition` at the listed GUI scale.
+The headless renderer draws it from Minecraft assets without starting Minecraft or creating a GPU context.
+It preserves the original size and captures animations at time zero.
+The separate in-game check accepts a complete frame from any supported animation phase.
 
-The [headless render receipt](../components/headless-render.properties) records source, asset, viewport, and image hashes.
-The separate [native parity receipt](../evidence/minecraft-26.3-parity.properties) records loaded-game comparisons.
-See [documentation maintenance](../development/documentation.md) for regeneration and acceptance tasks.
+The [headless render receipt](../components/headless-render.properties) records source, asset, viewport and image hashes.
+The [native parity receipt](../evidence/minecraft-26.3-parity.properties) records comparisons with the running game.
+[Documentation maintenance](../development/documentation.md) explains how to regenerate and check the images.
 """,
         )
 
     /**
-     * Builds the generated root README region for the overview page.
+     * Links the README to the full gallery and component catalog.
      *
      * @return UTF-8-ready LF Markdown with one terminal newline.
      */
@@ -55,14 +54,9 @@ See [documentation maintenance](../development/documentation.md) for regeneratio
         markdown(
             """<!-- Generated file. Do not edit. -->
 
-## Two screens built from components
-
-The [generator](docs/examples/screens.md#screen-industrial) pairs a machine illustration with inventory slots and an energy gauge.
-The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller icons from the same set in the active pack's advancement frames.
-
-![Fuel and charge slots around a coal generator](docs/components/screen-industrial.png) ![Generator and battery completed with automation still to do](docs/components/screen-progress.png)
-
-[Browse the components](docs/reference/components.md) or [design a screen for your game](docs/guides/screen-design.md).
+- [Design a screen that fits Minecraft](docs/guides/screen-design.md)
+- [Component catalog with Kotlin examples](docs/reference/components.md)
+- [Complete screens](docs/examples/screens.md), including a confirmation dialog and a synchronized inventory
 """,
         )
 
@@ -77,25 +71,20 @@ The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller ic
         spec: ComponentScenario,
         source: String,
     ): String {
+        val entry = ComponentDocumentationCatalog[spec.component]
         val physical = spec.viewportMetadata.physicalSize
         val renderSentence =
-            "${physical.width} by ${physical.height} PNG; ${spec.viewport.width} by ${spec.viewport.height} logical viewport at GUI scale ${spec.scale}. [Image verification](#image-verification)."
+            "${physical.width} by ${physical.height} PNG, ${spec.viewport.width} by ${spec.viewport.height} logical viewport at GUI scale ${spec.scale}. [Image verification](#image-verification)."
         return markdown(
             """<a id="${spec.component.slug}"></a>
 
 ## ${spec.component.apiMethodName}
 
-${ShowcaseComponentGuide.purpose(spec.component)}
+![${spec.component.apiMethodName} example](../components/${spec.component.slug}.png)
 
-![${spec.component.apiMethodName} headless showcase](../components/${spec.component.slug}.png)
+${entry.summary}
 
 [API reference](${ShowcaseComponentGuide.apiUrl(spec.component)})
-
-<details><summary>Usage and compiled example</summary>
-
-${ComponentDocumentationCatalog.summary(spec.component)}
-
-### Compiled example
 
 ```kotlin
 $source
@@ -103,13 +92,11 @@ $source
 
 ### Modifiers
 
-${ComponentDocumentationCatalog.modifierGuidance(spec.component)}
+${entry.modifierGuidance}
 
 ### Parent scope
 
-${ComponentDocumentationCatalog.parentScopeGuidance(spec.component)}
-
-</details>
+${entry.parentScopeGuidance}
 
 <details><summary>Component tree</summary>
 
@@ -119,11 +106,7 @@ ${tree(spec.tree)}
 
 </details>
 
-<details><summary>Image verification</summary>
-
 $renderSentence
-
-</details>
 """,
         )
     }

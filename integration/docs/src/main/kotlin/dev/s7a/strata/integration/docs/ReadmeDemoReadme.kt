@@ -26,9 +26,9 @@ internal object ReadmeDemoReadme {
         sourcePrefix: String,
     ): String =
         """
-        [![Strata: compose player rows, size the list, and link a scrollbar]($image)](${sourcePrefix}docs/readme-demo/README.md)
+        [![Kotlin layout code beside a scrolling list of player names, roles and Invite buttons]($image)](${sourcePrefix}docs/readme-demo/README.md)
 
-        [Example](${sourcePrefix}${ReadmeDemoSource.DIRECTORY}/ScrollPlayersExample.kt) · [Still frames](${sourcePrefix}docs/readme-demo/README.md)
+        The [walkthrough](${sourcePrefix}docs/readme-demo/README.md) shows how to align the Invite buttons and link a scrollbar to the list in [ScrollPlayersExample.kt](${sourcePrefix}${ReadmeDemoSource.DIRECTORY}/ScrollPlayersExample.kt).
         """.trimIndent() + "\n"
 
     /**

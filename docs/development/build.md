@@ -1,31 +1,109 @@
 # Build and verification
 
-Use this document to build and check Strata locally.
-[CI](ci.md), [release publication](release.md), and [documentation maintenance](documentation.md) describe their separate operational boundaries.
+Run the checks for the modules you changed, then review the results of [CI](ci.md) on your pull request.
+See [release publication](release.md) for signing and publishing, or [documentation maintenance](documentation.md) for generated pages.
+
+## Environment
+
+Run commands from the repository root with the checked-in wrapper, `./gradlew` or `.\gradlew.bat` in PowerShell.
+Install the Java toolchains declared by the version catalog because the build disables automatic downloads.
+The [wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties) and [version catalog](../../gradle/libs.versions.toml) are the source of build-tool and dependency versions.
+Common modules use the baseline toolchain, while adapters use their target's required toolchain from the [compatibility reference](../reference/compatibility.md).
+
+Run `python3 gradle/java-toolchains.py` to list the required Java majors and `./gradlew --version` to check the JVM used by the wrapper.
+
+| Task | Procedure |
+| --- | --- |
+| Edit guides or generated examples | [Documentation checks](documentation.md#choose-a-check) |
+| Check a module or run the full suite | [Quality checks](#quality-checks) |
+| Build a browser example | [Initial HTML](#initial-web-documents) or [interactive demos](#interactive-web-demos) |
+| Verify a Minecraft integration | [Loaded client](#loaded-client-verification), [Paper and Folia](#paper-and-folia-connection-verification) or [Velocity](#velocity-connection-verification) |
+| Inspect published artifacts | [Packaging checks](#packaging-and-publication-checks) |
+
+The [settings](../../settings.gradle.kts) restrict Minecraft, Node.js and Yarn artifacts to their declared repositories.
+Each Fabric project uses Loom's settings marker.
+The JS and Wasm setup tasks resolve distributions through the configured Ivy repositories.
+After updating these plugins, use Gradle's `--warning-mode all` to check for duplicate repository registrations.
+
+Set native access options on the worker that loads the binding.
+Fabric unit tests and isolated font workers follow the target launcher's LWJGL memory access requirements.
+Only the explicit unsafe classifier gets the legacy permission.
+For older JOML bindings that use legacy unsafe access on the current JDK, Fabric tests use JOML's NIO path for world transforms.
+Standalone documentation workers use the foreign memory backend.
+Before changing these arguments for a new binding, check the official client manifest and the isolated font comparison worker.
+
+## Quality checks
+
+Wait for the checks selected by PR CI before review.
+To reproduce the full manual CI run locally, use the complete suite.
+
+```shell
+./gradlew check koverHtmlReport koverXmlReport -Pkover
+```
+
+The unqualified `check` includes each selected project's checks; `:check` alone checks only the root project.
+The full command includes development and production loaded-client gates, isolated CPU font contracts, and configured native-to-offline comparisons.
+First release preparation runs the same inventory through the qualified [partitioned release route](release.md#prepare-and-publish), with the original command available as its `full` fallback.
+
+For a smaller local build, select a project model that includes the tasks you need.
+
+| Gradle properties | Supported work |
+| --- | --- |
+| `-Pstrata.jvmOnly=true` | Isolated JVM tests, fixture verification, benchmark preparation and collection as described in the [performance testkit](performance-testkit.md#collection-ownership) |
+| `-Pstrata.webOnly=true` | Browser checks for Kotlin/JS and Kotlin/Wasm, their JVM parity dependencies and the project-local Kover dependencies of `:integration:web:check` |
+| `-Pstrata.minecraftSourceOnly=true -Pstrata.minecraftVersions=26.3` | Local compilation, module tests, lint and ABI checks for the selected Fabric runtimes, integrations and common dependencies |
+
+Scoped models reject requests for full verification.
+Root coverage reports and IDE or Qodana imports require the whole project, including all versioned runtimes and integrations.
+The component benchmark `check` and published inventory checks also require the complete model when using `strata.webOnly`.
+
+For Fabric source work, specify at least one exact supported version and avoid duplicates.
+Task options, selected tasks, toolchains, native fixtures and resource limits stay the same.
+The version flag alone keeps the complete model for mixed source requests.
+Do not combine the source-only properties with JVM or Web mode, IDE imports or Qodana.
+Use the regular full or native build for complete checks, publication, Kover and loaded clients.
+
+Every Kotlin compilation uses explicit API mode and treats warnings as errors.
+Canvas GUI-consumption hooks compile against the Mixin and MixinExtras versions already supplied by the configured Fabric Loader.
+Those dependencies are compile-only, remain in the version catalog, and add neither a nested runtime library nor a Fabric rendering API requirement.
+The exact Loader dependency versions are checked against [its primary build configuration](https://github.com/FabricMC/fabric-loader) and the [MixinExtras setup contract](https://github.com/LlamaLad7/MixinExtras#setup).
+Detekt and Kotlinter are applied to all project modules.
+Root Detekt also analyzes the production and test sources of `build-logic`; the included build owns their compilation, formatting, ABI and TestKit checks.
+Detekt reads each project's configured Kotlin source sets after version-specific roots and filters are applied, including shared runtime code, loaded tests, and compiled documentation examples.
+
+Run `./gradlew :koverHtmlReport :koverXmlReport -Pkover` to generate aggregate coverage without enforcing a threshold.
+Each fully qualified root task runs the JVM suite selected by `koverJvmTests` first and avoids same-named tasks in unrelated projects.
+`gradle/kover-jvm-projects.txt` lists modules with ordinary JVM tests.
+It excludes remapped adapters without tests, loaded-client-only integrations and benchmarks so coverage skips unrelated Loom projects.
 
 ## Shared Kotlin targets
 
-The API and retained core publish JVM variants at their existing `strata-api` and `strata-runtime-core` coordinates.
-Their JVM archive names also remain unchanged so Fabric includes the same common-runtime jar names after the multiplatform migration.
+The API and retained core publish JVM variants at `strata-api` and `strata-runtime-core`.
+Fabric bundles the same JVM archive names as before the multiplatform migration.
 Multiplatform consumers select `strata-api-multiplatform` and `strata-runtime-core-multiplatform`.
-Gradle metadata resolves JVM to those existing artifacts, JavaScript to the corresponding `-js` artifacts and browser Wasm to `-wasm-js` artifacts.
-The canonical release inventory includes all target artifacts.
-The JS and Wasm targets use the compiler's [`-Xklib-relative-path-base` option](https://kotlinlang.org/docs/native-libraries.html#using-relative-paths-in-klibs) with the root project directory so serialized KLIB source paths are relative to the checkout.
-This compiler input belongs to the source identity; qualification must preserve complete original archive bytes and acquire fresh compiled pins when it changes.
-Common API and core tests run on JVM, JavaScript in Node.js and headless Chrome, and Wasm in headless Chrome.
-JVM-only concurrency tests continue to exercise real threads.
+Gradle metadata selects the existing artifacts for JVM, `-js` artifacts for JavaScript and `-wasm-js` artifacts for browser Wasm.
+The release inventory includes all targets.
+
+The JS and Wasm targets set the compiler's [`-Xklib-relative-path-base` option](https://kotlinlang.org/docs/native-libraries.html#using-relative-paths-in-klibs) to the root project directory so KLIB source paths are relative to the checkout.
+This compiler input is part of the source identity.
+When it changes, preserve the complete original archives and record new compiled pins during qualification.
+
 The API, core and Web runtime share browser implementations in `webMain`.
-Run `./gradlew "-Pstrata.webOnly=true" :api:wasmJsBrowserTest :runtime:core:wasmJsBrowserTest :runtime:web:wasmJsBrowserTest :runtime:web:jsBrowserTest` to check Wasm and the browser host on both targets.
+Common API and core tests run on the JVM, on JavaScript in Node.js and headless Chrome, and on Wasm in headless Chrome.
+JVM-only concurrency tests use real threads.
+Run `./gradlew "-Pstrata.webOnly=true" :api:wasmJsBrowserTest :runtime:core:wasmJsBrowserTest :runtime:web:wasmJsBrowserTest :runtime:web:jsBrowserTest` to test the API and core on Wasm and the Web runtime on both browser targets.
+
 Published multiplatform modules also compile and package their common metadata during `check`, so target-specific implementations cannot conceal invalid shared declarations until publication.
 KMP documentation uses Dokka HTML in the conventional `javadoc` classifier because the Javadoc output plugin does not support multiplatform declarations.
 
 ## Initial web documents
 
-The two browser applications target ES2015 and ship one deferred script each.
-Their production builds use Kotlin dead code elimination and fail if either a single asset or the combined entrypoint exceeds the application's budget.
+The demo and integration applications target ES2015 and ship one deferred JavaScript file each.
+Their production builds use Kotlin dead code elimination and check minified sizes before compression.
+The build fails if a single asset or the combined entry point exceeds the application's budget.
 The [demo budget](../../examples/web/webpack.config.d/production-size.js) covers the interactive catalog.
 The [integration budget](../../integration/web/webpack.config.d/production-size.js) also covers the browser verification and performance fixtures.
-These limits apply to minified bytes before compression and leave consumers of the published libraries free to configure their own bundles.
+Applications using the published libraries can set their own limits.
 Separate source maps embed Strata sources under a virtual webpack root so debugging does not depend on the build machine's checkout path.
 
 The browser runtime exposes `renderWebHtml` for container markup and `renderWebDocument` for a complete document with initial content and a deferred application script.
@@ -34,28 +112,31 @@ They do not schedule animation frames or install input listeners.
 The complete document uses a relatively positioned `strata-root` container with the supplied viewport dimensions in CSS pixels.
 Its application script must create an independent definition from the same deterministic initial values and call `mountWeb` with that container and viewport.
 Initial child identities, element kinds, and supported presentation values are validated before adoption; mismatches fail without modifying the generated children.
-The caller currently supplies the bundled script URL and writes the returned document to disk; these runtime functions do not bundle application code or copy assets.
+Bundle the application, copy its assets and supply the script URL when rendering, then write the returned document to disk.
 Run `./gradlew :runtime:web:check` to verify document generation, adoption, reactive content, and retained DOM identity in headless Chrome.
 
-The executable `integration:web` consumer demonstrates the complete build boundary with `./gradlew :integration:web:buildWeb`.
+Run `./gradlew :integration:web:buildWeb` to build the `integration:web` example.
 It bundles Kotlin/JS with webpack, renders an independent initial definition in a build browser, and writes `integration/web/build/site/index.html` beside the application bundle and copied resources.
 The emitted site needs only a static HTTP server.
 It includes `index.html` with native styling and `minecraft.html` with `WebTheme.Minecraft`.
 The theme uses original CSS and browser monospace text, with no dependency on game assets or native font libraries.
 Build and mount must use the same theme; adoption rejects mismatches before modifying initial markup.
 The full-document renderer includes theme CSS before the body, and interactive hosts release their own stylesheet on close.
-Node.js must be available on `PATH`; Playwright is resolved by the Kotlin npm installation using the version catalog, and `installWebBrowsers` installs its matching engines.
+
+Make sure Node.js is on `PATH`.
+Kotlin's npm installation resolves Playwright from the version catalog and `installWebBrowsers` installs the matching engines.
 Run `./gradlew :integration:web:check` to compare the shared scenario's Minecraft semantics and headless rasterization with Chromium, Firefox, and WebKit state transitions.
 On a Linux machine that still needs browser system packages, add `-Pstrata.web.installSystemDependencies=true` to let Playwright install them with its matching browsers.
 PR CI runs this same verification on Linux and Windows; browser screenshots and receipts are retained separately for each operating system.
 The browser check opens the emitted document with JavaScript disabled first, then verifies startup adoption, native button actions, ordinary conditionals, and keyed sibling identity.
 Fresh screenshots and comparison receipts are written to `integration/web/build/parity` on every browser verification run.
-This comparison covers presentation labels and state transitions; native platform typography and geometry are intentionally different and are not asserted pixel-identical.
+The comparison checks labels and state transitions, allowing platform differences in typography and geometry.
 Both themes are verified in each browser, including disabled button behavior and determinate progress.
+
 The same site includes `interactions.html`, whose common definition exercises native editors, scrolling, virtual rows, tiled navigation and explicitly prepared original image and font resources.
 Browser verification covers desktop and touch-emulated contexts, records synthetic composition and navigation separately, and checks retained identity through updates and resize plus source release on close.
 OS input-method candidates and physical-device touch require separate manual acceptance.
-See [sharing a UI with the browser](../guides/web.md) for the host and resource contracts.
+See [sharing a UI with the browser](../guides/web.md) for a working example and the [browser host reference](../reference/web.md) for the input and resource contracts.
 Browser tasks share the loaded-client execution service when client verification is explicitly serial.
 In [automatic or fixed parallel correctness verification](ci.md#build-configuration-and-concurrency), browser tasks wait for the selected Minecraft clients so they do not contend for the desktop graphics device.
 
@@ -69,59 +150,6 @@ The checker recreates screenshots under `integration/docs/build/web-demos/eviden
 The browser installation task preserves browser binaries belonging to other Playwright versions so tagged sites can rebuild independently.
 On Linux CI, add `-Pstrata.webDemoInstallSystemDependencies=true` to install Chromium's operating-system dependencies as well; local builds install only the browser binary.
 The Playwright version belongs in the version catalog, and browser provisioning caches are separate from freshly generated acceptance evidence.
-
-## Environment
-
-Run commands from the repository root with the checked-in wrapper: `./gradlew`, or `.\gradlew.bat` in PowerShell.
-Install the Java toolchains declared by the version catalog; automatic toolchain downloads are disabled.
-The [wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties) and [version catalog](../../gradle/libs.versions.toml) are the source of build-tool and dependency versions.
-Common modules use the baseline toolchain, while adapters use their target's required toolchain from the [compatibility reference](../reference/compatibility.md).
-
-The [settings](../../settings.gradle.kts) restrict Minecraft, Node.js and Yarn artifacts to their declared repositories.
-Loom uses its settings marker on each Fabric project, and the JS and Wasm setup tasks resolve distributions through the existing Ivy repositories.
-When updating these plugins, check for duplicate repository registrations with Gradle's `--warning-mode all`.
-
-Keep native access options on the worker that loads the binding.
-Fabric unit tests and isolated font workers follow the target launcher's LWJGL memory access requirements, including the legacy permission only for the explicit unsafe classifier.
-For older JOML bindings that use legacy unsafe access on the current JDK, the Fabric tests select JOML's NIO path for world transforms.
-The standalone documentation workers use the foreign memory backend.
-When updating a binding, check both the official client manifest and the isolated font comparison worker before changing these arguments.
-
-## Quality checks
-
-Run affected module checks while developing and wait for change-scoped PR CI before review.
-Manual full CI runs the complete suite:
-
-```shell
-./gradlew check koverHtmlReport koverXmlReport -Pkover
-```
-
-The unqualified `check` includes each selected project's checks; `:check` alone checks only the root project.
-The full command includes development and production loaded-client gates, isolated CPU font contracts, and configured native-to-offline comparisons.
-First release preparation runs the same inventory through the qualified [partitioned release route](release.md#prepare-and-publish), with the original command available as its `full` fallback.
-
-For isolated JVM tests, fixture verification, benchmark preparation and collection, use `-Pstrata.jvmOnly=true` as described in the [performance testkit](performance-testkit.md#collection-ownership).
-The Web model, `-Pstrata.webOnly=true`, supports its included module checks and the project-local Kover verification dependencies of `:integration:web:check`.
-Root coverage reports retain the complete model.
-Scoped models reject complete acceptance requests instead of silently narrowing them; component benchmark `check` and published inventory acceptance also require the complete model when using `strata.webOnly`.
-IDE/Qodana imports always require the complete project model, including every versioned runtime and integration project.
-
-For local Fabric source preparation, opt into `-Pstrata.minecraftSourceOnly=true -Pstrata.minecraftVersions=26.3` with the original module test, compilation, lint and ABI tasks.
-This source model retains the selected runtime/integration projects and common dependencies; it does not replace full acceptance or change the selected tasks, compiler toolchains, native fixtures or resource limits.
-Exact nonempty distinct supported versions are required, and ordinary Gradle task options retain their normal meaning.
-Do not combine it with the JVM/Web models or IDE/Qodana; complete checks, publication, Kover and loaded clients require their existing complete/native route.
-The ordinary version flag alone keeps the complete model for mixed source requests.
-
-Every Kotlin compilation uses explicit API mode and treats warnings as errors.
-Canvas GUI-consumption hooks compile against the Mixin and MixinExtras versions already supplied by the configured Fabric Loader.
-Those dependencies are compile-only, remain in the version catalog, and add neither a nested runtime library nor a Fabric rendering API requirement.
-The exact Loader dependency versions are checked against [its primary build configuration](https://github.com/FabricMC/fabric-loader) and the [MixinExtras setup contract](https://github.com/LlamaLad7/MixinExtras#setup).
-Detekt and Kotlinter are applied to all project modules.
-Root Detekt also analyzes the production and test sources of `build-logic`; the included build owns their compilation, formatting, ABI and TestKit checks.
-Detekt reads each project's configured Kotlin source sets after version-specific roots and filters are applied, including shared runtime code, loaded tests, and compiled documentation examples.
-Kover exposes HTML and XML reports without enforcing a coverage threshold.
-Run aggregate coverage with `./gradlew :koverHtmlReport :koverXmlReport -Pkover`; each fully qualified root report task first runs the ordinary JVM test suite selected by `koverJvmTests` without discovering same-named tasks in unrelated projects.
-`gradle/kover-jvm-projects.txt` is the single source of truth for that aggregation boundary: it includes modules with ordinary JVM tests and excludes testless remapped adapters, loaded-client-only integrations, and benchmarks so coverage does not configure or compile unrelated Loom projects.
 
 ## Generated source-backed component overloads
 
@@ -153,7 +181,7 @@ Run `./gradlew verifyPublishedAuthoringChecks` to resolve the plugin through `de
 This check is also part of the release's `verifyPublishedConsumer` gate.
 For local consumer verification, pass `-PstrataLocalVersion=<candidate-version>` to the required modules' `publishToMavenLocal` tasks to publish an explicit candidate without changing the default release version.
 The isolated repository includes the versioned `dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>` artifacts for pre-release checks.
-Use this coordinate only with the local candidate repository and switch back to [Modrinth Maven](../../README.md#fabric-client-and-server) for released runtimes.
+Use this coordinate only with the local candidate repository and switch back to [Modrinth Maven](../guides/installation.md#fabric-client-and-server) for released runtimes.
 The [release procedure](release.md) defines external publication and credentials.
 
 Each versioned Fabric artifact packages the `api`, `runtime:core`, `runtime:remote`, `runtime:headless`, `runtime:minecraft`, and `runtime:minecraft-fonts-lwjgl` jars under `META-INF/jars` exactly once.
@@ -209,24 +237,41 @@ Timeouts and screenshot failures report actual dimensions and do not crop, resca
 
 ## Canvas backend and terminal checks
 
-For explicit Canvas backend verification, run that task separately with `'-Pstrata.canvas.backend=opengl'` and `'-Pstrata.canvas.backend=vulkan'`; quote these dotted property arguments in PowerShell.
-These runs write separate `minecraft-parity-opengl` and `minecraft-parity-vulkan` build directories and require the actual device backend to match the request; a driver fallback is a failed Vulkan test, not Vulkan evidence.
-Native Canvas scenes independently verify fixed texture texels, a custom offscreen renderer, alpha, clipping, ordering, GUI scales, resize, and lifecycle before comparing same-generation portable capture pixels.
-Each 26.3 and 26.4 task defaults to `strata.canvas.scope=full`, which runs the unchanged complete shared suite.
-An explicit `'-Pstrata.canvas.scope=canvas-only'` selects bounded backend acceptance and writes separate `minecraft-canvas-parity-<backend>` evidence.
-For example, `./gradlew :integration:minecraft-fabric-26.3:runClientGameTest '-Pstrata.canvas.backend=vulkan' '-Pstrata.canvas.scope=canvas-only'` runs every existing Canvas texture, custom-renderer, lifecycle, capacity, queued-consumption, same-generation capture, native input-reset, and partial-producer-failure case, plus actual Canvas/Slot ordering with a server-seeded inventory slot.
-The same properties apply to `runProductionClientGameTest`, which writes `minecraft-production-canvas-parity-<backend>` evidence while loading the packaged integration and runtime JARs.
-On Vulkan, this Canvas-specific scope keeps the native SDL surface and swapchain extent stable while changing Minecraft's logical viewport, framebuffer dimensions, GUI scale, and main render target; OpenGL uses the native window-resize path and waits for matching framebuffer and render-target dimensions across client ticks.
-This verifies Canvas target resize and scale behavior without claiming physical operating-system window resize coverage.
-This scope excludes unrelated native reference-screen parity, the non-Canvas component showcase, and inventory click-synchronization scenarios; it cannot establish a full-suite Vulkan pass or generate the component showcase.
-The full scope additionally runs the native reference-screen, component-showcase, and inventory scenarios, so its backend result remains separate from Canvas-specific acceptance.
-Use it to record Canvas evidence separately from complete-suite failures, retaining the failing run's logs and any comparison logs with their exact runtime and graphics configuration.
-A comparison that does not display Canvas but still loads its runtime and mixins is not a baseline with that runtime removed and does not establish a driver root cause.
-No scope changes a pixel oracle or substitutes a CPU-only renderer for native GPU acceptance.
-The full and Canvas-only scopes arm the same test-only observer around actual client shutdown only after their selected cases succeed.
-The diagnostic `'-Pstrata.canvas.scope=terminal-only'` skips feature scenes and proves only the identical mixed portable/native terminal queue and device shutdown; it is not Canvas feature acceptance.
-It writes `minecraft-canvas-terminal-<backend>` development evidence or `minecraft-production-canvas-terminal-<backend>` production evidence.
-It queues a native Canvas between portable background and foreground layers without consuming their GUI work and requires a fresh invocation-bound receipt proving that original shutdown returned, the queue was discarded, and native target, portable texture, and renderer ownership reached zero.
+On 26.3 and 26.4, run the client task separately with `'-Pstrata.canvas.backend=opengl'` and `'-Pstrata.canvas.backend=vulkan'`.
+Quote the dotted properties in PowerShell.
+The runs write separate `minecraft-parity-opengl` and `minecraft-parity-vulkan` build directories.
+A driver fallback fails the Vulkan test because the device backend must match the request.
+
+| Scope | What it verifies |
+| --- | --- |
+| `strata.canvas.scope=full` (default) | The complete shared suite, including native reference screens, the component showcase, inventory click synchronization and Canvas |
+| `'-Pstrata.canvas.scope=canvas-only'` | Canvas and its ordering with a server-seeded Slot. This scope skips the other screen, showcase and inventory scenarios. |
+| `'-Pstrata.canvas.scope=terminal-only'` | Only the mixed portable/native queue and device shutdown. This diagnostic skips all feature scenes. |
+
+Native Canvas scenes check fixed texture texels, a custom offscreen renderer, alpha, clipping, ordering, GUI scales, resize and lifecycle before comparing portable captures from the same generation.
+Every scope preserves the pixel checks and uses the native GPU for native tests.
+
+**Isolating a Canvas failure**
+
+For example, `./gradlew :integration:minecraft-fabric-26.3:runClientGameTest '-Pstrata.canvas.backend=vulkan' '-Pstrata.canvas.scope=canvas-only'` runs the Canvas scenes plus capacity, queued consumption, native input reset, partial producer failure and Canvas/Slot ordering.
+Look in `minecraft-canvas-parity-<backend>` for development results.
+With the same properties, `runProductionClientGameTest` loads the packaged integration and runtime JARs and writes `minecraft-production-canvas-parity-<backend>`.
+
+In Canvas-only mode, Vulkan keeps the SDL surface and swapchain extent stable while changing Minecraft's logical viewport, framebuffer dimensions, GUI scale and main render target.
+This tests target resize and scale without physically resizing the OS window.
+OpenGL resizes the native window and waits across client ticks for matching framebuffer and render-target dimensions.
+
+Keep Canvas-only results separate from full-suite failures.
+They cannot establish a full Vulkan pass or generate the component showcase.
+Save the failing run's logs and comparison logs with the exact runtime and graphics configuration.
+Hiding Canvas while keeping its runtime and mixins loaded cannot isolate the effect of removing the runtime or establish a driver fault.
+
+**Checking shutdown**
+
+Full and Canvas-only runs arm the same test observer after all selected cases succeed.
+Terminal-only runs write `minecraft-canvas-terminal-<backend>` in development or `minecraft-production-canvas-terminal-<backend>` in production.
+The shutdown check queues a native Canvas between portable background and foreground layers and leaves that GUI work unconsumed.
+A fresh receipt for the invocation must show that the original shutdown returned, the queue was discarded and ownership counts for native targets, portable textures and renderers reached zero.
 The 26.3 and 26.4 development, production, and published-coordinate runs write `strata-canvas-terminal.properties` beside their scope-specific parity evidence.
 All three accept the explicit backend property and retain separate OpenGL and Vulkan evidence.
 The terminal receipt records `suiteScope`, `verifiedChecks`, `excludedChecks`, and the actual `menuBackgroundBlurriness` option, which must remain unchanged between arming and entry into native shutdown after the harness restores the test viewport through its backend-owned path.
@@ -281,12 +326,17 @@ This opt-in task is separate from `check` and from Fabric Client GameTest, whose
 Do not treat a synthetic PreeditEvent or Fabric TestInput result as proof of operating-system composition.
 The normal run has its own build directory and must not connect to a multiplayer server.
 After any first-run accessibility page, the fixture opens from the title screen.
-Use the installed Japanese IME to type `nihongo`, leave the composition and candidate window active while the update label advances, convert and confirm `日本語`, then use Enter to insert a newline.
-Verify the caret, candidate selection, and text visually before selecting Finish test.
+
+1. Use the installed Japanese IME to type `nihongo`.
+2. Leave the composition and candidate window active while the update label advances.
+3. Convert and confirm `日本語`, then press Enter to insert a newline.
+4. Check the caret, candidate selection and text visually before selecting Finish test.
+
 If the converted phrase or newline is missing, the fixture explains the missing input and keeps the editor open for correction.
 The task requires a fresh invocation-specific `manual-ime-evidence/manual-os-ime.txt` receipt with the converted phrase, newline, stable input-node identity, and concurrent label updates.
 A closed window or an old receipt cannot pass this task.
-The receipt establishes confirmed input and retained nodes; the operator's observation establishes candidate/preedit continuity.
+The receipt confirms the input and retained nodes.
+Only the operator can verify that the candidate window and preedit stayed active.
 
 For the same acceptance across a real Paper connection, run `python integration/paper/run_acceptance.py 26.3 --java <compatible-java-executable> --manual-ime`.
 The normal-client Paper IME fixture supports 26.2, 26.3, and 26.4 through the same shared scenario.

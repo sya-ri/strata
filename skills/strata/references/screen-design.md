@@ -1,60 +1,70 @@
 # Design a Minecraft screen
 
-Start with a moment in play.
-Write down what the player came from, what they need to compare or notice, and what input gets them back.
-Include knowledge the player really has, such as a recipe they just used or the convention of a familiar menu.
-If the same screen teaches a new player, check that first visit separately.
-Check the surrounding screen, the selected resource pack and the real viewport.
-If the brief is open, choose a suitable reference and state that assumption in the handoff.
-Keep the rationale out of player-facing text.
+A player returning to a workbench may already know a recipe.
+A first-time visitor may need to see ingredients and costs together.
+Work out what each player has just done, which values they need to compare and how they can go back.
+
+Look at the surrounding screen, the active resource pack and the actual viewport.
+If the brief leaves the appearance open, choose a reference and mention it when reporting the result.
+Keep that design rationale out of the interface.
 
 ## Match the surrounding game
 
-| Context | Start with | Check |
+| Screen | Layout and appearance | In-game check |
 | --- | --- | --- |
-| Workstation, shop, in-world decision | One compact [raised window](inventory-style.md), dark labels and standard controls | Can the player read the subject and cost together with the world still visible? |
-| Pause, options or confirmation menu | The parent menu's title spacing, shadowed light text and button sizes | Who owns the dimming? Use `menuBackground` only where this definition owns that layer. |
-| Passive HUD | A short readout near the relevant action, a local backing only where contrast needs it | Does the world remain playable? Check bright sky, dark terrain, nearby HUD elements and input pass-through. |
-| Pack artwork, maps, devices and other custom surfaces | Existing assets, states and landmarks of that feature | Which parts are intentionally different? Keep their scale, palette and interaction model. |
+| Workstation or shop | A compact [raised window](inventory-style.md), dark labels and standard controls | Keep the item and cost visible together without covering the whole world. |
+| Pause, options or confirmation menu | Match the parent menu's title spacing, shadowed light text and button sizes. | Add `menuBackground` only if this screen supplies the dimming. |
+| Passive HUD | A short readout near the action and a local backing where contrast is low | Check bright sky, dark terrain, other HUD elements and input pass-through. |
+| Map, device or custom artwork | Reuse existing assets, states and landmarks. | Preserve the scale, palette and input behavior that distinguish the feature. |
 
-The host can already be painting a world, blur or darkening.
-A full-size `Stack` for placement needs no paint of its own.
-Inspect an untouched corner's alpha or the draw commands before adding another fill.
-A transparent preview can look black in an image viewer.
-Trace large areas of color to the brief, a neighboring screen or a specific resource.
-For example, a translucent strip behind a countdown can improve contrast. Extending it across an entire workstation viewport would obscure the world.
-Check inside the window as well. When an inner panel has no reference, compare a version with its fill removed and labels aligned directly on the face.
-If the illustration carries the identity of the screen, protect its space. Keep its colors local to the illustration unless the surrounding theme is requested.
+A full-size `Stack` can position children without painting anything.
+The host may already draw the world, blur it or dim it.
+An image viewer can show transparency as black. Check an untouched corner's alpha or inspect the draw commands before adding a fill.
+
+A translucent strip behind a countdown can improve contrast.
+Extending it across the workstation would hide the world.
+Compare large areas of color with the brief, a neighboring screen or a resource in the pack.
+If an inner panel has no equivalent in the reference, try aligning its labels directly on the raised face.
+Leave enough room for the illustration and keep its colors local unless the brief calls for a wider theme.
 
 ## Build the decision first
 
-1. Put the actual names, changing values and actions into the smallest layout. Sketch a second arrangement if it is unclear what to read first. Compare both with the longest label and the blocked state.
-2. Use proximity and common edges before adding lines or boxes. Put quantities beside their units and align comparable values. Keep the primary action and the way back in stable positions across updates. Choose safe initial focus when an action spends or destroys something.
-3. Give the subject a recognizable cue. A real item, route or meaningful illustration can replace an explanatory heading. If swapping the nouns leaves the same collection of cards and badges, reconsider the structure. Preserve a familiar control layout.
-4. Remove one competing element and compare. Keep what helps recognition, comparison, navigation or an explicit art direction. A recess around a static number can look editable. A large success banner can bury the next action.
+Try the longest localized name, the widest amount and the unavailable action in the smallest layout.
+If readers disagree on what to read first, compare two arrangements of those same values.
+A recognizable item or route can replace an explanatory heading.
+
+Keep units beside quantities and align values that players compare.
+Hold the main action and the way back in the same positions as the values change.
+When an action costs something or destroys an item, give the safer choice initial focus.
+
+Compare the layout with and without extra frames or badges.
+A recessed number may look editable. A large success banner can hide the next action.
+Keep details that make the subject recognizable, support navigation or belong to the requested art direction.
 
 ## Decide what needs words
 
-For each state, try to answer “what can I do, what will it change, and what would unblock me?” with the pointer away.
-Give each fact one place near its subject while it stays visible.
-Move from the subject to the action. If that hides the target or price, keep it in view through confirmation.
+Move the pointer away. A player should still be able to find the action, its target and any cost.
+Keep those details visible when the player moves to the confirmation step.
+A [review step and a purchase](https://github.com/sya-ri/strata/blob/master/docs/guides/screen-design.md#predict-the-next-action) need different labels.
+Name the recipient if someone else's items can change. Check whether closing the screen commits anything.
 
-| What the player needs | First choice | When to add words |
-| --- | --- | --- |
-| Which values belong together | Proximity, shared edges, a stable order and units | Align a meter with its owner. Try it before and after an item moves. Name the quantity if confusing two readings changes the player's choice. Keep full names in semantics. |
-| What is available | A named action and its familiar enabled appearance | An extra “ready” line rarely adds anything. Preserve a consequence or exception the action label cannot predict. |
-| Why an action is unavailable | A visible prerequisite next to the action it affects | If the cause or remedy is unclear, supply the missing detail there, such as a shortfall or who can grant access. A muted button alone says nothing about why. |
-| What happened after input | The changed result, selection or destination | Show pending, failure and recovery when the result is delayed, hidden or ambiguous. An enabled control is no receipt. |
-| Extra explanation | Optional tooltip or reachable help | Keep required information available without hover. Provide a focusable route for longer help. |
+A visible cost of three levels beside a balance of two can explain a disabled **Repair** button.
+If the balance is elsewhere, “Need 1 more level” tells the player what to do.
+An extra “Ready” label beside an enabled button usually repeats the same information.
+Show pending work, failure and recovery when the result takes time or happens off screen.
 
-Ask what changes on the first press. Can the player [tell a review step from a commitment](https://github.com/sya-ri/strata/blob/master/docs/guides/screen-design.md#predict-the-next-action)?
-Name the scope or destination if a player might affect someone else's items. Check whether closing the window actually performs any further action.
-Remove a sentence and render again. If the same decision is still safe and obvious, leave it out.
-Do the same for symbols. A lock implies an access restriction. A familiar unfinished frame can already show that a goal remains.
-Check the actual pack, including lightness differences. When the distinction is hard to see or a mistake is costly, add a second cue that expresses the same fact.
-Try the opposite mistake too. Hide the picture or change the color cue. Check that the subject, action and important differences remain clear.
-Reserve enough room for changing content without leaving a conspicuous empty status panel.
-Check visible focus with the pointer parked away. A successful Enter press alone cannot tell a player which button it will activate.
+Align a meter with the machine it describes and check the grouping before and after an item moves.
+Add the quantity or unit when two plausible interpretations would lead to different actions.
+Keep full names in semantics.
+Put optional explanations in a tooltip and give keyboard users a focusable route to longer help.
+
+A lock suggests an access restriction. An unfinished advancement frame may already show that a goal remains.
+Try hiding the picture or removing the color cue and compare the two states at game size.
+Check lightness in the active pack.
+If the distinction is easy to miss or an error would be costly, add a second cue for the same fact.
+
+Leave room for changing content without reserving a large empty status panel.
+Check visible focus before pressing Enter. Then verify that Enter activates the indicated control.
 
 ## Keep the art at game scale
 
@@ -65,16 +75,17 @@ Check visible focus with the pointer parked away. A successful Enter press alone
 
 ## Review the first render
 
-Give a fresh reviewer the player's situation and goal before showing the first render. Withhold the intended interpretation and the preferred layout.
-Ask what they would do next, where and why. Capture the answer before showing alternatives or zooming.
-Use a cropped or unlabeled image to locate defects. Judge the decision on the complete screen.
-Then compare the pixels and behavior to the reference.
+Show the complete screen at game size to someone who knows the player's situation and goal.
+Ask where they would click and why before explaining the design, zooming or showing alternatives.
+A crop or an unlabeled view can help locate the cause of a misreading.
 
-- Exercise minimum, maximum and an odd intermediate size. Use real localized text, a long name, zero, the widest value and a change across an action threshold in both directions.
-- Switch between neighboring screens that share an operation. Repeat the same clicks and key sequence. Check the result, including erase and back, against what the first screen taught the player.
-- Turn on the controls that appear together during play. Compare their painted bounds after scaling. Keep the timer readable if the player needs it while choosing. For a [floating shortcut](https://github.com/sya-ri/strata/blob/master/docs/guides/screen-design.md#test-a-floating-shortcut), move an obscured row into view, try scrolling over the shortcut and check both ends of the list.
-- Try two states where an action stays available but the player's choice could change. Check which cue distinguishes them at game size. Keep an exact count visible when the picture or meter is too coarse. If goals differ, try both on the same frames.
-- Compare two frames at the same size. Check for jumps, clipped glyphs, unintended viewport paint and stale focus. Test the visible border of a hit target as well as its center. Capture Tab before activation. Check the route back. For a HUD, verify ignored input.
-- For a refactor, preserve the original capture and exercise the same interactions before and after. Fix the largest discrepancy first, render again and report any remaining untested condition. Compilation alone does not establish fit.
+- Try the minimum, maximum and an odd intermediate size. Use real translations, a long name, zero and the widest supported value. Cross an action threshold in both directions.
+- Repeat the same clicks and keys on neighboring screens, including erase and back. Compare the resulting behavior.
+- Show the controls that can appear together, including any timer. For a [floating shortcut](https://github.com/sya-ri/strata/blob/master/docs/guides/screen-design.md#test-a-floating-shortcut), bring an obscured row into view, scroll over the shortcut and check both ends of the list.
+- Compare two states where the action stays available but the player's choice could change. If a meter hides an important difference, show the exact count. Try both goals on the same frames.
+- Compare frames at the same scale for jumping controls, clipped glyphs, stale focus and unintended background paint. Test the center and visible edge of each target. Record the Tab focus before activation and check the route back. Verify input passes through a passive HUD.
+
+For a refactor, keep the original capture and repeat the same actions after the change.
+Correct the largest mismatch first, render again and report any conditions you could not test.
 
 See the [compiled screens](https://github.com/sya-ri/strata/blob/master/docs/examples/screens.md) for comparisons between menu, inventory and custom layouts.

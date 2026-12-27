@@ -1,14 +1,22 @@
 # UI sessions
 
-This is the internal session contract for runtime implementers.
-`runtime:core` coordinates retained trees, local state, revisioned sources, input, and coroutine work so adapters share one lifecycle and failure model.
-Application authors use [UiDefinition and component state](../guides/screens-and-state.md); the local delegates and coroutine generations described here are not a public screen-definition API.
+`runtime:core` coordinates retained trees, local state, revisioned sources, input and coroutines across adapters.
+Local delegates and coroutine generations are internal to the runtime.
+For the application API, see [UiDefinition and component state](../guides/screens-and-state.md).
+
+| Investigating | Relevant contract |
+| --- | --- |
+| Open, switch or close | [Presentation](#public-presentation-controls), [adapter bridge](#runtime-adapter-bridge) and [ownership](#ownership-and-lifecycle) |
+| Missed or repeated updates | [State reads](#local-and-external-state), [observed regions](#retained-observed-regions) and [frame order](#frames-and-input) |
+| Work arriving after detachment | [Coroutine generations](#coroutine-generations) and [cleanup failures](#task-and-cleanup-failures) |
 
 ## Public presentation controls
 
-The public `dev.s7a.strata.ui.UiSession` is a stable event/control handle; the retained engine below owns content independently of native wrappers.
-`RuntimeUiController` sequences desired controls, records only acknowledged application, defers operations to its outer transaction boundary, and releases driver/cleanup captures before terminal notifications.
-A driver must explicitly acknowledge or reject its submitted sequence after native installation; returning from a driver is not application evidence.
+The public `dev.s7a.strata.ui.UiSession` handle stays valid across changes to the native wrapper because the retained engine owns the content.
+`RuntimeUiController` assigns a sequence to each control request and defers operations until the outer transaction boundary.
+After native installation, the driver must explicitly acknowledge or reject the submitted sequence.
+The controller records the change only on acknowledgement, even if the driver has already returned.
+It releases driver and cleanup captures before terminal notifications.
 Older replies cannot replace newer pending state, and close supersedes uncommitted controls.
 The outermost event submits at most 64 changes, including any synchronous requests from the driver.
 Beyond that limit, requests for a different configuration return `UiRejection.Capacity` and leave the last submission eligible for acknowledgement.
@@ -28,7 +36,8 @@ The client can keep rendering unrelated HUDs.
 Installation failures, unmanaged screens, errors outside the failed controller transaction and fatal errors still propagate to the caller.
 Screen/HUD switching clears focus, capture, and native key ownership before installing the next presentation.
 HUD visibility uses category, then native screen kind, then the definition default; hidden content retains source/remote updates.
-The adapter owns version-specific HUD, mouse, and native gameplay hooks; the public runtime has no Fabric API dependency.
+The adapter supplies version-specific HUD, mouse and gameplay hooks without introducing a Fabric API dependency in the public runtime.
+
 `RuntimeUiInput` bounds held state by the adapter's mapping set and releases it on input-session, policy, editing, focus, and terminal boundaries.
 When acquiring input directly from active gameplay, the Fabric adapter captures effective movement, jump, sneak, and sprint bindings before native resets and adopts the permitted held state only after successful installation for the same owner.
 Adoption restores held state without replaying presses, queued clicks, or toggle transitions; attack, use, and discrete actions are never inherited.
@@ -40,14 +49,18 @@ See the [remote protocol](../reference/remote-protocol.md) for application versu
 
 ## Retained observed regions
 
-Observe, direct-source components, and observed activation modifiers use one ObservedSourceRegistry in the session-owned UiTree.
-The registry indexes sources by reference identity and retains each live source's committed, pending, and captured snapshots plus its subscription carrier, and the current source list of each observing node.
-Source callbacks only enqueue revisions through the existing UiSessionBinding implementation.
-Every binding is captured before any value comparison or node notification; all values are committed before observing nodes are notified.
-DerivedStateSource exposes a pure upstream edge to this registry; ordinary mapped subscriptions remain independent adapters outside a UI tree.
+Observe, direct-source components and observed activation modifiers share one ObservedSourceRegistry in the session's UiTree.
+The registry tracks each observing node's current sources by reference identity.
+For each live source it retains the subscription carrier and the committed, pending and captured snapshots.
+Source callbacks only enqueue revisions through UiSessionBinding.
+The registry captures every binding before comparing values or notifying nodes, then commits all values before sending notifications.
+
+DerivedStateSource identifies a pure projection of an upstream source in the registry.
+Outside a UI tree, ordinary mapped subscriptions use independent adapters.
 After root snapshots commit, the registry walks only affected projection edges, computes each retained projection once for its input, and stops at equal results.
 An identity-indexed consumer set coalesces repeated arguments, original/derived inputs, and multiple changed dependencies into one committed value tuple per affected node.
 Unrelated consumers receive no tuple or callback.
+
 Observation resources remain with retained nodes through session detachment.
 Removing a node immediately removes its observation ownership, while a frame temporarily retains its last source binding until replacement nodes have been synchronized.
 Readmission of the same source instance reuses that binding's committed and pending snapshots, even when its last former owner changed key, kind, or parent structure.
@@ -56,7 +69,7 @@ Standalone tree pipeline operations use the same temporary retention boundary an
 Terminal failure or close releases all bindings; cleanup failures preserve the existing primary and suppressed-exception contract.
 Deferred source cleanup follows the order in which final references were removed, and same-operation readmission cancels that source's pending release.
 
-StateObserverNode is a privileged capability rather than a concrete-component branch in core.
+Core recognizes the StateObserverNode capability without testing for a specific component class.
 The reconciler synchronizes its final source list immediately before deferred child materialization and visits parents before descendants.
 Updating a DynamicChildrenNode description preserves its existing child set until dynamic reconciliation; an empty immutable description is not a request to dispose retained dynamic children.
 Observe caches only its current derived child list and rebuilds it after a committed value or parent callback change.
@@ -64,6 +77,7 @@ Repeated geometry passes reuse that list, and identity-equal descriptions skip r
 DeferredContentNode exposes pending evaluation separately from phase dirtiness, so evaluation runs before frame-cache selection without forcing measure or layout.
 Actual reconciled child differences determine pipeline invalidation.
 Transparent direct-source regions retain modifiers on the real primitive, forwarding parent data through ParentDataDelegateNode rather than moving focus or action ownership to a wrapper.
+
 If a screen callback emits zero or multiple roots or rejects a built-in argument during construction, the session keeps its last admitted root or starts with an inert spacer.
 The retained declaration and its callbacks advance together.
 Direct construction still reports an illegal argument.
@@ -74,18 +88,20 @@ Multiple roots in an observed or optional region omit its content, and invalid l
 This recovery is limited to built-in declaration rejection before retained mutation.
 An observed region owns a fresh content scope per evaluation and at most one logical child, retaining input nodes through ordinary type and key matching.
 
-Performance collection stays outside the production session; see [measurement boundaries](render-monitoring.md).
-Collection remains absent by default; enabled collectors count actual callback execution and retain only detached interval evidence after terminal failure.
+Optional [performance collectors](render-monitoring.md) run outside the production session and count callback executions.
+After a terminal failure they retain only detached data for the measured interval.
 
 ## Runtime adapter bridge
 
-`dev.s7a.strata.runtime.spi` provides a public but opt-in runtime adapter bridge for platform runtimes that need to drive this session.
-It is not an application screen-definition API and does not expose coroutines, state declarations, source bindings, `UiSession`, session state, or task-failure decision types.
+Platform runtimes can drive a session through the public opt-in bridge in `dev.s7a.strata.runtime.spi`.
+The bridge keeps coroutines, state declarations, source bindings, `UiSession`, session state and task-failure decisions internal.
 `attach`, `detach`, `frame`, pointer input, focused keyboard and text input, input reset, and `close` are synchronous calls that must already run on the construction execution owner described below.
 The synchronous bridge exposes no task-launching or dispatcher facility.
 Its content lambda is evaluated during the first attach and reevaluated before a subsequent frame when an observed caller-owned state changes; reconciliation preserves matching retained nodes until terminal failure or close.
 Each successful frame owns defensive read-only snapshots of size, drawing commands, and semantics, and all input is ignored until the first successful frame commits.
-The session and adapter return the same `RuntimeUiFrame` value; only the session owns its cache and invalidation, so the adapter needs no wrapper cache or parallel cleanup state.
+The session and adapter return the same `RuntimeUiFrame` value.
+The session handles caching, invalidation and cleanup, so the adapter needs no second cache.
+
 After that first frame, consecutive pointer, keyboard, and text events may arrive without another frame between them.
 Before each event, the session resolves only pending retained measurement and layout using the last committed constraints; clean geometry invokes no measure or layout callbacks.
 Dirty measurement also refreshes the retained dynamic children needed by virtual viewports.
@@ -96,13 +112,17 @@ This lets scroll-driven row loading follow ordinary input ownership while keepin
 Tap replay resolves retained geometry between its synthetic press and release; a removed or replaced initial hit cancels activation.
 A future resize is not visible until its frame commits, and a pre-input geometry failure prevents event dispatch and follows the existing poison and cleanup contract.
 This shared behavior applies to Minecraft hosts in both headless tests and Fabric event bursts; low-level `UiTree` users still explicitly measure and lay out dirty geometry before dispatch.
-The bridge delegates exact primary-failure identity, suppression order, lifecycle transitions, and cleanup-once behavior to the retained session.
+The session handles lifecycle transitions, preserves the original failure and suppression order, and runs cleanup once.
+
 `projectDeclarations` uses the same frame operation, source cutoff, state-read tracking, deferred evaluation, and reconciliation while skipping measurement, layout, paint, and semantics.
 It prepares declaration-specific derived metadata and bounded dynamic children, then exposes callback-local retained IDs and descriptions to a projection adapter.
 `dispatchAction` runs an already authenticated and decoded remote handler through the input operation without requiring a rendered frame; it does not perform transport validation itself.
 Both operations preserve the ordinary no-state-mutation-during-declaration rule and terminal failure cleanup.
-It retains the content lambda while created, attached, or detached and releases it before cleanup callbacks after terminal failure or close.
-Session detach retains the active `UiTree` and its node ownership; it cancels pointer capture and clears active hover and focused ownership before clearing the committed-frame marker, without rerunning node attach or detach lifecycle callbacks until terminal close.
+
+The session retains the content lambda while created, attached or detached and releases it before terminal cleanup callbacks.
+Detaching preserves the active `UiTree` and its nodes.
+It cancels pointer capture, clears hover and focus, then clears the committed-frame marker.
+Node attach and detach callbacks do not run again until terminal close.
 `SessionAttachmentNode` adds a separate resource lifetime for retained nodes whose observations cannot remain active while detached.
 After reconciliation, attachment resumes these nodes in effective parent-first order; the callback tolerates resources already acquired by ordinary `LifecycleNode.attach`.
 Session detach suspends every such node in reverse-sibling descendant-first order even before the first successful frame, while retaining node identity and externally owned sources.
@@ -121,13 +141,13 @@ Every later lifecycle operation, state access, frame, input dispatch, and termin
 It permits serial migration between physical threads, rejects concurrent entry before user code, and restores the caller's context even after failure.
 Different owners remain isolated even when they share one physical thread.
 `RuntimeExecutionOwner.current()` returns an opaque `ExecutionOwnerId`; compare captured identities with value equality.
-The physical-thread fallback retains one distinct identity per JVM thread or JavaScript agent, independently of host thread equality.
+The fallback assigns a distinct identity to each JVM thread, independently of host thread equality.
+JavaScript and browser Wasm use one identity per agent.
 The adapter must separately validate native region ownership; entering a UI owner does not grant platform access.
 Synchronous evaluation contexts remain thread-local, and asynchronous tasks do not inherit the owner implicitly.
 The synchronous runtime bridge uses this ownership rule; coroutine dispatch still checks physical-thread execution and is not a region-scheduling API.
-Revisioned source callbacks are the exception: they may arrive on any thread, only replace a lock-protected pending snapshot, and never execute session work.
-
-The lifecycle is:
+Revisioned source callbacks may arrive on any thread because they only replace a lock-protected pending snapshot.
+They never execute session work.
 
 | State | Retained ownership | Active task generation | Legal next transition |
 | --- | --- | --- | --- |
@@ -229,8 +249,8 @@ Stale cancellation code cannot read or write session state or launch into a late
 
 The attachment token is also its coroutine context element.
 On JVM it implements `ThreadContextElement`, so coroutine machinery installs and restores the generation even when execution moves through worker dispatchers.
-On JavaScript and browser Wasm the owner dispatcher installs the token only while running one synchronous continuation segment, then restores the caller's token in a `finally` block.
-Failure delivery uses the same scoped installation on both targets.
+On JavaScript and browser Wasm, the owner dispatcher installs the token for one synchronous continuation segment and restores the caller's token in a `finally` block.
+On all three targets, failure delivery uses the same token scope as ordinary execution.
 Ordinary synchronous evaluation contexts do not propagate across suspension or asynchronous callbacks.
 
 The caller supplies a runtime-owned dispatcher that always queues work onto the session's construction thread.

@@ -1,180 +1,304 @@
-# Modifiers
+# Make a control respond to input
 
-Modifiers add sizing, painting, semantics, and input behavior to a component.
-Build a chain from `Modifier`: the first modifier is outermost and affects the constraints or bounds seen by later ones.
-`Modifier` alone is the empty chain; use it as a default value or the empty branch of a conditional.
-Custom `Modifier` extension functions work from this same starting receiver.
-Changing the chain preserves the component's keyed identity and logical subtree.
-See the [component examples](../reference/components.md) and [exact API contracts](https://gh.s7a.dev/strata/).
+[`onActivate`](#activation) lets a button handle both a click and a key press.
+[Typed component actions](#typed-component-actions) tell you which value a control accepted.
+For a drag that continues outside a control, request [pointer capture](#pointer-input-and-capture).
 
-## Size and padding
-
-`size`, `width`, and `height` request exact non-negative extents clamped to the parent constraints.
-`sizeIn`, `widthIn`, and `heightIn` request inclusive ranges; non-overlapping ranges pin to the nearest parent boundary.
-`fillMaxSize`, `fillMaxWidth`, and `fillMaxHeight` fill bounded axes and preserve unbounded ones.
-
-`padding` insets the child and adds those insets to its reported size within the parent constraints.
-Apply it to a container to inset the whole group, or to individual children to change their boxes.
-Geometry overflow fails instead of wrapping.
-
-## Fit a design surface
-
-`scaleToFit(contentSize, contentAlignment, allowUpscaling)` lays out a fixed positive design size and uniformly scales its subtree into the constrained outer size.
-It does not fill a loose parent by itself.
-To use the complete viewport, put `fillMaxSize()` first:
-
-```kotlin
-val modifier = Modifier
-    .fillMaxSize()
-    .scaleToFit(contentSize = IntSize(320, 180))
-```
-
-Reversing these calls fills the child inside the design surface instead.
-Earlier modifiers use viewport coordinates; later modifiers and the component use design coordinates.
-Alignment positions unused space, and a zero outer axis leaves the subtree unplaced.
-
-The default `allowUpscaling = false` shrinks oversized content but preserves logical size when it fits, leaving GUI density to control physical size.
-Enable upscaling when the design should also grow with the viewport.
-The [rendering contract](../development/rendering.md) defines transformed drawing and input.
-
-## Backgrounds and semantics
-
-| Modifier | Effect |
-| --- | --- |
-| `background` | Paint a fill before content. |
-| `menuBackground` | Paint the active menu texture without changing size. |
-| `containerBackground(rows)` | Use generic-container dimensions and matching background regions. |
-| `imageBackground` | Paint resource pixels with stretch, tile, or nine-slice mapping. |
-| `semantics` | Add a separate unresolved entry without merging descendants. |
-
-Profile-backed backgrounds use the screen's installed Minecraft profile.
-Apply them directly to the component or layout that owns the surface.
+A modifier chain also determines the rectangle each behavior sees.
+`Modifier` alone is the empty chain.
+Every extension returns a new chain, so pass that result to the component.
+The first modifier is outermost and the last one sits next to the component.
+For example, [moving `padding` before or after `onActivate`](#size-and-padding) changes the clickable area.
 
 ## Activation
 
-Use `onActivate(enabled, action)` for primary pointer presses and focused Enter or Space presses, including repeated key presses.
-An enabled Minecraft `Button` uses its highlighted sprite while hovered or while its logical component owns focus through a modifier.
-Painting this cue does not add a Tab stop or an action.
-Inspect the highlighted sprite in the active pack with the pointer away from the controls.
+A button supplies its appearance and semantics.
+`onActivate` handles a primary press or, when the button has focus, Enter or Space.
+The **Save** button below uses `draft.value.isNotBlank()` to enable both the button and the action.
 
-Pass the same enabled value to the control and modifier.
-The Boolean overload adds no handler or focus target when false.
-The source overload retains the binding and accepts input only while the committed value is true.
-Other focus modifiers on the same component can still participate in traversal.
-Do not also register a simple `onPress` for the same action, because consuming handlers shadow each other.
-Use `onPress` when the behavior is pointer-specific.
+```kotlin
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.component.TextFieldState
+import dev.s7a.strata.component.UiScope
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onActivate
+
+/** Lets the player save a nonempty name with either the pointer or keyboard. */
+internal fun UiScope.saveButton(
+    draft: TextFieldState,
+    onSave: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val enabled = draft.value.isNotBlank()
+    Button(
+        "Save",
+        width = 80,
+        enabled = enabled,
+        modifier = modifier.onActivate(enabled) {
+            val name = draft.value.trim()
+            if (name.isNotEmpty()) {
+                onSave(name)
+                close()
+            }
+        },
+    )
+}
+```
+
+In the [waypoint editor](screens-and-state.md#declare-and-open-a-screen), this helper can replace the **Save** button with `saveButton(draft, onSave)`.
+Keep the **Cancel** button and remove the unused local `canSave`.
+The helper appends `onActivate` to the caller's `modifier` and passes the resulting chain to the button.
+The handler runs on the [`UiSession`](screens-and-state.md#switch-presentation-and-close) that delivered the event, so `close()` closes that screen.
+
+| Symptom | Check |
+| --- | --- |
+| A disabled button still runs its action | Supply the same flag to `Button` and `onActivate`. A separate press handler can still consume input. |
+| A button looks highlighted but does nothing | Hover and focus can both highlight an enabled Minecraft button. Verify that the returned modifier chain reaches the button. |
+| A click works but Enter does nothing | Check [which control has focus](#keyboard-focus-and-text-input) and use `onActivate` for the shared action. A simple `onPress` handles only the primary pointer button. |
+| A tap inside a list seems delayed | A [draggable viewport](scrolling.md#keep-controls-usable-inside-a-scroller) can defer activation until release to distinguish a tap from scrolling. |
+
+`onActivate(false)` returns the original chain without retaining the action or adding a focus target.
+Other modifiers on the chain can still accept focus.
+For a [source-backed enabled value](screens-and-state.md#observe-changing-regions), pass the same `StateSource<Boolean>` to both calls.
+The source overload retains the action and checks the committed flag at input time.
+Repeated key presses can activate again, so protect operations that must run only once.
 
 ## Typed component actions
 
-Use `Modifier.onCycle<Int> { ... }` for an integer choice or `Modifier.onSelectionChange<String> { ... }` for a string row key.
-A handler that cannot accept the emitted value lets the next outer handler try.
-Exceptions inside a matching callback still propagate.
-
-Pass the component state as in `Modifier.onCycle(choices) { ... }` or `Modifier.onSelectionChange(selection) { ... }` to restrict delivery to that instance.
-Use this form for generic wrappers and values such as `List<String>`.
-The type-only overload cannot verify erased type arguments and adds no handler for such values.
-Recompile existing clients to enable runtime type checks.
-The JVM compatibility bridges for previously compiled calls retain their original erased dispatch contract.
-When recompiling Java source that calls the old two-argument JVM methods, pass the matching state as the second argument before the callback.
-The type-only Kotlin overload uses Kotlin runtime type tests, including collection mutability markers.
-A runtime type check cannot guarantee that an arbitrary collection implementation accepts mutations.
-
-On JavaScript, a type-only integer handler skips fractions, non-finite values and numbers outside its range.
-For example, a `Byte` handler skips `128` and allows an outer `Number` handler to receive it.
-A `Float` handler skips finite nonzero values outside the magnitude range of a float.
-JavaScript can represent different Kotlin numeric types with the same number.
-Bind the handler to the state when the original type or source matters.
-
-## Pointer input and capture
-
-`onPointerEvent` receives typed events and returns an explicit propagation result.
-Event-specific helpers include `onPress`, `onRelease`, `onMove`, `onDrag`, and `onScroll`.
-Simple press handles the primary button; typed handlers can inspect all buttons.
-
-Use `onCapturedPointerEvent(onCancel, callback)` for gestures that continue outside component bounds.
-It captures the button whose press it consumes, then receives moves and matching drags/releases exclusively, even outside ancestor clips.
-Other buttons, scrolling, and hover still use ordinary hit testing.
-A matching release clears capture; removal, unplacement, detach, close, failure, or input reset cancels it before disposal.
-Clear caller-owned gesture state such as a `mutableStateOf` drag flag in `onCancel`.
-The callback can also run after screen closure, so avoid reading session-local bindings there.
-Updating the callback at the same modifier position preserves capture.
-
-`onHover` reports enter/exit without consuming movement.
-It updates on pointer moves/drags and exits on detach; layout movement below a stationary pointer waits for another pointer event.
-See [UI sessions](../development/ui-sessions.md#frames-and-input) for dispatch ordering and cleanup failures.
-
-## Tooltips
-
-Use a tooltip for optional detail, such as a full item description.
-Check the [decision without hover](screen-design.md#decide-what-needs-words) before moving a condition into a tooltip.
-An unavailable action with only `onActivate(false)` adds no focus target.
-A tooltip on that control can still respond to the pointer, but Tab cannot reveal the reason this way.
-An explicit `onFocusChanged` or `focusable` adds a focus target of its own.
-Choose that behavior deliberately and keep any essential explanation available to players who never hover.
-
-Use `Modifier.tooltip("Explanation")` or the `UiText` overload for a label.
-Use `Modifier.tooltip { ... }` for a component tree, such as a title with an image preview.
-The callback runs during declaration and must emit exactly one root; group multiple components in a `Column`, `Row`, or `Stack`.
+In a waypoint picker, `onSelectionChange` updates the caption after the list accepts a new selection.
+Call `waypointPicker().open()` on the Minecraft client thread and click **Harbor**.
+The caption changes to **Selected: Harbor**.
+Choosing the same row again leaves the selection unchanged.
 
 ```kotlin
-Text("Status", modifier = Modifier.tooltip("Current connection status"))
+import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.SelectionList
+import dev.s7a.strata.component.SelectionListState
+import dev.s7a.strata.component.Text
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onSelectionChange
+import dev.s7a.strata.state.mutableStateOf
+import dev.s7a.strata.ui.UiDefinition
 
-Text("Preview", modifier = Modifier.tooltip(decorated = false) {
-    Column {
-        Text("Preview title")
-        Text("Additional details")
+/** Uses the unique, fixed names as row keys for this small list. */
+internal fun waypointPicker(): UiDefinition {
+    val names = listOf("Camp", "Harbor", "Mine")
+    val selection = SelectionListState<String>()
+    val caption = mutableStateOf("Choose a waypoint")
+    return UiDefinition("Waypoints") {
+        Column(spacing = 4) {
+            Text(caption.value)
+            SelectionList(
+                items = names,
+                keyOf = { it },
+                state = selection,
+                viewportSize = IntSize(160, 60),
+                rowHeight = 20,
+                modifier = Modifier.onSelectionChange(selection) { key ->
+                    caption.value = "Selected: $key"
+                },
+            ) { name ->
+                Text(name)
+            }
+        }
     }
-})
+}
 ```
 
-Both forms default to `decorated = true`, applying the runtime's standard tooltip background, frame, and three-pixel content inset.
-Minecraft uses its native tooltip design; Web uses the active theme's standard surface.
-`decorated = false` displays only the supplied text or component tree, without the background, frame, or inset.
-The four-pixel gap from the target remains in either mode.
-The default `delayMillis` is 500; zero shows the tooltip immediately on hover.
-Where several anchors overlap, only the first hit in pointer order starts its delay.
-For example, a marker on a map takes priority over the map beneath it, even if the map has a shorter delay.
-Moving from the marker to the map starts a fresh delay for the map.
-This rule applies to tooltips in the same input tree. Ordinary `onHover` observers still track their own bounds.
-The tooltip appears below the target, moves above it when needed, and is constrained and clipped to the viewport independently of ancestor clips.
-It does not change the target's layout size.
+The [list implementation](../../api/src/main/kotlin/dev/s7a/strata/component/SelectionListComponents.kt) changes the selected key before delivering the action.
+The selection state refreshes the visible rows.
+Reading `selection.selectedKey` alone in the outer column would leave the caption stale.
+The caption therefore reads its own observable value.
 
-Tooltip content is display-only and never receives pointer input or keyboard focus, even when it contains a button or editor.
-Leaving the target, resetting input, or detaching the session hides the tooltip and resets its delay.
-Content updates preserve an active delay; changing `delayMillis` restarts it.
-Hidden content remains retained and observes state, but its presentation is not measured or painted until shown.
-String labels clip to the allocated content viewport.
-Component content keeps its ordinary layout constraints; use `TextLayout.Multiline` when custom text must fit a narrower allocation.
-Each runtime supports its ordinary component capabilities inside the tooltip; remote declarations additionally require negotiated projection support for the content.
+If code also calls `selection.select(key)` or `clearSelection()`, update the caption on a successful change there too.
+Those methods return a Boolean and do not dispatch the input action.
+For editable or duplicate names, use a stable ID as the row key and look up its current display name.
+
+| Control | Modifier | Value delivered |
+| --- | --- | --- |
+| `Checkbox` | `onCheckedChange` | New Boolean selection |
+| `Slider` | `onSliderChange` | New `Double` value |
+| `CycleButton` | `onCycle(choices)` | Option from that `CycleButtonState` |
+| `SelectionList` | `onSelectionChange(selection)` | Key from that `SelectionListState` |
+
+Use a state-bound handler when sharing a modifier across controls, forwarding a generic value or distinguishing values with the same runtime representation.
+For a concrete runtime type, `onCycle<Int>` and `onSelectionChange<String>` can accept matching values across instances.
+A mismatch leaves the action available to an outer handler.
+Exceptions from a matching callback propagate.
+
+A type-only handler for `List<String>` cannot verify the erased type argument and installs no handler.
+On JavaScript, an integer handler skips fractions, non-finite numbers and values outside its range.
+Different Kotlin number types can share one representation.
+The [migration examples](../../DEPRECATION.md#erased-cycle-and-selection-handlers) cover recompilation and JVM compatibility.
+
+## Size and padding
+
+For a label with a colored, clickable margin, place both behaviors before `padding`, as in `Modifier.background(color).onActivate { close() }.padding(4)`.
+Moving either modifier after `padding` limits that behavior to the inner rectangle.
+
+For a parent with zero minimums and enough space, these chains allocate different sizes.
+
+| Chain | Outside | Available to the child |
+| --- | --- | --- |
+| `Modifier.size(80, 20).padding(4)` | 80 × 20 | 72 × 12 |
+| `Modifier.padding(4).size(80, 20)` | 88 × 28 | 80 × 20 |
+
+Click just inside the outer edge to check which part of the margin responds.
+The [modifier tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/BuiltinModifierIntegrationTest.kt) compare the bounds sent to the child, the background and the semantics output.
+
+- `size`, `width` and `height` request exact non-negative extents within the parent's constraints.
+- `sizeIn`, `widthIn` and `heightIn` restrict the available range.
+  If the ranges do not overlap, the nearest parent boundary wins.
+- `fillMaxSize`, `fillMaxWidth` and `fillMaxHeight` take the full bounded extent and preserve unbounded axes.
+- `padding` reduces child constraints, then adds the insets back within the parent and [coordinate limits](../reference/layout.md#coordinate-limits).
+
+## Backgrounds and semantics
+
+`menuBackground()` paints the standard menu surface when applied to a screen-sized layout.
+For a smaller panel, `background(color)` fills its bounds and `imageBackground` supports stretched, tiled and nine-slice images.
+`containerBackground(rows)` also provides the preferred dimensions of a generic container.
+The [inventory example](../examples/screens.md#screen-inventory) shows how slots fit that surface.
+
+When composing a control from graphics, give it an accessible name and role through `semantics`.
+This emits a separate entry before its descendants.
+The [responsive panel](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyResponsivePanel.kt) combines a colored `Spacer`, `onActivate` and `SemanticsRole.Button` so the dismissal action has a name.
+For standard buttons, keep the visible label meaningful even when the allocated width clips it.
+Use a [tooltip](#tooltips) for extra context that players can skip.
 
 ## Keyboard focus and text input
 
-`focusable` accepts keyboard and text focus.
-When there is no current owner after layout, the first placed component in logical tree order that accepts focus and requests `initialFocus` receives it.
-A primary press focuses the deepest accepting target in its hit path, preferring later-painted siblings.
-Focus survives ordinary reconciliation and clears on detach or owner removal.
+Call `openConfirmationScreen` from the [two-button example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/OpenScreenExample.kt) on the Minecraft client thread.
+With the pointer away from the controls, press Enter.
+**Stay here** owns initial focus and closes the screen.
+Reopen it and use Tab or Shift+Tab to move focus before pressing Space.
 
-Use `onKeyEvent`, `onKeyPress`, and `onKeyRelease` for physical keys; use `onTextInput`, `onCharacterInput`, and `onPreedit` for committed text and composition.
-`onFocusChanged` observes focus transitions.
-Focused modifiers run from innermost to outermost before the component, so a consuming modifier can override editor behavior.
+- `initialFocus()` requests focus when layout has no retained owner.
+  The first placed, accepting request in logical tree order wins.
+- `focusable()` adds a target.
+  `onFocusChanged` observes transitions and also makes the component focusable.
+- A primary press picks the deepest accepting target under the pointer, preferring later-painted siblings.
+  Ordinary pointer consumption is a separate decision.
+- Tab traverses eligible visible components, visiting parents before their children and wrapping at the ends.
+  Shift reverses direction.
+  A handler that consumes Tab prevents traversal.
+- A clipped owner can retain focus while hidden.
+  Removing a row during virtualization clears its focus, even if a row with the same key returns later.
 
-An ignored Tab press traverses visible accepting owners in parent-before-child and sibling paint order, wrapping at either end.
-Shift reverses direction; other modifiers do not.
-Clip-hidden owners cannot be new candidates, although an already focused owner stays focused until traversal or removal.
-Removing a virtualized row clears its focus without reacquiring by key.
+Use `onKeyEvent`, `onKeyPress` and `onKeyRelease` for physical keys.
+Focused modifiers run from the innermost outward before the component.
+Consuming an editor's key there suppresses its usual handling.
+Use `onTextInput`, `onCharacterInput` and `onPreedit` for committed characters and [input method composition](text.md#ime-composition).
+Enabled standard editors request native text input automatically.
+A custom editor supplies `FocusTargetNode.requiresTextInput` and invalidates presentation when it changes.
+A key listener alone cannot request an IME.
 
-Custom editors implement `FocusTargetNode.requiresTextInput` to request native text-input mode and invalidate presentation when that capability changes.
-Standard enabled editors supply it automatically; passive key handlers do not enable an IME.
-See [text editing](text.md#ime-composition) for composition support.
+## Pointer input and capture
+
+`onPress`, `onRelease`, `onMove`, `onDrag`, `onScroll` and `onPointerEvent` use ordinary hit testing.
+A typed local callback receives the event and a position relative to its modifier.
+Return `InputResult.Consumed` to stop dispatch or `Ignored` to let another candidate handle it.
+
+`onHover` reports entry and exit without consuming moves or drags.
+If the layout changes under a stationary pointer, hover waits for another pointer event.
+
+`onCapturedPointerEvent` keeps receiving a drag and its release outside the original target, even across ancestor clips.
+
+For a drawing surface, the modifier below tracks the primary button and reports unclamped positions.
+Create `dragging` once outside the definition's content.
+
+```kotlin
+import dev.s7a.strata.geometry.IntOffset
+import dev.s7a.strata.input.InputResult
+import dev.s7a.strata.input.PointerButton
+import dev.s7a.strata.input.PointerEvent
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onCapturedPointerEvent
+import dev.s7a.strata.state.MutableState
+
+/** Reports points during a primary drag and clears the flag on release or cancellation. */
+internal fun Modifier.drawStroke(
+    dragging: MutableState<Boolean>,
+    draw: (IntOffset) -> Unit,
+): Modifier = onCapturedPointerEvent(onCancel = { dragging.value = false }) { event, point ->
+    when {
+        event is PointerEvent.Press && event.button == PointerButton.Primary -> {
+            dragging.value = true
+            draw(point)
+            InputResult.Consumed
+        }
+        event is PointerEvent.Drag && event.button == PointerButton.Primary && dragging.value -> {
+            draw(point)
+            InputResult.Consumed
+        }
+        event is PointerEvent.Release && event.button == PointerButton.Primary && dragging.value -> {
+            dragging.value = false
+            InputResult.Consumed
+        }
+        else -> InputResult.Ignored
+    }
+}
+```
+
+Consuming the initial press acquires capture when it is available.
+While captured, moves and matching drags and releases go exclusively to that handler.
+Other buttons, scrolling and hover keep their normal hit testing.
+A matching release clears capture before the callback.
+Replacement, removal, unplacement, input reset, detachment, close or failure can instead trigger `onCancel`.
+Clear caller-owned gesture state there and avoid accessing closed session resources.
+Replacing callbacks at the same retained position preserves capture.
+The [canvas example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyCanvas.kt) shows a drawing surface and the [capture tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/PointerInputModifierTest.kt) cover cancellation.
+On a scaled canvas, modifier order determines [which coordinates the handler receives](#fit-a-design-surface).
+
+For a [remote UI](../reference/remote-protocol.md#editing-and-local-behavior), use overloads that declare the immediate result or button filter up front.
+The client must decide propagation before a server callback can run.
+
+## Tooltips
+
+Keep essential instructions visible beside the action.
+A disabled button can still show a tooltip under the pointer, but `onActivate(false)` gives keyboard users no Tab stop.
+Check that the player can [make the decision without hovering](screen-design.md#decide-what-needs-words).
+
+Use `Modifier.tooltip("Saved locally")` or the `UiText` overload for one line.
+For a richer preview, `Modifier.tooltip { Column { ... } }` creates one display-only root during declaration.
+The content can observe changes while hidden.
+It receives no focus or input, even if it contains an interactive control.
+
+The usual delay is 500 milliseconds.
+Set `delayMillis = 0` to show the tooltip immediately.
+Only the first overlapping target in hit order starts its timer.
+Leaving the target, resetting input or detaching clears the timer.
+Changing the delay restarts it.
+
+The tooltip appears below the anchor when possible or above it when needed, clipped to the viewport independently of ancestor clips.
+It reserves no space in the layout.
+`decorated = false` removes the standard surface, frame and three-pixel inset while keeping the four-pixel gap to the anchor.
+Use [multiline text](text.md#multiline-display) for a narrow preview and check that remote clients support its component types.
+
+## Fit a design surface
+
+For an illustration authored at 320 by 180 logical pixels, use `Modifier.fillMaxSize().scaleToFit(IntSize(320, 180))`.
+The outer modifier takes the viewport.
+The inner modifier measures the content at its design size and scales both axes uniformly.
+Reversing the calls makes the fill operate inside the design surface.
+
+A 160 by 120 viewport displays that design at 160 by 90 with 15 pixels of space above and below under the default center alignment.
+At 640 by 360 it stays 320 by 180 unless you set `allowUpscaling = true`.
+An outer axis of zero leaves the child unplaced.
+
+Earlier modifiers see viewport coordinates.
+Later modifiers and the child use design coordinates, including for input.
+See [fitted artwork](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/FittedArtworkExample.kt) for an image in a fixed-height band, or [responsive panels](layout.md#center-a-responsive-panel) when the layout itself should change.
 
 ## Parent-scope modifiers
 
-`weight`, child `align`, and content-position modifiers describe a direct child's relationship to its consuming parent.
-Use them only in that parent's scope; the innermost provider for the same key wins.
-See [layout](layout.md) and [tiled-image overlays](tiled-images.md#painting-and-overlays).
+Call `weight`, child `align` and [map positioning](tiled-images.md#painting-and-overlays) in the scope of the parent that consumes them.
+Apply them to its direct child.
+When a helper emits a layout, forward the caller's modifier to that outer layout so the parent can [find the weight](layout.md#weight-allocation).
 
 ## Updates and extension
 
-Size and padding changes invalidate measurement, backgrounds invalidate paint, and semantics changes invalidate semantics.
-Callback replacement updates live input without invalidating a frame phase; equal values remain clean.
-Follow the [Modifier SPI](../reference/modifier-spi.md) when adding retained behavior or parent data.
+Changing a modifier chain keeps the identity of the component and its children.
+A size or padding change requests measurement, a background change requests painting and a semantics change updates accessibility information.
+Replacing an input callback alone can update behavior without repeating those phases.
+Use the [Modifier SPI](../reference/modifier-spi.md) for custom retained nodes and parent data.

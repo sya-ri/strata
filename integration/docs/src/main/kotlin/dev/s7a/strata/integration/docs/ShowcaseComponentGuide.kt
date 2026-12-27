@@ -15,46 +15,9 @@ internal object ShowcaseComponentGuide {
             val rows = sections.filter { section -> group(section.component) == category }
             """### ${category.title}
 
-| Component | Choose it for | API |
+| Component | Purpose | API |
 | --- | --- | --- |
-${rows.joinToString("\n") { section -> "| [${section.title}](#${section.slug}) | ${purpose(section.component)} | [Reference](${apiUrl(section.component)}) |" }}"""
-        }
-
-    /**
-     * Describes the component's distinct purpose in one short sentence.
-     *
-     * @param component compiled public component identity.
-     * @return reader-facing selection advice without version-specific implementation details.
-     */
-    @Suppress("CyclomaticComplexMethod")
-    internal fun purpose(component: DocumentedComponent): String =
-        when (component) {
-            DocumentedComponent.Observe -> "Update one retained region when explicitly supplied sources change."
-            DocumentedComponent.Row -> "Arrange siblings horizontally on one line."
-            DocumentedComponent.FlowRow -> "Wrap horizontal siblings when the available width changes."
-            DocumentedComponent.Column -> "Arrange siblings vertically."
-            DocumentedComponent.Stack -> "Overlap children intentionally within one rectangle."
-            DocumentedComponent.Grid -> "Align repeated content in a fixed number of columns."
-            DocumentedComponent.Spacer -> "Reserve an intentional gap or flexible space in a layout."
-            DocumentedComponent.Text -> "Display labels, messages, or wrapped read-only text."
-            DocumentedComponent.TextField -> "Edit a single line of caller-owned text."
-            DocumentedComponent.TextArea -> "Edit multiline text inside a scrollable viewport."
-            DocumentedComponent.Button -> "Present an action with activation supplied by modifiers."
-            DocumentedComponent.Checkbox -> "Let the user toggle a boolean value."
-            DocumentedComponent.CycleButton -> "Cycle through a finite set of choices."
-            DocumentedComponent.Slider -> "Adjust a value within a bounded numeric range."
-            DocumentedComponent.Tab -> "Present an externally selected navigation option."
-            DocumentedComponent.ScrollArea -> "Scroll content that extends beyond its viewport."
-            DocumentedComponent.Scrollbar -> "Show and control the position of a shared scroll state."
-            DocumentedComponent.VirtualList -> "Build only the visible rows of a large or loadable list."
-            DocumentedComponent.SelectionList -> "Select entries in a virtualized list."
-            DocumentedComponent.Image -> "Display an immutable image or a region of that image."
-            DocumentedComponent.Canvas -> "Present frames from an external renderer or image producer."
-            DocumentedComponent.TiledImage -> "Navigate large maps or images supplied as independent tiles."
-            DocumentedComponent.PlayerHead -> "Display a player's skin face and hat layers."
-            DocumentedComponent.Slot -> "Show an inventory slot bound to a typed slot source."
-            DocumentedComponent.LoadingIndicator -> "Show that work is in progress when no completion value is available."
-            DocumentedComponent.ProgressBar -> "Show progress toward a known completion value."
+${rows.joinToString("\n") { section -> "| [${section.title}](#${section.slug}) | ${ComponentDocumentationCatalog[section.component].purpose} | [Reference](${apiUrl(section.component)}) |" }}"""
         }
 
     /**

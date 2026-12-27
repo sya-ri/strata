@@ -1,29 +1,40 @@
 # Performance testkit
 
-The `performance-testkit` module owns performance collection and evidence contracts shared by Strata and downstream applications.
-It is a test-only Maven publication in the Strata repository, with the same release version as the other modules.
-Its JVM coordinate is `dev.s7a.strata:strata-performance-testkit`; Kotlin Multiplatform consumers use `strata-performance-testkit-multiplatform`.
-It is available starting with Strata 0.2.2; development candidates can be published to an isolated local repository without replacing any existing release artifact.
+Use `performance-testkit` to measure a component, check the work it performed and compare runs across revisions.
+Supply the component, fixed inputs, actions, readiness conditions and expected work.
 
-Consumers supply their real components, stable input, actions, readiness predicates, and expected work.
+The kit is a test-only Maven dependency available from the Strata repository since 0.2.2.
+Use `dev.s7a.strata:strata-performance-testkit` on the JVM or `strata-performance-testkit-multiplatform` with Kotlin Multiplatform, matching your other Strata modules' release version.
+Publish development candidates to an isolated local repository to preserve existing releases.
+
+| Goal | Start here |
+| --- | --- |
+| Investigate a candidate locally | [Quick profile](#quick-investigation) and [local verification](#local-verification) |
+| Add an application workload | [Collection ownership](#collection-ownership), [work assertions](#evidence-and-work-assertions) and [host boundaries](#host-boundaries) |
+| Measure rendering | [Native presentation](#native-component-presentation) and [independent image evidence](#independent-sampled-image-gpu-and-cold-image-evidence) |
+| Compare revisions | [Paired JVM CI](#opt-in-paired-jvm-ci) or [paired Web collection](#complete-paired-web-collection) |
+
+For an example of how a comparison separates fixtures, controls and pending measurements, see the [Unihex comparison inputs](../../quality/component-benchmarks/src/jmh/resources/unihex-bounds/README.md).
 
 ## Quick investigation
 
-Use `-Pstrata.performance.quick=true` while finding candidates or checking an intermediate change.
-`PerformanceProfile.Quick` caps native and synchronous JVM intervals at three warm-up operations, ten samples and one independent execution, preserving smaller intervals and readiness deadlines.
-Its viewport selection keeps one middle entry of the registered matrix: GUI scales 1–4 select scale 3, while three CPU viewports select the middle viewport.
-Consumers retain every explicitly selected workload; without a selection, the screen runners choose one registered case.
-Reports use a separate `-quick` workload identity and require an explicit quick request for processing.
-The standard profile preserves existing sample counts, repetitions and complete viewport matrices; quick receipts cannot satisfy those acceptance contracts.
+Use `-Pstrata.performance.quick=true` to investigate a change before spending time on a full comparison.
 
-For component, historical and remote JMH, the same Gradle flag uses no warm-up iterations, one 100 ms measurement iteration and one fork, under separate `*-quick` directories.
-With no explicit selection, the ordinary corpora use their existing smoke input subsets. Explicit workloads and historical parameter selections are retained; the independent raster corpora keep their selected input matrix.
-The original smoke option and every standard JMH configuration remain unchanged.
+| Runner | Quick settings | Case selection |
+| --- | --- | --- |
+| Native and synchronous JVM | `PerformanceProfile.Quick` caps each interval at three warm-up operations, ten samples and one execution. Shorter intervals and readiness deadlines stay intact. | Screen runners keep explicit selections or choose one registered case by default. They use one middle viewport, such as scale 3 from GUI scales 1–4 or the middle of three CPU viewports. |
+| Component, historical and remote JMH | One fork, no warm-up and one 100 ms measurement iteration, with output under `*-quick` directories. | Ordinary suites default to their smoke inputs. Explicit workloads, historical parameter selections and independent raster matrices stay intact. |
+
+Request quick processing explicitly for reports with a `-quick` workload ID.
+Quick receipts cannot satisfy the standard sample, repetition and viewport requirements.
+Smoke and standard JMH settings are independent of the quick option.
+
 Use `-Pstrata.performance.benchmarks=StressRenderingBenchmark -Pstrata.performance.parameters=<file>` with `workload=FanOut4096` in the parameter file to investigate that stress case through `:quality:component-benchmarks:jmhComponents`.
 Smoke scores remain exploratory and are not compared with warmed standard measurements.
 
 For a loaded client, `./gradlew benchmarkMinecraftQuick -Pstrata.performance.nativeOutput=<fresh-directory>` selects one native component on the newest version in the repository's verified target catalog.
-Run this entry as a standalone task; combining it with other tasks fails before execution so quick selection cannot narrow correctness acceptance or share its output directory.
+Run this task alone.
+The build rejects additional tasks before execution to keep quick selection and output separate from correctness checks.
 Set `-Pstrata.minecraftVersions=<exact-version>` to choose a different single supported version and `-Pstrata.performance.workloads=TextField,NativeCanvas` to keep multiple explicit cases.
 The task runs the performance entry only, without the ordinary correctness scenes; it does not claim support for an unmeasured version.
 Add `"quick": true` to a native summary request and provide one run plus a real CPU receipt for binary provenance, as for standard collection.
@@ -31,26 +42,34 @@ Before accepting a performance change, repeat the affected workloads using their
 
 ## Collection ownership
 
-The kit owns clocks, sample collection, distributions, optional legacy diagnostic readers, and collector provenance.
-Production artifacts contain no measurement hooks; [measurement boundaries](render-monitoring.md) defines test-owned and external observation.
-Application code must not add another timing engine or interpret unavailable collection as zero work.
+The kit reads clocks, collects samples, calculates distributions, identifies the collector and reads diagnostics from compatible older releases.
+Follow the [measurement boundaries](render-monitoring.md) to keep instrumentation outside production artifacts.
+Application code uses the kit for timing and reports unavailable metrics explicitly.
+
 Typed JVM detekt checks prohibit direct clocks and CPU/allocation/GC accounting in benchmark and server fixtures.
 Kotlin/JS lacks type-resolved detekt analysis, so the `BrowserPerformanceOwnership` source rule reserves direct browser-clock, timestamp-callback and raw JavaScript names for the kit, including imported aliases and callable references.
 It covers every helper in Web integration's `jsMain` and the shared canonical declaration directory, without restricting production animation clocks.
-This is a source ownership policy, not an adversarial JavaScript sandbox or a proof of every possible dynamic access.
-JMH remains the harness for JVM microbenchmarks; `JvmPerformanceRunner` preserves existing synchronous workload boundaries when migrating downstream suites.
-`JmhPerformanceRunner` delegates unchanged CLI options to JMH and adds an immutable success receipt bound to the actual loaded collector, harness, benchmark fixture and target archives.
-It contains no timing or sampling loop and uses the consumer's existing JMH dependency.
-`JmhWorkloadInventory` expands the actual JMH-generated benchmark registry into the complete expected parameter/mode matrix; consumers do not implement another annotation-discovery engine.
+The rule checks source code only and cannot detect all dynamic JavaScript access.
+
+**JVM runners and receipts**
+
+`JvmPerformanceRunner` lets applications migrate synchronous workloads without changing which operations they time.
+For microbenchmarks, `JmhPerformanceRunner` forwards CLI options to the application's JMH dependency, which handles all timing and sampling.
+After a successful run it writes an immutable receipt identifying the loaded collector, harness, benchmark fixture and target archives.
+`JmhWorkloadInventory` reads the JMH-generated registry to determine every expected parameter and mode combination.
 Unknown parameter names or values, missing generated fixtures and oversized matrices fail before collection.
 Each repetition owns a new output directory; failed raw output remains diagnostic evidence and cannot produce a success receipt.
 The exact registered benchmark/mode/parameter matrix must complete, and each successful invocation preserves its actual collector, JMH harness and target JARs alongside the raw results.
 The adapter requires the standard application/context classloader used by JMH forks; custom fixture loaders fail before execution rather than certifying targets from another loader.
-Consumers register external fixture files through `inputs`; the kit bounds, hashes and preserves those files outside measurement, and rejects changed or missing inputs.
+
+Register external fixture files through `inputs`.
+The kit checks limits, hashes and archives these files outside measurement, rejecting missing or changed inputs.
 Compiled fixture trees identify generated inputs; resource fonts and other external data need explicit file registration.
 `JvmPerformanceInputs.read` accepts a standard UTF-8 JDK properties manifest with unique labels and absolute file paths.
 The component task registers all resolved non-Strata JVM libraries and native-classifier archives through that manifest, so a dependency change cannot masquerade as a runtime-only comparison.
-This preserves the supplied archives; it does not claim a hash of a GPU driver or an independently supplied native library.
+The hashes cover the supplied archives only.
+GPU drivers and independently supplied native libraries are outside that inventory.
+
 `JmhPerformanceEvidence.summarize` validates actual archives, raw-result digests, independent repetitions, controlled conditions and complete workload matrices before aggregating per-run medians.
 `JmhPerformanceEvidence.compare` revalidates both raw suites and permits target-byte changes only within the same module/representative inventory.
 Collector, harness, fixture, external inputs, workload matrix and measurement conditions must match.
@@ -61,6 +80,8 @@ The request specifies `command` (`jmh-summary` or `jmh-comparison`), the actual 
 `repetitions` defaults to three independent invocations.
 The task runs `PerformanceEvidenceCli` from the packaged collector with its normal Kotlin/Gson runtime classpath and refuses to overwrite output.
 An external application can call that same JVM entry point or the typed API using its resolved testkit artifact.
+
+**Selecting and adding fixtures**
 
 Both `:quality:benchmarks:jmhHistorical` and `:quality:component-benchmarks:jmhComponents` select generated fixture classes through `-Pstrata.performance.benchmarks=<comma-separated-class-names>`.
 Nested fixtures accept either Java source names (`Outer.Inner`) or JVM binary names (`Outer$Inner`); collection and fork certification use the exact generated JMH method names.
@@ -78,7 +99,7 @@ Additional external files use `-Pstrata.performance.fixtureInputs=<UTF-8-propert
 The collector archives these files alongside resolved control libraries and rejects overlapping labels; no new fixture-specific Gradle property is needed.
 For parameter subsets, `strata.performance.parameters` uses parameter names as keys and comma-separated compiled values as values.
 
-`BlitTemplateBenchmark` supplies 45 separate initial-frame, paint-rebuild and retained-clean boundaries across 15 compiled dense and ineligible controls.
+For example, `BlitTemplateBenchmark` measures the initial frame, a paint rebuild and a clean retained frame across 15 dense and ineligible controls for 45 cases.
 Atlas cases use multiple source rectangles from one immutable source image; the distinct-image case deliberately retains the original command path.
 Small/large sources and templates, cropped edges, one/four/32 groups, sparse/overlapping/reversed/stretched/oversized inputs, clips and fractional child transforms retain complete original geometry and straight ARGB.
 Prepared source pairs are outside timing, while initial frames include actual session creation, attach, first paint and close; rebuilds change the source at its ordinary capture/commit cutoff.
@@ -86,6 +107,8 @@ The optional verifier compares original and actual presented pixels at physical 
 It emits each case's actual command, template-pixel, paint and binding diagnostic to the preserved untimed work-gate output.
 Use the existing historical shared-kit selectors and controlled API/core/headless runtime archives; the fixture adds no central registry or selector and reports no native uploads, GPU duration or FPS.
 Private-copy payload removed by owned transfer is a source-derived count from each accepted template's pixel area, separate from measured CPU time and normalized allocation.
+
+**Profilers and project selection**
 
 The component task accepts `-Pstrata.performance.profilers=<comma-separated-JMH-profiler-identifiers>` for additional metrics from standard JMH profilers.
 It appends the requested profilers to the unchanged GC and loaded-fork provenance profilers; omission preserves the existing collection.
@@ -97,25 +120,36 @@ This model includes the runtime, testkit and quality dependency closure of the t
 Gradle resolves the registered tasks, selectors, abbreviations and task options normally, including `--tests` on typed JVM Test tasks and complete fixture verification such as `verifyHistoricalWorkloads` and `verifyComponentRenderingWork`.
 The scope requires no task, test or fixture whitelist; missing tasks and projects retain Gradle's normal failure behavior.
 Selection, external-input preservation, generated-work verification and loaded-archive certification inside each independent JMH fork are unchanged.
-The scope describes preparation and collection, not completed acceptance: `check`, publication, aggregate Kover and published-host inventory tasks require the complete model and are rejected when combined with the flag.
+The build rejects `check`, publication, aggregate Kover and published-host inventory tasks with this flag because they require the complete model.
 The guard inspects the actual resolved task graph, so an option value cannot be mistaken for a complete-acceptance task.
 Complete-acceptance tasks opt out of configuration caching in the scoped model, so later requests reconfigure and are refused before any task executes.
 Do not combine a scoped flag with IDE/Qodana import, `strata.completeIdeaModel`, Minecraft target selection or another scoped flag.
 Without a scoped flag, combining collection with ordinary correctness tasks preserves the complete model.
 
-The generated `TextAreaInputBenchmark` fixture adds a separate 60-case logical editing corpus through the existing component entry point:
-`:quality:component-benchmarks:jmhComponents '-Pstrata.jvmOnly=true' '-Pstrata.performance.benchmarks=TextAreaInputBenchmark' '-Pstrata.performance.suite=text-area-input'`.
-Its 30 input rows cover beginning/middle/end primary presses on short wrapped, long BMP, supplementary, plateau and signed-coordinate lines, vertical/page navigation between two long hard-break lines, and three composition mapping regions.
-Each source respects the default state capacity; middle/end unwrapped inputs preserve real caret-following horizontal pan.
+**TextArea input and lookup**
+
+Run the 60 `TextAreaInputBenchmark` cases with `:quality:component-benchmarks:jmhComponents '-Pstrata.jvmOnly=true' '-Pstrata.performance.benchmarks=TextAreaInputBenchmark' '-Pstrata.performance.suite=text-area-input'`.
+The 30 input rows cover primary presses at the beginning, middle and end of short wrapped, long BMP, supplementary, plateau and signed-coordinate lines.
+They also test vertical and page navigation between two long lines separated by a hard break, plus three composition mapping regions.
+Each source fits the default state capacity.
+On unwrapped lines, the viewport follows the caret horizontally for middle and end inputs.
 Six initial-layout rows include fresh host creation, attach, first frame and terminal close with resource bytes prepared, while six clean-frame rows retain the existing frame.
 Eighteen isolated lookups cover all six source/metric families and three positions through one prebound primitive integer lookup adapter shared by both runtime sides.
 
-Each input operation includes the fixed public opportunity restoration, settled frame and target dispatch in one cycle: a clean frame before an ordinary press, an opposite navigation key plus frame before a directional key, or Home/frame/preedit/frame before composition cancellation.
-Measured JMH elapsed time and normalized allocation therefore share the same complete cycle boundary; preedit layout replacement is included and cannot be attributed to isolated dispatch.
+Each input cycle restores the conditions needed for the next action and dispatches that action.
+
+| Action | Steps included before dispatch |
+| --- | --- |
+| Ordinary press | Render a clean frame. |
+| Directional key | Press the opposite navigation key and render a frame. |
+| Composition cancellation | Press Home, render a frame, send preedit input and render another frame. |
+
+JMH elapsed time and normalized allocation both cover the full cycle, including preedit layout replacement.
 The fixture uses no invocation-level setup, so it avoids per-call setup timestamps and allocation that the iteration-scoped [JMH GC profiler](https://github.com/openjdk/jmh/blob/1.37/jmh-core/src/main/java/org/openjdk/jmh/profile/GCProfiler.java) would include outside a dispatch-only elapsed-time interval.
 Reflection, independent oracle scans, font/backend construction and resource generation remain outside the cycle; all pointer/key events are prebuilt.
 The independent lookup rows isolate the actual line method, while complete initial-layout rows separately expose new-line admission and ownership costs.
-Do not interpret the cycle score as single-event latency or subtract noisy control scores to invent a dispatch-only allocation result.
+Report the full cycle cost.
+Subtracting control scores cannot isolate dispatch latency or allocation.
 The untimed verifier independently checks complete Long-distance winners, scalar offsets, scroll/pan, focus token identity, committed semantics, exact headless pixels at scales one through three, clean frame reuse and terminal resource release.
 Coordinate-read observations must come from external or test-only instrumentation; the complete independent winner oracle always runs without a production diagnostic hook.
 Source-derived baseline call/read counts must be labeled separately from observed diagnostics and measured CPU/allocation.
@@ -125,23 +159,34 @@ A fixture-only archive combines the compiled fixture and generated JMH roots wit
 Use the existing packaged collector entry point and the same resolved execution classpath, replacing only the selected actual Minecraft runtime archive.
 Preserve actual parent/fork loaded archives and class trees, external inputs, source revisions, conditions, all 60 rows and three independent Standard receipts for each side.
 Keep small-line, signed fallback, clean-frame and initial-layout regressions visible, and compare through the shared `jmh-comparison` processor.
-The corpus makes no native latency, upload, FPS or GPU claim.
+The results exclude native latency, uploads, FPS and GPU time.
 
-`TextLineLayoutBenchmark` keeps all 60 retained construction opportunities and 22 clean, caret and composition controls.
-Its optional `operationReport()` uses the same original scene setup and benchmark methods through the shared owner-thread meter.
-Initial construction replaces a keyed component in the primed host/font owner; it does not include a new backend or profile.
-Edit and reflow samples retain the complete public mutation/frame opportunity; caret and composition controls retain their original restoring input cycles.
-Independent scalar, exact bounded pixel, original-viewport old-frame and release oracles run outside samples, and terminal cleanup must succeed.
-All 82 owner rows retain CPU, owner/all-thread allocation and wall metrics with unavailable counters explicit; none replaces the complete JMH comparison or establishes native input/FPS gains.
-The copying neutral runtime preserves the original six-argument constructor and every shared semantic control; only the candidate's exclusive-array identity test is omitted from its source.
-Frozen source/input bytes are supplied through the manual dispatch payload and declared source pins; transient inputs are absent from the execution tree.
+The optional `operationReport()` hook measures the same 60 method and parameter combinations on the owner thread.
+Input samples cover the full cycle, while initial-layout samples include fresh host creation, attach, first frame and terminal close.
+Scene setup, independent checks, coordinate-read diagnostics and cleanup of surviving owners run outside the samples.
+Keep the six clean-frame controls and show the small-line, signed-fallback and initial-layout costs.
+Reports include owner-thread CPU, owner and all-thread allocation, and wall time.
+If a counter or an external or test-only coordinate-read observation is missing, report it as unavailable.
 
-Its optional `operationReport()` hook connects the same 60 method/parameter boundaries to the shared owner-thread meter.
-Input samples retain the complete original opportunity cycle; initial-layout samples retain fresh host creation, attach, first frame and terminal close.
-Scene setup, independent oracles, coordinate-read diagnostics and surviving-owner cleanup remain outside samples.
-The six clean-frame rows are unchanged controls; small-line, signed-fallback and initial-layout costs remain visible in the complete comparison.
-Supplemental reports preserve actual owner-thread CPU, owner/all-thread allocation and wall time with unavailable counters left unavailable.
-Additional coordinate-read observations are collected outside timing by external or test-only instrumentation; absent observations remain unavailable rather than becoming an inferred zero.
+**Text line layout**
+
+`TextLineLayoutBenchmark` covers 60 cases that construct lines in a retained component and 22 controls for clean frames, caret movement and composition.
+Its optional `operationReport()` runs the same scenes and benchmark methods through the shared owner-thread meter.
+Initial construction replaces a keyed component in a primed host, reusing the font owner, backend and profile.
+Edit and reflow samples include both the public mutation and the resulting frame.
+Caret and composition controls include the input needed to restore the starting state.
+
+Outside each sample, compare scalar results, exact pixels in the bounded region and earlier frames at the original viewport.
+Check resource release and require terminal cleanup to succeed.
+Report CPU, owner and all-thread allocation and wall time for all 82 rows, marking unavailable counters explicitly.
+The full JMH comparison is still required, and native input or FPS gains need separate measurements.
+
+The neutral runtime copies arrays through the original six-argument constructor and keeps every shared semantic control.
+Only the candidate tests exclusive array identity.
+Supply the frozen source and input bytes through the manual dispatch payload and declared source pins.
+Keep temporary inputs out of the execution tree.
+
+**Comparing historical runtimes**
 
 For controlled historical runtime comparisons, `:quality:benchmarks:jmhHistorical` accepts an optional `-Pstrata.performance.historicalRuntime=<UTF-8-properties-file>`.
 The three keys are `\:api`, `\:runtime\:core` and `\:runtime\:headless`; values select distinct actual runtime JAR paths.
@@ -150,14 +195,16 @@ The task replaces only those three resolved project artifacts on the execution c
 The kit verifies the classes actually loaded in the parent and forks, then preserves their archives rather than trusting the selected filenames.
 Use `-Pstrata.performance.historicalOutputRoot=<new-directory>` for the other side's independent outputs; the ordinary historical output and defaults remain unchanged.
 Execute both modes three times with repetition indexes 0–2 for each side and process `jmh-comparison` separately for each mode.
-Older targets that cannot execute the unchanged fixture are failures, not permission to remove cases or loosen provenance checks.
+If an older target cannot execute the unchanged fixture, report the failure with all cases and provenance checks intact.
 
-The separate `-Pstrata.performance.benchmarks=NonuniformOverlayBenchmark -Pstrata.performance.suite=nonuniform-overlay` family measures prepared mixed-alpha/RGB images followed by 1, 16 or 64 full-area translucent fills at 320×180 and 1920×1080.
-It uses the same JMH defaults, controlled-runtime selection and shared evidence processing, with its own six-case fixture registration and `nonuniform-overlay` output directory.
-Source preparation is outside measurement; each operation allocates a fresh output and preserves every ordered blend.
-This family does not change the historical 54-case matrix or satisfy its acceptance.
+**Overlay and raster benchmarks**
 
-The independent `-Pstrata.performance.benchmarks=NonpaintingRasterBenchmark -Pstrata.performance.suite=nonpainting-raster` corpus fixes 36 scenarios and two output-ownership methods, for 72 AverageTime cases.
+Use `-Pstrata.performance.benchmarks=NonuniformOverlayBenchmark -Pstrata.performance.suite=nonuniform-overlay` to measure 1, 16 or 64 full-area translucent fills over prepared mixed-alpha/RGB images at 320×180 and 1920×1080.
+The six cases use the JMH defaults, controlled runtime and shared processor, writing results to `nonuniform-overlay`.
+Each operation allocates a fresh output and applies every blend in order after untimed source preparation.
+The historical 54-case matrix still runs separately.
+
+`-Pstrata.performance.benchmarks=NonpaintingRasterBenchmark -Pstrata.performance.suite=nonpainting-raster` runs 36 scenarios with two output-ownership methods for 72 AverageTime cases.
 It covers all four portable primitives, offscreen destinations, empty integer clips, nested fractional clips containing no physical centers, subpixel sampled destinations and exact zero-alpha sampled tint.
 Empty and mixed lists, subsequent opaque or ordered translucent fills, densities one through four, original-coordinate regions, preexisting patterned destinations and visible/one-pixel controls remain separate cases.
 Nine skinny physical extents test immediately below, at and above the 4,096, 262,144 and 1,048,576-pixel palette/full-fill admissions.
@@ -173,11 +220,13 @@ The bounded palette path can restore uniform state and cause a later final mater
 Report these exact source-derived materialization, table and covered-pixel operations separately from measured JVM allocation and elapsed operation time; they are not measurements of compiler optimization or memory traffic.
 Native upload, GPU completion and FPS are inapplicable to these isolated headless operations; any native fallback evidence requires its own actual collection.
 
-The separate `-Pstrata.performance.benchmarks=SampledRasterBenchmark -Pstrata.performance.suite=sampled-raster` family measures fractional portable image generation with solid opaque, solid translucent and 64×64 patterned sources, each with an opaque non-identity RGB tint.
-Its 12 cases keep physical output at 320×180 or 1920×1080 while varying final density between one and four.
-Prepared immutable inputs exclude resource decoding; each operation allocates a fresh raster.
-It retains the same JMH defaults, actual loaded-runtime selection and shared evidence processing, writes `sampled-raster` outputs, and leaves every historical workload unchanged.
+Use `-Pstrata.performance.benchmarks=SampledRasterBenchmark -Pstrata.performance.suite=sampled-raster` to measure fractional portable image generation with solid opaque, solid translucent and 64×64 patterned sources, each with an opaque non-identity RGB tint.
+The 12 cases keep physical output at 320×180 or 1920×1080 while varying final density between one and four.
+Decode immutable inputs before timing and allocate a fresh raster inside each operation.
+The benchmark uses the same JMH defaults, loaded-runtime selection and shared processor as the historical workloads, writing results separately to `sampled-raster`.
 Select it independently of smoke or nonuniform overlays, collect each mode three times per runtime side, and compare matching fixture and collector identities.
+
+For example, this summary request combines three independent runs.
 
 ```json
 {
@@ -202,10 +251,11 @@ Registration is not completed measurement evidence or proof that every member ex
 
 ## Native component presentation
 
-During an optimization, repeat the affected CPU corpus and focused JVM correctness checks.
-Run native performance invocations separately after the candidate stabilizes, and run the full supported-version regression matrix once at the final verification boundary.
-If a later failure requires another implementation change, return to affected checks and performance evidence before repeating the final regression gate.
-Correctness-only clients use resource-aware admission that adapts during execution as described in [CI execution](ci.md); measurement clients remain exclusive on their machine.
+While developing an optimization, rerun the affected CPU benchmarks and JVM correctness tests.
+Once the candidate is stable, collect native measurements on a machine with no other builds or clients running.
+Then run the full regression suite across all supported versions.
+If a fix changes the implementation, repeat the affected checks and measurements before rerunning the full suite.
+Only correctness tests can share a machine using [CI's adaptive scheduling](ci.md).
 
 Use `./gradlew benchmarkMinecraft -Pstrata.performance.nativeOutput=<new-absolute-directory>` for standard native collection on the newest version in the repository's verified target catalog.
 Set `-Pstrata.minecraftVersions=<exact-version>` to select another single supported version.
@@ -215,23 +265,31 @@ For example, `./gradlew benchmarkMinecraft -Pstrata.minecraftVersions=26.3 -Pstr
 Run the entry as a standalone task; it rejects other requested tasks and the quick profile, and requires a fresh output directory.
 Invoke it three times with independent directories and the same selection for each baseline and candidate, with no other builds or performance workloads running during sampling.
 The explicit `:integration:minecraft-fabric-<version>:runProductionClientGameTest` entry remains available for existing automation.
-The native fixture delegates preparation, 30 warm-up frames, 60 complete operation frames per phase and external collection to `MinecraftPerformanceMeter`.
-It requests 1920×1080 at GUI scales 1–4 with Vsync disabled and a 120 FPS limit, verifies actual window/options on every frame, restores pacing and viewport afterward, and saves PNGs outside measurement.
+
+**Viewport and frame pacing**
+
+`MinecraftPerformanceMeter` handles preparation, 30 warm-up frames, 60 complete operation frames per phase and external collection.
+The fixture requests 1920×1080 at GUI scales 1–4 with Vsync disabled and a 120 FPS limit.
+It checks the window and options every frame, restores pacing and viewport afterward and saves PNGs outside measurement.
 The fixture borrows the formal `minimized` inactivity setting and observes the actual selected and applied limiter at the initial sampling boundary and every completed frame.
-The configured limit is not evidence of the effective limit; modern menu or extracted render-state policies remain explicit in the receipt and must stay stable during each formal interval.
-`-Pstrata.performance.inactivity=afk` selects a separate diagnostic condition rather than changing the formal default.
+The effective limit can differ from the configured value.
+Menu and extracted render-state policies must stay stable throughout each interval and appear in the receipt.
+`-Pstrata.performance.inactivity=afk` selects a separate diagnostic run.
 The paced fixture uses a distinct workload identity, and success is published only after borrowed options and native resources have been restored.
 An explicit backend request must match the loaded device before sampling; an OpenGL fallback cannot certify Vulkan performance.
 Legacy GLFW performance windows temporarily remove decorations so a full-height framebuffer fits the desktop; the previous decoration state is restored independently of viewport cleanup.
 The 108-phase corpus measures settled presentation; it does not measure input, mutation, resize, release latency or GPU completion.
 Terminal native resource release is a correctness assertion outside timing.
 The ordinary Canvas acceptance path remains unchanged when the property is absent.
-Each invocation keeps a separate client directory beneath its integration project's `build/run/native-performance/`, preserving the actual processed-mod code sources needed for later archive/class-tree verification and satisfying the existing client-run containment contract.
-Do not delete these client directories before processing or replace their origins with standalone Maven files.
+Each invocation saves the processed Mod code loaded by the client under its integration project's `build/run/native-performance/`.
+Keep each client directory intact until processing finishes.
+Standalone Maven files cannot replace the original archives and class trees.
 For legacy production clients, window validation resolves intermediary client/window owners and descriptors through the actual Fabric mapping resolver; development-only class names are not assumed in a remapped client.
 Missing mappings, missing host members, dead handles and iconified windows reject collection rather than producing a valid zero-cost interval.
 
-Process the three reports with `:quality:component-benchmarks:processNativeComponentEvidence -Pstrata.performance.request=<UTF-8-JSON-request>`.
+**Processing the three reports**
+
+Run `:quality:component-benchmarks:processNativeComponentEvidence -Pstrata.performance.request=<UTF-8-JSON-request>`.
 The request supplies `collector` (the processor's actual loaded testkit JAR), `runs` (three `report.json` paths), a new `output`, and `cpu_report` (an actual JVM report or current JMH `receipt.json` with the same runtime binaries).
 For selected collection, supply the same comma-separated IDs as `workloads`; sampled-image collection also requires `sampled_images: true`.
 Selected standard evidence keeps the default warm-up, sample counts and three independent invocations, but certifies only its declared workloads rather than full-suite acceptance.
@@ -249,13 +307,17 @@ Each raw invocation remains bound to its side's actual CPU origins; duplicate in
 `JvmPerformanceReports.compare` owns all aggregation and metric comparison, and `compareImages` verifies the complete PNG inventory for each paired repetition.
 Preserve raw reports, PNGs and the actual loaded archive paths until processing completes; copying a receipt does not change its recorded origins.
 
-Rendering/extraction-family representatives are 1.20.6, 1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2 and 26.3, selected from the existing target declarations.
-These ten tuples cover the current UI, Canvas and test-extraction families; they do not certify all combinations of transport, input, Java compatibility or resource loading across the 22 supported targets.
-The exact case registry is `quality/component-benchmarks/src/main/resources/native-components.tsv`; a changed canonical matrix requires review rather than an automatic baseline update.
-Fixture implementation or registration alone is not completed three-run native evidence.
-Versioned Fabric registrations currently point to the shared loaded-client profile-cache probe, which already delegates its actual open/extraction measurements to `JvmPerformanceRunner`.
-Those short correctness probes do not establish three full-default native performance repetitions or native work-counter coverage for every supported rendering family.
+**Coverage by version**
+
+The target declarations select 1.20.6, 1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2 and 26.3 to represent the UI, Canvas and test-extraction implementations.
+These ten targets leave some combinations of transport, input, Java compatibility and resource loading untested across the 22 supported targets.
+Review any change to the case list in `quality/component-benchmarks/src/main/resources/native-components.tsv` before updating the baseline.
+
+Fabric registrations point to a shared loaded-client probe that uses `JvmPerformanceRunner` to time profile extraction and screen opening.
+Registration and these short correctness probes cannot replace three standard native runs or establish work counts for every rendering implementation.
 The test-only collector registers its own contract verification separately from runtime workload collection.
+
+**Inventory and comparison checks**
 
 `PerformanceCoverage` checks feature/host registration, selects the affected feature union, and rejects missing host/phase execution.
 `PerformanceInventory` connects exact discovered module/member identities to those registrations and source ownership.
@@ -275,8 +337,10 @@ Whole-suite elapsed time includes preparation and cleanup and must not be report
 Recollect both baseline and candidate whenever that collector changes.
 Historical evidence keeps its original collector and workload contract; field-name compatibility alone is not measurement compatibility.
 
-Evidence processing uses Java and the JVM testkit; Python is not a requirement and no Python compatibility package is shipped.
-CPU and native reports use `LoadedArtifactMetadata` directly; historical field-name projections and distribution adapters are removed.
+**Reading archived evidence**
+
+Java and the JVM testkit process the evidence without Python or a compatibility package.
+CPU and native reports use `LoadedArtifactMetadata` directly, without translating historical field names or distributions.
 Each synchronous entry traversal and loaded class-tree capture owns one bounded read buffer; nested or concurrent calls own independent scratch and independent resource digests.
 Preserved class-tree verification streams every entry to EOF under the existing maximum-plus-one, declared-size, per-entry, total-byte and entry-count gates instead of materializing each complete class.
 Digest framing, canonical ordering, lower-case SHA-256 encoding, origin checks and unavailable/error behavior remain unchanged.
@@ -317,11 +381,17 @@ Classification uses the compiled adapter's admitted effects before recording a r
 The other category includes unsupported mapping, clips and adapter/source limits and does not infer a more specific reason.
 Older measured runtimes expose unavailable payload values as null rather than zero.
 
-GPU queries are opt-in through `strata.performance.gpuQueries=true`, recorded in the controlled report conditions.
-The compiled RenderPearl fixture records two timestamp pairs and uses the actual device's timestamp period to convert ticks to nanoseconds.
-The GUI-only pair surrounds the real native GUI consumer and excludes uploads and sampled-target passes recorded before GUI consumption.
-The full presentation pair starts before owner-thread frame preparation and ends after GUI consumption, covering intervening source/metadata uploads and ordered offscreen composition.
-Its GPU duration does not measure CPU preparation time; the timestamps bound commands on the native device timeline.
+**GPU query intervals**
+
+Enable GPU queries with `strata.performance.gpuQueries=true`.
+The report records this setting, and the RenderPearl fixture converts both timestamp pairs to nanoseconds using the device's timestamp period.
+
+| Interval | Commands included |
+| --- | --- |
+| GUI only | Native GUI consumption. Earlier uploads and sampled-target passes fall outside this pair. |
+| Full presentation | Commands from before owner-thread frame preparation through GUI consumption, including source and metadata uploads and ordered offscreen composition. |
+
+Both pairs measure time on the device timeline and exclude CPU preparation time.
 `GpuPerformanceMeter` requires every requested pair to complete before publishing separate p50, p95 and p99 GPU distributions.
 The native processor requires both complete scopes when GUI queries are available and rejects using the GUI-only scope as full presentation evidence.
 Older unsupported adapters may omit the full-scope ancestor while their GUI queries are explicitly unavailable; the adapter registers no missing-path projection and preserves full GPU metrics as null with a reason.
@@ -332,7 +402,9 @@ Queries and their callbacks are owned by the fixture, bounded by the sample coun
 Other compiled families and disabled query collection explicitly report unavailable GPU measurements.
 Compare repetitions only with matching version, backend, driver/device description, viewport, pacing, query mode and archive identities; different devices or backends remain separate evidence, not an interchangeable speed ratio.
 
-`ColdImageBenchmark` is a separate six-case JVM corpus selected with `strata.performance.benchmarks=ColdImageBenchmark` on `:quality:benchmarks:jmhHistorical`.
+**PNG decoding and encoding**
+
+To run the six `ColdImageBenchmark` cases on the JVM, select `strata.performance.benchmarks=ColdImageBenchmark` on `:quality:benchmarks:jmhHistorical`.
 It measures opening a fresh input stream, PNG decoding and immutable pixel acquisition separately from deterministic PNG encoding at 64, 256 and 1024 texels per axis.
 The encoded input is resident before measurement, and PNG encoding returns fresh bytes without filesystem persistence; these boundaries do not claim an operating-system file-cache or network-cold workload.
 The historical, sampled-raster and native steady-presentation definitions and defaults remain unchanged.
@@ -343,7 +415,9 @@ Source construction and independent image decoding remain outside timing, and ev
 This selection preserves the six cold-image cases and every historical default; it uses the same standard JMH settings, controlled runtime selection and shared-kit provenance.
 The optional `PngEncodingBenchmark.verifyWork` hook checks all twelve generated supplemental cases against an independent canonical byte encoder before timing.
 
-The independent `PortableTextBenchmark` corpus is selected with `strata.performance.benchmarks=PortableTextBenchmark` on `:quality:component-benchmarks:jmhComponents`.
+**Portable text**
+
+Select `PortableTextBenchmark` with `strata.performance.benchmarks=PortableTextBenchmark` on `:quality:component-benchmarks:jmhComponents`.
 Its twelve phases separate fresh host/layout/glyph extraction from CPU composition of prepared detached glyph commands over alternating opaque destinations.
 The existing multilingual bitmap source and original geometric TrueType fixture at 64 and 256 logical pixels run at densities one and four with fixed full-HD output.
 Font acquisition and snapshot decoding stay outside both operations; the extraction phase includes creation and terminal close of its fresh font owner, while composition owns a new raster each time.
@@ -376,23 +450,27 @@ OpenGL retains Fabric's physical resize operation; Vulkan changes logical and fr
 Measured native workloads keep their fixed physical viewport; this correctness-fixture boundary does not change their inputs or sampler.
 Production GameTests add the unchanged testkit JAR to Loom's `minecraftTestClientRuntimeLibraries` configuration as an ordinary Java library; it is neither a Mod nor part of a published artifact.
 
-The host enum identifies Paper and Velocity evidence, but an enum value does not prove that a real transport scenario has run.
-Loaded Minecraft family verification, browser executions, and remote server/client measurements must be reported separately from JVM unit tests.
+Report loaded Minecraft checks, browser runs and remote server/client measurements separately from JVM unit tests.
+The host enum identifies Paper and Velocity reports but cannot establish that a transport scenario ran.
 
-The optional Paper acceptance fixture enables real primary-owner measurements with the server JVM property
-`-Dstrata.paper.performanceKit=<absolute-packaged-testkit.jar>`.
-It requires the existing negotiated player and acknowledged presentation checks to finish first, then advances
-`JvmPerformanceSchedule` once per server tick for owner entry, capabilities and a 100-node HUD open/close lifetime.
-Each interval uses 30 warm-up operations and 60 samples; application assertions and provenance capture stay outside timing.
-The fixture loads the selected unmodified collector through an isolated loader instead of bundling another copy into the plugin.
-Folia movement and region-migration acceptance cannot enable this primary-owner fixture.
-The measured open/close lifetime includes projection and plugin-message submission, but does not wait for native acknowledgement.
+**Paper**
 
-Prepare `:runtime:paper:pluginJar`, `:examples:paper:jar`, `:integration:paper:jar` and the testkit `jvmJar` with mise,
-then run the verified exact-version Paper server and the existing Fabric acceptance task as separate JVM processes.
-Pass a fresh UUID as `strata.paper.run` to both server and client and preserve the server's plugin archives, logs,
-client receipts and the directory identified by `performanceDirectory` in `server.properties`.
-No Python program is required for this performance path.
+Enable the optional fixture on the server JVM with `-Dstrata.paper.performanceKit=<absolute-packaged-testkit.jar>`.
+It measures work on Paper's primary thread and cannot run during Folia movement or region-migration tests.
+The fixture loads the unmodified collector through an isolated loader without bundling a second copy in the plugin.
+
+1. Prepare `:runtime:paper:pluginJar`, `:examples:paper:jar`, `:integration:paper:jar` and the testkit `jvmJar` with mise.
+2. Supply the configuration manifest described below and pass a fresh UUID as `strata.paper.run` to both server and client.
+3. Start the verified exact-version Paper server and the Fabric acceptance task in separate JVM processes.
+4. Preserve the plugin archives, logs, client receipts and the directory identified by `performanceDirectory` in `server.properties`.
+
+Once player negotiation and presentation acknowledgement checks pass, the fixture advances `JvmPerformanceSchedule` once per server tick.
+It measures owner entry, capabilities and opening and closing a 100-node HUD.
+Each interval uses 30 warm-up operations and 60 samples, with application assertions and provenance capture outside timing.
+Opening and closing includes projection and plugin-message submission but excludes the wait for native acknowledgement.
+
+**Server configuration and Paper reports**
+
 Both server fixtures also require `-Dstrata.server.performanceInputs=<absolute-UTF-8-properties-manifest>`.
 Each manifest value is an absolute path to an actual configuration file, decoded by the kit's `JvmPerformanceInputs`.
 Paper requires labels `server-properties`, `global-configuration` and `world-defaults` for `server.properties`, `config/paper-global.yml` and `config/paper-world-defaults.yml`.
@@ -402,15 +480,16 @@ The input adapter uses JDK Properties setting values for `.properties` files, so
 Every original file hash is recorded independently through the kit, and changed settings or bytes during collection or subsequent processing reject success.
 The processor requires identical controlled input identities across repetitions and verifies the original files in the still-preserved invocation directories.
 Run the same pinned server, Java, collector, plugins and configuration three times with independent UUIDs.
-The JVM-only `:integration:paper:processPerformanceEvidence` task consumes a UTF-8 request through
-`-Pstrata.performance.request=<request-file>` containing `collector`, `output` and three `runs` performance directories.
-It delegates report loading, invocation validation, phase aggregation and medians to `JvmPerformanceReports`,
-while the fixture checks its three exact owner workloads and verifies the still-preserved actual plugin archives.
+Pass a UTF-8 request to `:integration:paper:processPerformanceEvidence` with `-Pstrata.performance.request=<request-file>`.
+This JVM-only task expects `collector`, `output` and three performance directories in `runs`.
+`JvmPerformanceReports` loads reports, validates invocations, aggregates phases and calculates medians.
+The fixture checks all three owner workloads and the preserved plugin archives.
 It fails if the processor fixture differs from the measured fixture or any archive has changed.
 Successful unit tests of the loader and processor do not certify real server execution; loaded Paper and Velocity evidence remain separate.
 
-The optional Velocity fixture enables post-backend-switch measurements with
-`-Dstrata.velocity.performanceKit=<absolute-packaged-testkit.jar>` on the proxy.
+**Velocity**
+
+To measure what happens after switching backends, set `-Dstrata.velocity.performanceKit=<absolute-packaged-testkit.jar>` on the proxy.
 Prepare `:runtime:velocity:pluginJar`, `:examples:velocity:jar` and `:integration:velocity:jar` alongside the two ordinary Paper backends.
 Use the existing real proxy input/backend-switch transaction and pass `-Pstrata.velocity.performance=true` to the Fabric acceptance task.
 Only the final performance-enabled readiness wait is extended; ordinary acceptance keeps its historical waits.
@@ -427,8 +506,9 @@ The JVM-only `:integration:velocity:processPerformanceEvidence` task consumes th
 Both entry points delegate to `ServerPerformanceEvidence`, which uses shared-kit validation and aggregation.
 Every interval within one performance directory must belong to the same invocation, host, collector, environment and runtime archive identities; mixing individually valid intervals from different server invocations fails.
 Both hosts also identify the actual host API archive, so changing the server/proxy distribution invalidates the controlled archive identity.
-The summary contract is `strata-<host>-summary-v1`; previous host-specific summary envelopes are removed.
-No Python runner is required: launch the pinned server/proxy JARs with Java, then run the existing Fabric task through Gradle and process the preserved directories through the JVM entry point.
+Both hosts use the `strata-<host>-summary-v1` summary format.
+This path needs no Python runner.
+Launch the pinned server or proxy JARs with Java, run the Fabric task through Gradle and process the preserved directories through the JVM entry point.
 
 ## Local verification
 
@@ -447,8 +527,10 @@ Compatibility diagnostics, when actually supported by the selected historical ru
 The kit adds global counts with overflow checks and retains final and maximum subscription gauges, without retaining node or frame history.
 A single overflowing sample fails the whole interval; a truncated inventory is never accepted as complete evidence.
 
-The Web integration fixture runs `:integration:web:measureWebPerformance` through the kit's Playwright driver in Chromium, Firefox, and WebKit, for three independent repetitions and both themes.
-It retains the reactive six-phase fixture and also compiles the same 26 typed component definitions used by JMH and Fabric rather than maintaining another set of component samples.
+**Browser measurements**
+
+Run `:integration:web:measureWebPerformance` for three independent repetitions of both themes in Chromium, Firefox and WebKit.
+The kit's Playwright driver exercises a six-phase reactive fixture and the same 26 compiled component definitions as JMH and Fabric.
 The normal site build exports all canonical definitions from the compiled Web inventory.
 Before sampling, the actual themed host must mount, resize and release each definition without retaining DOM children.
 Admitted canonical definitions register Initial, Idle, Resize and Release; the reactive fixture additionally measures real state updates and pointer activation.
@@ -473,7 +555,9 @@ Applications supply artifact paths, engines, fixture URLs and operations rather 
 Before measurements, each browser verifies that operation and cleanup failures reject the interval and release the fixture exactly once.
 Preparation, assertion, collector cleanup, and evidence writing are outside synchronous action timing.
 
-The Minecraft resource-profile cache probe also uses the shared JVM runner, preserving its two explicit fresh extractions, eight warm opens, first open, and post-reload open.
+**Minecraft profile and component checks**
+
+The Minecraft resource-profile cache probe uses the shared JVM runner for two fresh extractions, eight warm opens, the first open and the post-reload open.
 Its pixel, reload, native-hook, immutable-ownership, and weak-reference collection checks remain independent correctness requirements.
 Its properties receipt records the loaded collector identity; historical timings collected by another engine are not comparable.
 
@@ -489,7 +573,10 @@ It measures clean frames, viewport changes, pointer moves, and full create/attac
 Its synthetic images and bitmap resource-font inputs are prepared outside operations; this corpus does not replace loaded vanilla-font, remote-transport, or GPU measurements.
 The historical `:quality:benchmarks:jmh` inputs, includes, execution settings, Java selection, and native-free dependency graph remain separate.
 The component corpus is isolated in `quality:component-benchmarks`, so its native font bindings cannot change that historical runtime classpath.
-The `component-api.tsv` registry assigns every actual public component entry point, including overloads and generated state-binding aliases, to a typed executable workload.
+
+**Checking the component and runtime inventories**
+
+The `component-api.tsv` registry assigns every public component entry point, including overloads and generated state-binding aliases, to a typed executable workload.
 `:quality:component-benchmarks:check` compares the loaded API archive against that exact registry and verifies every registered idle/input/resize operation completes.
 `:quality:component-benchmarks:captureComponentInventory` stages a prospective registry under the build directory for review; verification never rewrites its baseline.
 The separate `runtime-api.tsv` registry preserves every JVM-visible public/protected symbol in the actual loaded API, core, Minecraft-profile and LWJGL font modules, including overloads and owners.
@@ -503,7 +590,9 @@ Supply all four registered modules, at most two archives per module, and nonempt
 Malformed bindings, missing actual archive matches, duplicate members and cross-module assignments fail before sampling; ordinary checks without variant inputs retain the checked-in registry.
 Registration associates module surfaces with executable workload families; it does not establish that each member executes, or substitute for loaded Fabric, Web, remote, Paper or Velocity evidence.
 
-For local selection, pass `-Pstrata.performance.changedPaths=<UTF-8-path-list>` to the component check or JMH task.
+**Selecting workloads locally**
+
+Pass `-Pstrata.performance.changedPaths=<UTF-8-path-list>` to the component check or JMH task.
 The list contains repository-relative paths, one per line; known declaration and example owners select their feature union, and any unknown path selects the whole corpus.
 An empty list selects no component operations, but still verifies the complete API registration.
 Release verification omits this property and runs the entire corpus.
@@ -536,7 +625,9 @@ The historical shared-kit entry accepts method IDs such as `OverlayRenderingBenc
 These selected runs have independent `*-selected` directories; omitting both options preserves the formal 54-case historical matrix and the original `jmh` task.
 `strata.performance.output` supplies a fresh invocation directory for component or remote evidence; historical collection keeps its existing `strata.performance.historicalOutputRoot` directory option.
 
-The `:quality:benchmarks:jmhHistorical` entry point records the unchanged historical Rendering, ReactiveRendering and OverlayRendering fixtures through the shared kit.
+**Historical benchmarks and fork verification**
+
+The `:quality:benchmarks:jmhHistorical` task records the Rendering, ReactiveRendering and OverlayRendering fixtures through the shared kit.
 Its normal matrix contains 54 AverageTime cases; SampleTime uses a separate suite, and smoke collection is a separate one-case subset.
 It inherits the existing JMH plugin task's Java launcher and retains its three one-second warm-up iterations, five one-second measurement iterations, one fork, one thread, microsecond units and GC profiler.
 The original `jmh` task and its result path remain unchanged.
@@ -553,11 +644,13 @@ Every measured fork and iteration must return its provenance confirmation; a mis
 Generated `@Fork` arguments are checked alongside CLI overrides, so benchmark annotations cannot bypass the fork-classpath constraints.
 Collector changes require fresh evidence; earlier receipts without child verification cannot satisfy this contract.
 
-The separate stress corpus is selected with `-Pstrata.performance.benchmarks=StressRenderingBenchmark -Pstrata.performance.suite=stress` on `jmhComponents` and writes separate `stress` or `stress-sample` directories.
+**Text layout and exceptional metrics**
 
-The supplemental `TextLineLayoutBenchmark` corpus selects the actual retained TextArea and multiline Text public entry points with `-Pstrata.performance.benchmarks=TextLineLayoutBenchmark -Pstrata.performance.suite=text-line-layout` on `:quality:component-benchmarks:jmhComponents`.
-Its 82 generated cases separate 60 keyed initial construction, content-edit and width-reflow opportunities from 22 clean, restoring caret and complete preedit/focused-range/loss controls.
-Initial construction replaces a retained component within an already primed host/font lifetime; it does not include profile/backend creation.
+To run `TextLineLayoutBenchmark`, pass `-Pstrata.performance.benchmarks=TextLineLayoutBenchmark -Pstrata.performance.suite=text-line-layout` to `:quality:component-benchmarks:jmhComponents`.
+The 82 cases exercise the public TextArea and multiline Text entry points.
+Of these, 60 measure keyed initial construction, content edits and reflow after width changes.
+The other 22 cover clean frames, caret restoration, preedit, focused ranges and focus loss.
+Initial construction replaces a retained component in a primed host with fonts ready, excluding profile and backend creation.
 Each CPU and allocation interval includes the complete public mutation/input/frame cycle, with no per-invocation setup, reflection or oracle work.
 Inputs cover empty, short, 128 and 32,767 BMP scalars, 32,767 supplementary scalars with sufficient explicit UTF-16 state capacity, character wrapping, CRLF/hard breaks, signed/zero/exceptional advances, font spans and first/middle/last ellipsis cuts.
 TextArea font changes select a whole editor font; multiline display text also supplies mixed spans.
@@ -570,20 +663,32 @@ Prepare with fully qualified JVM tasks and the generic `-Pstrata.jvmOnly=true` m
 Collect three independent Standard repetitions per side and retain every case, control and regression through the existing shared processor.
 This native-free JVM fixture measures layout opportunity CPU/allocation, without GPU uploads, native input latency or FPS evidence.
 
-The supplemental `-Pstrata.performance.benchmarks=ExceptionalTextFieldBenchmark -Pstrata.performance.suite=exceptional-text` corpus uses public TextField operations with fixed synthetic TrueType metrics for signed fractional spacing, inexact large cancellation and infinite tails under both native rounding contracts.
-Its 18 independent idle/update/lifecycle cases use the unchanged JMH defaults and shared processing, with `exceptional-text` / `exceptional-text-sample` outputs; it does not change the existing stress matrix or font inputs.
+Use `-Pstrata.performance.benchmarks=ExceptionalTextFieldBenchmark -Pstrata.performance.suite=exceptional-text` for public TextField operations with fixed synthetic TrueType metrics.
+The tests cover signed fractional spacing, inexact cancellation of large values and infinite tails under both native rounding contracts.
+The 18 idle, update and lifecycle cases use the JMH defaults and shared processor, with results in `exceptional-text` or `exceptional-text-sample`.
+They leave the stress matrix and font inputs unchanged.
 Resource preparation stays outside sampling, and its detached empty glyphs measure width/control work rather than native font rasterization.
 `verifyExceptionalTextWork` checks every combination's clean reuse, changed public value and semantics, equal-metric pixel stability and complete font-resource release without elapsed-time thresholds.
 Its compiled `ExceptionalTextWorkload` values can be selected through the generic parameter manifest.
+
+**Stress workloads**
+
+Pass `-Pstrata.performance.benchmarks=StressRenderingBenchmark -Pstrata.performance.suite=stress` to `jmhComponents` and look for results in `stress` or `stress-sample`.
 The stress corpus measures 100/1,000,000-row indexed virtual lists, eight-image Canvas churn at 256/1024 pixels, configured text lengths of 32/16,384 UTF-16 units, actual checkbox pointer activation, explicit animation-cell time advances, 128/4096-observer fan-out, and 1/2/4-pixel nine-slice patterns with transparency.
-These sizes are declared stress inputs, rather than claims about application limits or complete font-provider coverage.
-Its 39 generated cases preserve the existing component and historical matrices; JMH and the shared kit own all collection and comparison.
+These sizes describe the test inputs only.
+They establish neither application limits nor complete font-provider coverage.
+JMH and the shared kit collect and compare all 39 cases separately from the component and historical matrices.
 The component `check` also asserts idle reuse, real changed work, bounded virtual-list nodes, input state and released source subscriptions.
 All 1/2/4-pixel nine-slice patterns must match an independent modulo-based pixel oracle before and after a size update; the one-pixel case has a drawing-work ceiling, while multipixel cases have no minimum command count.
 Command counts remain diagnostic measurements, so combining repeated pixels cannot fail admission merely by reducing work.
 The full-image oracle applies to integer presentation; fractional transforms sample each slice through its own rounded floating-point destination.
 A runtime boundary regression records a four-texel slice selecting a different texel from a merged logical image after shrinking, so an optimization must preserve that sampling contract rather than assuming that logical precomposition always has identical pixels.
 Canvas pixel preparation and immutable profile/font loading remain outside the timed operations; native raster/upload/cache churn still needs loaded-client evidence.
+The stress checks verify frame reuse, source subscriptions, complete outputs and terminal resources outside sampling.
+Production runtimes have no diagnostic record store or capacity setting.
+Where available, historical diagnostics have a fixed bound and reject overflow.
+
+**Remote protocol and incoming fragments**
 
 The native-free `:quality:remote-benchmarks:jmhRemote` corpus measures real declaration diffs, patch validation, update/snapshot codecs and framing-owner lifetimes.
 Its 30 generated cases use 100 nodes and the actual default 8192-node protocol bound, with stable, single-record and complete-record changes.
@@ -612,7 +717,9 @@ These work counts do not claim every source allocation survives JIT optimization
 `IncomingFragmentCpuComparison` consumes three independent baseline reports, three candidate reports, the frozen collector JAR and a fresh destination through `JvmPerformanceReports`.
 It retains all controls/regressions, runtime and compiler-inventory provenance, and unavailable metrics as null; native uploads/GPU/FPS are N/A.
 
-For an archived-runtime comparison, `strata.performance.remoteInventory` selects an explicitly preserved exact compiler inventory declared in `strata.performance.fixtureInputs`.
+**Archived remote runtimes**
+
+For an archived runtime, `strata.performance.remoteInventory` selects a saved compiler inventory declared in `strata.performance.fixtureInputs`.
 Keep both baseline and candidate inventory files in the identical immutable input map on both sides; selecting one never changes the runtime classpath or relaxes the exact loaded-surface comparison.
 Ordinary `check` and collection without this explicit archived input remain bound to the current checked-in `remote-api.tsv` registration.
 Capture each inventory from its actual compiled archive with `captureRemoteInventory`; review permitted opt-in additions rather than inventing JVM symbols or accepting a package wildcard.
@@ -622,17 +729,18 @@ Raw JMH arguments, input inventories and comparison conditions remain exact, wit
 Freeze one compiled fixture and shared collector after source/work preflight, and preserve exact source, archive and input hashes for three independent Standard invocations per side and per measured mode.
 The incoming comparison baseline must already include the bounded-drain change on both sides so its saving is not counted again.
 
-The stress work gate verifies actual frame reuse, source subscriptions, complete outputs and terminal resources outside sampling.
-Production runtimes contain no diagnostic record store or record-capacity setting; historical compatibility collection remains bounded and rejects overflow when available.
+**Font providers and shaping**
 
-The separate font corpus is selected with `-Pstrata.performance.benchmarks=FontProviderBenchmark,FontTextBenchmark -Pstrata.performance.suite=fonts` on `jmhComponents` and writes independent `fonts` / `fonts-sample` directories.
+Pass `-Pstrata.performance.benchmarks=FontProviderBenchmark,FontTextBenchmark -Pstrata.performance.suite=fonts` to `jmhComponents` and look for results in `fonts` or `fonts-sample`.
 Its 42 generated cases cover bitmap and Unihex with enabled/disabled raster caching, accepted 128-level and rejected 129-level reference graphs, STB and FreeType glyphs, 17 native face descriptors against 1/16-face bounds, and ICU mixed-direction shaping at 32/16,384 UTF-16 units.
 The original CC0 geometric TTF fixture and all resolved control libraries are archived as explicit inputs; no operating-system font or fetched resource is substituted.
 Source bytes, PNG encoding and ZIP preparation happen outside measurement. Snapshot loading has its own named operation; retained glyph resolution, cache/face churn, shaping and native-engine lifetimes are separate operations.
 The untimed work gate verifies actual provider output, complete generated registration, finite retention ceilings, reference-limit rejection and zero retained faces/pixels after close.
 These declared stress inputs do not claim exhaustive combinations of every configurable resource limit or GPU/native upload measurements.
 
-JMH fixtures and server performance fixtures use the existing typed detekt gate with the standard `ForbiddenMethodCall` rule.
+**Fixture checks and binary inventories**
+
+Detekt applies the typed `ForbiddenMethodCall` rule to JMH and server performance fixtures.
 Direct JDK clocks, Kotlin timing helpers and CPU/allocation/GC MXBean collection are rejected, including resolved references and aliases; runtime input configuration remains allowed.
 The typed gate also rejects Kotlin monotonic time marks and elapsed-duration reads, including aliases and callable references, rather than only inline timing helpers.
 The gate uses the actual JMH source set or Paper/Velocity integration main source set, including shared declarations compiled into that same module, its classpath and selected Java toolchain.
@@ -648,30 +756,40 @@ Full and smoke collection validate these surfaces first, and archive their revie
 The historical 54-case and remote 30-case matrices and their execution defaults remain unchanged.
 This is module registration backed by actual workload families, rather than proof that every member executes or a substitute for real remote transport evidence.
 
-The separate retained-remote corpus uses `-Pstrata.performance.remoteSessions=true` on `jmhRemote` and independent `remote-sessions` / `remote-sessions-sample` output directories.
-Its nine cases use real `RemoteServerSession` owners at one 100-node session, one session at the current 8192-node bound, and 16 shared-source sessions with 512 nodes each at the same aggregate bound.
-It measures unchanged projection, real shared revisions and complete create/attach/update/close lifetimes, with one current outbound message per peer and no output history.
+**Retained remote sessions**
+
+Pass `-Pstrata.performance.remoteSessions=true` to `jmhRemote` to write results to `remote-sessions` or `remote-sessions-sample`.
+The nine cases use `RemoteServerSession` with one 100-node session, one session at the current 8192-node limit or 16 sessions sharing a source with 512 nodes each at the same aggregate limit.
+They measure unchanged projection, shared revisions and the full create, attach, update and close cycle with one current outbound message per peer and no output history.
 The work gate checks exact node and changed-record counts, no unchanged declaration traffic, unchanged peer subscriptions during an independent lifetime, and zero retained nodes/subscriptions after close while handles remain reachable.
 The 8192-node and 16-HUD defaults are verified against the loaded protocol limits rather than silently assuming future limits remain unchanged.
 These native-free retained owners do not replace real Paper/Velocity scheduling, plugin messaging, backend switching or negotiated native presentation evidence.
 
 ## Opt-in paired JVM CI
 
-The `JVM checks` workflow accepts complete frozen comparison metadata through `workflow_dispatch` inputs on the existing product branch.
-Prepare the manifest and any patches under `.github/performance/` in a local staging directory outside the repository; do not commit that directory or create measurement branches.
-Encode it with `python -B gradle/performance/paired-jvm.py --pack-inputs <staging-directory> --manifest .github/performance/<campaign>/manifest.json --output <new-request.json>`.
-Pass the resulting input object to `gh workflow run jvm.yml --ref <product-branch> --json` through standard input.
+To compare two runtimes in `JVM checks`, send a frozen set of inputs through `workflow_dispatch` on the existing product branch.
+
+1. Create a local staging directory outside the repository and place the manifest and patches under `.github/performance/` there.
+   Keep the directory uncommitted and use the existing branch.
+2. Encode the inputs with `python -B gradle/performance/paired-jvm.py --pack-inputs <staging-directory> --manifest .github/performance/<campaign>/manifest.json --output <new-request.json>`.
+3. Pass the resulting input object to `gh workflow run jvm.yml --ref <product-branch> --json` through standard input.
+
 The `paired_manifest` input names the manifest inside the metadata ZIP; `paired_inputs` contains its base64-encoded XZ stream.
 Compression covers the complete ZIP so repeated baseline/candidate inventories share the same compression window.
 The runner reads the immutable event file directly, including on Windows, rather than putting the payload in shell code or an environment variable.
 The payload admits at most 45,000 compressed bytes, 256 regular metadata files and 4 MiB expanded; oversized inputs fail before dispatch packaging completes.
 Source pins outside the metadata subtree resolve against the selected driver checkout.
-Large generated inputs may remain in a previous same-repository Actions artifact instead of the dispatch payload.
+
+**Large generated inputs**
+
+For large inputs, the dispatch can refer to an earlier Actions artifact from the same repository.
 An optional local `.github/performance/dispatch-artifacts.json` list binds each provider's `id`, `bytes`, `sha256`, inner ZIP `archive` and `files` mappings from `member` to `target`.
 Each target must be an existing manifest input pin under the metadata subtree; packing omits its bytes and execution restores only byte-identical declared inputs.
 Providers are limited to four 128 MiB archives, expansion to 4 MiB per provider, and XZ decoding to 64 MiB memory and 6 MiB output.
 The runner uses the job's read-only Actions token and keeps hash-checked downloads only in that job's temporary directory.
 An expired or changed provider fails before Java starts; no Git input branch is created as a fallback.
+
+**Matching sources to the dispatch**
 
 Planning and execution independently verify the ZIP digest, manifest digest, exact source trees and every input pin before Java starts.
 The reconstructed candidate must match every non-data path, mode and blob of the actual driver revision.
@@ -685,11 +803,14 @@ That commit must be an ancestor of the actual execution consumer, and its entire
 The exact dispatch ZIP hash, manifest digest and independently reconstructed fixture/baseline/candidate source guards remain required; subject source is not copied into the shared driver consumer.
 Automatic PR selection rejects this separate binding and retains its exact candidate-to-consumer identity requirement.
 The attempt records the frozen driver commit/tree, actual execution commit/tree, preserved live driver bytes, complete subject source archives, actual runtime/collector/classpath/loaded-code identities and original complete comparison inventory independently.
-Consumer CI does not certify subject-source acceptance, and the route adopts no earlier rows or whole-Issue credit; final subject correctness, quality and platform gates remain separately required.
-A failed attempt is retained in full and cannot be resumed by adopting successful rows from a previous attempt.
+The measured source still needs its own final correctness, quality and platform checks.
+A comparison alone cannot close the issue.
+Keep failed attempts in full and rerun all rows together, even if some passed earlier.
 
-Start another comparison from [the manifest template](../../gradle/performance/paired-jvm.example.json).
-The schema requires these fields:
+**Manifest fields**
+
+Start with [the manifest template](../../gradle/performance/paired-jvm.example.json).
+The table lists the source and suite definitions along with optional pins.
 
 | Field | Contract |
 | --- | --- |
@@ -712,14 +833,18 @@ Only its actual VM-argument properties block supplies that value; application ou
 The retained launcher receipt proves delivery of the exact file property; the consumer's independent work and loaded-runtime gates must still prove that its verifier reads and validates that inventory.
 Actual differing input arguments remain raw evidence and require the consumer's existing comparison conditions to admit only their explicitly pinned difference.
 
-A suite may additionally declare `profilers` as unique compiled JMH profiler class names.
+**Profilers and input layout**
+
+A suite may declare `profilers` as unique compiled JMH profiler class names.
 The driver passes these through `strata.performance.profilers` to the standard JMH `-prof` option only during collection; the existing GC and provenance profilers remain enabled.
 No fixture class name is registered in the build script or driver.
 Custom secondary metrics remain in the complete raw JMH results and the shared processor reports their independent-run medians, units and baseline/candidate deltas alongside its standard latency/allocation/GC metrics.
 Additional metrics require complete per-fork/per-iteration scalar data, the same metric inventory in every repetition and both sides, and unchanged units.
 An owner requiring an additional CPU metric must verify its actual availability across the whole selected matrix before accepting that corpus.
 Such a corpus freezes the collector containing this generic secondary-metric processing; an earlier frozen collector is not silently replaced or certified as supporting the new output.
-Input labels may contain ordinary filename dots, so existing labels such as `unihex-bounds-assets.zip` remain unchanged; label values are never interpreted as filesystem paths.
+
+Input labels such as `unihex-bounds-assets.zip` may contain dots.
+The driver never interprets labels as filesystem paths.
 An input may additionally declare `"layout": {"root": "asset-store", "path": "objects/ab/hash"}` to preserve a logical directory relationship.
 The driver copies that pinned file to `prepared/inputs/asset-store/objects/ab/hash`; inputs sharing a root retain their relative paths in one common prepared tree.
 Omitting `layout` preserves the existing flat destination, including `.jar` for external runtime archives.
@@ -729,18 +854,29 @@ Logical destinations reject traversal, absolute paths, Windows device names, tra
 Every input label and byte pin remains unchanged, and the layout is part of the frozen manifest identity.
 Fixtures consume the same prepared paths on both runtime sides and all repetitions; no fixture-specific property or input generator is added.
 
-A suite may declare optional `test_gates` for independent tests on both original reconstructed runtime sources before any timed collection.
+**Independent tests and preflight**
+
+Use `test_gates` to run independent tests on both reconstructed runtime sources before timing starts.
 Each gate has an existing runtime `task` registered as a Gradle `Test` and a nonempty `required_tests` inventory of exact `class#method` bindings; task names do not select the type, and filters and additional task arguments are not allowed.
 The driver runs the complete task on baseline and candidate without the fixture overlay, preserves all actual JUnit XML even on failure, and checks report counts and successful execution of each required method exactly once.
 Ordinary bounded preparation resolves every declared Test gate runtime classpath before validating frozen dependency archives, including on a fresh dependency cache.
 This resolution executes no Test main; all original dependency pins must pass before either unchanged full gate starts.
 These independent tests supplement the fixture's complete work and loaded-runtime controls.
 
-A suite may also declare an optional `preflight` object for a qualified compiled untimed controller.
-It has exactly four fields: `main` is a qualified class name already compiled in that suite's fixture classpath; `qualification` is an immutable repository-relative file pin containing the owner's independent controller qualification evidence; `runtime_classes` maps every declared runtime project to its loaded representative class; and `controls` is the complete ordered inventory of unique `id` and `arguments` records.
-Arguments are data passed in a pinned JSON request, never shell commands or additional JVM options.
+The optional `preflight` object describes a compiled controller that runs outside timing.
+It takes exactly four fields.
+
+| Field | Required value |
+| --- | --- |
+| `main` | Qualified name of a class already compiled on the suite's fixture classpath |
+| `qualification` | Immutable repository-relative file pin for the owner's independent controller qualification evidence |
+| `runtime_classes` | A loaded representative class for each declared runtime project |
+| `controls` | Complete ordered list of unique `id` and `arguments` records |
+
+The pinned JSON request carries arguments as data and accepts no shell commands or additional JVM options.
 The same control inventory and qualification bytes apply to both runtime sides.
-Controller qualification remains an independent owner responsibility: a pinned record and a generic work gate cannot certify a particular tracer, native path or lifetime control.
+Each owner must independently qualify the tracer, native path or lifetime check it uses.
+Pinning the record and passing the generic work checks alone are insufficient.
 
 The controller's static `main(String[])` receives one absolute request-file path.
 The `strata-paired-jvm-preflight-request-v1` request records the suite, side, full control inventory, preserved qualification, runtime/classpath byte pins, required loaded classes, source archives, actual Java identities, frozen inputs and a fresh output directory.
@@ -759,8 +895,14 @@ Missing, changed, duplicate, wrong-PID or ambiguous file/generation attribution 
 Tracing belongs to this separate untimed route; the driver supplies no instrumentation option to timed JVMs and retains the same immutable fixture/runtime/collector/harness closure for collection.
 Every selected suite's full work gates and both sides' independent controls complete before the first timed collection in the attempt.
 
-Supported collector projects are `:quality:benchmarks`, `:quality:component-benchmarks` and `:quality:remote-benchmarks`.
-They use the existing `jmhHistorical`, `jmhComponents` and `jmhRemote` tasks and full `verifyHistoricalWorkloads`, `verifyComponentRenderingWork` and `verifyRemoteWorkloads` work gates.
+**Choosing a collector**
+
+| Project | Collection task | Required work check |
+| --- | --- | --- |
+| `:quality:benchmarks` | `jmhHistorical` | `verifyHistoricalWorkloads` |
+| `:quality:component-benchmarks` | `jmhComponents` | `verifyComponentRenderingWork` |
+| `:quality:remote-benchmarks` | `jmhRemote` | `verifyRemoteWorkloads` |
+
 `suites[].compiled_main` optionally selects a validated compiled JVM entry point on the existing `:quality:benchmarks:jmhHistorical` template; omitting it preserves the historical main.
 Generated fixture selection does not require a central benchmark registry or a fixture-specific build-script branch.
 Remote protocol and retained-session defaults remain separate existing scopes; a supplemental compiled remote fixture uses the same generated selection contract.
@@ -771,6 +913,8 @@ GPU/window/upload/input-latency/FPS and loaded-game acceptance is N/A in this CP
 `suites[].external_runtime_inputs` optionally binds `baseline` and `candidate` to registered immutable JAR input labels on the shared verifier/collector classpath; omitting it preserves the default classpath and input-file layout.
 It also does not reproduce an unrestricted toolchain-discovery control or change its original RAM/metaspace conditions.
 Such owners retain their existing complete evidence routes; JVM success cannot substitute for those domains, and a changed measurement environment cannot be presented as the same comparison.
+
+**Reconstructing and measuring the pair**
 
 Each source is reconstructed in a private checkout with `core.autocrlf=false`, staged patches and an exact `git write-tree` guard.
 Private checkout attributes disable text conversion so working files preserve the frozen Git blob bytes, including older nonnormalized CRLF blobs.
@@ -798,10 +942,11 @@ Producer payload pins are read through the immutable input root, while execution
 
 ### Supplemental operation reports
 
-A suite can opt into `operation_reports` without changing its JMH selectors, modes, forks, iterations or deterministic work gates.
-The existing three supported fixture projects use their existing collector tasks and classpaths; no fixture-specific Gradle task or launcher is required.
-Omitting this field never discovers or invokes an adapter, and the fixed pilot remains unchanged.
-The field requires an `adapters` object mapping each selected fixture's binary class name to its compiled adapter class name, `warmup`, `samples`, `expected_rows` and `expected_controls`.
+Set `operation_reports` to collect owner-thread measurements alongside JMH.
+All three fixture projects reuse their collector tasks and classpaths, with no changes to selectors, modes, forks, iterations or work checks.
+Omitting the field skips adapter discovery and execution and leaves the fixed pilot unchanged.
+Supply `adapters`, `warmup`, `samples`, `expected_rows` and `expected_controls`.
+Map each selected fixture's binary class name to its compiled adapter class name in the first field.
 The complete operation row count must equal the original selected JMH method/parameter count for one mode; each row also binds both original AverageTime and SampleTime inventories.
 The six supplemental invocations and their cell counts are distinct from the twelve original JMH invocations.
 
@@ -842,9 +987,13 @@ Missing, unknown, redirected or changed inputs fail instead of reusing an old ar
 Processing uses `JvmPerformanceReports.compare`, `PerformanceReportContract` and registered `PerformanceReportMetric` projections.
 A changed adapter or collector requires a new paired freeze and fresh evidence on both sides.
 
-Owner-thread CPU is `owner_thread_cpu_ns / samples` in ns/sample; owner-thread allocation is `owner_thread_allocated_bytes / samples` in B/sample.
-A sample is the declared complete operation or explicit batch; raw totals, exact denominators, operations per sample and original distributions remain preserved.
-CPU/allocation percentiles keep their own units; the existing allocation distribution's legacy `_ns` field suffix denotes the collector's stored numeric distribution rather than converting allocated bytes to time.
+**Reading the results**
+
+Owner-thread CPU is `owner_thread_cpu_ns / samples` in ns/sample.
+Owner-thread allocation is `owner_thread_allocated_bytes / samples` in B/sample.
+A sample covers the declared complete operation or batch.
+The report preserves raw totals, exact denominators, operations per sample and original distributions.
+Allocation percentiles are in bytes even when a legacy field name ends in `_ns`.
 The comparison preserves independent per-run values and medians, absolute deltas and nullable unavailable fields.
 Unsupported CPU or allocation counters remain JSON null through collection, comparison and rendered tables, never a fabricated zero.
 Wall time, process/all-thread counters, job CPU, heap-boundary samples and stock JMH GC allocation retain their separate scopes.
@@ -855,21 +1004,38 @@ Every supplemental preparation, collection, processing and cleanup phase uses th
 A failed attempt cannot donate rows to a later attempt; an unsupported whole workload is reported as a failure without substituting a subset.
 Full original JMH and applicable native/runtime Issue acceptance remain independently required.
 
-Every Gradle invocation requires fresh available physical RAM of at least 4096 MiB, checked again inside its owning Windows Job immediately before Java.
-The suspended caller is assigned before it can start Gradle; descendants inherit a 3 GiB committed-memory limit, kill-on-close and no breakaway.
-One invocation has 1800 seconds of work and 30 seconds of cleanup, one Gradle worker and one test fork.
-The hosted job has a six-hour bound, with a reserve for terminal evidence and upload; these limits are fixed rather than exposed as manifest overrides.
-An entire suite and all twelve collections must fit those bounds.
-A selection whose required full iterations already exceed the invocation or attempt bound is unsupported; do not shorten its iterations, drop controls, select fewer cases or combine partial runs to make it fit.
-This single-runner route does not shard a corpus across distributed executors.
-The finite heap/metaspace profiles are wrapper 64/256 MiB, daemon 768/1024 MiB, probe 32/256 MiB, compiler/generator/test worker 512/256 MiB and JavaExec/JMH fork 768/384 MiB.
+**Windows runner limits**
+
+Each Gradle invocation requires at least 4096 MiB of available physical RAM.
+The controller checks again inside the Windows Job immediately before Java starts.
+It assigns the suspended caller to the Job before Gradle can start, so descendants inherit a 3 GiB committed-memory limit, kill-on-close and no breakaway.
+Each invocation gets 1800 seconds for work, 30 seconds for cleanup, one Gradle worker and one test fork.
+The hosted job has six hours, including a reserve for terminal evidence and upload.
+The manifest cannot override these limits.
+
+The complete suite and all twelve collections must fit on one runner.
+If the required iterations already exceed either deadline, report the selection as unsupported.
+Do not shorten iterations, drop controls, select fewer cases, combine partial runs or distribute them across executors.
+
+| Process | Heap/metaspace limits |
+| --- | --- |
+| Wrapper | 64/256 MiB |
+| Daemon | 768/1024 MiB |
+| Probe | 32/256 MiB |
+| Compiler, generator or test worker | 512/256 MiB |
+| JavaExec or JMH fork | 768/384 MiB |
+
 The inherited Java environment supplies the probe heap cap, while each ordinary launcher retains its explicit profile.
 JMH compiler-blackhole `-version` probes have no main or classpath in HotSpot diagnostics; only their exact inherited arguments and known compiler-hint options are admitted, with a pinned Java home and a validated JavaExec that loaded JMH compiler hints.
 These probes remain separate diagnostic records and never count as measured forks.
-The boundary queries at most 256 live members and retains only still-active owned process handles.
+
+**Process accounting**
+
+The controller queries at most 256 live Job members and retains handles only for active processes it owns.
 An incomplete Job list is never admitted; membership changes trigger another complete bounded query at the original 100 ms polling cadence within the same phase deadline.
 First and last incomplete query headers remain recorded separately from genuine capacity refusal.
-The existing 4 MiB terminal-reader capacity bounds history before insertion: each generation charges 1024 bytes for fixed fields/PID/list formatting plus six bytes per UTF-16 image character for worst JSON escaping.
+Before adding a process generation, the controller checks that history still fits the terminal reader's 4 MiB limit.
+It budgets 1024 bytes for fixed fields, PID and list formatting, plus six bytes per UTF-16 image character for worst-case JSON escaping.
 Accepted history has a 3 MiB serialized upper bound; the first refused generation is preserved before failure, with at most 197,632 additional bytes from the existing 32,768-character image buffer.
 The remaining report capacity covers fixed terminal metadata without truncating a generation or increasing the reader limit.
 Each signalled owned handle records its actual exit and PID/creation-time identity before closing; immutable generation lists preserve legitimate PID reuse instead of replacing history.
@@ -877,22 +1043,30 @@ VM checks select exactly one matching birth and reject missing, ambiguous, alter
 The creator thread captures each debugged descendant's image, birth and affinity before continuing its creation event; the complete Job scan runs after that continuation.
 Complete Job scans share one monotonic 100 ms cadence across event bursts and the work/cleanup phases, while generation acquisition and exit retirement remain event driven.
 The boundary borrows the Windows-owned creation handle until exit and takes its own same-generation duplicate before continuing exit, while the independently charged primary anchor remains available for final queries.
-The [debugger-only first-chance invalid-handle notification from `CloseHandle`](https://learn.microsoft.com/windows/win32/api/handleapi/nf-handleapi-closehandle) is handled so that the ordinary false return and last-error result reach the caller.
+
+The controller handles the [debugger-only first-chance invalid-handle notification from `CloseHandle`](https://learn.microsoft.com/windows/win32/api/handleapi/nf-handleapi-closehandle) so the caller receives the ordinary false return and last-error result.
 Unrelated application exceptions and last-chance notifications retain their normal exception dispatch.
 Native controls verify both the invalid-handle API result and an unrelated failing native exception in addition to the original process, resource and cleanup cases.
 The real boundary controls include 288 completed observed descendants with eight concurrent children, alongside the unchanged normal, failure, RAM-refusal, timeout and leaked-child cases.
 Immediate exit-only commands use [detached console creation](https://learn.microsoft.com/windows/win32/procthread/process-creation-flags) to avoid starting an unused console host, while retaining 32 natural exits, eight concurrent suspended admissions, the optional 64 held commands and the original sub-100 ms lifetime requirement.
 A separate eight-concurrent-child control reaches the actual history budget under the same source-control deadline and memory profile, retains the first refused generation and proves bounded-report failure plus zero owned cleanup.
 Closed JVM diagnostics verify actual effective caps and Java origins; measured JMH forks additionally require captured OS generations, zero exits, membership in the actual Job and unchanged inherited affinity.
-Full class-load attribution uses one fixed attempt-owned staging directory so the logger argument remains identical across measured repetitions.
+
+**Matching class-load logs to JVMs**
+
+The attempt uses one staging directory for all class-load logs so the logger argument stays identical across measured repetitions.
 Separate per-VM files have no rotation and a 1 MiB limit per file; immutable copies retain each phase's newly created logs, including failed invocations.
 Previously captured staging files must remain byte-identical before the next invocation.
-The driver checks filename and content PIDs, complete line endings, captured file hashes and matching JVM records; reused PIDs require distinct raw diagnostics bound to the VM filename stamp or its actual header start time; missing or changed fork attribution fails instead of borrowing console output.
+The driver checks PIDs in filenames and contents, line endings, file hashes and matching JVM records.
+A reused PID needs distinct raw diagnostics tied to the VM filename timestamp or header start time.
+Missing or changed fork attribution fails even if the console contains matching text.
 Start-stamp matching also applies when only one class-load file has that PID; a short version probe without its own class-load file cannot borrow a later fork generation.
 Unified class logging expands `%t` from VM initialization time, while LogVMOutput expands it when opening its file, so their filename seconds can differ.
 The actual HotSpot header start milliseconds, formatted to seconds in the same host's local clock, may select exactly one fresh pinned class file and captured PID/birth/lifetime generation even when that PID has other Java generations in the phase.
 This exact selection still verifies the actual file flag, source owner, executable, caps, affinity and complete loaded origins; multiple filename/header candidates remain ambiguous and no time tolerance is introduced.
-If neither exact filename nor header start selects a file, attribution may instead use exactly one phase VM record, one captured Java executable PID/birth/lifetime generation and one newly copied class file matching that VM's actual nonrotating file flag and immutable inventory pin.
+
+If neither exact filename nor header start selects a file, a fallback requires exactly one VM record for that phase, one captured Java executable generation identified by PID, birth and lifetime, and one newly copied class file.
+That file must match the VM's nonrotating file flag and immutable inventory pin.
 This path verifies executable, effective caps, affinity, complete PID-qualified origins and previous staging-file immutability; any additional VM, Java executable generation or candidate file keeps attribution ambiguous.
 Closed non-Java helper generations that reuse the PID remain separately recorded with their actual image, birth, exit, Job membership and affinity; the sole Java generation must match the VM's actual executable and lifetime.
 Both standard Java launcher names, `java.exe` and `javaw.exe`, count as Java generations; this distinction does not admit a different main executable.
@@ -902,7 +1076,10 @@ Independent JDI observations retain their own pinned raw files and may corrobora
 The driver records actual host/OS/power information and observed affinity rather than requiring a workstation mask or a physical-core qualification.
 An overflow of the retained 16 MiB invocation console bound, failed admission, nonzero exit, timeout, leaked descendant or incomplete receipt fails the whole attempt and stops the next invocation.
 
-The artifact retains source archives, frozen manifest and its producer/driver binding, the exact shared driver sources, compiled common fixture closure, raw receipts/results, comparison requests/results, JVM diagnostics, per-phase requests and terminal records, host/executable hashes, phase durations and a file hash inventory.
+**Auditing an attempt**
+
+The artifact contains the source archives, frozen manifest with its producer and driver identities, shared driver sources and compiled fixture with its dependencies.
+It also includes raw receipts and results, comparison requests and results, JVM diagnostics, phase requests, terminal records, host and executable hashes, phase durations and an inventory of file hashes.
 Runtime JARs and immutable inputs are copied before the first work gate; a preflight suite additionally preserves every classpath archive/directory, including fixture, collector, harness and control tooling, before that gate's JVM starts.
 Copies are checked against original bytes before and after preservation, independently guarded across control and collection phases, and kept outside reusable workspaces even when the first control fails.
 Independent preflight requests, qualification records, actual observations, receipts and verified inventories remain in the failed or successful attempt archive.
@@ -916,7 +1093,10 @@ Fresh missing-control, altered-archive and controller-failure attempts must reta
 The same Job helper also proves actual RAM refusal, deadline and leaked-child cleanup.
 This tooling qualification does not accept a consuming project's benchmark-specific tracing or native evidence; those retain their own complete frozen acceptance contracts.
 
-An optional `owner_continuation` selects one complete independent `owner_reports` domain by its exact `name`; the outer manifest retains every original JMH suite, owner row and source/input binding.
+**Repeating one owner report**
+
+Use `owner_continuation` to select one complete independent `owner_reports` domain by its exact `name`.
+The outer manifest still includes every original JMH suite, owner row and source and input binding.
 It pins `runtime_sha256` for every original baseline/candidate runtime project and `collector_sha256`, and the driver rejects changed compiled bytes before collection.
 The ordinary CI entry then prepares and collects all rows of that domain in three independent repetitions per side using the existing owner collector and processor.
 The attempt explicitly records `complete-owner-domain-continuation`, `whole_issue_acceptance=false` and `prior_rows_adopted=false`; it cannot certify the whole issue or turn a prior failed attempt into a completed one.
@@ -925,11 +1105,15 @@ The optional `--owner-report` entry selects an entire declared independent domai
 
 ### Complete paired Web collection
 
-The same hosted job accepts `strata-source-preparation-ci-v1` for explicit Source preparation before compiled pins are available.
-It binds all three source trees, the exact differing source-file list, immutable inputs, a complete existing Gradle task list and both argument lists, one or three alternating baseline/candidate invocations, required output patterns and an optional full JVM test gate.
-The common driver and prepared Source subjects have separate frozen identities; preparing another change does not require that change to contain the common driver.
+**Preparing source inputs**
+
+If the compiled pins are unavailable, submit `strata-source-preparation-ci-v1` to the hosted job first.
+The request fixes all three source trees, the exact files that differ, immutable inputs, the full Gradle task list and both argument lists.
+It also specifies one or three alternating baseline and candidate invocations, required output patterns and an optional full JVM test gate.
+The common driver and measured sources have separate identities, so the measured change need not contain the driver.
 Each side may select one existing model argument, `-Pstrata.webOnly=true` or `-Pstrata.jvmOnly=true`; worker, deadline, cache, task and sampling overrides are rejected.
-An optional immutable `resource_profile` file pin supplies `minimumFreePhysicalBytes` and `daemonMetaspaceMiB` for both Source sides, with an optional pair of `javaExecHeapMiB` and `javaExecMetaspaceMiB`.
+
+An optional immutable `resource_profile` file pin supplies `minimumFreePhysicalBytes` and `daemonMetaspaceMiB` for both sides, with an optional pair of `javaExecHeapMiB` and `javaExecMetaspaceMiB`.
 It may also tighten `daemonHeapMiB` to 64–768 MiB; omission preserves the existing 768 MiB daemon heap.
 The finite admission range is 4–16 GiB, and the positive daemon metaspace cap cannot exceed the default 1024 MiB.
 Source JavaExec heap is bounded to 64–768 MiB and positive metaspace to at most 384 MiB; supplying only one of the pair fails.
@@ -937,7 +1121,10 @@ These preparation-only limits can reduce simultaneous Gradle and verification-pr
 The same input is checked before and after every phase and preserved verbatim; actual fresh Job admission must meet that floor, and the existing init and closed VM XML verifier require the declared caps.
 Without these inputs, Source keeps its existing 4 GiB admission, 1024 MiB daemon metaspace and 768/384 MiB JavaExec profile.
 JMH forks retain their fixed 768/384 MiB profile, and collection cannot select Source JavaExec overrides.
-Source preparation admits the existing JVM/JS archive and compilation tasks, JMH compilation/quality tasks, complete workload verification and runtime-surface inventory tasks, and explicitly declared tracked TSV source resources and compiler ABI snapshots.
+
+**Selecting preparation tasks**
+
+Source preparation accepts JVM and JS archive and compilation tasks, JMH compilation and quality tasks, complete workload verification, runtime inventories, and explicitly declared tracked TSV resources and compiler ABI snapshots.
 The existing `arguments` lists may append one `-Pstrata.performance.benchmarks=` selector containing at most 32 unique fully qualified JVM fixture class names, with optional `-Pstrata.jvmOnly=true` before it.
 This requires an existing complete workload-verification task and keeps every generated method, parameter combination and independent control of each selected fixture.
 The compiled JMH inventory rejects unknown classes; this selector cannot choose methods, parameter subsets, quick/smoke modes, arbitrary Gradle options or browser-only verification.
@@ -945,23 +1132,32 @@ Omitting the selector preserves the default complete fixture selection, and orde
 The existing bounded init forwards the exact property to the owned JavaExec invocation; acceptance must verify its actual VM metadata, complete fixture work, unchanged tasks/gates/outputs and naturally closed process generations.
 A requested `test` or `jvmTest` task requires its matching full test gate; multiple requested test tasks, missing gates and partial test filters fail.
 Every requested task must execute successfully with `--rerun-tasks`, and each invocation uses the same owned Windows boundary, source fences and terminal archive as collection.
-For one untimed qualification per side, optional `preparations` may partition the complete ordered task and artifact lists into separately owned invocations so compiler processes are released before later test or workload gates.
+
+For one untimed qualification per side, use `preparations` to group tasks and artifacts into separate invocations.
+This lets compiler processes exit before later tests and workload checks.
 Both sides retain identical arguments; concatenating the groups must recover every original task and artifact exactly, with the unchanged full test gate assigned to its actual task.
 Each group retains `--rerun-tasks`, fresh evidence, the existing memory bounds and terminal checks; a failed group stops subsequent work and cannot produce accepted compiled pins.
 This unbound partitioning requires `repetitions` of one; measured discovery comparisons retain their controlled input contract below.
 If dependency provisioning is requested, the same complete group sequence runs untimed on both sides before qualification, and a failed provisioning group prevents every qualification invocation.
-For a comparison that requires provisioned dependency caches, set the optional boolean `provision_dependency_caches` to `true`.
+
+**Dependency caches**
+
+For a comparison that requires provisioned dependency caches, set `provision_dependency_caches` to `true`.
 It runs exactly one untimed baseline and one untimed candidate invocation with the same full task lists, arguments, caps, output and test gates before the original alternating measured invocations.
 All provisioning diagnostics, outputs and actual Job counters remain in separate `untimed_dependency_provisioning` phase receipts; the original measured count is unchanged.
 The default adds no provisioning invocations, and a failed provisioning gate prevents every measured invocation.
 Dependency cache provisioning does not enable Gradle task-result or configuration caches: all invocations keep `--rerun-tasks`, `--no-build-cache` and `--no-configuration-cache`.
 Audit the retained setup and task logs for the requested cache context before accepting a Source comparison.
+
+**Toolchain discovery**
+
 Controlled discovery comparisons supply both `toolchain_binding` and `preparations`.
 Before strict profile binding, the collector pins identical checked-in wrapper scripts, archive and distribution properties on both sides and runs the ordinary wrapper's `--version` once through the existing owned phase.
 The wrapper may install its declared distribution in the existing Gradle user home; the collector does not rewrite the pinned installation path or relax the subsequent profile checks.
 This bootstrap has its own retained untimed phase, with the same admission, Job, JVM, source, cleanup and deadline checks, and contributes no source-preparation timing credit.
 Bootstrap failure stops before any declared preparation or collection, while the original complete task groups, test gates, provisioning and measured repetition counts remain required.
-When hosted installation inputs do not yet exist, the separate opt-in `capture_toolchain_inputs=true` acquires them once through the same owned Gradle phase and finite resource profile.
+
+If the hosted installation inputs are missing, set `capture_toolchain_inputs=true` to acquire them once with the same Gradle phase and resource limits.
 It declares the complete intended preparation/test/output inventory, uses one repetition without dependency provisioning or existing `toolchain_binding`, and executes only the ordinary `help` task with a frozen metadata init.
 The init requests the original model's language versions and records actual Gradle selection, daemon, distribution and user-home metadata; closed VM XML and fresh same-home diagnostics bind every observed selected or unused Java home.
 The frozen subject's existing installation/profile validator snapshots complete installation bytes and inherited properties, and rejects incomplete metadata or a prebounded discovery baseline before exporting immutable profile/inventory pins.
@@ -970,15 +1166,24 @@ Its generated metadata init is hashed immediately after creation and checked bef
 Acquisition byte snapshots describe the closed acquisition output and grant no pre-invocation byte or performance credit.
 Its status is `toolchain-inputs-prepared`; original Source preparations and runtime measurement remain `UNRUN`, with no prepared compiled pins or measured attempts.
 After reviewing the actual archive, freeze these files in new immutable producer inputs and use the ordinary controlled route, which checks every installation and both original file pins before and after every formal phase.
-The binding contains immutable `profile` and `installations` file pins; the profile follows the frozen subject's controlled-toolchain binder contract, and the finite installation inventory binds every observed selected or unused Java home through its complete tree, executable, optional release-file digest and independently observed VM vendor/runtime/JVM metadata.
+
+The binding pins both `profile` and `installations`.
+The profile follows the toolchain rules in the frozen source.
+For every observed Java home, selected or unused, the bounded inventory records the complete tree, executable, optional release-file digest and independently observed vendor, runtime and JVM metadata.
 The frozen common subject owns the binder and selection init; both sides verify actual selected metadata, while the baseline retains default discovery and the candidate disables discovery through the bound standard properties.
 Every preparation verifies both original declared profile and installation-inventory file pins before binding and after execution; a changed input fails instead of rebinding a later phase to new bytes.
 Unknown homes, changed bytes, a prebounded baseline and missing fresh physical-VM vendor/version or same-home runtime metadata fail.
-Each preparation supplies `name`, `tasks`, `artifacts` and `test_gate`; their concatenated ordered work and output inventories must equal the original complete manifest.
+
+Each preparation supplies `name`, `tasks`, `artifacts` and `test_gate`.
+Concatenating the ordered task and output lists must reproduce the original manifest exactly.
 Native Gradle resolution handles those requests, and each complete matched attempt executes every preparation in order with separate terminal, work, classpath, selection, generation and metric receipts.
 Controlled records distinguish `tasks_per_attempt` from the named `tasks_per_preparation`, and complete measured/provisioning attempts from their physical invocation counts; the default flat route retains `tasks_per_invocation`.
 Provisioning retains its separate scope and runs all preparations on both sides before the measured attempts; raw monotonic invocation boundaries permit the complete start-to-terminal wall interval across preparations to remain distinct from the sum of invocation intervals.
-Gradle preparation retains complete VM XML diagnostics up to 16 MiB per file, with the actual byte count, bound and SHA recorded; other JVM verification keeps its 1 MiB default.
+
+**Accounting for preparation processes**
+
+Gradle preparation saves complete VM XML diagnostics up to 16 MiB per file and records the size, limit and SHA.
+Other JVM checks use the 1 MiB default.
 Process-isolation worker arguments carry the existing diagnostic flags explicitly, and preparation requires complete XML with observed executable/caps and closed PID/birth identity for every captured Java generation.
 An owned Job completion listener opens physical descendant handles as notifications arrive, alongside the existing complete member snapshots.
 The listener opens the physical handle and immediately reads its actual image, then transfers that same handle to bounded pending metadata processing before dequeuing the next notification.
@@ -995,7 +1200,11 @@ The concurrent descendant control holds 64 independently captured suspended proc
 VM XML start timestamps retain their original values and signed differences from kernel birth.
 With complete fresh invocation accounting, exactly one XML and one captured generation for a PID may bind a negative reconstructed start through `unique_owned_pid_in_complete_invocation`; reused PIDs retain the existing unique timestamp/lifetime match and unsupported negative offsets fail.
 Coarse/precise clock observations and adjustment metadata are retained without treating the adjustment increment as a guaranteed clock resolution.
-The archive exports actual Java byte pins, complete declared compilation files and runtime archives, original JVM diagnostics, and the resolved JVM test classpath with its external dependency bytes when that gate is requested.
+
+**Freezing the prepared files**
+
+The archive includes Java byte pins, all declared compilation files and runtime archives, and original JVM diagnostics.
+If a JVM test gate was requested, it also includes the resolved test classpath and its external dependencies.
 Source preparation also preserves every executed JavaExec task's complete ordered classpath through the existing bounded classpath copier, including original and copied external-library byte pins.
 The controller matches these snapshots to each actual JavaExec origin in the invocation log, rejects missing, extra, reordered or changed entries, and retains the snapshots before certifying preparation.
 Missing dependency archives fail; an absent owned output directory requires a separate receipt from its unique executed `NO-SOURCE` producer, checked against the original full classpath and task log.
@@ -1003,12 +1212,16 @@ Job user/kernel CPU counters, outer invocation wall time and peak committed byte
 A completed preparation is recorded as `prepared` and establishes no runtime timing or browser acceptance.
 Freeze its actual `prepared-pins.json` values in a subsequent immutable producer/consumer manifest before running complete browser collection.
 
-The same opt-in hosted job and `Performance-Inputs` producer/consumer scheme accept `strata-paired-browser-ci-v1` inputs through the [shared browser controller](../../gradle/performance/paired-browser.py).
+**Collecting the browser comparison**
+
+Submit `strata-paired-browser-ci-v1` inputs through the [shared browser controller](../../gradle/performance/paired-browser.py) using the same hosted job and `Performance-Inputs` producer and consumer.
 The final consumer contains no performance data files; by default its candidate source must match the exact execution head.
 An explicit manual immutable manifest may separately pin `driver_source` with an exact commit `ref` and `tree`, using the same complete source, ancestor, index and live-byte guards as paired JVM collection.
 This keeps the prepared baseline/candidate application, fixture, collector and Java pins bound to their original sources while the independently pinned shared execution driver runs the collection.
 Automatic PR selection cannot override candidate identity through this field; changed driver or subject sources fail before collection and are rechecked around every owned phase.
-The manifest binds all three source trees, permits differences only in explicitly declared Web production files, and pins immutable inputs, both Java roles, the linked testkit JS artifact and each actual application bundle.
+The manifest pins all three source trees, immutable inputs, both Java roles, the linked testkit JS artifact and each application bundle.
+Only explicitly declared Kotlin production files under `runtime/web/src/jsMain/` or `runtime/web/src/webMain/` may differ.
+The paired browser comparison measures the JavaScript application, even when the changed source is shared with Wasm.
 Use the actual `jsJar.archiveFile` path for the collector, including its `.klib` extension when emitted; both variants must pin that same linked archive path.
 Existing `tools/web` adapters receive structured path arguments and retain their full compiled scenario inventories.
 Selection verifies each adapter pin against the materialized candidate source, and execution rechecks every frozen workspace before preparation as well as around collection.
@@ -1028,8 +1241,9 @@ An independently owned duplicate of that handle records its actual exit and rele
 Literal arguments use Windows argument quoting without a shell, and the inherited environment and standard streams retain the original helper contract.
 Browser collection starts after its Gradle preparation has closed.
 
-Each declared collection retains Chromium, Firefox and WebKit, both compiled themes, 30 warmups, 60 samples and three independent browser invocations per engine and side.
-The standard matrix has 300 rows and 18 total measured browser invocations; an additional complete fixture collection adds its full rows and another 18 invocations.
+Each collection runs Chromium, Firefox and WebKit with both compiled themes, 30 warmups, 60 samples and three independent browser invocations per engine and side.
+The standard matrix has 300 rows and 18 measured browser invocations.
+Each additional fixture collection adds all its rows and another 18 invocations.
 The shipped collector verifies actual loaded application bytes and compiled inventories; the [shared comparison processor](../../performance-testkit/src/jsMain/resources/browser-performance-reports.mjs) independently revalidates complete B3/C3 rows, invocation identities, browser versions, collector/driver/bundle/input bytes and operation scopes.
 All ten operation-wall and action-to-animation-frame distribution metrics retain their independent per-run values, medians, absolute deltas and nullable zero-baseline ratios.
 Adverse rows remain visible, and native work counts retain their separate untimed scope.

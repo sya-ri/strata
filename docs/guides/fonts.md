@@ -1,14 +1,193 @@
-# Font resources for offline rendering
+# Load and test offline fonts
 
-Use a detached font snapshot when an offline tool needs to render text from Minecraft resources or a custom resource pack.
-Ordinary application screens select a font identifier through [Text or an editor](text.md#selecting-a-font); the installed Fabric runtime supplies their font environment.
-This guide explains how an offline caller supplies that environment without launching Minecraft or creating a graphics context.
+On Fabric, the installed runtime supplies the fonts.
+[Select a font on the text or editor](text.md#selecting-a-font) to use one in a screen.
+
+A JVM tool can inspect a resource pack without starting Minecraft.
+You can [check how a broken override affects a family](#check-a-pack-override-without-native-libraries) with two JSON documents or [measure a bitmap glyph](#render-a-bitmap-font-on-a-screen) with an image generated in memory.
+With the target's assets on hand, you can [load the resource stack from disk](#loading-an-offline-resource-stack).
+
+## Choose modules and a profile
+
+| Goal | What you need |
+| --- | --- |
+| Check which font families loaded and why a pack failed | `runtime:minecraft` and Gson |
+| Inspect an individual glyph | A snapshot and a [font engine](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-engine/index.html) with a [CPU backend](https://gh.s7a.dev/strata/runtime/minecraft-fonts-lwjgl/dev.s7a.strata.runtime.minecraft.font.lwjgl/-lwjgl-minecraft-font-backend-factory/index.html) such as `runtime:minecraft-fonts-lwjgl` |
+| Check text on a screen | A complete Minecraft UI profile, a backend for resource fonts and `runtime:headless` to turn drawing commands into pixels |
+| Test a button without font resources | The [headless ASCII fixture](headless.md#press-a-button-and-check-the-next-frame), which needs no native font libraries |
+
+A snapshot holds the resolved font families, provider settings and resource bytes.
+You can load it once and share it across hosts and threads.
+Each host opens its own backend on its owner thread.
+
+## Check a pack override without native libraries
+
+The [Kotlin/JVM and JUnit Jupiter setup](headless.md#check-a-layout-at-two-times-scale) works for this test without the headless dependency.
+Replace `<strata-version>` and `<gson-version>` with the Strata and Gson versions for your target.
+The [documentation build](../../integration/docs/build.gradle.kts) uses a compatible set from the [version catalog](../../gradle/libs.versions.toml).
+
+```kotlin
+dependencies {
+    testImplementation("dev.s7a.strata:strata-runtime-minecraft:<strata-version>")
+    testRuntimeOnly("com.google.code.gson:gson:<gson-version>")
+}
+```
+
+Save this as `src/test/kotlin/FontSnapshotTest.kt`.
+The base pack defines `example:route` with a `space` provider that advances the cursor without drawing ink.
+A higher-priority pack supplies an incomplete JSON document at the same path.
+
+```kotlin
+import dev.s7a.strata.resource.ResourceId
+import dev.s7a.strata.runtime.minecraft.font.MinecraftFontCompatibility
+import dev.s7a.strata.runtime.minecraft.font.MinecraftFontDiagnostic
+import dev.s7a.strata.runtime.minecraft.font.MinecraftFontSnapshot
+import dev.s7a.strata.runtime.minecraft.font.MinecraftMemoryFontAssetSource
+import dev.s7a.strata.runtime.minecraft.font.MinecraftTrueTypeRasterizer
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/** Checks which font survives a broken override and identifies the offending pack. */
+internal class FontSnapshotTest {
+    @Test
+    fun skipsMalformedOverride() {
+        val path = "assets/example/font/route.json"
+        val valid = """{"providers":[{"type":"space","advances":{"A":7}}]}"""
+        val base = MinecraftMemoryFontAssetSource("base", mapOf(path to valid.encodeToByteArray()))
+        val custom = MinecraftMemoryFontAssetSource("custom", mapOf(path to "{".encodeToByteArray()))
+        val snapshot = MinecraftFontSnapshot.load(
+            listOf(base, custom),
+            MinecraftFontCompatibility(MinecraftTrueTypeRasterizer.FreeType, packFormat = 0),
+        )
+
+        assertEquals(setOf(ResourceId("example", "route")), snapshot.fontIds)
+        val failure = snapshot.diagnostics.single()
+        assertEquals(MinecraftFontDiagnostic.Kind.MalformedDocument, failure.kind)
+        assertEquals("custom", failure.source)
+    }
+}
+```
+
+Run `./gradlew test --tests FontSnapshotTest`.
+The loader skips the malformed document and keeps the lower-priority family.
+The example uses `packFormat = 0` for synthetic packs without overlays.
+Loading JSON records the rasterizer choice without opening FreeType.
+
+## Supply resources and native dependencies
+
+For a real pack, supply the exact target's [compatibility settings](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-compatibility/index.html), including its pack format, overlay and provider support, and TrueType rasterizer.
+Fabric selects these settings automatically, but offline tools must specify them.
+Use [font options](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-options/index.html) to capture forced Unicode, Japanese variants and fallback paragraph direction.
+
+The bitmap test needs these dependencies in addition to the previous ones.
+Include `strata-runtime-headless` only once.
+The [documentation build](../../integration/docs/build.gradle.kts) lists compatible library versions.
+Choose the `<native-classifier>` for your JVM's operating system and architecture, such as `natives-linux` on Linux x86-64.
+
+```kotlin
+dependencies {
+    testImplementation("dev.s7a.strata:strata-runtime-headless:<strata-version>")
+    testImplementation("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:<strata-version>")
+    testRuntimeOnly("com.ibm.icu:icu4j:<icu-version>")
+    for (binding in listOf("lwjgl", "lwjgl-stb", "lwjgl-freetype")) {
+        testRuntimeOnly("org.lwjgl:$binding:<lwjgl-version>")
+        testRuntimeOnly("org.lwjgl:$binding:<lwjgl-version>:<native-classifier>")
+    }
+}
+
+tasks.test {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+```
+
+Fabric uses the libraries supplied by the game.
+An offline tool supplies the Java bindings and native libraries itself.
+Check the [backend verification matrix](../../runtime/minecraft-fonts-lwjgl/verification.gradle.kts) when targeting another release.
+Run incompatible native library generations in separate JVMs.
+
+## Render a bitmap font on a screen
+
+Copy the test-only [`MinecraftProfileFixture.kt`](../../runtime/minecraft/src/test/kotlin/dev/s7a/strata/runtime/minecraft/MinecraftProfileFixture.kt) from the matching checkout into `src/test/kotlin`, keeping its package declaration.
+It supplies the widget textures required for a complete profile.
+Save the test below as `src/test/kotlin/BitmapFontTest.kt`.
+
+The test makes an eight-by-eight PNG with a three-pixel white stripe on its left edge.
+Its font document maps the letter **A** to the whole image.
+A shadowless `Text` draws **AA** so you can measure where the next glyph starts.
+
+```kotlin
+import dev.s7a.strata.component.Text
+import dev.s7a.strata.component.TextStyle
+import dev.s7a.strata.geometry.IntRect
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.render.ArgbColor
+import dev.s7a.strata.resource.ResourceId
+import dev.s7a.strata.runtime.headless.rasterizeHeadless
+import dev.s7a.strata.runtime.minecraft.MinecraftProfileFixture
+import dev.s7a.strata.runtime.minecraft.createMinecraftUiHost
+import dev.s7a.strata.runtime.minecraft.font.MinecraftFontCompatibility
+import dev.s7a.strata.runtime.minecraft.font.MinecraftFontSnapshot
+import dev.s7a.strata.runtime.minecraft.font.MinecraftMemoryFontAssetSource
+import dev.s7a.strata.runtime.minecraft.font.MinecraftTrueTypeRasterizer
+import dev.s7a.strata.runtime.minecraft.font.lwjgl.LwjglMinecraftFontBackendFactory
+import dev.s7a.strata.runtime.render.DrawCommand
+import dev.s7a.strata.spi.InternalStrataRuntimeApi
+import dev.s7a.strata.ui.UiDefinition
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** Checks the ink and advance of a custom glyph on a headless screen. */
+internal class BitmapFontTest {
+    @Test
+    @OptIn(InternalStrataRuntimeApi::class)
+    fun drawsTwoStripes() {
+        val white = 0xFFFFFFFF.toInt()
+        val stripe = DrawCommand.FillRectangle(IntRect(0, 0, 3, 8), ArgbColor(white))
+        val sheet = rasterizeHeadless(listOf(stripe), IntSize(8, 8)).encodePng()
+        val document = """
+            {"providers":[{"type":"bitmap","file":"example:mark.png",
+                           "height":8,"ascent":7,"chars":["A"]}]}
+        """.trimIndent()
+        val pack = MinecraftMemoryFontAssetSource(
+            "marks",
+            mapOf(
+                "assets/example/font/route.json" to document.encodeToByteArray(),
+                "assets/example/textures/mark.png" to sheet,
+            ),
+        )
+        val snapshot = MinecraftFontSnapshot.load(
+            listOf(pack),
+            MinecraftFontCompatibility(MinecraftTrueTypeRasterizer.FreeType, packFormat = 0),
+        )
+        assertTrue(snapshot.diagnostics.isEmpty()) { snapshot.diagnostics.toString() }
+        val profile = MinecraftProfileFixture.create(fontSnapshot = snapshot)
+        val screen = UiDefinition("Marks") {
+            Text("AA", font = ResourceId("example", "route"), style = TextStyle.Normal.copy(shadow = null))
+        }
+        val viewport = IntSize(16, 12)
+        createMinecraftUiHost(screen, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
+            host.attach()
+            val image = rasterizeHeadless(host.frame(viewport).drawCommands, viewport)
+            val expected = listOf(white, white, white, 0, white, white, white, 0)
+            assertEquals(expected, List(8) { x -> image.argbAt(x, 0) })
+        }
+    }
+}
+```
+
+Run `./gradlew test --tests BitmapFontTest`.
+The first row starts with two copies of the same pattern, three white pixels followed by one transparent pixel.
+The cursor advances four pixels even though the source image is eight pixels wide.
+The family name `example:route` comes from the JSON path, while `example:mark.png` resolves under `textures/`.
+A custom-only pack can supply this screen without a default font.
 
 ## Loading an offline resource stack
 
-The compiled example below combines already-downloaded indexed assets, a client JAR, and a higher-priority custom pack.
-Supply sources from lowest to highest priority and keep their files stable until loading returns.
-The result is independent of later input-file changes.
+Use this [compiled helper](../../integration/docs/src/main/kotlin/dev/s7a/strata/integration/docs/FontResourceExample.kt) to replace the in-memory pack with real files.
+Supply the asset-index JSON, its downloaded objects directory, the client JAR and the root of a custom pack containing `assets/`.
+The list runs from lowest to highest priority, so the custom pack takes precedence.
+Keep files stable until loading returns.
 
 ```kotlin
 import dev.s7a.strata.runtime.minecraft.font.MinecraftArchiveFontAssetSource
@@ -47,79 +226,63 @@ internal fun loadFonts(
     )
 ```
 
-## Choose modules and a profile
-
-| Module | Role in an offline tool |
-| --- | --- |
-| `runtime:minecraft` | Loads resource stacks and provides detached font snapshots and profile-backed text. |
-| `runtime:minecraft-fonts-lwjgl` | Supplies CPU image decoding, native TrueType rasterization, and text ordering. |
-| `runtime:headless` | Converts portable drawing commands into images and PNG output. |
-
-Install the snapshot through `fonts(snapshot)` in an otherwise complete Minecraft profile; GUI images and other profile assets are still required.
-When validating a resource pack at runtime, use `createMinecraftUiProfileOrNull` before replacing the current host.
-A missing, duplicate or incompatible asset declaration returns null, so the previous profile can stay in use.
-Use `createMinecraftUiProfile` for detailed validation errors when testing packaged assets.
-Both builders propagate failures from your own loaders and callbacks.
-A resource-font profile uses a backend factory when creating its host.
-The finite ASCII profile is a separate option that does not initialize native font libraries, and a profile cannot combine the two font formats.
-See the profile builder's [fonts method](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft/-minecraft-ui-profile-builder/fonts.html) and the [LWJGL backend factory](https://gh.s7a.dev/strata/runtime/minecraft-fonts-lwjgl/dev.s7a.strata.runtime.minecraft.font.lwjgl/-lwjgl-minecraft-font-backend-factory/index.html) for exact declarations.
-
-A snapshot can be shared across hosts and threads because it retains detached resources rather than streams or native faces.
-Each host owns its backend and closes it on the host thread during terminal cleanup; temporary detachment keeps that ownership available for reattachment.
-A directly opened [font engine](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-engine/index.html) must be closed by its caller.
-To apply resource-pack or language-option changes, create a new snapshot, profile, and host.
-
-## Supply resources and native dependencies
-
-Built-in sources read directories, ZIP or JAR archives, indexed asset stores, and immutable in-memory files.
-They do not download resources or extract archives to disk.
-Directory and indexed-object reads reject paths and symbolic links that escape their selected root.
-Standard Minecraft assets and downloaded packs remain caller-supplied inputs; Strata does not redistribute them.
-
-Choose compatibility for the exact target resource and rendering environment, and capture the desired font and language options when loading.
-The Fabric adapter makes that choice at its compiled game boundary; an offline caller must supply it explicitly rather than infer it from the operating system or a neighboring game version.
-The [compatibility type](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-compatibility/index.html) and [font options](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-options/index.html) document individual settings.
-The [backend verification matrix](../../runtime/minecraft-fonts-lwjgl/verification.gradle.kts) records the tested capability and dependency combinations.
-
-Fabric uses the LWJGL, ICU, and Gson libraries supplied by its game release.
-An offline application supplies matching Java libraries and the native classifier for its operating system and architecture; the CPU backend does not bundle another copy.
-Use the [version catalog](../../gradle/libs.versions.toml) and verification matrix for those dependencies.
-Do not mix native library generations in one process; the repository verifies incompatible combinations in separate JVMs.
-See [font verification](../development/font-verification.md#run-the-checks) for running those checks and [adapter development](../development/minecraft-versions.md) for establishing a target boundary.
+The built-in sources read files locally and close their streams before returning.
+They neither download missing objects nor extract archives to disk.
+Directory and indexed-object reads reject paths and symbolic links that escape the selected root.
+Changes to the original files leave existing snapshots unchanged.
 
 ## Handle missing or rejected resources
 
-The loader supports standard bitmap, space, reference, Unihex, and TrueType font providers.
-It does not execute Mod-defined provider code, custom shaders, operating-system fonts, or an additional emoji renderer.
-Translation-key resolution remains the caller's responsibility.
+Check `snapshot.fontIds` for the family and read `snapshot.diagnostics`.
+Use each diagnostic's `kind` to decide what to fix and its `source`, `font` and `message` to locate the input.
 
-Inspect the snapshot's diagnostics when a document, resource, or provider cannot be used.
-Malformed documents and unresolved bundles can leave fonts unavailable, and unknown font IDs produce missing glyphs rather than silently selecting the default font.
-A custom-only snapshot does not require a default font.
-A load can also fail outright on source enumeration or fatal backend errors.
-The [snapshot loading contract](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-snapshot/-companion/load.html) defines recovery and failure behavior.
+| Symptom | Next check |
+| --- | --- |
+| `PackMetadataFailure` | Inspect the source's `pack.mcmeta` and the overlay rules for the target. |
+| `MalformedDocument` | Check the font JSON and its path. A lower-priority definition may still supply the family. |
+| `ProviderLoadFailure` | Check the provider's file, format and resource limits. A failed provider can invalidate the whole family. |
+| `MissingReference` or `CyclicReference` | Follow each referenced font ID to its document and remove missing links or cycles. |
+| The family loaded but a glyph is missing | Verify the exact font ID, provider filters and code point. The resource engine uses the missing glyph for an unknown family. |
+
+Some failures appear only when the engine first prepares the providers.
+Open `MinecraftFontEngine(snapshot, LwjglMinecraftFontBackendFactory)` with `use`, request `engine.glyph(font, 'A'.code)` and inspect `engine.diagnostics` afterward.
+Keep engine access and cleanup on its creating thread.
+Source enumeration and fatal backend errors can throw directly.
+See the [loading contract](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-snapshot/-companion/load.html) for recovery rules.
+
+The loader supports bitmap, space, reference, Unihex and TrueType providers.
+It does not execute Mod-defined providers, load operating-system fonts, run custom shaders or add an emoji renderer.
+Resolve translation keys in the caller.
 
 ## Bound resource loading
 
-`MinecraftFontLoadLimits` bounds input size, expansion, record counts, and decoded image payloads.
-Keep the defaults unless the tool needs a deliberate tighter or larger budget, and pass the same policy to source constructors that read input before snapshot loading, as the example does.
-The [limits reference](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-load-limits/index.html) contains the individual ceilings and defaults.
-These are payload and work budgets, not a total JVM or native-memory limit.
+Keep the default [`MinecraftFontLoadLimits`](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-font-load-limits/index.html) unless you have a specific input, expansion, record or decoded-image budget.
+Apply the same policy to constructors that read data before `load`, such as the indexed source in the helper.
+Review diagnostics before increasing a limit.
+A larger raster cache cannot admit a rejected provider.
 
-Inspect load diagnostics for policy rejections before increasing a limit.
-A larger input budget can increase allocation and repeated decoding; raster-cache size does not change which providers are accepted.
-Custom sources and decoders remain responsible for allocations they perform before returning data to Strata.
-The [bounded source](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-asset-source/index.html) and [bounded backend](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-backend/index.html) contracts define allocation ownership and callback rules for implementers.
+The limits bound payloads and work, leaving JVM overhead and native memory outside that budget.
+Custom [sources](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-asset-source/index.html) and [backends](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-bounded-font-backend/index.html) must bound their own allocations before returning data.
 
 ## Numeric provider settings
 
-Unusual font settings can affect metrics as well as pixels, including missing-glyph fallback when a raster exceeds the native atlas.
-Signed and zero TrueType settings follow the selected native provider, while non-finite settings and unsafe native operations are rejected.
-Consult [TrueType settings](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-true-type-settings/index.html) and the compatibility reference above for their individual contracts.
-The [numeric font gate](../development/font-verification.md#numeric-provider-evidence) covers atlas rejection, signed and non-finite derived metrics, and target-specific preparation behavior.
+When spacing changes or a glyph disappears, check the raster dimensions and the target's [TrueType settings](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft.font/-minecraft-true-type-settings/index.html).
+An oversized raster can trigger missing-glyph fallback and affect the advance.
+The selected native provider determines how signed and zero settings behave.
+Non-finite settings and unsafe native operations are rejected.
+See [numeric provider evidence](../development/font-verification.md#numeric-provider-evidence) for target-specific metrics and atlas handling.
 
 ## Rendering and verification
 
-Use [headless rendering](headless.md) to consume a completed profile in an offline tool.
-The [rendering contract](../development/rendering.md#headless-rasterization) owns sampling and blending, and [font-cache performance](../development/performance.md#resource-font-caches) owns reuse, bounds, and release.
-A portable image match alone does not establish equality with Minecraft's native renderer; the [font acceptance gate](../development/font-verification.md#acceptance-evidence) defines the required independent evidence.
+For a production tool, replace the test fixture with `createMinecraftUiProfile` and call [`fonts(snapshot)`](https://gh.s7a.dev/strata/runtime/minecraft/dev.s7a.strata.runtime.minecraft/-minecraft-ui-profile-builder/fonts.html) alongside the required GUI assets.
+Choose either resource fonts or the printable-ASCII glyph table for each profile.
+Use `createMinecraftUiProfileOrNull` to keep the previous host when asset declarations are missing, duplicated or incompatible.
+Both builders propagate exceptions from your own loaders and callbacks.
+
+To change packs or language options, load a new snapshot and build a new profile and host.
+Temporary detachment retains the existing backend for reattachment.
+Closing the host on its owner thread releases that backend.
+See [font caches](../development/performance.md#resource-font-caches) for the lifetime of decoded images and faces.
+
+Use [headless rendering](headless.md#inspect-the-result) to inspect a frame or save it as a PNG.
+For a comparison with Minecraft's renderer, follow the [independent font verification procedure](../development/font-verification.md#acceptance-evidence).

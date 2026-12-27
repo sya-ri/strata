@@ -4,16 +4,13 @@
 
 ## Sharing custom components
 
-Start with a `UiScope` composition of existing primitives; being application-specific does not itself require a retained primitive, wire registration, or a client Mod.
-When several consumers need the component or a remote extension needs a shared contract, put that reusable code in a shared component module as the default.
-A JVM-only shared module is sufficient for Mod/Paper/Velocity reuse; add Kotlin Multiplatform JVM and JS targets when the same declarations need a Web preview.
-Keep host opening code, player/service access, client resources, and target-specific rendering in their consumers.
-Without cross-project reuse, an ordinary composition can remain in the application's existing module.
+A `UiScope` function built from existing controls can stay in the application.
+If several Mod or plugin projects reuse it, a shared JVM module is enough.
+Add Kotlin Multiplatform JVM and JS targets for a Web preview.
+Keep platform opening code, player and service access, client resources and native rendering in their host projects.
 
-For a remote primitive, share the type identifiers, immutable property/event types, and codecs where possible.
-If repository, release, or dependency constraints prevent a shared module, independent implementations are valid; the required agreement in the table below is sufficient for protocol interoperability.
-Do not turn source sharing, an identical artifact, or a common implementation class into an admission requirement.
-The following wire contracts must agree even when the endpoint implementations live in different projects:
+For a remote primitive, share type IDs, immutable property and event types and codecs when practical.
+Separate implementations can interoperate if both endpoints agree on the following contracts.
 
 | Surface | Required agreement | Implementation ownership |
 | --- | --- | --- |
@@ -23,8 +20,8 @@ The following wire contracts must agree even when the endpoint implementations l
 | Input policy | Declared event variants, key/button filters, propagation, and capture contracts. | Immediate behavior runs on the client; authenticated business handlers run on the host. |
 | Assets and native renderer references | Referenced resource IDs and required renderer schema capabilities. | Client installation supplies the actual assets/renderers. |
 
-Identical source, class names, module layouts, codec implementations, or business-handler code on both endpoints are not required.
-Local-only Element/Node extensions retain their registration-free contract.
+Each endpoint can use its own classes, module layout, codecs and handlers as long as the wire contracts match.
+Local-only `Element` and `Node` extensions require no registration.
 For Web/Headless previews, reuse the application's definition factory with deterministic sample data; do not maintain a second preview-only component tree.
 Target-specific component adapters may differ while preserving the property/action contract; report missing rendering or input capabilities.
 
@@ -36,8 +33,13 @@ A custom retained component or modifier used remotely must provide a typed decla
 Read the [declaration projection SPI](https://github.com/sya-ri/strata/blob/master/docs/reference/declaration-projection.md) for `DeclarationProjection`, `ProjectionType`, detached properties, `ProjectionAction`, and `ProjectionBinding`.
 Transfer properties and typed action endpoints, keeping application models, functions, and native handles on their owning host.
 
-Choose a namespaced type ID and schema version, register it through `Strata.register` or `Strata.register` before negotiation, and install matching decoders/factories in `FabricRemoteScreens.registry` before its first connection freezes registration.
-Changed wire schemas require a new version; existing connections must reconnect to negotiate newly registered types.
+Choose a namespaced type ID and a schema version. Register the type on the host before negotiation.
+
+- Paper, Folia and Velocity plugins call `Strata.register(ownerPlugin, projectionType)` from the corresponding platform API.
+- A Fabric server Mod calls `Strata.register(server, ownerMod, projectionType)`.
+- On the client, install matching decoders and factories in `FabricRemoteScreens.registry` before the first connection freezes registration.
+
+Bump the version when the wire schema changes. Existing clients must reconnect to negotiate newly registered types.
 Missing projections or client capabilities reject the whole screen explicitly.
 Follow the [extension and ownership contract](https://github.com/sya-ri/strata/blob/master/docs/reference/remote-protocol.md#extensions-and-ownership) for `RemoteRegistry.element`, `modifier`, `statefulModifier`, and release of retained client resources.
 The [compiled external extension](https://github.com/sya-ri/strata/blob/master/examples/paper/src/shared/kotlin/dev/s7a/strata/examples/paper/DemoRemoteExtensions.kt) demonstrates a custom primitive and active modifier; its [round-trip and rejection tests](https://github.com/sya-ri/strata/blob/master/examples/paper/src/test/kotlin/dev/s7a/strata/examples/paper/ExternalProjectionTest.kt) exercise the public contracts.

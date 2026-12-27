@@ -1,63 +1,86 @@
 # Strata documentation
 
-Strata lets applications describe Minecraft interfaces with reusable components and caller-owned state.
-Use these guides to build a screen, the references to extend the public contracts, and the development documents to change Strata itself.
-For installation and a complete opening example, start with the [project README](../README.md).
+The [counter tutorial](tutorials/first-interface.md) runs in a browser.
+For a Minecraft project, [install Strata](guides/installation.md) and open the [game menu](../README.md#open-a-screen).
 
-These pages follow the development branch.
-For published artifacts, use the documentation at the matching [release tag](https://github.com/sya-ri/strata/releases); a feature documented here may require building the current sources.
+These pages track the development branch.
+For a released build, use the matching Git tag and [release notes](../CHANGELOG.md).
+
+## Choose a host
+
+The host runs the code that handles player actions and updates the screen state.
+In Minecraft, the [player's client](guides/installation.md#prepare-the-client) always needs Strata, even when a server plugin handles every click.
+
+| Host | Example |
+| --- | --- |
+| Fabric client | [Open a local screen](guides/screens-and-state.md#open-on-the-local-client), [place a HUD](guides/screens-and-state.md#categorize-screens-and-place-huds) or [attach a panel to an entity](guides/world-displays.md) |
+| Fabric server | [Run a counter on the server thread](guides/fabric-server.md#definitions-and-ownership) |
+| Paper or Folia | [Open a screen from a plugin command](guides/paper.md#try-the-example-plugin) |
+| Velocity | [Handle player input on a proxy](guides/velocity.md#try-the-example-plugin) |
+| Browser | [Choose Kotlin/JS or Kotlin/Wasm](guides/web.md#choose-a-browser-target), [mount a counter](guides/web.md#mount-and-update) or try the [live demos](https://gh.s7a.dev/strata/demos/) |
+| Headless JVM | [Check a layout](guides/headless.md#check-a-layout-at-two-times-scale) or [test a button press](guides/headless.md#press-a-button-and-check-the-next-frame) |
 
 ## Build an interface
 
-| Read | Use it to |
-| --- | --- |
-| [Screens and state](guides/screens-and-state.md) | Declare a UI, switch Screen/HUD presentation, control input, own state, and connect resources. |
-| [World displays](guides/screens-and-state.md#place-a-ui-in-the-world) | Anchor Fabric panels to coordinates or moving entities, update their style and enable crosshair input. |
-| [Screen design](guides/screen-design.md) | Choose a visual reference, separate window and host backgrounds, and review the rendered result. |
-| [Fabric server screens](guides/fabric-server.md) | Open server-owned interfaces from dedicated and integrated Fabric servers. |
-| [Paper and Folia screens](guides/paper.md) | Install the server plugin, open player screens, and register matching client extensions. |
-| [Velocity screens](guides/velocity.md) | Own screens on a proxy, queue UI state changes, and coexist with Paper backends. |
-| [Layout](guides/layout.md) | Choose containers and control spacing, sizing, wrapping, alignment, and responsive panels. |
-| [Modifiers](guides/modifiers.md) | Add sizing, backgrounds, input, focus, and parent-scope behavior. |
-| [Authoring checks](guides/authoring-checks.md) | Install opt-in Detekt checks and understand each rule's examples and limits. |
-| [Text and editing](guides/text.md) | Display labels, edit single-line or multiline values, and select fonts. |
-| [Font resources](guides/fonts.md) | Load resource fonts for offline rendering and configure their public limits. |
-| [Canvas](guides/canvas.md) | Embed external CPU images or native drawing output. |
-| [Tiled images](guides/tiled-images.md) | Connect tile sources, navigation state, and content-position overlays. |
-| [Headless rendering](guides/headless.md) | Render and inspect portable UI output without opening Minecraft. |
-| [Browser runtime](guides/web.md) | Share definitions, prepare browser resources, retain editing and navigation state, and verify browser input. |
+The [waypoint editor](guides/screens-and-state.md) keeps a draft while the player types.
+In the [player list](readme-demo/README.md), the Invite buttons line up even when the names and roles vary in length.
 
-Browse the [component overview](reference/components.md) for images and compiled examples in one place.
-The [complete screen examples](examples/screens.md) show how those components work together.
-The [interactive web demos](https://gh.s7a.dev/strata/demos/) let you try state changes, progress, and keyed reordering in a browser.
-The [animated README demo](readme-demo/README.md) follows a fixed player list from natural sizing through width, weight, and linked scrolling.
+- [Screen design](guides/screen-design.md)
+- [Component catalog](reference/components.md)
+- [Complete screen examples](examples/screens.md)
 
-## Look up a contract
+### Layout and input
 
-- [Dokka API reference](https://gh.s7a.dev/strata/) contains declarations, signatures, and KDoc.
-- [Runtime compatibility](reference/compatibility.md) lists the supported targets, artifacts, and Java requirements.
-- [Layout contract](reference/layout.md) defines measurement, wrapping, weight allocation, and integer placement.
-- [Element SPI](reference/element-spi.md) describes custom primitives, retained phases, and ownership.
-- [Modifier SPI](reference/modifier-spi.md) describes active modifier nodes and typed parent data.
-- [Declaration projection](reference/declaration-projection.md) defines optional typed properties, remote action bindings, and retained resource projection.
-- [Platform events](reference/platform-events.md) defines Paper and Velocity client readiness and applied UI lifecycle notifications.
-- [Remote protocol](reference/remote-protocol.md) defines negotiation, atomic updates, input ordering, resource bounds, and extension ownership.
-- [External state sources](reference/state-sources.md) specifies revisioned observation across threads.
+- [Keep a button visible beside a long name](guides/layout.md#keep-a-button-visible-beside-a-long-name), [wrap controls](guides/layout.md#flowrow-wrapping) or [center a panel](guides/layout.md#center-a-responsive-panel).
+- [Handle button presses](guides/modifiers.md#activation) and [selection changes](guides/modifiers.md#typed-component-actions).
+- [Set keyboard focus](guides/modifiers.md#keyboard-focus-and-text-input) or [capture the pointer during a drag](guides/modifiers.md#pointer-input-and-capture).
+- [Connect a scrollbar](guides/scrolling.md) or [size a virtual list](guides/scrolling.md#size-a-virtual-list).
+
+### State and content
+
+- [Keep a control's state](guides/screens-and-state.md#own-component-state) and [update part of a form](guides/screens-and-state.md#observe-changing-regions).
+- [Validate a draft](guides/text.md#check-a-value-before-displaying-it), [edit a multiline document](guides/text.md#multiline-editing) or [test a font override](guides/fonts.md#check-a-pack-override-without-native-libraries).
+- [Display a CPU image](guides/canvas.md#cpu-sources) or [draw map tiles and a marker](guides/tiled-images.md#draw-two-tiles-and-a-marker).
+- [Bind slots](guides/screens-and-state.md#connect-minecraft-resources) to an open container as in the [inventory example](examples/screens.md#screen-inventory).
+
+[How screens update](explanation/how-screens-update.md) explains why a click can see newer text than a label and how row keys preserve state.
+
+### Development tools
+
+- [Install the Detekt checks](guides/authoring-checks.md#installation) or [look up a diagnostic](guides/authoring-checks.md#rules-at-a-glance).
+- [Install the Strata skill](guides/installation.md#install-the-authoring-skill) for an AI editor or [read its instructions](../skills/strata/SKILL.md).
+
+## Reference
+
+- [API signatures and KDoc](https://gh.s7a.dev/strata/)
+- [Minecraft versions, artifacts and Java requirements](reference/compatibility.md)
+- [Layout and measurement](reference/layout.md)
+- [Element and Node SPI](reference/element-spi.md)
+- [Modifier SPI](reference/modifier-spi.md)
+- [External state sources and threading](reference/state-sources.md)
+- [Platform events](reference/platform-events.md)
+- [Browser controls, input and resource limits](reference/web.md)
+- [Declaration projection](reference/declaration-projection.md)
+- [Remote protocol](reference/remote-protocol.md)
 
 ## Changelog
 
-See the [changelog](../CHANGELOG.md) for release summaries and links to detailed changes and upgrade notes.
-See the [deprecation list](../DEPRECATION.md) for API migration examples and removal schedules.
+The [changelog](../CHANGELOG.md) links to upgrade instructions for each release.
+The [deprecation list](../DEPRECATION.md) gives replacements and planned removal versions for old entry points.
 
 ## Develop Strata
 
-Start with [Contributing](../CONTRIBUTING.md) and the [architecture](development/architecture.md).
-Use [build and verification](development/build.md) for local commands, [CI](development/ci.md) for workflow ownership, [release](development/release.md) for publication, and [documentation maintenance](development/documentation.md) for generated content.
-Runtime contributors should also read [UI sessions](development/ui-sessions.md), [rendering](development/rendering.md), [performance](development/performance.md), and [font verification](development/font-verification.md).
-Use [measurement boundaries](development/render-monitoring.md) to keep verification outside production processing and the [independent screen exercise](development/skill-forward-evaluation.md) to maintain the skill's authoring guidance.
-Use the [performance testkit](development/performance-testkit.md) to share measurement and evidence contracts with downstream applications.
-Follow [Minecraft adapter development](development/minecraft-versions.md) when changing version support.
-The generated [shared-source matrix](development/minecraft-shared-sources.md) shows which shared runtime sources each Minecraft version compiles.
+[Contributing](../CONTRIBUTING.md) covers local setup and the [repository rules](../AGENTS.md).
+The [architecture guide](development/architecture.md) describes how the UI definitions, retained engine and platform adapters fit together.
 
-The [publication introductions](publication/dokka-module.md) and the [Modrinth](publication/modrinth-project.md), [CurseForge](publication/curseforge-project.md), and [Hangar](publication/hangar-project.md) bodies serve their respective distribution surfaces.
-They are maintained through the [documentation ownership rules](development/documentation.md#documentation-ownership).
+| Area | Developer guides |
+| --- | --- |
+| Build and test | [Local checks](development/build.md), [CI selection](development/ci.md#changes-and-job-selection) |
+| Runtime | [UI sessions](development/ui-sessions.md), [rendering](development/rendering.md), [font verification](development/font-verification.md) |
+| Minecraft support | [Adapter development](development/minecraft-versions.md), [shared-source matrix](development/minecraft-shared-sources.md) |
+| Performance | [Performance testkit](development/performance-testkit.md), [measurement boundaries](development/render-monitoring.md), [cache and benchmark criteria](development/performance.md) |
+| Documentation | [Maintaining examples and generated pages](development/documentation.md), [testing the Strata skill](development/skill-forward-evaluation.md) |
+| Releases | [Release procedure](development/release.md), [Pages deployment](development/release.md#pages-artifacts-and-deployment) |
+
+[Dokka](publication/dokka-module.md) uses a hand-written introduction.
+The [Modrinth](publication/modrinth-project.md), [CurseForge](publication/curseforge-project.md) and [Hangar](publication/hangar-project.md) descriptions come from [templates and compiled examples](development/documentation.md#compiled-examples-and-public-skill).

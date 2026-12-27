@@ -1,7 +1,7 @@
 package dev.s7a.strata.integration.docs
 
 /**
- * Shares the Fabric dependency example across the README, authoring skill and distribution pages.
+ * Shares the Fabric dependency example across the installation guide, authoring skill and distribution pages.
  */
 internal object FabricDependencyMarkdown {
     /**

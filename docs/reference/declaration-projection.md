@@ -1,45 +1,53 @@
 # Declaration projection
 
-Declaration projection describes a retained screen as detached typed properties and server-owned action endpoints.
-It is an optional extension of the [Element SPI](element-spi.md) and [Modifier SPI](modifier-spi.md); local primitives and modifiers need no registration or projection implementation.
-The public SPI does not inspect concrete component classes.
+A remote client needs the properties of each element and modifier and a way to send actions back to the server.
+Declaration projection encodes those properties and assigns endpoints to the actions.
+Projection extends the [Element SPI](element-spi.md) and [Modifier SPI](modifier-spi.md) without inspecting concrete component classes.
+Local primitives and modifiers need neither projection nor registration.
+
+For the connection rules, see [extension registration and ownership](remote-protocol.md#extensions-and-ownership).
+The [platform events](platform-events.md) distinguish a negotiated connection from an applied UI.
 
 ## Descriptions and retained resources
 
 An `Element` or `ModifierElement` can provide a `DeclarationProjection<P>` with an exact `ProjectionType`, immutable local properties, and an encoder.
 `ProjectionType` combines a namespaced resource identifier with a positive schema version.
-Both endpoints must agree on that exact pair; changing a record or event schema requires a new version.
+Both endpoints must agree on the exact identifier and version.
+Changing a record or event schema requires a new version.
 `ProjectionValue` permits absent values, booleans, integers, finite reals, text, defensive byte snapshots, and ordered sequences.
 Application models, functions, class names, native handles, and executable code are not wire values.
 
-An attachment-owned resource can instead implement `DeclarationProjectionNode` on its component or modifier node.
-The runtime reads the retained projection after the shared source cutoff, giving it precedence over the immutable description's projection.
+If a resource belongs to a node attachment, the component or modifier node can implement `DeclarationProjectionNode`.
+After the shared source cutoff, the runtime reads that node's projection in preference to the one on its immutable description.
 `prepareDeclaration` may publish geometry implied by explicit viewport properties before dynamic rows are materialized.
 It must not measure, draw, mutate session state, or invoke business handlers.
-CPU Canvas uses its existing committed source binding; virtual lists use their existing bounded row generation and keyed reconciliation.
-No second resource subscription or alternate row model is created by the projection SPI.
+For example, CPU Canvas reads its committed source binding without a second subscription.
+Virtual lists use the same bounded row generation and keyed reconciliation as local lists.
 
 Modifier-owned root content is exposed through `RuntimeDeclaration.Modifier.content`, separately from a component's logical children.
 The remote tree links each auxiliary root to its owning modifier and applies the same identity, depth, size, and capability checks as ordinary descendants.
-Tooltip content uses the negotiated `strata:profile/tooltip_content` schema; the existing text-only schema and its wire representation remain supported.
-Explicit text decoration uses version 2 of `strata:profile/tooltip`; original text calls retain version 1, and component tooltips include the `decorated` flag in their content schema.
+Component tooltips require `strata:profile/tooltip_content` and include `decorated` in that schema.
+Existing text-only calls keep the version 1 wire format of `strata:profile/tooltip`.
+Specifying text decoration explicitly requires version 2.
 Auxiliary tooltip actions are disabled on the server, and hover timing and placement remain client-owned.
 
 ## Scoped actions and bindings
 
-The encoder receives a callback-lifetime `ProjectionScope`.
+The encoder can use `ProjectionScope` only during its callback.
 It can register a `ProjectionAction<T>`, project a `ProjectionBinding<T>`, encode unresolved text or immutable CPU images, and require a nested client capability.
-The scope must not escape or mutate authoritative state.
+Encoding must leave authoritative state unchanged.
 Runtime adapters validate negotiated bounds and types before transmitting a complete declaration.
 
 An action decoder validates external input before its typed handler can execute.
 The adapter associates endpoints with the authenticated connection, current retained owner, and declared action position.
-`inputEnabled` disables the declaration's own actions and its subtree's actions; it is checked again against the server's current declaration before dispatch.
+Setting `inputEnabled` to false disables actions on the declaration and its descendants.
+Before dispatch, the server checks that flag again on the current declaration.
 Synchronous input propagation, focus, and pointer capture remain client behavior and require a client-installed contract when they are application-specific.
 
 Bindings identify caller-owned state by referential identity, which is never serialized.
 The remote adapter owns source IDs, replacement generations, and edit acknowledgements while the authoritative value stays in the binding.
-Replacing a source retires its old ID; changing its value outside an accepted edit advances its replacement generation.
+Replacing a source retires its old ID.
+Changing the value outside an accepted edit advances its replacement generation.
 Client controls keep unacknowledged newer edits when older confirmations arrive and avoid assigning unchanged confirmed values to native editors.
 An explicit newer replacement generation overrides pending local edits.
 
@@ -56,4 +64,5 @@ Only the encoder's detached result belongs to the transport.
 
 The adapter performs authentication, sequence and generation checks, input decoding, and capability admission before calling the core's `dispatchAction` input boundary.
 A projection or handler failure follows ordinary session failure and cleanup behavior, releasing subscriptions, handlers, and resource bindings.
-Removing descriptions retires their action endpoints; terminal close releases the complete current projection and pending transfer ownership.
+When a description disappears, the adapter retires its action endpoints.
+Closing the session releases the current projection and all pending transfers.

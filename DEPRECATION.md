@@ -1,9 +1,17 @@
 # Deprecation List
 
-This document lists deprecated or replaced public Strata APIs, their replacements, and their removal schedules.
-Deprecated APIs are scheduled for removal in 1.0.0; already replaced contracts identify their incompatible release.
-Source deprecations warn before removal; builds that treat warnings as errors must migrate or explicitly suppress compatibility uses.
-JVM-only binary bridges may be hidden from source as documented below.
+Strata plans to remove the deprecated APIs below in 1.0.0.
+If a replacement already broke compatibility, its entry names the first affected release.
+Builds that treat warnings as errors must migrate or explicitly suppress deprecation warnings.
+Some JVM methods remain callable by compiled code but are hidden from new Kotlin source.
+
+| Migrating | Replacements |
+| --- | --- |
+| Modifier chains and handlers | [Empty chain](#modifierempty), [cycle and selection callbacks](#erased-cycle-and-selection-handlers) |
+| Component calls | [Observed JVM facade](#observedcomponentskt-jvm-facade), [text styles](#textstyle-enum), [player heads](#playerhead-with-an-integer-size) |
+| UI opening | [Client](#client-ui-entry-points), [Paper and Folia](#paper-ui-entry-points), [Velocity](#velocity-ui-entry-points) |
+
+See the [changelog](CHANGELOG.md) for other changes in each release.
 
 ## Modifiers
 
@@ -30,8 +38,9 @@ val sized = Modifier.size(100, 40)
 val optional: Modifier = if (enabled) sized else Modifier
 ```
 
-The interface replaces the previous public class in 0.3.0.
-Recompile consumers against the new API and keep all Strata artifacts on the same version; the old compiled class calls are not binary compatible.
+In 0.3.0, `Modifier` changed from a class to an interface.
+Code compiled against the old class is binary incompatible.
+Recompile against the new API and keep all Strata artifacts on the same version.
 See the [modifier guide](docs/guides/modifiers.md) and [Modifier SPI](docs/reference/modifier-spi.md).
 
 ### Erased cycle and selection handlers
@@ -77,12 +86,13 @@ See [typed component actions](docs/guides/modifiers.md#typed-component-actions) 
 - **Scheduled for removal**: 1.0.0
 - **Replacement**: the per-component JVM file facades, such as `ObservedButtonComponentsKt` and `ObservedVirtualListComponentsKt`
 
-Source-backed component declarations now live with their own component.
-Kotlin source continues to call `Button`, `VirtualList`, and the other component extensions through the same package and parameter lists; recompiling selects the new facade automatically.
+Kotlin callers only need to recompile.
+`Button`, `VirtualList` and the other component extensions keep their packages and parameter lists.
+The compiler selects the new facade for each component.
 
-The old `ObservedComponentsKt` owner retains generated JVM-only forwarding methods and their default-argument helpers for already compiled callers.
-These bridges are deprecated with `DeprecationLevel.HIDDEN`: they preserve binary linkage and are unavailable to new Kotlin or Java source calls.
-Java source that explicitly names the old facade must use the matching per-component facade when recompiling; its signature-derived method name and arguments remain the same.
+Existing binaries can still call the forwarding methods and default-argument helpers in `ObservedComponentsKt`.
+`DeprecationLevel.HIDDEN` hides those methods from new Kotlin and Java source.
+In Java, change the facade name and keep the method name and arguments.
 
 #### Example Migration
 
@@ -99,11 +109,14 @@ Recompile all consumers before using that release.
 
 ### TextStyle enum
 
-`TextStyle` changes from an enum to an immutable data class with independent foreground and shadow properties in 0.3.0.
-The four preset expressions remain available as companion values; for example, `TextStyle.Inactive.copy(shadow = null)` preserves the muted foreground and removes its shadow.
-Enum-specific operations such as `entries`, `values`, `valueOf`, `name`, and `ordinal`, and exhaustive enum `when` expressions must be migrated to application-owned choices or direct style properties.
-Recompile consumers and keep all Strata artifacts on the same version; enum bytecode is not binary compatible with the value type.
-Text, TextField, and TextArea remote schemas have also advanced, and endpoints reject the older schemas during capability validation.
+`TextStyle` became an immutable data class in 0.3.0.
+The four presets are companion values, and you can now change the foreground and shadow independently.
+For example, `TextStyle.Inactive.copy(shadow = null)` keeps the muted foreground and removes its shadow.
+
+If your code uses `entries`, `values`, `valueOf`, `name`, `ordinal` or an exhaustive enum `when`, define your own set of choices or read the style properties directly.
+Recompile against matching Strata versions because code compiled against the enum is binary incompatible.
+Remote clients and servers also need matching `Text`, `TextField` and `TextArea` schemas.
+Capability checks reject the older schemas.
 See the [text guide](docs/guides/text.md#foreground-and-shadow) for the replacement contract and compiled example.
 
 ### PlayerHead with an integer size
@@ -112,9 +125,9 @@ See the [text guide](docs/guides/text.md#foreground-and-shadow) for the replacem
 - **Scheduled for removal**: 1.0.0
 - **Replacement**: `PlayerHead` with `PlayerHeadScale`
 
-The typed scale overload expresses integer skin-texel scaling directly.
-For an old size divisible by eight, use `PlayerHeadScale(size / 8)`.
-An arbitrary size that is not divisible by eight has no exact equivalent in the typed overload; choose an integer scale when migrating.
+`PlayerHeadScale(1)` draws an eight-by-eight head in logical pixels.
+If the old size is divisible by eight, use `PlayerHeadScale(size / 8)`.
+For other sizes, choose an integer scale and allow for the change in width.
 
 #### Example Migration
 
@@ -157,7 +170,7 @@ val session = definition.open()
 - **Scheduled for removal**: 1.0.0
 - **Replacement**: `UiDefinition.open()`
 
-Replace the legacy facade and its `ScreenDefinition` argument with an ordinary `UiDefinition` opening call.
+Call `open()` on the `UiDefinition` and keep the returned session.
 
 #### Example Migration
 
@@ -197,8 +210,8 @@ val session = UiDefinition("Status") { Text("Ready") }.open(ownerPlugin, player)
 - **Scheduled for removal**: 1.0.0
 - **Replacement**: `Strata.open(ownerPlugin, player)` from `dev.s7a.strata.paper`
 
-The factory creates a `UiDefinition` inside the player's execution owner.
-Continue to create mutable UI state inside this factory, outside the definition's reevaluated content.
+The factory runs on Paper's primary thread or in the player's Folia region.
+Create mutable UI state in the factory so it survives reevaluation of the definition's content.
 
 #### Example Migration
 

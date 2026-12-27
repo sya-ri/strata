@@ -19,103 +19,116 @@ internal object ShowcaseScreenMarkdown {
 
 # Complete screen examples
 
-These examples combine reusable components into complete screens.
-Use them to study layout, state ownership, and the boundary between Strata primitives and application-specific composition.
-The [component catalog](../reference/components.md) compares the individual building blocks and links to their API details.
+Each preview links to the Kotlin code that produced it.
+The [component catalog](../reference/components.md) shows individual controls and their API signatures.
 
 - [Confirmation screen](#confirmation-screen)
 ${screens.joinToString("\n") { screen -> "- [${screen.title}](#${screen.slug})" }}
 
 ## Confirmation screen
 
-The title asks one question. The message names the consequence of returning.
-This example preserves the native confirmation layout and its Yes and No labels.
-The [opening example](../../README.md#open-a-screen) shows the same decision with action names and initial focus on staying.
+The [confirmation dialog](#source-confirmation) uses Minecraft's native layout.
+Under **Walk to camp?** the message warns that the boat will stay at the dock.
+**Yes** calls `onReturn` and closes the screen. **No** closes it without calling `onReturn`.
+The [keyboard focus example](../guides/modifiers.md#keyboard-focus-and-text-input) gives the buttons action names and puts initial focus on **Stay here**.
 
 ![Confirmation screen](../components/overview.png)
 
-<details><summary>Compiled screen</summary>
+${screens.joinToString("\n\n") { screen -> preview(screen.screen).trimEnd('\n') }}
+
+## Image verification
+
+The headless renderer draws the confirmation dialog and the other portable screens on the CPU using Minecraft assets.
+The [headless render receipt](../components/headless-render.properties) records the inputs and output images.
+A separate [in-game check](../evidence/minecraft-26.3-parity.properties) compares pixels with the running Fabric client.
+The inventory image comes from a running client and server because its slots need a live container menu.
+
+## Kotlin source
+
+<a id="source-confirmation"></a>
+
+### Confirmation dialog source
 
 ```kotlin
 ${overview.source}
 ```
 
-</details>
-
-<details><summary>Component tree</summary>
+The title and message share a nested column above the button row.
 
 ```text
 ${overview.tree}
 ```
 
-</details>
-
-${screens.joinToString("\n\n") { screen -> screen.section.trimEnd('\n') }}
-
-## Image verification
-
-The confirmation and portable screen examples are freshly rendered by the headless runtime from explicit Minecraft assets.
-The [headless render receipt](../components/headless-render.properties) identifies their inputs and output images.
-Independent loaded-game comparisons are recorded in the [native parity receipt](../evidence/minecraft-26.3-parity.properties).
-The synchronized inventory example uses a native capture because its slots require a running client and server; its section records that distinct evidence.
+${screens.joinToString("\n\n") { screen -> sourceSection(screen) }}
 """.replace("\r\n", "\n").replace('\r', '\n').trimEnd('\n') + "\n"
 
     /**
-     * Builds one complete-screen section containing its image, compiled source, generation provenance, independent evidence class, and primitive-boundary guidance.
-     *
-     * @param spec typed screen catalog metadata.
-     * @param source extracted compiled-example source.
-     * @return UTF-8-ready LF Markdown with one terminal newline.
+     * Keeps each image next to the behavior it illustrates, with a separate anchor for the full Kotlin example.
      */
-    internal fun section(
-        spec: ScreenScenario,
-        source: String,
-    ): String =
-        """<a id="screen-${spec.screen.slug}"></a>
+    internal fun preview(screen: DocumentedScreen): String =
+        """<a id="screen-${screen.slug}"></a>
 
-## ${spec.screen.title}
+## ${screen.title}
 
-${summary(spec.screen)}
+${description(screen)}
 
-![${spec.screen.title} screen showcase](../components/screen-${spec.screen.slug}.png)
+![${screen.title}](../components/screen-${screen.slug}.png)
 
-${primitiveBoundary(spec.screen)}
+[Kotlin source for ${screen.title}](#source-screen-${screen.slug})
 
-<details><summary>Compiled screen</summary>
+${evidence(screen)}
+"""
+
+    private fun sourceSection(screen: ShowcaseOutput.Screen): String =
+        """<a id="source-${screen.slug}"></a>
+
+### ${screen.title} source
 
 ```kotlin
-$source
-```
+${screen.source}
+```"""
 
-</details>
-
-<details><summary>Image verification</summary>
-
-${evidence(spec.screen)}
-
-</details>
-""".replace("\r\n", "\n").replace('\r', '\n').trimEnd('\n') + "\n"
-
-    private fun summary(screen: DocumentedScreen): String =
+    private fun description(screen: DocumentedScreen): String =
         when (screen) {
-            DocumentedScreen.SocialInteractions -> "A Social Interactions reconstruction composes `Text`, `TextField`, `ScrollArea`, `Scrollbar`, `PlayerHead`, and ordinary layout primitives without introducing a purpose-specific SocialEntry component."
-            DocumentedScreen.SynchronizedInventory -> "A loaded multiplayer container screen binds its lower grid to the real player inventory and can bind the upper grid to chest, ender-chest, furnace, or custom server-menu storage."
-            DocumentedScreen.IndustrialController -> "A resource-pack-aware Mod controller shows fuel flowing through a generator to the item being charged. The picture occupies a single 32-pixel square. Each recessed well belongs to its slot, so the art cannot move the click target."
-            DocumentedScreen.PowerMilestones -> "The active pack's advancement frames show two completed goals and one remaining task. Each frame exposes the same status in its tooltip and semantics. The links show order. Completion alone says nothing about access."
+            DocumentedScreen.SocialInteractions -> {
+                """The search field has focus when the screen opens.
+The row below it combines a `PlayerHead` with the player's name in a `Text` label.
+This example displays one player. Typing changes the search text but leaves the row in place.
+The three tabs and **Done** have empty handlers."""
+            }
+
+            DocumentedScreen.SynchronizedInventory -> {
+                """The lower 36 slots show the player's inventory and hotbar.
+Bindings for the upper grid can point to a chest, ender chest, furnace or custom inventory.
+Each `Slot` sends clicks through the active server menu. The arrangement of slots belongs to the example."""
+            }
+
+            DocumentedScreen.IndustrialController -> {
+                """The arrows lead from fuel to the generator and then to the item being charged.
+The bar below the machine shows its reserve. Hover over it for the amount and capacity.
+The charge rate appears in the title row.
+
+Resource packs can change the 32-pixel machine picture. Each slot draws its own well, so replacing the artwork leaves the click targets in place.
+The [artwork checks](../../integration/docs/artwork/README.md) cover the panel, slots and symbols.
+
+The preview uses fixed readings, empty slots and a black background.
+In play, the world shows around the panel and the server menu supplies the items."""
+            }
+
+            DocumentedScreen.PowerMilestones -> {
+                """The active pack's advancement frames mark two goals as complete and one as unfinished.
+Tooltips and accessibility information report the same status.
+The lines show task order. They say nothing about whether the player can start a task.
+
+The example keeps `progressGraph` private because it defines the milestones and their order.
+Other screens can reuse the images, labels, buttons and pointer actions independently."""
+            }
         }
 
     private fun evidence(screen: DocumentedScreen): String =
         when (screen.verification) {
-            DocumentedScreen.Verification.NativeFabricHeadless -> "Documentation generation freshly renders this frame on the CPU from explicit Minecraft assets without starting the game or creating a GPU context. An independent loaded Fabric GameTest requires exact ARGB equality between the native Minecraft screen, the Strata Fabric screen, and the headless frame; its [native parity receipt](../evidence/minecraft-26.3-parity.properties) is separate from the [headless generation receipt](../components/headless-render.properties)."
-            DocumentedScreen.Verification.LoadedServerFabric -> "This image is explicit native evidence from a loaded Fabric client/server GameTest that performs authoritative inventory interaction. Generation verifies its Minecraft version, PNG hash, and current compiled-source hash against the [native inventory receipt](../evidence/minecraft-26.3-inventory.properties); it does not start a server or replace this bound screen with a portable-only substitute."
-            DocumentedScreen.Verification.FabricHeadless -> "Documentation generation freshly renders this frame on the CPU from explicit Minecraft assets without starting the game or creating a GPU context. The independent loaded Fabric gate requires exact ARGB equality between the Strata Fabric screen and the headless frame using active resources; its [native parity receipt](../evidence/minecraft-26.3-parity.properties) remains separate from the [headless generation receipt](../components/headless-render.properties)."
-        }
-
-    private fun primitiveBoundary(screen: DocumentedScreen): String =
-        when (screen) {
-            DocumentedScreen.SocialInteractions -> "The player row remains example-owned because its mute/report relationship is Social-screen domain state. `PlayerHead`, scrolling, text input, text, buttons, and pointer actions remain reusable standard primitives."
-            DocumentedScreen.SynchronizedInventory -> "`Slot` and `SlotBinding` are reusable primitives. The chest-shaped grouping and server menu decide which player, container, ender-chest, furnace, or custom inventory indices each slot binds."
-            DocumentedScreen.IndustrialController -> "Follow the arrows from the fuel slot to the machine and on to the charging slot. The bar directly under the machine shows its reserve. Hover for the stored amount and capacity. The rate stays in the title row. The [artwork and shape checks](../../integration/docs/artwork/README.md) cover the panel, slots and symbols. The preview has fixed readings, empty slots and a black framebuffer clear. In play the world remains visible outside the panel. The active server menu owns the real items."
-            DocumentedScreen.PowerMilestones -> "`progressGraph` stays private to this example because its milestone names and graph meaning belong to this screen. Images, backgrounds, text, buttons, layout, and pointer actions remain reusable primitives."
+            DocumentedScreen.Verification.NativeFabricHeadless -> "The in-game test requires identical ARGB pixels in the native Minecraft screen, the Fabric reconstruction and the headless image."
+            DocumentedScreen.Verification.LoadedServerFabric -> "A Fabric client/server GameTest captures this image during live inventory checks. Regeneration compares the game version, PNG hash and compiled source hash with the [inventory receipt](../evidence/minecraft-26.3-inventory.properties) without starting a server."
+            DocumentedScreen.Verification.FabricHeadless -> "The in-game test compares the Fabric screen and headless image pixel for pixel with the same active resources."
         }
 }

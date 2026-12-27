@@ -2,9 +2,9 @@
 
 # Modifiers and layout scopes
 
-Modifiers are active retained behavior, not a passive settings bag.
-The `Modifier` companion object is the empty chain and the starting receiver for built-in and custom modifier extensions.
-Order matters: layout and input elements wrap the behavior that follows them in the chain.
+Start a chain with `Modifier`, the empty companion object.
+Each layout or input modifier wraps the behavior that follows it.
+For example, moving padding across a pointer handler can change which pixels respond to input.
 The 74 compiled overloads below form 44 top-level extension groups.
 
 | Extension | Overloads | Category | Use |
@@ -352,8 +352,8 @@ fun Modifier.widthIn(min: Int = 0, max: Int = Int.MAX_VALUE): Modifier
 
 ## Parent-layout modifiers
 
-These extensions are available only inside the layout scope that consumes their parent data.
-Do not move them to a generic global helper or use them outside a direct child declaration.
+A parent reads these modifiers from its direct children.
+Keep the call inside the matching layout scope.
 
 | Scope extension | Overloads | Meaning |
 | --- | ---: | --- |
@@ -440,39 +440,55 @@ Opaque platform draws are omitted when their adapter cannot transform them. Nati
 
 ## Selection guide
 
-- Use `spacing`, `horizontalArrangement`, `verticalArrangement`, and parent alignment to describe sibling structure.
-- Use `weight` only for remaining main-axis space and `align` only for a direct-child override.
-- A very small relative weight can receive zero pixels; weight guarantees no minimum size. See the [layout contract](https://github.com/sya-ri/strata/blob/master/docs/reference/layout.md#weight-allocation) for rounding and unbounded axes.
-- Use `padding` for local insets, and describe sibling relationships with layout spacing and alignment.
-- Use `fillMaxSize().scaleToFit(contentSize)` for a fixed design surface that should shrink uniformly with the viewport while retaining the user's GUI-scale accessibility setting.
-- Put images on `imageBackground` when they paint a container; use `Image` when the image is itself a logical child.
-- Put reusable actions on modifiers. `Button`, `Tab`, `Checkbox`, `CycleButton`, `Slider`, and list components keep application callbacks out of their component signatures.
-- Use `onActivate(enabled)` for an action shared by primary pointer and focused Enter or Space input; use `onPress` only when the action is pointer-specific.
-- For Paper or Velocity notifications, choose typed input overloads with explicit local `propagation` and optional key/button filters; event-dependent synchronous results require a client implementation. See the [remote input contract](https://github.com/sya-ri/strata/blob/master/docs/reference/remote-protocol.md#editing-and-local-behavior).
-- The host declares subscriptions before input occurs; only subscribed variants matching their key/button filters are transmitted. Standard controls declare their required binding events automatically.
-- Match physical keys with `KeyCode` and pointer buttons with `PointerButton`, rather than native GLFW or SDL constants. Adapters normalize recognized keys; `KeyCode.Unknown` and `KeyboardEvent.scanCode` preserve the distinction for unrecognized native keys. Text arrives separately through `TextInputEvent`.
+### Layout
+
+Set sibling gaps with `spacing`. The parent controls `horizontalArrangement`, `verticalArrangement` and alignment.
+Use `padding` for a local inset and `align` to override one child's alignment.
+`weight` divides leftover space on the main axis.
+A small weight can round to zero pixels. The [layout contract](https://github.com/sya-ri/strata/blob/master/docs/reference/layout.md#weight-allocation) also covers unbounded axes.
+
+For a fixed design surface, `fillMaxSize().scaleToFit(contentSize)` shrinks the layout uniformly and respects the player's GUI scale.
+Use `imageBackground` to paint a container or `Image` to give the image its own layout space.
+
+### Input
+
+Attach callbacks to modifiers on `Button`, `Tab`, `Checkbox`, `CycleButton`, `Slider` and list components.
+`onActivate(enabled)` handles a primary pointer click or a focused Enter or Space press.
+Choose `onPress` for a pointer-only action.
+
+Paper and Velocity receive events that match the host's declared subscriptions and key or button filters.
+Standard controls subscribe to their binding events automatically.
+Set local `propagation` on typed input overloads.
+Implement synchronous decisions that depend on the event in the client. See [remote input](https://github.com/sya-ri/strata/blob/master/docs/reference/remote-protocol.md#editing-and-local-behavior).
+
+Match keys with `KeyCode` and buttons with `PointerButton`.
+Adapters normalize recognized GLFW and SDL keys.
+For `KeyCode.Unknown`, check `KeyboardEvent.scanCode`.
+Text arrives separately through `TextInputEvent`.
 
 ## State and binding signatures
 
 ### StateSource extensions
 
-Import `dev.s7a.strata.state.map` to derive a read-only source. Retain projections outside reevaluation; direct component inputs observe them automatically and suppress equal mapped results. Transformations must be pure and inexpensive. Ordinary subscriptions retain the source's revision and close contracts.
+Import `dev.s7a.strata.state.map` to derive a read-only source.
+Create the projection once outside reevaluation and keep the transformation pure and inexpensive.
+A component observes the projection directly and skips equal mapped results.
+Ordinary subscriptions still receive each revision and follow the original source's close contract.
 
 ```kotlin
 fun <T, R> StateSource<T>.map(transform: (T) -> R): StateSource<R>
 ```
 
-<details><summary>Compiled extension fingerprints</summary>
+Compiled extension fingerprints
 
 ```text
 public static final <T,R> dev.s7a.strata.state.StateSource<R> dev.s7a.strata.state.StateSourceExtensionsKt.map(dev.s7a.strata.state.StateSource<? extends T>,kotlin.jvm.functions.Function1<? super T, ? extends R>)
 ```
 
-</details>
-
-The following declarations are extracted from the public state and binding source files that compile into `strata-api`.
-Use them to choose ownership and source types; application state remains authoritative.
-Members marked `@InternalStrataRuntimeApi` are deliberately omitted from consumer signatures; the collapsed JVM fingerprints retain them only so binary drift still invalidates generation.
+The Kotlin signatures below come from the public state and binding sources in `strata-api`.
+Keep application state with its owner.
+The JVM fingerprints also track members marked `@InternalStrataRuntimeApi` so generation catches binary changes.
+Those members are internal to the runtime and are omitted from the public signatures.
 
 ### StateSource
 
@@ -485,14 +501,12 @@ fun interface StateSource<out T>
 fun subscribe(observer: (StateSnapshot<T>) -> Unit): StateSubscription<T>
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 interface dev.s7a.strata.state.StateSource
 method dev.s7a.strata.state.StateSource.subscribe(kotlin.jvm.functions.Function1): dev.s7a.strata.state.StateSubscription
 ```
-
-</details>
 
 ### StateSnapshot
 
@@ -506,7 +520,7 @@ val revision: StateRevision
 val value: T
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.state.StateSnapshot
@@ -521,8 +535,6 @@ method dev.s7a.strata.state.StateSnapshot.hashCode(): int
 method dev.s7a.strata.state.StateSnapshot.toString(): java.lang.String
 ```
 
-</details>
-
 ### StateRevision
 
 Source-owned monotonically increasing revision, independent of value equality.
@@ -534,7 +546,7 @@ val value: Long
 value class StateRevision(public val value: Long) : Comparable<StateRevision>
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.state.StateRevision
@@ -551,8 +563,6 @@ method dev.s7a.strata.state.StateRevision.toString(): java.lang.String
 method dev.s7a.strata.state.StateRevision.toString-impl(long): java.lang.String
 ```
 
-</details>
-
 ### StateSubscription
 
 Atomic initial snapshot and idempotent subscription close; ordinary mapped subscriptions preserve all revisions.
@@ -564,7 +574,7 @@ class StateSubscription<out T> public constructor(public val initialSnapshot: St
 val initialSnapshot: StateSnapshot<T>
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.state.StateSubscription
@@ -596,8 +606,6 @@ method dev.s7a.strata.state.StateSubscription.close(): void
 method dev.s7a.strata.state.StateSubscription.getInitialSnapshot(): dev.s7a.strata.state.StateSnapshot
 ```
 
-</details>
-
 ### ListLoadRequest
 
 Immutable positive row demand delivered to leading and trailing virtual-list load handlers.
@@ -609,7 +617,7 @@ data class ListLoadRequest(public val suggestedCount: Int)
 val suggestedCount: Int
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.action.ListLoadRequest
@@ -621,8 +629,6 @@ method dev.s7a.strata.action.ListLoadRequest.getSuggestedCount(): int
 method dev.s7a.strata.action.ListLoadRequest.hashCode(): int
 method dev.s7a.strata.action.ListLoadRequest.toString(): java.lang.String
 ```
-
-</details>
 
 ### CheckboxState
 
@@ -636,7 +642,7 @@ fun toggle(): Boolean
 var checked: Boolean
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.CheckboxState
@@ -648,8 +654,6 @@ method dev.s7a.strata.component.CheckboxState.observe(kotlin.jvm.functions.Funct
 method dev.s7a.strata.component.CheckboxState.setChecked(boolean): void
 method dev.s7a.strata.component.CheckboxState.toggle(): boolean
 ```
-
-</details>
 
 ### CycleButtonState
 
@@ -677,7 +681,7 @@ fun <T : Any> createOrNull(values: List<T>, initialValue: T? = null): CycleButto
 inline operator fun <reified E : Enum<E>> invoke(initialValue: E, noinline toString: (E) -> String = { value -> value.name }): CycleButtonState<E>
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.CycleButtonState
@@ -703,8 +707,6 @@ method dev.s7a.strata.component.CycleButtonState.setValue(java.lang.Object): voi
 method dev.s7a.strata.component.CycleButtonState.trySetValue(java.lang.Object): boolean
 ```
 
-</details>
-
 ### SliderState
 
 Caller-owned finite range, optional steps, normalized fraction, and observation.
@@ -719,7 +721,7 @@ val steps: Int
 var value: Double
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.SliderState
@@ -734,8 +736,6 @@ method dev.s7a.strata.component.SliderState.setFraction(double): void
 method dev.s7a.strata.component.SliderState.setValue(double): void
 ```
 
-</details>
-
 ### TextFieldState
 
 Caller-owned bounded string value and observation.
@@ -749,7 +749,7 @@ val maxLength: Int
 var value: String
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TextFieldState
@@ -762,8 +762,6 @@ method dev.s7a.strata.component.TextFieldState.observe(kotlin.jvm.functions.Func
 method dev.s7a.strata.component.TextFieldState.setValue(java.lang.String): void
 method dev.s7a.strata.component.TextFieldState.trySetValue(java.lang.String): boolean
 ```
-
-</details>
 
 ### TextAreaState
 
@@ -779,7 +777,7 @@ val scrollState: ScrollState
 var value: String
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TextAreaState
@@ -793,8 +791,6 @@ method dev.s7a.strata.component.TextAreaState.observe(kotlin.jvm.functions.Funct
 method dev.s7a.strata.component.TextAreaState.setValue(java.lang.String): void
 method dev.s7a.strata.component.TextAreaState.trySetValue(java.lang.String): boolean
 ```
-
-</details>
 
 ### TextAreaViewport
 
@@ -821,7 +817,7 @@ data class Size(public val size: IntSize) : TextAreaViewport
 val size: IntSize
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TextAreaViewport$Lines
@@ -844,8 +840,6 @@ method dev.s7a.strata.component.TextAreaViewport$Size.getSize(): dev.s7a.strata.
 method dev.s7a.strata.component.TextAreaViewport$Size.hashCode(): int
 method dev.s7a.strata.component.TextAreaViewport$Size.toString(): java.lang.String
 ```
-
-</details>
 
 ### TextInputAppearance
 
@@ -875,7 +869,7 @@ val normal: ImageSource
 data object Default : TextInputAppearance
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TextInputAppearance$Custom
@@ -905,8 +899,6 @@ method dev.s7a.strata.component.TextInputAppearance$Default.hashCode(): int
 method dev.s7a.strata.component.TextInputAppearance$Default.toString(): java.lang.String
 ```
 
-</details>
-
 ### TextLayout
 
 Single-line compatibility or structural multiline wrapping, line limits, overflow, and spacing.
@@ -933,7 +925,7 @@ val wrap: TextWrap
 data object SingleLine : TextLayout
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.text.TextLayout$Multiline
@@ -960,8 +952,6 @@ method dev.s7a.strata.text.TextLayout$SingleLine.hashCode(): int
 method dev.s7a.strata.text.TextLayout$SingleLine.toString(): java.lang.String
 ```
 
-</details>
-
 ### TextWrap
 
 No soft wrapping, breakable-whitespace preference with scalar fallback, or scalar wrapping.
@@ -972,7 +962,7 @@ No soft wrapping, breakable-whitespace preference with scalar fallback, or scala
 enum class TextWrap
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 enum dev.s7a.strata.text.TextWrap
@@ -984,8 +974,6 @@ method dev.s7a.strata.text.TextWrap.valueOf(java.lang.String): dev.s7a.strata.te
 method dev.s7a.strata.text.TextWrap.values(): dev.s7a.strata.text.TextWrap[]
 ```
 
-</details>
-
 ### TextOverflow
 
 Clip overflowing display text or append a fitting ellipsis without changing full semantics.
@@ -996,7 +984,7 @@ Clip overflowing display text or append a fitting ellipsis without changing full
 enum class TextOverflow
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 enum dev.s7a.strata.text.TextOverflow
@@ -1006,8 +994,6 @@ method dev.s7a.strata.text.TextOverflow.getEntries(): kotlin.enums.EnumEntries
 method dev.s7a.strata.text.TextOverflow.valueOf(java.lang.String): dev.s7a.strata.text.TextOverflow
 method dev.s7a.strata.text.TextOverflow.values(): dev.s7a.strata.text.TextOverflow[]
 ```
-
-</details>
 
 ### ScrollState
 
@@ -1024,7 +1010,7 @@ val dragScroll: DragScrollOptions
 val metrics: ScrollMetrics
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.ScrollState
@@ -1045,8 +1031,6 @@ method dev.s7a.strata.component.ScrollState.scrollTo(double, dev.s7a.strata.comp
 method dev.s7a.strata.component.ScrollState.updateGeometry(int, int, dev.s7a.strata.component.ScrollStateObserver): void
 ```
 
-</details>
-
 ### VirtualListState
 
 Virtual list navigation by index or stable key with its linked scroll state.
@@ -1062,7 +1046,7 @@ fun tryRefresh(): Boolean
 val scrollState: ScrollState
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.VirtualListState
@@ -1078,8 +1062,6 @@ method dev.s7a.strata.component.VirtualListState.refresh(): void
 method dev.s7a.strata.component.VirtualListState.tryRefresh(): boolean
 ```
 
-</details>
-
 ### SelectionListState
 
 Caller-owned stable-key selection layered over virtual-list navigation.
@@ -1094,7 +1076,7 @@ val listState: VirtualListState<K>
 val selectedKey: K?
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.SelectionListState
@@ -1106,8 +1088,6 @@ method dev.s7a.strata.component.SelectionListState.getListState(): dev.s7a.strat
 method dev.s7a.strata.component.SelectionListState.getSelectedKey(): java.lang.Object
 method dev.s7a.strata.component.SelectionListState.select(java.lang.Object): boolean
 ```
-
-</details>
 
 ### TabSelectionIndicator
 
@@ -1132,7 +1112,7 @@ val content: UiScope.() -> Unit
 data object Underline : TabSelectionIndicator
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TabSelectionIndicator$Custom
@@ -1145,8 +1125,6 @@ method dev.s7a.strata.component.TabSelectionIndicator$Underline.equals(java.lang
 method dev.s7a.strata.component.TabSelectionIndicator$Underline.hashCode(): int
 method dev.s7a.strata.component.TabSelectionIndicator$Underline.toString(): java.lang.String
 ```
-
-</details>
 
 ### ImageSource
 
@@ -1172,7 +1150,7 @@ data class Resource(public val id: ResourceId) : ImageSource
 val id: ResourceId
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.ImageSource$Pixels
@@ -1194,8 +1172,6 @@ method dev.s7a.strata.component.ImageSource$Resource.hashCode(): int
 method dev.s7a.strata.component.ImageSource$Resource.toString(): java.lang.String
 ```
 
-</details>
-
 ### CanvasSource
 
 Externally owned image or native-output source. Create CPU inputs with `canvasSource(image)` or `canvasSource(frames)`; each canvas attachment owns only its binding and never closes the source.
@@ -1206,14 +1182,12 @@ Externally owned image or native-output source. Create CPU inputs with `canvasSo
 fun interface CanvasSource
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 interface dev.s7a.strata.component.CanvasSource
 method dev.s7a.strata.component.CanvasSource.open-F1gC8AI(long): dev.s7a.strata.component.CanvasBinding
 ```
-
-</details>
 
 ### PanZoomFit
 
@@ -1225,7 +1199,7 @@ Contain or cover policy defining the base scale represented by zoom one.
 enum class PanZoomFit
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 enum dev.s7a.strata.component.PanZoomFit
@@ -1235,8 +1209,6 @@ method dev.s7a.strata.component.PanZoomFit.getEntries(): kotlin.enums.EnumEntrie
 method dev.s7a.strata.component.PanZoomFit.valueOf(java.lang.String): dev.s7a.strata.component.PanZoomFit
 method dev.s7a.strata.component.PanZoomFit.values(): dev.s7a.strata.component.PanZoomFit[]
 ```
-
-</details>
 
 ### PanZoomMetrics
 
@@ -1255,7 +1227,7 @@ val viewportSize: IntSize
 val zoom: Double
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.PanZoomMetrics
@@ -1282,8 +1254,6 @@ method dev.s7a.strata.component.PanZoomMetrics.hashCode(): int
 method dev.s7a.strata.component.PanZoomMetrics.toString(): java.lang.String
 ```
 
-</details>
-
 ### PanZoomState
 
 Caller-owned owner-thread transform with bounded pan, anchored zoom, coordinate conversion, and independent viewport geometry.
@@ -1304,7 +1274,7 @@ val metrics: PanZoomMetrics
 val minimumZoom: Double
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.PanZoomState
@@ -1332,8 +1302,6 @@ method dev.s7a.strata.component.PanZoomState.zoomFrom$dev_s7a_strata_api(dev.s7a
 method dev.s7a.strata.component.PanZoomState.zoomTo(double, dev.s7a.strata.geometry.DoubleOffset): double
 ```
 
-</details>
-
 ### TiledImageCachePolicy
 
 Positive per-attachment tile-entry and byte limits plus bounded overscan.
@@ -1354,7 +1322,7 @@ companion object
 val Default: TiledImageCachePolicy
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TiledImageCachePolicy
@@ -1377,8 +1345,6 @@ method dev.s7a.strata.component.TiledImageCachePolicy.hashCode(): int
 method dev.s7a.strata.component.TiledImageCachePolicy.toString(): java.lang.String
 ```
 
-</details>
-
 ### TiledImageLevel
 
 Immutable tile pixel extent and content-unit scale for one source resolution level.
@@ -1391,7 +1357,7 @@ val contentUnitsPerPixel: Long
 val tilePixelSize: IntSize
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TiledImageLevel
@@ -1406,8 +1372,6 @@ method dev.s7a.strata.component.TiledImageLevel.hashCode(): int
 method dev.s7a.strata.component.TiledImageLevel.toString(): java.lang.String
 ```
 
-</details>
-
 ### TiledImageSource
 
 Externally owned source generation with immutable bounds, levels, and independently revisioned tile histories.
@@ -1421,7 +1385,7 @@ val bounds: LongRect
 val levels: List<TiledImageLevel>
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 interface dev.s7a.strata.component.TiledImageSource
@@ -1429,8 +1393,6 @@ method dev.s7a.strata.component.TiledImageSource.getBounds(): dev.s7a.strata.geo
 method dev.s7a.strata.component.TiledImageSource.getLevels(): java.util.List
 method dev.s7a.strata.component.TiledImageSource.tile(dev.s7a.strata.component.TiledImageTileId): dev.s7a.strata.state.StateSource
 ```
-
-</details>
 
 ### TiledImageTile
 
@@ -1455,7 +1417,7 @@ data class Ready(public val image: DrawImage) : TiledImageTile
 val image: DrawImage
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TiledImageTile$Empty
@@ -1474,8 +1436,6 @@ method dev.s7a.strata.component.TiledImageTile$Ready.hashCode(): int
 method dev.s7a.strata.component.TiledImageTile$Ready.toString(): java.lang.String
 ```
 
-</details>
-
 ### TiledImageTileId
 
 Signed row and column identity within one source-owned resolution level.
@@ -1489,7 +1449,7 @@ val level: Int
 val row: Long
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.TiledImageTileId
@@ -1505,8 +1465,6 @@ method dev.s7a.strata.component.TiledImageTileId.getRow(): long
 method dev.s7a.strata.component.TiledImageTileId.hashCode(): int
 method dev.s7a.strata.component.TiledImageTileId.toString(): java.lang.String
 ```
-
-</details>
 
 ### PlayerSkinSource
 
@@ -1545,7 +1503,7 @@ data class Uuid(public val value: KotlinUuid) : PlayerSkinSource
 val value: KotlinUuid
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.PlayerSkinSource$CurrentPlayer
@@ -1580,8 +1538,6 @@ method dev.s7a.strata.component.PlayerSkinSource$Uuid.hashCode(): int
 method dev.s7a.strata.component.PlayerSkinSource$Uuid.toString(): java.lang.String
 ```
 
-</details>
-
 ### SlotBinding
 
 Immutable logical inventory locator retained without a Minecraft type.
@@ -1592,7 +1548,7 @@ Immutable logical inventory locator retained without a Minecraft type.
 sealed interface SlotBinding
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.SlotBinding$DefaultImpls
@@ -1608,8 +1564,6 @@ method dev.s7a.strata.component.SlotBinding.getIndex(): int
 method dev.s7a.strata.component.SlotBinding.getSource(): dev.s7a.strata.component.SlotBinding$Source
 ```
 
-</details>
-
 ### Slots
 
 Validated factories for player inventory, logical container storage, and raw active-menu indices.
@@ -1623,7 +1577,7 @@ fun playerInventory(index: Int): SlotBinding
 object Slots
 ```
 
-<details><summary>Compiled JVM API fingerprints</summary>
+Compiled JVM API fingerprints
 
 ```text
 class dev.s7a.strata.component.Slots
@@ -1632,5 +1586,3 @@ method dev.s7a.strata.component.Slots.activeMenu(int): dev.s7a.strata.component.
 method dev.s7a.strata.component.Slots.container(int): dev.s7a.strata.component.SlotBinding
 method dev.s7a.strata.component.Slots.playerInventory(int): dev.s7a.strata.component.SlotBinding
 ```
-
-</details>

@@ -36,6 +36,7 @@ internal object StrataSkillPipeline {
             require(signatures.stateExtensions.getValue(name).size == compiled.size) { "StateSource extension overload count differs: $name" }
         }
         validateSignatures(compiledComponents, compiledModifiers, compiledStateAndBindings, signatures)
+        val menuExample = example(launch.exampleSourceRoot, "OpenMenuExample.kt", "readme-menu")
         val openExample = example(launch.exampleSourceRoot, "OpenScreenExample.kt", "skill-open")
         val layoutExample = example(launch.exampleSourceRoot, "StructuredScreenExample.kt", "skill-layout")
         val reactiveExample = example(launch.exampleSourceRoot, "ReactiveScreenExample.kt", "skill-reactive")
@@ -43,9 +44,9 @@ internal object StrataSkillPipeline {
         val inventoryExample = example(launch.exampleSourceRoot, "InventoryPanelExample.kt", "skill-inventory")
         val artworkExample = example(launch.exampleSourceRoot, "FittedArtworkExample.kt", "skill-artwork")
         val versions = supportedVersions(launch.projectRoot)
-        val readme = StrataReadmeMarkdown.render(launch.projectRoot, openExample, launch.releaseVersion)
         return linkedMapOf(
-            "README.md" to readme,
+            StrataGeneratedDocument.Readme.relativePath to StrataReadmeMarkdown.render(launch.projectRoot, menuExample),
+            StrataGeneratedDocument.Installation.relativePath to StrataReadmeMarkdown.installation(launch.projectRoot, launch.releaseVersion),
             "docs/publication/modrinth-project.md" to ModrinthProjectMarkdown.render(versions, openExample, launch.releaseVersion),
             "docs/publication/curseforge-project.md" to ModrinthProjectMarkdown.render(versions, openExample, launch.releaseVersion, "Strata UI"),
             "docs/publication/hangar-project.md" to HangarProjectMarkdown.render(),
@@ -98,7 +99,7 @@ internal object StrataSkillPipeline {
                 }
             val expectedDestination = projectRoot.resolve(document.relativePath).normalize()
             require(destination == expectedDestination) {
-                "Generated skill destination escapes its owned references and README region: $relative"
+                "Generated document escapes its registered destination: $relative"
             }
             Files.createDirectories(destination.parent)
             require(Files.isSymbolicLink(destination).not()) { "Generated skill destination is symbolic: $destination" }

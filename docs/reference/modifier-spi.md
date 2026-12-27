@@ -1,18 +1,19 @@
 # Modifier SPI
 
-Modifiers are immutable descriptions attached to a component `Element`.
-They are active retained nodes, rather than a settings bag copied into the component node.
-The retained component node, logical parent relationship, logical children, and keyed identity remain stable when its modifier chain changes.
-Only the effective pipeline ancestry changes.
+A modifier extension attaches behavior to an `Element` through an immutable description and a retained node.
+Changing the chain can replace modifier nodes and alter the order in which the runtime visits them.
+The component node, its logical parent, children and key stay the same.
 
-This contract is for authors of custom modifier nodes and layouts.
-For built-in modifier use, start with the [modifier guide](../guides/modifiers.md); exact declarations are in the [API reference](https://gh.s7a.dev/strata/).
+The [responsive panel](../guides/layout.md#center-a-responsive-panel) implements custom sizing and clipping.
+For a value that belongs to the parent layout, such as weight or alignment, use [parent data](#parent-data).
+The [modifier guide](../guides/modifiers.md) covers built-in behavior and the [API reference](https://gh.s7a.dev/strata/) lists the declarations.
 
 ## Event ownership
 
 UI callbacks use the owning `UiSession` as their receiver while preserving their event parameters and result.
 A custom event node obtains that receiver from protected `Node.uiSession` at delivery time and passes it when invoking its handler.
-The runtime supplies it through `bindRuntime` and retires it after disposal; never retain the declaration's `UiScope` as an event owner.
+The runtime supplies the session through `bindRuntime` and releases it after disposal.
+The `UiScope` expires when the declaration returns, before the event handler runs.
 Reusing a modifier description across two trees creates separate event ownership, even when both nodes carry the same callback value.
 Closing or switching from an event takes effect after its delivery boundary, and terminal notifications cannot reopen the session.
 
@@ -21,12 +22,12 @@ Closing or switching from an event takes effect after its delivery boundary, and
 `Modifier` is an interface whose companion object is the empty chain and the starting receiver for modifier extensions.
 Use `Modifier.size(...)` to start a chain and `Modifier` alone when no behavior is needed.
 Implementations expose a stable read-only ordered snapshot through the runtime bridge and compare by that sequence, including empty-chain equality.
-Custom modifier behavior continues to use `ModifierElement` and `ModifierNodeType`; no factory overload or registration is needed for the companion receiver.
+A custom extension uses `ModifierElement` and `ModifierNodeType` without a separate factory overload or registration for the companion receiver.
 
 The first description is the outermost retained node.
 The last description is nearest the component.
 Modifier positions reconcile by their referential `ModifierNodeType` token.
-An equal position and token updates and reuses its modifier node.
+The runtime updates and reuses the node when its position and token match.
 Adding, removing, or reordering descriptions may replace modifier nodes, but never recreates the component node or changes its logical parent and subtree.
 Component keys therefore continue to identify the component across modifier edits.
 
@@ -56,7 +57,6 @@ An invalid child index fails before reading a provider.
 A selected provider's failure escapes unchanged through the current measure or layout operation.
 A value outside the key's runtime type fails with `IllegalArgumentException` at the erased runtime boundary.
 Both failures follow the tree's pipeline failure rules.
-The contract needs no resolved settings object, global map, or component-kind dispatch.
 
 ## Extension guide
 
@@ -66,7 +66,8 @@ Each creation hook must return a fresh node that has never belonged to a runtime
 The node may implement the phase capability interfaces it owns.
 The inherited measure and layout behavior exposes exactly one virtual child, measures it with unchanged constraints, and places it at the origin.
 An override may intentionally omit measurement or placement, excluding the component subtree while retaining the modifier's own output.
-A node that implements `ChildTransformNode` may additionally return one `ChildTransform` for each placed direct child.
+
+A node that implements `ChildTransformNode` can return one `ChildTransform` for each placed direct child.
 The runtime scales child-local coordinates, then adds the transform offset and child's ordinary integer placement, mapping them as `placement + offset + local * scale`.
 Its scale must be finite and positive and its `DoubleOffset` must be finite, while `ChildTransform.Identity` preserves ordinary placement behavior.
 Nested child transforms compose through the effective subtree without transforming the providing node's own paint.
@@ -77,45 +78,56 @@ Creation, update, lifecycle, and pipeline failures poison the tree.
 The original failure identity is preserved while cleanup continues in deterministic order.
 Cleanup failures are suppressed on the primary failure and every owned node is attempted once.
 
-Paint currently runs outer modifier, inner modifier, and component in parent-before-child order.
-Pointer dispatch visits the component after its logical descendants and then bubbles through inner and outer modifiers.
+Paint visits the outer modifier, the inner modifier and the component in parent-before-child order.
+Pointer dispatch visits the component after its logical descendants, then bubbles through inner and outer modifiers.
+
 A pointer handler for specific buttons can implement `PointerButtonFilterNode` and override `acceptsPointerPress` or `acceptsPointerRelease`.
 Return false for a button the node will ignore, so an underlying scroll viewport or slider can recognize the gesture.
 The runtime can repeat these tests before dispatch, so read the current filter without changing state.
 An existing capture still receives its matching release.
 Changing primary press or release eligibility during a pending tap or a slider handoff cancels replay, even if the modifier retains its identity.
-Hover observation independently visits every placed capable node deepest and latest-painted first, so ordinary move consumption does not hide enter or exit state from another overlapping observer.
-Within this traversal the runtime SPI `TooltipHoverNode` opts into a single tooltip target per tree.
-Only the first hit with that capability receives true. Other tooltip anchors receive false on the same move or drag, even during the winning anchor's delay.
-Ordinary hover observers and unrelated root overlays keep their own hit and visibility rules.
-Keyboard and text input visit only the focused logical component and its effective modifier ancestry.
-Semantics are emitted in effective parent-before-child order and remain unresolved until an adapter consumes them.
-Future modifier-specific capabilities can add typed contracts without changing the component child scope.
-Third-party component and modifier nodes opt into the same captured pointer protocol by implementing `PointerCaptureNode : PointerInputNode`, starting retained gesture state from `onPointerCaptureAcquired(button)`, and clearing it from `onPointerCaptureCancelled(button)`; the runtime does not recognize component kinds or require registration.
-Captured input is owned by the retained input pipeline, so session detachment and platform input reset cancel it even though detachment retains the nodes and does not call their lifecycle detach hooks.
-Cancellation clears the pipeline reference before user callbacks, and throwing cancellation cannot prevent remaining hover, focus, or lifecycle cleanup; the existing primary-failure and suppression order applies.
 
-The active modifier SPI and built-in modifiers are exercised through a third-party integration TCK.
+Hover visits every placed observer, starting with the deepest and latest-painted.
+Consuming a move leaves enter and exit notifications intact for overlapping observers.
+Within this traversal the runtime SPI `TooltipHoverNode` opts into a single tooltip target per tree.
+The first matching target receives true.
+Other tooltip anchors receive false on the same move or drag, even while the first target waits for its delay.
+Ordinary hover observers and unrelated root overlays keep their own hit and visibility rules.
+
+Keyboard and text input visit only the focused logical component and its effective modifier ancestry.
+Semantics follow effective parent-before-child order and remain unresolved until an adapter consumes them.
+
+For pointer capture, a component or modifier node implements `PointerCaptureNode : PointerInputNode`.
+Start the gesture in `onPointerCaptureAcquired(button)` and clear it in `onPointerCaptureCancelled(button)`.
+The same capture protocol works for custom and built-in nodes without component registration.
+Session detachment and platform input reset cancel capture, even though detachment keeps the nodes and skips their lifecycle detach hooks.
+
+The input pipeline clears its reference before invoking the cancellation callback.
+If the callback throws, hover, focus and lifecycle cleanup still run under the usual primary-failure and suppression rules.
+
+The third-party integration test suite checks both custom nodes and built-in modifiers against these rules.
 
 ## Display-only root content
 
 `RootOverlayModifierElement.content` declares one independently retained root associated with an active modifier.
 The engine validates it with the incoming description, reconciles it by ordinary type and key rules, and owns its attachment, source cutoff, state observation, and terminal cleanup in the same session.
-It is separate from logical children: the modifier's measure and layout scopes still expose exactly one virtual child, and the target's layout size is unchanged.
+The overlay leaves the target's size unchanged.
+The modifier's measure and layout scopes still expose exactly one virtual child.
 
 The corresponding modifier node implements `RootOverlayContentNode` and invalidates layout when `overlayVisible` changes.
 A visible root is measured with viewport maxima, placed four pixels below the transformed anchor or above it when needed, clamped to the viewport, and painted after ordinary screen content outside ancestor clips.
 The viewport and content's own clips still apply.
 The content does not inherit the anchor's scale and never participates in input or focus traversal.
-Hidden roots remain attached and observe state; hidden presentation skips measure and paint.
+Hidden roots stay attached and observe state while skipping measurement and painting.
 Removing the modifier cleans its content before the modifier itself, preserving ordinary primary-failure and cleanup-once rules.
 
 Native `PlatformDrawCommand` implementations with interactive widgets must implement `withoutInput()` to return a detached display-only presentation.
 Drawing-only payloads can use its default implementation.
 Root-content painting applies this policy to every native command, including nested root overlays.
-Remote declaration snapshots expose the auxiliary root separately from logical children; unsupported projection capabilities fail explicitly.
+A remote declaration snapshot exposes the auxiliary root separately from logical children.
+An unsupported projection capability causes an explicit failure.
 
 ## Related contracts
 
 [Element SPI](../reference/element-spi.md) defines the shared node and pipeline obligations.
-[UI sessions](../development/ui-sessions.md) defines session attachment and input reset, which are distinct from terminal node lifecycle cleanup.
+[UI sessions](../development/ui-sessions.md) explains how session attachment and input reset differ from terminal node cleanup.

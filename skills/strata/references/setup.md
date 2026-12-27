@@ -47,8 +47,7 @@ Review the guide's per-rule examples and detection limits alongside the actual c
 ## Local Fabric installation
 
 Install exactly one matching Strata Fabric runtime as a separate Mod together with Fabric API and Fabric Language Kotlin.
-The same runtime also supports dedicated and integrated servers; see [the Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) for `Strata`.
-Use the component catalog for available primitives and the guides for composition and resource ownership.
+The [Fabric server guide](https://github.com/sya-ri/strata/blob/master/docs/guides/fabric-server.md) shows how to open a screen from a dedicated or integrated server using the same runtime.
 
 Get the API from Maven Central and the versioned Mod from [Modrinth Maven](https://support.modrinth.com/en/articles/8801191-modrinth-maven).
 Replace `<minecraft-version>` with the exact game version.
@@ -90,7 +89,7 @@ dependencies {
 When upgrading from 0.4.2 or earlier, replace the old `dev.s7a.strata` Fabric runtime dependency with this one.
 Keep existing Fabric API and Fabric Language Kotlin dependencies if your Mod already declares them.
 
-Declare the runtime as a required Mod dependency so a production instance cannot start without the presenter used by `UiDefinition.open()`:
+Add `strata` to the required dependencies in `fabric.mod.json`. This ensures that the presenter for `UiDefinition.open()` is installed.
 
 ```json
 {
@@ -101,7 +100,8 @@ Declare the runtime as a required Mod dependency so a production instance cannot
 ```
 
 Do not import `runtime` packages, `MinecraftUiContext`, or a platform screen factory in ordinary UI definitions.
-The definition remains owned by the caller when no runtime is installed or the client-thread preflight fails; a successful presentation transfers its one-shot payload.
+The caller keeps the definition if the runtime is missing or the client thread check fails.
+A successful presentation consumes the definition. Create a fresh one to open the screen again.
 
 ## Compiled API-only example
 
@@ -149,13 +149,13 @@ internal fun openConfirmationScreen(onConfirm: () -> Unit) {
 ```
 
 `UiDefinition.open()` returns the owning `UiSession`.
-The optional title is narration metadata, and Screen is the default presentation.
+The optional title supplies narration. The default presentation is `UiPresentation.Screen`.
 Choose `presentation = UiPresentation.Hud` on the definition, then use `session.switch(...)` or `session.close()` for the live UI.
-Every `onXxx` callback receives that session as `this`; event controls apply after delivery returns.
+In an `onXxx` callback, `this` is the session. Event controls apply after delivery returns.
 For Paper, import the `dev.s7a.strata.paper.open` extension from `paper-api` and call `definition.open(plugin, player)`.
 See the [UI session guide](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) for categories, visibility, game input, and migration.
 
-See [Authoring patterns](patterns.md) for state, input, and resource ownership.
+[Authoring patterns](patterns.md) covers state, input and resource ownership.
 
 ## Fabric world panels
 
@@ -196,7 +196,7 @@ Custom retained renderers, modifiers, or synchronous input implementations need 
 Velocity can own screens without Strata on its backends; install the Paper plugin as well when a backend also owns screens.
 
 Follow the [Paper guide](https://github.com/sya-ri/strata/blob/master/docs/guides/paper.md) or [Velocity guide](https://github.com/sya-ri/strata/blob/master/docs/guides/velocity.md) for the compiled consumer build, descriptor, and opening examples.
-The Paper guide includes a compiled typed-input screen; use these examples when wiring host APIs instead of changing the API-only declaration classpath.
+The Paper example also handles typed input. Keep the host dependencies in the plugin and compile shared screen definitions against the API alone.
 
 ### Opening, state, and lifecycle
 
@@ -240,14 +240,16 @@ An ordinary Mod or plugin can keep its screen definitions in its existing JVM pr
 
 ### Experimental browser preview
 
-Use `runtime:web` for browser controls, editors, scrolling and virtual lists, layout, portable Canvas drawing and images.
+The [browser host](https://github.com/sya-ri/strata/blob/master/docs/guides/web.md#choose-a-browser-target) runs on Kotlin/JS and Kotlin/Wasm (`wasmJs`).
+Use a browser with WasmGC for the Wasm target and serve the loader alongside its `.wasm` file.
+Both targets need a DOM. Only one host can own a root element, even when JS and Wasm bundles load separately.
 Both `WebTheme.Native` and `WebTheme.Minecraft` can present the standard components.
 Provide prepared images, fonts, a skin source and any translation resolver through `WebUiResources` as needed.
 A bound Slot stays inert without Minecraft. Keep server inventory actions and native GPU drawing in their platform host.
 
 Build the [compiled shared scenario](https://github.com/sya-ri/strata/blob/master/integration/web/src/commonMain/kotlin/dev/s7a/strata/integration/web/ReactiveScenario.kt) with `:integration:web:buildWeb`, then serve `integration/web/build/site` over HTTP.
-Follow the [browser entry point](https://github.com/sya-ri/strata/blob/master/integration/web/src/jsMain/kotlin/dev/s7a/strata/integration/web/WebApplication.kt) and [initial-document build guide](https://github.com/sya-ri/strata/blob/master/docs/development/build.md#initial-web-documents) for host wiring and browser verification.
-The [interactive demo catalog](https://github.com/sya-ri/strata/tree/master/examples/web) supplies compiled counter, progress, and keyed-list reference harnesses.
+Follow the [Kotlin/JS entry point](https://github.com/sya-ri/strata/blob/master/integration/web/src/jsMain/kotlin/dev/s7a/strata/integration/web/WebApplication.kt) and [initial-document build guide](https://github.com/sya-ri/strata/blob/master/docs/development/build.md#initial-web-documents) for host wiring and browser verification.
+The [interactive demos](https://github.com/sya-ri/strata/tree/master/examples/web) show a counter, a progress bar and a list with stable row keys.
 
 `renderWebHtml` renders root-child markup, and `renderWebDocument` renders a complete initial document on a browser agent without starting interactive listeners or frame scheduling.
 Build rendering and client startup create independent one-shot definitions with identical deterministic initial values, viewport, and theme.

@@ -9,9 +9,14 @@ internal enum class StrataGeneratedDocument(
     internal val relativePath: String,
 ) {
     /**
-     * Root reader entrypoint with generated installation and API-only example regions.
+     * Reader entry point with the compiled API-only example.
      */
     Readme("README.md"),
+
+    /**
+     * Platform installation guide with release-specific dependency and manifest examples.
+     */
+    Installation("docs/guides/installation.md"),
 
     /**
      * Canonical long-form body mirrored to the Modrinth project.

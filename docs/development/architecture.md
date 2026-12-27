@@ -1,21 +1,26 @@
 # Architecture
 
-Strata separates application declarations from retained UI behavior and platform presentation.
-This document defines module responsibilities and extension boundaries for contributors.
-For application use, start with [screens and state](../guides/screens-and-state.md).
+Applications declare a UI through the public API, the core retains its nodes between frames, and a platform adapter presents the result.
+For changes that span modules, follow the [declaration](#declaration-and-retained-behavior), identify [who owns each resource](#resources-and-ownership) and choose the [tests](#verification-boundaries) that exercise each layer.
+The application guide shows [how screens update](../explanation/how-screens-update.md).
 
-The API and retained core share their implementation across JVM, JavaScript and browser Wasm.
-Platform-specific synchronization, identity, and coroutine-context adapters preserve the same observable contracts.
-Headless and Minecraft integration remain JVM adapters.
-Prefer Kotlin standard-library facilities in shared code: `toList()` and `toMap()` copy caller-owned collections into read-only snapshots, and standard atomics preserve cross-thread ownership with implementation-local experimental opt-ins.
-Collection snapshots are shallow: they detach collection membership from the input but retain the element references.
-Consumers must respect the read-only collection types; mutation through casts or Java collection methods is unsupported and is not required to throw.
-Element immutability is defined by each element contract.
-Keep custom platform adapters only where the standard library cannot supply the required contract.
-Synchronous evaluation contexts restore the caller's value on every exit and isolate JVM owners with a private thread local.
-Both browser targets store only the value currently executing in their agent.
-Coroutine generation propagation belongs to the session implementation described in [UI sessions](ui-sessions.md#coroutine-generations).
-Use ordinary arithmetic when validated input bounds guarantee representable results; check coordinate, extent, and allocation boundaries before narrowing or accepting external values.
+The API and retained core share code across the JVM, JavaScript and browser Wasm.
+Platform adapters handle differences in synchronization, identity and coroutine context while exposing the same behavior.
+The headless and Minecraft adapters run on the JVM.
+
+Prefer the Kotlin standard library in shared code and add a platform adapter only when the library cannot meet the contract.
+
+- `toList()` and `toMap()` take shallow, read-only snapshots of caller-owned collections.
+  Later membership changes do not affect the snapshot, but it still references the original elements.
+  Each element defines its own immutability guarantees.
+  Mutation through a cast or Java collection method is unsupported and may succeed without throwing.
+- Use standard atomics for cross-thread ownership and keep experimental opt-ins local to the implementation.
+  Synchronous evaluation always restores the caller's value on exit.
+  The JVM isolates owners with a private thread local.
+  Both browser targets store only the value currently executing in their agent.
+  [UI sessions](ui-sessions.md#coroutine-generations) describes how sessions propagate coroutine generations.
+- Check coordinates, extents and allocation sizes before accepting external values or narrowing their types.
+  Ordinary arithmetic is safe once the input bounds guarantee representable results.
 
 ## Module boundaries
 
@@ -33,6 +38,7 @@ Use ordinary arithmetic when validated input bounds guarantee representable resu
 | `runtime:minecraft` | Profile-backed component implementation, resources, bindings, and screen hosts. | Depends on public contracts and core without mapped game types. |
 | `runtime:minecraft-fonts-lwjgl` | Optional CPU font decoding, rasterization, and text ordering. | Uses common font contracts and target-matched native libraries. |
 | `runtime:minecraft-fabric-<version>` | Native screen, resource, input, presentation, and authenticated Fabric server adapters for one exact target. | Owns mapped Minecraft and Fabric dependencies. |
+| `performance-testkit` | Shared workloads, collection and evidence validation for tests. | [Measurement code](render-monitoring.md) stays outside production runtimes. |
 | `integration:*` | External API, loaded-client, and documentation verification. | Not published. |
 | `detekt-rules` | Optional type-aware application authoring checks for components, modifiers, state, and UI roots. | Published build-tool plugin; Detekt API is compile-only, and Strata API/runtime modules are test dependencies only. |
 | `examples:web` | Interactive browser demos and deterministic initial-document factories. | Uses public API and web runtime contracts; not published. |
@@ -40,7 +46,8 @@ Use ordinary arithmetic when validated input bounds guarantee representable resu
 | `examples:velocity` | Installable proxy example and compiled owner-thread screen factory. | Uses public Velocity/Strata APIs and the installed Strata plugin; not published. |
 
 Keep this module graph acyclic and include a module only when it contains working, tested behavior.
-Application source does not need a runtime module on its compile classpath.
+Reusable UI declarations compile against `api`.
+Host entry points can require additional dependencies, including the versioned Fabric runtime for [server openings](../guides/fabric-server.md#installation) and [world displays](../guides/world-displays.md).
 Platform integration belongs at runtime and integration boundaries, and the public SPI never dispatches on a concrete component class.
 
 Each versioned Fabric artifact owns its metadata, dependencies, native ABI, distribution, publication, and verification.
@@ -55,37 +62,38 @@ Applications build immutable descriptions and retain caller-owned state.
 A one-shot `UiDefinition` transfers its callback to a host that installs the profile and evaluates exactly one root inside its execution owner.
 The common host exposes lifecycle, frames, and typed input through an opt-in runtime bridge; it does not expose internal session state, coroutine facilities, or mapped Minecraft objects to application source.
 
-The engine reconciles descriptions into retained capability-bearing nodes.
+The engine reconciles descriptions into retained nodes that implement the capabilities each component needs.
 Measurement, layout, paint, and semantics have independent invalidation contracts, and input uses the committed tree and current retained geometry.
 For a runtime component that needs a visible focus cue without becoming an input target, `RuntimeFocusPaintNode` receives the same committed logical focus used by semantics.
 Core repaints those components on owner or acceptance changes and on loss of placement.
 The Minecraft button can therefore use the pack's highlighted sprite for a modifier's focus while leaving activation and traversal eligibility with the modifier.
-The capability applies to the component's local paint pass. It does not change measurement or expose the retained owner to a painter.
-Modifiers are active nodes in an effective pipeline ancestry; they preserve the component's logical identity and subtree.
+This affects only local paint, leaves measurement unchanged and keeps the retained owner private.
+Modifiers act as ancestors in the pipeline while preserving the component's logical identity and subtree.
 Parent data is exposed only through the layout scope that consumes it.
 
 Descriptions may opt into [typed declaration projection](../reference/declaration-projection.md) without changing local rendering or requiring local extension registration.
 Retained resource nodes can project their committed state after the shared cutoff, and the core can reconcile dynamic declarations without running presentation phases.
 Transport adapters own codec and authentication policy; the core owns retained identity, action execution boundaries, and session cleanup.
 
-The [Element SPI](../reference/element-spi.md) and [Modifier SPI](../reference/modifier-spi.md) own those public contracts.
-[UI sessions](../development/ui-sessions.md) owns shared lifecycle, state cutoff, coroutine generations, and failure handling.
-[Rendering](rendering.md) owns command interpretation and platform presentation; [performance](../development/performance.md) owns cache admission and retention.
+For public extension points, see the [Element SPI](../reference/element-spi.md) and [Modifier SPI](../reference/modifier-spi.md).
+[UI sessions](../development/ui-sessions.md) explains lifecycle, state cutoff, coroutine generations and failures.
+[Rendering](rendering.md) covers how backends interpret commands, and [performance](../development/performance.md) lists the requirements for adding and retaining a cache.
 
 ## Component extension policy
 
-Strata standardizes only focused primitives that serve at least two natural independent uses and do not encode one screen or application-domain model.
-Every proposal for a standard built-in is reviewed for excessive specialization and for whether an ordinary composition of existing primitives is sufficient.
-Minecraft-specific primitives remain eligible when their responsibility is broadly reusable across Minecraft UI; a player-head renderer can serve social lists, player lists, profiles, teams, and ownership displays, while a social-entry row or an advancement graph remains application composition.
+Before adding a built-in, check that it has one UI responsibility, serves at least two independent uses and can work without a particular screen or application model.
+Review whether existing primitives already suffice and whether the proposal solves too narrow a problem.
+For example, a Minecraft player-head renderer can serve player lists, profiles, teams and ownership displays.
+An entire social-entry row or advancement graph belongs in the application.
 
-This standard-library gate does not constrain downstream code.
-An application or Mod may define a purpose-specific component such as an energy gauge or social entry as an ordinary `UiScope` composition function, or implement new retained behavior with a custom immutable `Element`, stable singleton `ElementType`, and capability-bearing `Node`.
+Applications and Mods can freely define purpose-specific components such as an energy gauge or social entry.
+Start with an ordinary `UiScope` composition function.
+If the component needs retained behavior that composition cannot provide, implement an immutable `Element`, a stable singleton `ElementType` and a `Node` with the required capabilities.
 `UiScope.element` inserts that description without registration, and the retained core never dispatches on the concrete component class.
 External component implementations receive the same reconciliation, key, modifier, cache, input, semantics, lifecycle, and failure contracts as Strata's built-ins.
 The complete external implementation contract is documented in [Element SPI](../reference/element-spi.md).
 
-Keep domain state, loading, and workflows in the consuming application.
-Use a retained primitive only when existing composition cannot supply the required UI responsibility.
+The application handles domain state, loading and workflows in either case.
 
 ## Resources and ownership
 
@@ -94,13 +102,12 @@ Profiles retain detached immutable data, while mutable caches, native faces, sub
 Transient screen detachment preserves the common retained tree but suspends attachment-bound observations and releases platform presentation resources as their contracts require.
 Terminal cleanup releases every owned resource and preserves the primary failure when cleanup also throws.
 
-[Font resources](../guides/fonts.md), [Canvas](../guides/canvas.md), and [tiled images](../guides/tiled-images.md) describe the public integration contracts.
-Their internal cache and native presentation rules belong in the shared development documents rather than in this overview.
+See [font resources](../guides/fonts.md), [Canvas](../guides/canvas.md) and [tiled images](../guides/tiled-images.md) for the public resource contracts.
 
 ## Verification boundaries
 
 Use ordinary JVM tests wherever behavior does not require a loaded game.
-`integration:api` mechanically checks API-only application compilation and exercises external primitives through the public contracts.
+`integration:api` compiles applications against the API alone and exercises external primitives through the public contracts.
 Loaded-client tests prove native resources, rendering, input, server-authoritative bindings, packaging, and lifecycle at the exact target boundary.
 Independent font comparison is required where sharing a portable renderer would otherwise hide a native mismatch.
 

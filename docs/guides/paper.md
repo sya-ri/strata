@@ -1,86 +1,125 @@
 # Open screens and HUDs from Paper and Folia
 
-This guide covers the development sources; use the [matching release documentation](https://github.com/sya-ri/strata/releases) for published artifacts.
+A Paper or Folia plugin can read a name the player typed on the client and update a counter on the server.
+For commands owned by a proxy, use the [Velocity guide](velocity.md).
 
 ## Installation
 
-Download `strata-runtime-paper-<strata-version>-plugin.jar` from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server's `plugins` directory.
-If your installer previously resolved the `plugin` classifier from Maven Central, switch it to the matching release asset for versions after 0.4.2.
-Players need the exact Minecraft version's Strata Fabric runtime, Fabric API, and Fabric Language Kotlin; vanilla clients cannot render these screens.
-Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#loaded-client-verification).
-The [compatibility reference](../reference/compatibility.md) lists available client artifacts and Paper distributions.
+Follow the [plugin installation guide](installation.md#paper-folia-and-velocity) for the server JAR, client setup and compile dependencies.
+Check that `plugin.yml` lists `Strata` as a required dependency.
+On Folia, your plugin also needs `folia-supported: true`.
+The [example descriptor](../../examples/paper/src/main/resources/plugin.yml) registers two commands with these settings.
 
-Compile a consumer against `dev.s7a.strata:strata-paper-api:<strata-version>` and the Paper API with `compileOnly` dependencies.
-Declare `depend: [Strata]` in `plugin.yml` and do not shade Strata into the consumer.
-See the [example build](../../examples/paper/build.gradle.kts) and [plugin descriptor](../../examples/paper/src/main/resources/plugin.yml).
+## Try the example plugin
 
-Import `dev.s7a.strata.paper.Strata` as the platform entry point.
+Build the runtime and sample from the same [checkout](../development/build.md#environment).
+
+```shell
+./gradlew :runtime:paper:pluginJar :examples:paper:jar
+```
+
+1. Put both the Strata plugin JAR and the example JAR in the server's `plugins` directory.
+2. Start the server, connect with a matching Fabric client and run `/strata-demo` as a player.
+3. Replace **Player** with **Alex** and press **Count: 0**. The label should read **Hello, Alex.** and the button should read **Count: 1**.
+4. Run the command again. The next screen starts with a fresh name and count.
+
+If you get a message asking you to reconnect, the command handler could not find a negotiated connection for that player.
+Check the [client setup](installation.md#prepare-the-client) and reconnect before retrying.
 
 ## Open a screen
 
-Call `Strata.capabilities(player)` on Paper's primary thread or the player's owning Folia region; null means negotiation is incomplete or unavailable.
-Create independent mutable state inside `Strata.open(ownerPlugin, player) { ... }`, then return a fresh `UiDefinition`.
-Keep that state outside the definition's DSL callback so reevaluation preserves it.
-The factory runs synchronously on the caller's region inside the player's UI execution owner.
-The extension `definition.open(ownerPlugin, player)` remains available when captured state already belongs to that owner; import `dev.s7a.strata.paper.open`.
-The returned `UiSession` exposes `presentation`, `status`, `switch(...)`, input controls, and `close()`.
-For an optional opening, `Strata.openOrNull(ownerPlugin, player) { ... }` returns null if the runtime, owner, player connection or definition is unavailable.
-It skips the factory outside the primary thread or owning region and before negotiation.
-It runs the factory on the player owner, and a factory exception still propagates.
-If the plugin is disabled or the client disconnects while the factory runs, the opening returns null and leaves the definition available.
-Inspect the returned session status for failures after transfer.
-Use `Strata.tryRegister(ownerPlugin, type)` for an optional extension.
-It returns false when the owner cannot register or the schema is already reserved.
+The [command handler](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoPlugin.kt) checks that the sender is a `Player`, then checks the connection before opening a screen.
+Here `this` is the plugin and `definition` creates a fresh `UiDefinition`.
 
-Choose `presentation = UiPresentation.Hud` on the definition to open an overlay.
-Remote presentation is initially null and changes after the client applies it; unsupported declarations produce a terminal reason.
+```kotlin
+if (Strata.capabilities(player) == null) {
+    player.sendMessage("Install the matching Strata Fabric runtime and reconnect before opening this screen.")
+    return true
+}
+val session = Strata.open(this, player, definition = definition)
+val status = Strata.execute(player) { session.status }
+if (status is UiSessionStatus.Closed) player.sendMessage("The screen could not open: ${status.reason}.")
+```
 
-The [counter example](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt) combines a text field, counter, and button handler.
-Build `:runtime:paper:pluginJar :examples:paper:jar`, install both artifacts, and run `/strata-demo` with the matching client.
+Use `dev.s7a.strata.paper.Strata` on Paper's primary thread or the player's owning Folia region.
+`capabilities` returns null while negotiation is incomplete or unavailable.
+The factory runs synchronously inside that player's UI execution owner.
+
+In the [counter factory](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt), the click count, name field and greeting are created once per opening, before the `UiDefinition` content runs.
+This gives each player independent state that survives reevaluation.
+If the definition's state already belongs to that player, import `dev.s7a.strata.paper.open` for the `UiDefinition.open` extension and call `definition.open(ownerPlugin, player)`.
+
+A returned `UiSession` lets the owner check `status` and `presentation`, switch presentation, change input controls and close the interface.
+The immediate status check catches an early closure.
+Wait for [platform events](#platform-events-and-migration) to learn when the client has applied the UI.
+
+### Handle an unavailable player
+
+If the command can proceed without a screen, call `Strata.openOrNull(ownerPlugin, player) { ... }`.
+It returns null if the runtime, owner, player connection or definition is unavailable.
+On the wrong thread or region, or before negotiation, it skips the factory.
+Otherwise the factory runs on the player's UI owner and any exception it throws propagates to the caller.
+
+If the plugin is disabled or the client disconnects while the factory runs, the call returns null and the definition remains available.
+Once Strata takes ownership, check the returned session's status for failures.
+For optional extensions, `Strata.tryRegister(ownerPlugin, type)` returns false when the owner cannot register or the schema is already reserved.
+
+### Open an overlay
+
+Set `presentation = UiPresentation.Hud` on the definition to open an overlay.
+The session's presentation stays null until the client applies it.
+If the declaration is unsupported, the session closes with a reason.
 
 ## Input and state
 
 Use `onActivate { ... }` for button actions.
 Its receiver is the owning `UiSession`, so `close()` and `switch(UiPresentation.Hud)` control the UI delivering that event.
-Typed input subscriptions declare their propagation policy before the event; event-dependent synchronous decisions require a client extension.
-Run `/strata-input-demo` to open the [input example](../../examples/paper/src/shared/kotlin/dev/s7a/strata/examples/paper/PaperInputScreens.kt) and try its filtering and notifications; the [remote protocol](../reference/remote-protocol.md#editing-and-local-behavior) defines their contract.
+Each typed input subscription specifies in advance whether input propagates.
+A synchronous decision that depends on the event itself requires a client extension.
+Run `/strata-input-demo` to try filtering and notifications in the [input example](../../examples/paper/src/shared/kotlin/dev/s7a/strata/examples/paper/PaperInputScreens.kt).
+The [remote protocol](../reference/remote-protocol.md#editing-and-local-behavior) describes how the client handles each subscription.
 
 Paper evaluates declarations and runs handlers on its primary thread.
 Folia uses the player's entity scheduler, so state, declarations, and handlers follow that player across region and physical-thread changes.
-The same plugin jar supports both platforms; a consuming plugin must also declare `folia-supported: true` and obey [Folia's region ownership rules](https://docs.papermc.io/paper/dev/folia-support/).
-A player's handler may access only world and entity state owned by its current region.
-Schedule work for other entities through their own schedulers; do not synchronously wait for another region.
+The same Strata plugin JAR supports both platforms.
+Under [Folia's region ownership rules](https://docs.papermc.io/paper/dev/folia-support/), a player's handler can access only world and entity state owned by its current region.
+Schedule work for other entities through their own schedulers and avoid waiting synchronously for another region.
 
-Keep database and network work asynchronous and publish results through a state source.
-For direct updates to caller-retained UI state on Folia, first schedule onto the player with `player.scheduler`, then call `Strata.execute(player) { ... }`.
-`execute` is synchronous: it enters that player's UI owner but does not move the call onto a region.
-Do not share owner-confined mutable UI state between players, or capture state constructed outside the player's factory or `execute` scope.
-The `UiDefinition.open` extension remains available when its captured state already belongs to the correct owner.
+Run database and network work asynchronously and publish the results through a state source.
+If an external callback needs direct access to a Folia player's state or session, take two steps.
 
-Access the common session inside its execution owner; external Folia callbacks use `Strata.execute(player) { ... }` for properties and controls after entering the player's region.
-Disconnect, entity retirement, and Strata shutdown release the screen and transport queues.
-A dependent plugin's disable event withdraws its schemas immediately and retires affected screens before the next player-owned operation.
-Terminal resource cleanup must not mutate world state: Folia can retire entities in a restricted callback or stop regions before plugin shutdown.
+1. Schedule the callback on the player's region with `player.scheduler`.
+2. Inside that callback, call `Strata.execute(player) { ... }` to read or change UI state, inspect the session or control the screen.
+
+`execute` enters the player's UI owner synchronously and leaves the caller on its current region.
+Create mutable UI state inside the player's factory or `execute` scope and keep it private to that player.
+
+Disconnect, entity retirement and Strata shutdown release the screen and transport queues.
+Disabling a dependent plugin withdraws its schemas immediately and retires affected screens before the next player-owned operation.
+Keep world changes out of terminal cleanup because Folia can retire entities in a restricted callback or stop regions before plugin shutdown.
 
 ## Resources and extensions
 
 Resources and native rendering capabilities come from the installed client.
 Ordinary movement, including riding a minecart, keeps the UI open.
-Slots use the player's existing native container; changing it retires ordinary remote screens and HUDs bound to that container, while independent HUDs remain open.
+Slots use the player's existing native container.
+Changing containers closes ordinary remote screens and HUDs bound to that container, while independent HUDs remain open.
 When teleportation closes a native inventory, reopen a fresh container-bound definition after arrival while retaining its caller-owned state.
 See the [remote protocol](../reference/remote-protocol.md) for resource, container, and lifecycle constraints.
 
 Register schemas with `Strata.register(ownerPlugin, projectionType)` before negotiation and install matching client factories in `FabricRemoteScreens.registry` before the first connection.
-Schema changes require reconnecting; disabling an extension owner closes screens that depend on it.
+Players must reconnect after a schema change.
+Disabling an extension owner closes screens that depend on it.
 The [declaration projection SPI](../reference/declaration-projection.md) defines custom component and event contracts.
 
 ## Platform events and migration
 
 Listen to the events in `dev.s7a.strata.paper.event` with ordinary Bukkit listeners.
 They report client readiness, connection end, and applied UI opening, presentation changes, and closure inside the player's UI execution owner.
-Folia normally delivers them from that player's region; terminal delivery during retirement or shutdown does not grant access to native world state.
+On Folia, delivery normally runs in that player's region.
+Callbacks during retirement or shutdown do not grant access to native world state.
 The [platform event contract](../reference/platform-events.md) defines notification order and ownership.
 Use the [shared UI guide](screens-and-state.md) for categories, visibility, interaction, and game input policies.
 
-`ScreenDefinition`, `Screens.open(...)`, and `PaperScreens.open(...)` remain deprecated compatibility entries.
-New consumers need only `paper-api`; do not bundle the API or depend on implementation classes to handle lifecycle events.
+`ScreenDefinition`, `Screens.open(...)`, and `PaperScreens.open(...)` remain [deprecated compatibility entries](../../DEPRECATION.md#paper-ui-entry-points).
+For lifecycle events, compile against `strata-paper-api` and let the installed plugin supply the API at runtime.

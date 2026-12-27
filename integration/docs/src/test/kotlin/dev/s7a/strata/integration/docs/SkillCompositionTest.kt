@@ -9,10 +9,13 @@ import dev.s7a.strata.geometry.IntOffset
 import dev.s7a.strata.geometry.IntRect
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.input.InputResult
+import dev.s7a.strata.input.KeyCode
+import dev.s7a.strata.input.KeyboardEvent
 import dev.s7a.strata.input.PointerButton
 import dev.s7a.strata.input.PointerEvent
 import dev.s7a.strata.integration.docs.skill.connectionScreen
 import dev.s7a.strata.integration.docs.skill.openConfirmationScreen
+import dev.s7a.strata.integration.docs.skill.openMenu
 import dev.s7a.strata.integration.docs.skill.powerScreen
 import dev.s7a.strata.integration.docs.skill.reactiveScreen
 import dev.s7a.strata.integration.docs.skill.storageScreen
@@ -221,30 +224,55 @@ internal class SkillCompositionTest {
         }
 
     @Test
+    fun readmeMenuClosesOnEnterOrClick() {
+        withScreen(::openMenu) { host ->
+            val frame = host.frame(IntSize(320, 180))
+            val initial = frame.semantics.single { it.owner?.focused == true }
+            assertEquals(UiText.Literal("Back to game"), initial.semantics.label)
+            host.dispatchKeyboard(KeyboardEvent.Press(KeyCode.Enter, 0))
+            assertThrows(IllegalStateException::class.java) { host.frame(IntSize(320, 180)) }
+        }
+        withScreen(::openMenu) { host ->
+            val viewport = IntSize(240, 135)
+            press(host, host.frame(viewport), "Back to game")
+            assertThrows(IllegalStateException::class.java) { host.frame(viewport) }
+        }
+    }
+
+    @Test
     fun confirmationOffersItsDefinitionToTheInstalledPresenterAndInvokesItsAction() {
+        var confirmed = 0
+        withScreen({ openConfirmationScreen { confirmed++ } }) { host ->
+            assertEquals(UiText.Literal("Walk to camp?"), host.title)
+            val frame = host.frame(IntSize(320, 180))
+            assertTrue(frame.hasLabel("Your boat will stay at the dock."))
+            val initial = frame.semantics.single { it.owner?.focused == true }
+            assertEquals(UiText.Literal("Stay here"), initial.semantics.label)
+            assertEquals(0, confirmed)
+            press(host, frame, "Walk to camp")
+            assertEquals(1, confirmed)
+            assertThrows(IllegalStateException::class.java) { host.frame(IntSize(320, 180)) }
+        }
+    }
+
+    private fun withScreen(
+        open: () -> Unit,
+        verify: (MinecraftUiHost) -> Unit,
+    ) {
         val offered = ArrayList<UiDefinition>()
         val rejection = IllegalStateException("Capture before ownership transfer")
-        var confirmed = 0
         UiPresenters
             .install { definition ->
                 offered.add(definition)
                 throw rejection
             }.use {
-                assertSame(rejection, assertThrows(IllegalStateException::class.java) { openConfirmationScreen { confirmed++ } })
+                assertSame(rejection, assertThrows(IllegalStateException::class.java) { open() })
             }
         offered.single().use { definition ->
             val profile = ShowcaseMinecraftAssetFixture(temporary).assets().profile
             createMinecraftUiHost(definition, profile, fontBackend = LwjglMinecraftFontBackendFactory).use { host ->
                 host.attach()
-                assertEquals(UiText.Literal("Walk to camp?"), host.title)
-                val frame = host.frame(IntSize(320, 180))
-                assertTrue(frame.hasLabel("Your boat will stay at the dock."))
-                val initial = frame.semantics.single { it.owner?.focused == true }
-                assertEquals(UiText.Literal("Stay here"), initial.semantics.label)
-                assertEquals(0, confirmed)
-                press(host, frame, "Walk to camp")
-                assertEquals(1, confirmed)
-                assertThrows(IllegalStateException::class.java) { host.frame(IntSize(320, 180)) }
+                verify(host)
             }
         }
     }

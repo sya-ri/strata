@@ -1,15 +1,30 @@
 # Independent reactive screen exercise
 
-An independent implementation agent received a messaging-screen task and the Strata skill/API references without the intended API-selection answer or runtime tests. The task supplied a minute clock, sending/loading flags, immutable message history with stable IDs, a caller-owned multiline draft, and a send callback. It required automatic updates and preserved editing/scroll ownership within a 200 by 180 screen.
+Use the [authoring procedure](#repeating-independent-authoring-exercises) to test whether a new author can build a working screen from the public skill.
+Use the [design comparison](#comparing-design-guidance) to test how a change affects what players see and do.
 
-The first result is preserved unchanged in `integration/docs/src/skillForwardFirst/kotlin/InboxMessage.kt` and compiled in a source set with only `strata-api`. It correctly retained clock/label/enabled projections and list state, used direct source inputs, and restricted Observe to loading structure. No whole-screen observation, polling, screen recreation, or runtime imports were introduced.
+## Original submission
+
+An independent agent built a 200 by 180 messaging screen using the Strata skill and API references.
+The agent received a minute clock, sending and loading flags, immutable message history with stable IDs, a caller-owned multiline draft and a send callback.
+The screen had to update automatically while preserving editing and scroll state.
+The agent did not see the expected API choices or runtime tests.
+
+The [original InboxMessage](../../integration/docs/src/skillForwardFirst/kotlin/InboxMessage.kt) compiles unchanged against `strata-api` alone.
+It retains projections for the clock, label and enabled state along with the list state.
+Direct source inputs handle updates without polling, recreating the screen or observing the entire screen.
+Only the loading structure uses Observe.
 
 The original submission passed fixed 160 by 12 constraints to default single-line Text, including inside the loading Observe.
 The first render failed under the former natural-size requirement.
 `SkillForwardTest` now renders the unchanged submission and verifies the clock inside its allocation.
 Use `TextLayout.Multiline()` when the design calls for wrapping or explicit lines.
 
-The corrected `integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/InboxMessage.kt` keeps the original update structure and uses multiline text in the two reserved rectangles. Its deterministic runtime test measures clock/sending update boundaries, equal clock projection, row construction bounds for 10,000 messages, stable prepend anchors, and draft/focus/composition retention. Both source sets compile against API alone; the independent runtime harness alone imports diagnostics. Agent availability and nondeterministic code generation are not CI requirements.
+The corrected [InboxMessage example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/InboxMessage.kt) keeps the same update logic and uses multiline text in the two reserved rectangles.
+Its runtime test checks which updates a clock tick or sending change triggers, including when the projected clock value stays equal.
+It also checks how many rows are built for 10,000 messages and whether prepending messages preserves the scroll anchor, draft, focus and composition.
+Both examples compile against the API alone.
+Only the independent runtime harness imports diagnostics.
 
 ## Fresh-author recheck
 
@@ -20,7 +35,7 @@ Keep these submissions unchanged as evidence.
 `SkillRecheckTest` checks equal minute projections, independent clock/action updates, focus during composition, prepend/append semantics, and bounded visible-row creation.
 The history and search viewports materialize at most nine and eleven rows respectively, including partial and overscan rows.
 All accepted and original-example source sets compile against `:api` alone.
-This is evidence for these tasks, not a general model success rate; CI does not require an agent run.
+These results describe only the two tasks.
 
 ## Repeating independent authoring exercises
 
@@ -45,11 +60,14 @@ The fresh workshop and reusable-component rechecks rendered at both supported vi
 The custom primitive exercised capture outside its bounds, keyboard selection, 100,000-sample updates, stable node reuse, and tiny/zero leaf geometry.
 These finite exercises cover selected components and modifiers; they do not establish exhaustive API, platform, accessibility, or model coverage.
 
-The preserved failures reinforced three existing contracts: explicit list viewports and fixed control sizes must satisfy allocated constraints; a single-child Observe passes constraints to its child; profile-specific controls can impose additional geometry limits.
+The original failures show why viewport tests need to cover three cases.
+Explicit list viewports and fixed control sizes must fit their allocations.
+A single-child Observe passes constraints to its child.
+Profile-specific controls can impose additional geometry limits.
 `SkillViewportContractTest` and the API-only `ListViewportExample` provide deterministic checks for viewport allocation and the Minecraft control-width boundary.
 The opt-in [authoring checks](../guides/authoring-checks.md) separately test component-tree, modifier, retained-state, subscription, and integration-boundary contracts against the real public API.
 Positive fixtures include mutually exclusive roots, deferred events, immutable aliases, explicitly selected outer scopes, and separate future definitions; unsupported control flow and arbitrary helpers remain review responsibilities.
-Keep independent author runs out of CI; deterministic examples and rule regressions remain ordinary checks.
+CI runs the deterministic examples and rule regressions without requiring a fresh author or model run.
 
 ## Comparing design guidance
 
@@ -85,7 +103,7 @@ Keep the intended design and the acceptance checks separate from the task given 
    Try the new rule on an unrelated task and a deliberate exception, such as a full menu or an overlay with a specified art direction.
    Keep a finding scoped to its evidence if the effect reverses.
 
-A reusable brief can be as short as this.
+For example, the author of a repair screen could receive this brief.
 
 > A player at a workbench can spend three levels to repair the held tool or leave.
 > The balance can change while the screen is open.
@@ -113,7 +131,9 @@ Try a small deliberate break or shift, keep the intact image and require the rev
 The [artwork recipes and optional checks](../../integration/docs/artwork/README.md) illustrate these distinctions.
 Keep source geometry, visual quality and layout as separate decisions.
 
-Treat a changed prompt, an author revision, a corrected renderer and a runtime fix as separate interventions.
-Count independent submissions separately from their many screenshots. A preference in one task does not establish a general success rate.
-Use the compiled examples and host tests for repeatable regressions. A new model run is an additional observation.
-Model readers can flag likely mistakes. For conclusions about players, observe people doing the task.
+Record changes to the prompt, submitted code, renderer and runtime separately.
+Count each independent submission once, regardless of how many screenshots it produced.
+One task cannot establish a general success rate.
+Use compiled examples and host tests to reproduce regressions.
+A new model run gives another observation and can flag likely mistakes.
+To draw conclusions about players, watch people doing the task.

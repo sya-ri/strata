@@ -1,12 +1,16 @@
 # Strata authoring checks
 
-The optional `strata-detekt-rules` plugin checks application code that uses Strata.
-It is published alongside Strata starting with 0.2.2 and uses the `strata` rule set.
-The library's unpublished source-style profile uses `strata-internal`.
+The optional `strata-detekt-rules` plugin flags code that can reset a scroll position, drop a modifier or give two rows the same key.
+The [rule index](#rules-at-a-glance) links each diagnostic to a failing example and its fix.
+
+Strata has published the plugin since 0.2.2 under the `strata` rule set.
+The unpublished `strata-internal` profile checks Strata's own source style.
 
 ## Installation
 
-Apply Detekt to the application's JVM build, enable Maven Central, and add the plugin by its Maven coordinate:
+Apply Detekt to the application's JVM build and enable Maven Central.
+Replace `<strata-version>` with the same Strata release as your application API.
+The [generated setup example](../../skills/strata/references/setup.md#detekt-authoring-checks) shows the coordinate for this checkout.
 
 ```kotlin
 repositories {
@@ -14,15 +18,15 @@ repositories {
 }
 
 dependencies {
-    detektPlugins("dev.s7a.strata:strata-detekt-rules:0.3.1")
+    detektPlugins("dev.s7a.strata:strata-detekt-rules:<strata-version>")
 }
 ```
 
 Use the Detekt version selected in Strata's [version catalog](../../gradle/libs.versions.toml).
-Compatibility with other Detekt versions must be verified before loading the plugin; the host supplies Detekt's analysis API.
+The host supplies Detekt's analysis API, so verify compatibility before loading the plugin with another version.
 The plugin does not install a Strata runtime in the application.
 
-Merge the following section into the project's `detekt.yml` to enable the rules:
+Merge these settings into the project's `detekt.yml`.
 
 ```yaml
 strata:
@@ -52,9 +56,9 @@ strata:
     active: true
 ```
 
-All rules require type analysis with `strata-api` and the application's dependencies on the analysis classpath.
-Use a JVM source-set task such as `detektMain`; an untyped syntax-only run does not verify these rules.
-Point Detekt at that configuration and include the type-aware task in the project's verification gate:
+These rules need type analysis with `strata-api` and the application's dependencies on the analysis classpath.
+A syntax-only run skips them.
+Configure a JVM source-set task such as `detektMain` to run with `check`.
 
 ```kotlin
 detekt {
@@ -66,7 +70,7 @@ tasks.named("check") {
 }
 ```
 
-Run `./gradlew detektMain` directly during iteration, or `./gradlew check` for the configured gate.
+Run `./gradlew detektMain` on its own or `./gradlew check` to include the other project checks.
 For a different source set or module, select its corresponding type-aware task.
 Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gradle) for custom source sets and [custom rule configuration](https://detekt.dev/docs/introduction/extensions) for plugin loading.
 
@@ -74,29 +78,26 @@ Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gra
 
 | Rule | Problem detected |
 | --- | --- |
-| `StateCreatedDuringComposition` | Retained state or a source projection is recreated during declaration evaluation. |
-| `UnusedComponentModifier` | A component accepts the caller's modifier and never reads it. |
-| `DiscardedModifier` | An immutable modifier operation returns a chain that is discarded. |
-| `MultipleModifierApplications` | The caller's modifier is forwarded to several component boundaries on compatible paths. |
-| `ParentDataOnWrongParent` | Parent data is attached below a layout that does not consume it. |
-| `StateMutationDuringComposition` | A declaration changes retained state while evaluating the UI. |
-| `SubscriptionDuringComposition` | A declaration acquires a manual subscription during reevaluation. |
-| `HostAccessDuringComposition` | A declaration opens a UI or invokes a concrete runtime during evaluation. |
-| `InvalidRootCount` | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
-| `DuplicateSiblingKey` | Two direct children of a standard layout have the same constant element key. |
-| `IncompatibleComponentAction` | A typed handler cannot receive the choice or row key emitted by its component. |
-| `InvalidComponentArgument` | A resolved constant violates an argument or constructor precondition. |
+| [`StateCreatedDuringComposition`](#statecreatedduringcomposition) | Retained state or a source projection is recreated during declaration evaluation. |
+| [`UnusedComponentModifier`](#unusedcomponentmodifier) | A component accepts the caller's modifier and never reads it. |
+| [`DiscardedModifier`](#discardedmodifier) | An immutable modifier operation returns a chain that is discarded. |
+| [`MultipleModifierApplications`](#multiplemodifierapplications) | The caller's modifier is forwarded to several component boundaries on compatible paths. |
+| [`ParentDataOnWrongParent`](#parentdataonwrongparent) | Parent data is attached below a layout that does not consume it. |
+| [`StateMutationDuringComposition`](#statemutationduringcomposition) | A declaration attempts to write retained state while evaluating the UI. |
+| [`SubscriptionDuringComposition`](#subscriptionduringcomposition) | A declaration acquires a manual subscription during reevaluation. |
+| [`HostAccessDuringComposition`](#hostaccessduringcomposition) | A declaration opens a UI or invokes a concrete runtime during evaluation. |
+| [`InvalidRootCount`](#invalidrootcount) | A definition has zero or multiple roots, or an observed region has multiple roots. |
+| [`DuplicateSiblingKey`](#duplicatesiblingkey) | Two direct children of a standard layout have the same constant element key. |
+| [`IncompatibleComponentAction`](#incompatiblecomponentaction) | A typed handler cannot receive the choice or row key emitted by its component. |
+| [`InvalidComponentArgument`](#invalidcomponentargument) | A resolved constant violates an argument or constructor precondition. |
 
 The examples below omit imports for readability.
 Their valid and invalid forms are compiled against the public API and checked with the plugin during publication verification.
 
 ## StateCreatedDuringComposition
 
-A component declaration can run repeatedly when its inputs change.
-Creating editing, scrolling, selection, or navigation state inside that declaration loses the retained state and allocates a replacement on every evaluation.
-Creating `mutableStateOf` or a source `map` projection there has the same ownership problem.
-
-Avoid creating the scroll owner while declaring its contents:
+In `ResettingScroll`, each evaluation creates a `ScrollState`, so a change to the declaration's inputs can send the player back to the top.
+The same problem affects editing, selection and navigation state, `mutableStateOf` and source `map` projections created during evaluation.
 
 <!-- checked-example: invalid -->
 
@@ -106,7 +107,7 @@ fun UiScope.ResettingScroll() {
 }
 ```
 
-Create the state before evaluation, retain it in the screen owner, and pass it into the component:
+The screen owner can create the state once and pass it to `RetainedScroll`.
 
 <!-- checked-example: valid -->
 
@@ -123,10 +124,8 @@ It does not infer arbitrary helper execution or lazy sequence callbacks, and it 
 
 ## UnusedComponentModifier
 
-A reusable component's `modifier` parameter is the caller's control over its boundary: size, placement, decoration, input, and semantics.
-Ignoring that parameter silently removes the caller's requested behavior.
-
-This component accepts a modifier but never uses it:
+`IgnoringPanel` drops every size, placement, decoration, input or semantics modifier passed by the caller.
+The `Column` never reads `modifier`.
 
 <!-- checked-example: invalid -->
 
@@ -136,7 +135,7 @@ fun UiScope.IgnoringPanel(modifier: Modifier = Modifier) {
 }
 ```
 
-Forward it to the outer root:
+Passing `modifier` to the outer `Column` applies the caller's choices to the whole panel.
 
 <!-- checked-example: valid -->
 
@@ -148,14 +147,12 @@ fun UiScope.ForwardingPanel(modifier: Modifier = Modifier) {
 
 The rule checks resolved `Modifier` parameters in Strata declaration functions and reports parameters that are never read.
 Aliases and shadowed names are resolved.
-A read alone does not prove correct placement: using the modifier only on an inner label can still require review.
+A read satisfies this check even if the modifier only reaches an inner label, so review its placement separately.
 
 ## DiscardedModifier
 
-Modifier operations return new immutable chains; they do not mutate the receiver.
-Discarding the result means the requested operation has no effect.
-
-The padding below never reaches the component:
+`modifier.padding(8)` returns a new chain.
+`UnpaddedPanel` discards it and passes the original `modifier` to the column.
 
 <!-- checked-example: invalid -->
 
@@ -166,7 +163,7 @@ fun UiScope.UnpaddedPanel(modifier: Modifier = Modifier) {
 }
 ```
 
-Use the returned chain; conditional expressions can supply it too:
+Here the column gets the chain returned by the selected branch.
 
 <!-- checked-example: valid -->
 
@@ -181,17 +178,15 @@ fun UiScope.ConditionalPanel(enabled: Boolean, modifier: Modifier = Modifier) {
 }
 ```
 
-The rule reports resolved Modifier operations whose results are unused according to Kotlin's expression analysis.
+Kotlin's expression analysis tells the rule which `Modifier` results go unused.
 Returned factory values, assigned or passed chains, used `if` / `when` / `try` branch results, and intermediate results used by another operation are allowed.
 Unused branches, nonterminal operations in a used block, `finally` results, and Unit callbacks are still checked, including branches without braces.
 Unrelated application methods with the same name are not treated as Modifier operations.
 
 ## MultipleModifierApplications
 
-A caller's modifier describes one component boundary.
-Forwarding the same chain to both the root and a child can duplicate padding, input handlers, semantics, or parent data.
-
-Avoid applying the caller's modifier to two nodes:
+`RepeatedPanel` passes the same modifier to the column and its label.
+That can apply padding twice or duplicate input handlers, semantics or parent data.
 
 <!-- checked-example: invalid -->
 
@@ -203,7 +198,7 @@ fun UiScope.RepeatedPanel(modifier: Modifier = Modifier) {
 }
 ```
 
-Use it once on the root and give children independent modifiers:
+Give the label its own padding and leave the caller's modifier on the column.
 
 <!-- checked-example: valid -->
 
@@ -221,11 +216,8 @@ It does not prove helper emission, mutable-alias flow, loop iteration counts, or
 
 ## ParentDataOnWrongParent
 
-Scoped modifiers describe data for the immediate layout parent.
-For example, Row and Column consume weight, but Stack does not.
-Capturing an outer Row scope can make a misplaced weight compile without making it affect the intended child.
-
-Here the weighted Text is a child of Stack:
+`Row` and `Column` read weights from their direct children.
+Capturing the outer `Row` scope makes this code compile, but the weighted `Text` belongs to a `Stack` that ignores the weight.
 
 <!-- checked-example: invalid -->
 
@@ -240,7 +232,7 @@ fun UiScope.MisplacedWeight() {
 }
 ```
 
-Attach the weight to Stack, the Row's direct child:
+The `Row` can read the weight on its direct child, `Stack`.
 
 <!-- checked-example: valid -->
 
@@ -256,15 +248,14 @@ fun UiScope.DirectChildWeight() {
 
 The rule checks weight, scoped alignment, and tiled-image placement in directly passed modifiers under known built-in parents.
 Row and Column both consume weight, while their alignment contracts differ.
-Manual Observe is a layout region: apply the Row's weight to Observe itself, rather than to the Text inside it.
+The same rule applies when `Observe` is a direct child of `Row`.
+Put the weight on `Observe` itself.
 The rule does not infer retained modifier aliases, custom forwarding, or explicitly selected outer receivers.
 
 ## StateMutationDuringComposition
 
-Declaration evaluation describes the UI for the current state.
-Changing that state during evaluation can schedule another update, reset user input, or make the result depend on evaluation order.
-
-Avoid resetting the state as part of the declaration:
+Writing `state.value = 0` during declaration attempts to reset the counter every time the UI updates.
+Strata rejects this write during evaluation to prevent updates from overwriting user input or depending on evaluation order.
 
 <!-- checked-example: invalid -->
 
@@ -275,7 +266,7 @@ fun UiScope.ResettingCounter(state: MutableState<Int>) {
 }
 ```
 
-Perform the change in an event or in the owner outside evaluation:
+Move the reset to a press handler or have the owner perform it outside evaluation.
 
 <!-- checked-example: valid -->
 
@@ -292,10 +283,8 @@ The rule does not trace application-specific publishers or indirect helper write
 
 ## SubscriptionDuringComposition
 
-A manual subscription owns a handle that must be retained and closed.
-Acquiring it during declaration evaluation can add another listener on each reevaluation and leave earlier listeners alive.
-
-Avoid subscribing in the declaration:
+Each evaluation of `SubscribingLabel` can register another listener.
+The function discards the handle, so it has no way to close the earlier subscriptions.
 
 <!-- checked-example: invalid -->
 
@@ -306,7 +295,7 @@ fun UiScope.SubscribingLabel(source: StateSource<String>) {
 }
 ```
 
-For a supported component, use its managed source input:
+Passing the source to `Text` lets the component manage the subscription.
 
 <!-- checked-example: valid -->
 
@@ -317,16 +306,14 @@ fun UiScope.ManagedLabel(source: StateSource<String>) {
 ```
 
 The rule recognizes `StateSource.subscribe`, including calls through implementing receivers, and standard state observation methods during evaluation.
-Managed component bindings and Observe are allowed.
-When application-specific manual observation is necessary, the owner acquires the handle outside composition and closes it on replacement or disposal.
-The rule does not prove cleanup; internal observation APIs also retain their explicit integration opt-in requirements.
+Managed component bindings and `Observe` are allowed.
+For manual observation, acquire the handle outside composition and close it on replacement or disposal.
+Cleanup still needs review, and internal observation APIs still require an explicit integration opt-in.
 
 ## HostAccessDuringComposition
 
-Opening a UI and operating a concrete runtime belong at integration or event boundaries.
-Doing either while describing another UI introduces host effects that may repeat when that UI reevaluates.
-
-Avoid opening another definition during evaluation:
+`OpeningLabel` calls `next.open()` as soon as the label is declared.
+A later evaluation can attempt to open the same one-shot definition again.
 
 <!-- checked-example: invalid -->
 
@@ -337,7 +324,7 @@ fun UiScope.OpeningLabel(next: UiDefinition) {
 }
 ```
 
-Open it from a deferred navigation event:
+Moving the call into `onPress` waits for the player to choose **Next**.
 
 <!-- checked-example: valid -->
 
@@ -349,15 +336,12 @@ fun UiScope.NavigationLabel(next: UiDefinition) {
 
 The rule reports resolved `UiDefinition.open` calls and calls or constructors declared in Strata's concrete runtime namespace during evaluation.
 Definition construction, deferred events, and composition through the public Element/Node SPI are allowed.
-It does not infer arbitrary service calls or determine the application's business responsibility boundaries.
+Calls through application services still need review.
 
 ## InvalidRootCount
 
-A UiDefinition needs exactly one root.
-Observe permits no root or one root; ordinary layout content permits several children.
-Sibling roots must be placed inside an intentional layout so the tree has an unambiguous boundary.
-
-This definition emits two roots:
+`UiDefinition` needs exactly one root and `Observe` accepts zero or one.
+Here both `Text` calls create roots.
 
 <!-- checked-example: invalid -->
 
@@ -368,7 +352,7 @@ fun siblingRoots() = UiDefinition {
 }
 ```
 
-Give the definition one layout root:
+A `Column` can hold both labels as children under one root.
 
 <!-- checked-example: valid -->
 
@@ -382,8 +366,7 @@ fun groupedRoot() = UiDefinition {
 ```
 
 The rule reports empty definitions and excessive roots only when the block consists entirely of known standard component calls.
-It leaves blocks containing unknown helpers, declarations, or control flow for review.
-A clean report therefore does not prove root cardinality in every possible component tree.
+Count the roots yourself when a block contains unknown helpers, declarations or control flow.
 
 ## DuplicateSiblingKey
 
@@ -448,7 +431,7 @@ See [typed component actions](modifiers.md#typed-component-actions) for dispatch
 
 ## InvalidComponentArgument
 
-The declared width of a button must be positive.
+`width = 0` is invalid even if the parent has plenty of space for the button.
 
 <!-- checked-example: invalid -->
 
@@ -458,8 +441,8 @@ fun UiScope.zeroWidthButton() {
 }
 ```
 
-Give the button a positive preferred width.
-A parent can still allocate a narrower or empty viewport.
+The button needs a positive preferred width, such as 24.
+The parent can still allocate a narrower or empty viewport.
 
 <!-- checked-example: valid -->
 
@@ -474,21 +457,24 @@ For example, `SliderState(0.0, 1.0..1.0)` has no travel and `PanZoomState(minimu
 The rule uses zoom defaults only for omitted arguments and checks slider endpoints only for the standard Kotlin range operator.
 It also checks known resource names and paths, blank translation keys and initial editor text, including UTF-16 limits after line break normalization.
 For input supplied later, use `ResourceId.createOrNull` or the editor's `trySetValue` to handle a rejected value explicitly.
-When an argument such as a control width, row height, spacing or tooltip delay becomes invalid at runtime, a screen keeps its last accepted declaration and actions.
+
+If a control width, row height, spacing or tooltip delay becomes invalid at runtime, the screen keeps its last accepted declaration and actions.
 An initial rejected declaration has no interactive content.
 A subsequent valid update can replace it.
 The [session contract](../development/ui-sessions.md) explains how observed regions and list rows handle rejected declarations.
-A constrained single-line label is valid and clips to its allocation.
+
+A single-line label that clips to its allocation is valid.
 The rule never infers glyph widths from character counts or treats shared editor and list states as ownership errors.
 
 ## Scope of the checks
 
-Names are resolved from the analysis classpath, so aliases work and unrelated application methods with the same spelling are not treated as Strata operations.
-The plugin uses known API contracts and leaves unproven cases for review rather than imposing application-name or page-discriminator heuristics.
+The plugin resolves calls against the analysis classpath, so aliases work and unrelated methods with the same spelling are ignored.
+Before suppressing a finding, check which call Detekt resolved and whether it runs during declaration or in a later callback.
+Keep any suppression local to the reviewed exception.
 
-These rules do not automatically judge application responsibility boundaries, meaningful reuse, or whether composition is sufficient for a custom primitive.
-Review the [Strata skill](../../skills/strata/SKILL.md) alongside the actual tree and verify state, input, semantics, scroll, and drawing behavior.
-Before suppressing a finding, confirm the resolved call and execution boundary; keep any necessary suppression local to the reviewed exception.
+Decisions about component reuse, application responsibilities and whether a custom primitive is necessary still need human review.
+Compare the actual tree with the [Strata skill](../../skills/strata/SKILL.md) and verify state, input, semantics, scrolling and drawing behavior.
 
 Contributors can run `:detekt-rules:check` for rule tests and the bounded performance fixture, and `:verifyPublishedAuthoringChecks` to verify the Maven-published plugin against every example above.
-The performance fixture measures a warm, already-compiled rule pass through the shared testkit; it excludes compiler startup and file I/O, and it does not constitute a formal repeated regression comparison or impose an absolute timing threshold.
+The performance fixture times a warm, already-compiled rule pass through the shared testkit, excluding compiler startup and file I/O.
+It has no absolute timing threshold and provides no repeated regression comparison.

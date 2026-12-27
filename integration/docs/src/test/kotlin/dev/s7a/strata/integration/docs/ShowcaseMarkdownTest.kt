@@ -32,7 +32,7 @@ internal class ShowcaseMarkdownTest {
             ShowcaseScenarioCatalog.screens.map { scenario ->
                 ShowcaseOutput.Screen(
                     scenario.screen,
-                    ShowcaseScreenMarkdown.section(scenario, "import sample\ninternal fun screen() {}"),
+                    "import sample\ninternal fun ${scenario.screen.slug}Screen() {}",
                     byteArrayOf(scenario.screen.ordinal.toByte()),
                 )
             }
@@ -57,6 +57,13 @@ internal class ShowcaseMarkdownTest {
         assertTrue(screenDocument.contains(overview.source))
         assertTrue(screenDocument.contains(overview.tree))
         assertTrue(screenDocument.contains("[component catalog](../reference/components.md)"))
+        assertTrue(screenDocument.contains("<details").not())
+        screens.forEach { screen ->
+            assertTrue(screenDocument.contains("(#source-${screen.slug})"))
+            assertTrue(screenDocument.contains("<a id=\"source-${screen.slug}\"></a>"))
+            assertTrue(screenDocument.contains("```kotlin\n${screen.source}\n```"))
+            assertTrue(screenDocument.indexOf("../components/${screen.slug}.png") < screenDocument.indexOf(overview.source))
+        }
         DocumentedScreen.entries.forEach { screen ->
             val anchor = "<a id=\"screen-${screen.slug}\"></a>"
             assertTrue(document.contains(anchor).not())
@@ -65,13 +72,10 @@ internal class ShowcaseMarkdownTest {
     }
 
     @Test
-    fun rootPreviewLinksToTheCatalogWithoutDuplicatingExampleSource() {
+    fun rootPreviewLinksToTheCatalogAndGalleryWithoutCopyingTheirContents() {
         val root = ShowcaseMarkdown.rootReadme()
-        assertTrue(root.contains("## Two screens built from components"))
-        listOf(DocumentedScreen.IndustrialController, DocumentedScreen.PowerMilestones).forEach { screen ->
-            assertTrue(root.contains("(docs/components/screen-${screen.slug}.png)"))
-            assertTrue(root.contains("(docs/examples/screens.md#screen-${screen.slug})"))
-        }
+        assertTrue(root.contains("(docs/examples/screens.md)"))
+        assertTrue(root.contains("![").not())
         assertTrue(root.contains("(docs/guides/screen-design.md)"))
         assertTrue(root.contains("```kotlin").not())
         assertTrue(root.contains("GameTest").not())
@@ -102,7 +106,7 @@ internal class ShowcaseMarkdownTest {
         assertTrue(sections.getValue(DocumentedComponent.FlowRow).contains("`FlowRowScope.align`"))
         assertTrue(sections.getValue(DocumentedComponent.FlowRow).contains("without synthetic Row parents"))
         assertTrue(sections.getValue(DocumentedComponent.Tab).contains("external selection semantics"))
-        assertTrue(sections.getValue(DocumentedComponent.Stack).contains("not a generic div-like container"))
+        assertTrue(sections.getValue(DocumentedComponent.Stack).contains("draws them in declaration order"))
         val tiledImage = sections.getValue(DocumentedComponent.TiledImage)
         listOf("independently revisioned immutable tiles", "`PanZoomState`", "`panZoom(state)`", "`TiledImageScope.atContentPosition`").forEach { contract ->
             assertTrue(tiledImage.contains(contract))
@@ -142,25 +146,24 @@ internal class ShowcaseMarkdownTest {
 
     @Test
     fun allCompleteScreenSectionsStateEvidenceAndPrimitiveBoundaryTruthfully() {
-        val sections =
-            ShowcaseScenarioCatalog.screens.associate { scenario ->
-                scenario.screen to ShowcaseScreenMarkdown.section(scenario, "import sample\ninternal fun screen() {}")
-            }
-
-        assertTrue(sections.getValue(DocumentedScreen.SocialInteractions).contains("exact ARGB equality between the native Minecraft screen"))
-        assertTrue(sections.getValue(DocumentedScreen.SocialInteractions).contains("without introducing a purpose-specific SocialEntry component"))
-        assertTrue(sections.getValue(DocumentedScreen.SynchronizedInventory).contains("loaded Fabric client/server GameTest"))
-        assertTrue(sections.getValue(DocumentedScreen.SynchronizedInventory).contains("current compiled-source hash"))
-        assertTrue(sections.getValue(DocumentedScreen.SynchronizedInventory).contains("(../evidence/minecraft-26.3-inventory.properties)"))
-        assertTrue(sections.getValue(DocumentedScreen.SynchronizedInventory).contains("does not start a server"))
-        assertTrue(sections.getValue(DocumentedScreen.SynchronizedInventory).contains("ender-chest, furnace, or custom inventory"))
-        assertTrue(sections.getValue(DocumentedScreen.IndustrialController).contains("resource-pack-aware Mod controller"))
-        assertTrue(sections.getValue(DocumentedScreen.PowerMilestones).contains("`progressGraph` stays private to this example"))
-        assertTrue(sections.getValue(DocumentedScreen.PowerMilestones).contains("remain reusable primitives"))
-        sections.forEach { (screen, value) ->
-            assertTrue(value.contains("![${screen.title} screen showcase](../components/screen-${screen.slug}.png)"))
-            assertTrue(value.contains("<details><summary>Compiled screen</summary>"))
-            assertTrue(value.contains("<details><summary>Image verification</summary>"))
+        val previews = DocumentedScreen.entries.associateWith(ShowcaseScreenMarkdown::preview)
+        val social = previews.getValue(DocumentedScreen.SocialInteractions)
+        assertTrue(social.contains("identical ARGB pixels in the native Minecraft screen"))
+        assertTrue(social.contains("one player"))
+        assertTrue(social.contains("empty handlers"))
+        val inventory = previews.getValue(DocumentedScreen.SynchronizedInventory)
+        assertTrue(inventory.contains("Fabric client/server GameTest"))
+        assertTrue(inventory.contains("compiled source hash"))
+        assertTrue(inventory.contains("(../evidence/minecraft-26.3-inventory.properties)"))
+        assertTrue(inventory.contains("without starting a server"))
+        assertTrue(inventory.contains("ender chest, furnace or custom inventory"))
+        assertTrue(previews.getValue(DocumentedScreen.IndustrialController).contains("Each slot draws its own well"))
+        val milestones = previews.getValue(DocumentedScreen.PowerMilestones)
+        assertTrue(milestones.contains("keeps `progressGraph` private"))
+        assertTrue(milestones.contains("reuse the images, labels, buttons and pointer actions"))
+        previews.forEach { (screen, value) ->
+            assertTrue(value.contains("![${screen.title}](../components/screen-${screen.slug}.png)"))
+            assertTrue(value.contains("(#source-screen-${screen.slug})"))
             assertTrue(value.endsWith("\n"))
         }
     }
@@ -244,6 +247,6 @@ internal class ShowcaseMarkdownTest {
         assertTrue(buttonPage.contains("reusable input actions live in modifiers"))
         assertTrue(buttonPage.contains("highlighted sprite for hover or focus"))
         assertTrue(buttonPage.contains("screen runtime installs its selected Minecraft profile only for the definition callback"))
-        assertTrue(buttonPage.indexOf("## Button") < buttonPage.indexOf("![Button headless showcase]"))
+        assertTrue(buttonPage.indexOf("## Button") < buttonPage.indexOf("![Button example]"))
     }
 }

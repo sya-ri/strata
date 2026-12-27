@@ -12,7 +12,7 @@ import java.nio.file.Path
  */
 internal object StrataSkillValidator {
     /**
-     * Checks package shape, encoding, metadata, licensing, and README installation commands.
+     * Checks package shape, encoding, metadata, licensing, and authoring skill installation commands.
      *
      * @param projectRoot trusted repository root.
      */
@@ -68,9 +68,9 @@ internal object StrataSkillValidator {
         val metadata = Files.readString(skillRoot.resolve("agents/openai.yaml"), StandardCharsets.UTF_8)
         require(metadata.contains($$"""default_prompt: "Use $strata""")) { $$"Strata skill default prompt must explicitly invoke $strata." }
         require(metadata.contains("allow_implicit_invocation: true")) { "Strata skill must retain implicit invocation." }
-        val readme = Files.readString(projectRoot.resolve("README.md"), StandardCharsets.UTF_8)
-        require(readme.contains("gh skill preview sya-ri/strata skills/strata")) { "README is missing the gh skill preview command." }
-        require(readme.contains("npx skills add sya-ri/strata --skill strata")) { "README is missing the npx skill installation command." }
+        val guide = Files.readString(projectRoot.resolve(StrataGeneratedDocument.Installation.relativePath), StandardCharsets.UTF_8)
+        require(guide.contains("gh skill preview sya-ri/strata skills/strata")) { "Installation guide is missing the gh skill preview command." }
+        require(guide.contains("npx skills add sya-ri/strata --skill strata")) { "Installation guide is missing the npx skill installation command." }
     }
 
     private fun validateText(path: Path) {

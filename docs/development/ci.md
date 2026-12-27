@@ -1,7 +1,10 @@
 # Continuous integration
 
-CI distributes the checks from [local verification](build.md) and validates each analysis/publication boundary.
-Use this document when changing workflow topology or caches; [release publication](release.md) owns external mutations.
+CI selects [verification tasks](build.md) from the files changed in a pull request.
+To investigate a run, start with [job selection](#changes-and-job-selection), [Qodana's analysis scope](#qodana-model) or [status checks](#waiting-for-ci).
+For workflow edits, run the [controller regression checks](#controller-regression-checks).
+The [release workflow](release.md) handles external publication.
+
 CI scripts require Python 3.11 or newer for standard-library TOML parsing.
 The Java setup action and Qodana bootstrap read their ordinary and frozen paired toolchains from the same catalog reader.
 
@@ -17,7 +20,7 @@ It derives task selection, artifact coordinates, sequencing, and runtime Java co
 `verifyMinecraftFabricTargetMatrix` rejects missing owners.
 
 Configuration on demand is off by default because the Kotlin/JS workspace and dependency lock require all JavaScript projects.
-The [combined release checks](release.md#non-publishing-qualification) explicitly select every JavaScript project when using configuration on demand.
+The [combined release checks](release.md#non-publishing-qualification) explicitly select every browser project when using configuration on demand.
 Web-only checks use `-Pstrata.webOnly=true` to include the JavaScript and Wasm browser targets and their JVM parity dependencies without loading Minecraft adapters.
 The browser matrix selects fully qualified module tasks including `check`, `jsTest` and `wasmJsTest`.
 Release publication and coverage aggregation use the complete build.
@@ -32,7 +35,7 @@ Other task combinations retain the complete project inventory.
 Integration projects evaluate their paired runtime before reading compiled output; documentation launchers inherit dependencies from their runtime classpath.
 Full verification selects every required target through task dependencies.
 
-Shared build services bound native verification and shared preparation:
+Shared Gradle services limit how much native work can run at once.
 
 | Work | Reason |
 | --- | --- |
@@ -41,23 +44,30 @@ Shared build services bound native verification and shared preparation:
 | Clients belonging to the same Minecraft version | Keep development, production and published-coordinate runs exclusive within their target. |
 | Official-mapping `remapJar` | Bound concurrent mapped-game graphs on hosted runners. |
 
-Correctness verification automatically adapts new client admission to current free physical RAM and system CPU load.
-The automatic ceiling uses half the available processors and leaves one Gradle worker for prerequisite tasks; there is no fixed two-client ceiling.
-Admission rechecks resources while waiting and before every launch, and task completion wakes waiting clients.
-Lower capacity stops additional launches until running clients finish; it does not cancel or restart an admitted test.
-The memory policy reserves 2 GiB for the desktop and unallocated Gradle heap, then budgets each client for its maximum heap plus 1 GiB of native memory.
-This is a conservative scheduling estimate, not a measured resident-memory guarantee; GPU memory is not queried.
-Automatic capacity never falls below one client, preserving the existing serial baseline even when conservative reservations exceed free memory.
-Unknown physical-memory support also falls back to one client; this minimum is not a guarantee that a host has enough RAM to run Minecraft.
-Admission fails after five minutes without an admitted client completing, rather than limiting the total duration of a healthy queue.
-Only an actual admitted client completion refreshes the stalled-wait deadline; unrelated Gradle tasks cannot keep a stuck queue alive.
-Automatic clients default to a 1 GiB maximum Java heap; `-Pstrata.minecraftClientHeap=2g` or another positive JVM heap size changes both the JVM limit and its admission budget.
+**Automatic client scheduling**
+
+Before each launch and while waiting, the scheduler checks free physical RAM and system CPU load.
+Task completion wakes waiting clients.
+If capacity falls, the scheduler delays new launches and lets running tests finish.
+
+- The CPU ceiling uses half the available processors and leaves one Gradle worker for prerequisites.
+  Machines with enough resources can run more than two clients.
+- The memory estimate reserves 2 GiB for the desktop and unallocated Gradle heap, then budgets each client's maximum heap plus 1 GiB of native memory.
+  It does not measure resident or GPU memory.
+  When free memory is unknown or below that estimate, the scheduler still permits one client, which may exceed the host's available RAM.
+- A waiting client times out after five minutes without a running client finishing.
+  Only a client completion resets this timer, so a healthy queue can run longer and unrelated Gradle tasks cannot mask a stall.
+
+**Choosing a heap size and worker count**
+
+Automatic clients default to a 1 GiB maximum Java heap.
+`-Pstrata.minecraftClientHeap=2g` or another positive JVM heap size changes both the JVM limit and the scheduler's estimate.
 Use enough workers to make parallelism possible, for example `./gradlew check --max-workers=8`.
 For a fixed correctness ceiling, use `-Pstrata.minecraftClientParallelism=4 --max-workers=6`; this explicitly bypasses resource adaptation.
 Fixed parallel clients default to a 2 GiB heap; fixed serial execution retains the existing heap unless explicitly supplied.
 Each client retains its own target's disposable run directory and image output; browser tests and web demonstration generation wait for selected clients in parallel mode.
 Frame fences, pixel, input and resource assertions remain enabled.
-Use one invocation and separate versioned targets rather than concurrent Gradle writers against the same checkout.
+Run separate versioned targets in one invocation to avoid concurrent Gradle writes to the checkout.
 
 Performance collection is serial and runs without other builds or clients on the same machine.
 `strata.performance.nativeOutput` disables automatic admission and forces serial execution without changing the existing performance heap.
@@ -70,9 +80,11 @@ Ordinary client launches and personal settings are unaffected; frame fences and 
 
 ## Changes and job selection
 
-Heavy checks run on pull requests, with a manual full run available through `workflow_dispatch` with an empty `paired_manifest` input.
-An explicit `rehearsal_source_commit` instead selects the isolated non-publishing [release rehearsal](release.md#non-publishing-qualification), with its own strict result gate; ordinary PR/manual job selection is unchanged.
+Heavy checks run on pull requests.
 Merging a PR does not repeat JVM or Qodana verification.
+For a manual full run, use `workflow_dispatch` with an empty `paired_manifest` and leave the client and rehearsal inputs at their defaults.
+Setting `rehearsal_source_commit` selects a separate [release rehearsal](release.md#non-publishing-qualification) that must pass its own checks and cannot publish.
+
 Both PR planners fetch commit and tree history for the merge base and changed paths, with file contents only for the checkout.
 Job selection and Qodana use the same diff and select full verification when the two commits have no common ancestor or multiple best merge bases.
 Manual performance collection keeps full history, including historical file contents.
@@ -101,33 +113,38 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | Web or Karma configuration | Linux unit/demo checks and Windows browser parity |
 | Unrecognized input | Full verification |
 
-Native helpers, native compiler inputs, mixed runtime changes and manual full CI keep their existing verification plans.
-The Paper and Velocity APIs, runtimes, examples, integration plugins and shared server performance code use the JVM checks.
-The common job runs both integration plugins' unit tests, including the shared performance tests, without starting servers.
-Changes confined to their main Kotlin roots retain documentation and the showcase client.
-The Paper example's separate shared source set still selects every Minecraft version because the client tests compile it.
-Private JVM test and JMH sources, including the Paper/Folia and Velocity runtime tests, are consumed only by their owning JVM checks.
-Shared verification helpers belong in their declared shared roots.
-JVM-only test sources in the performance testkit, both Detekt rule modules and the component benchmarks keep their JVM and product analysis checks.
-API integration tests also retain link and Skill checks because the reader documentation references their source files.
-The shared benchmark fixture and workload roots retain their broader verification plans because the core, Web, and loaded-client tests also consume them.
-Browser sources and common tests in the API, core, and performance testkit retain both JVM and Web verification, including the existing ABI and static checks.
-They do not select loaded clients or full documentation.
-The product JVM model imports common and JVM Kotlin roots.
-It omits JavaScript sources in those modules, the Web runtime, examples and integration.
-It also omits shared Web and Wasm sources in the API, core and Web runtime.
-Changes confined to Kotlin files in those browser roots run their compiler, lint and Web checks without scheduling product Qodana.
-Common tests, JVM sources and mixed changes retain their analysis.
-Resources and unrecognized source roots keep their broader plans, since fixtures such as fonts are also browser inputs.
-Build-logic test-only changes and the IDEA analysis model do not select loaded clients, Web, documentation generation or compiled performance boundary qualification; production build logic and shared build settings still select full verification.
-Private build-logic tests and their analysis configuration retain the standalone native scan without importing the unrelated product model.
-Product-only changes select product analysis without repeating the independent build-logic import.
-The shared pacing test sources are compiled by both the standalone build and the product.
-They require both scans and the included build's tests.
-Other native source edits select their configured Minecraft consumers and [product analysis in every affected compiler view](#qodana-model).
-Product analysis workflow changes, build-wide inputs, unrecognized inputs, manual full runs, and explicit analysis source references retain both scans.
-Mixed changes retain every selected owner regardless of path order.
+**When a change selects extra jobs**
+
+The planner combines the jobs required by every changed path, regardless of path order.
+Native helpers, native compiler inputs, mixed runtime changes and manual full CI follow their usual plans.
+
+- **Paper and Velocity.** JVM checks cover the APIs, runtimes, examples, integration plugins and shared server performance code.
+  The common job runs both integration plugins' unit tests and shared performance tests without starting servers.
+  Main Kotlin changes also select documentation and the showcase client.
+  Every Minecraft client compiles the Paper example's separate shared source set, so changes there select every version.
+- **Test and benchmark sources.** Only the owning JVM checks consume private JVM tests and JMH sources, including Paper/Folia and Velocity runtime tests.
+  JVM-only tests in the performance testkit, both Detekt rule modules and the component benchmarks also receive product analysis.
+  API integration tests trigger link and Skill checks because the documentation links to their sources.
+  Put shared helpers in the declared shared roots.
+  The core, Web and loaded-client tests all consume the shared benchmark fixtures and workloads.
+- **Browser sources.** In the API, core and performance testkit, browser sources and common tests select JVM and Web verification, including ABI and static checks, without loading clients or generating full documentation.
+  The product JVM model imports common and JVM Kotlin roots.
+  It excludes `jsMain/kotlin` and `jsTest/kotlin` in those modules, the Web runtime, examples and integration.
+  It also excludes shared Web and Wasm sources in the API, core and Web runtime.
+  Changes confined to Kotlin files in these browser roots run the compiler, lint and Web checks without product Qodana.
+  Common tests, JVM sources and mixed changes still select analysis.
+  Resources and unknown roots can trigger more jobs because fixtures such as fonts are also browser inputs.
+- **Build logic.** Changes confined to build-logic tests or the IDEA analysis model skip loaded clients, Web, documentation generation and compiled performance qualification.
+  Production build logic and shared build settings trigger full verification.
+  Private build-logic tests and their analysis configuration select only the standalone native scan.
+  Product-only changes select only the product scan.
+  Both builds compile the shared pacing tests, which require both scans and the included build's tests.
+
+Other native source changes select the configured Minecraft consumers and [product analysis in every affected compiler view](#qodana-model).
+Changes to the product analysis workflow, build-wide inputs, unrecognized inputs, manual full runs and explicit analysis source references require both scans.
 The always-running Qodana result job requires each selected scan to succeed and each unselected scan to skip.
+
+**Shared sources and the Minecraft matrix**
 
 `writeCiSourceModel` exports the configured Minecraft runtime and integration roots alongside the documentation and Web integration source roots.
 A shared scenario compiled by the Web integration selects the browser matrix in addition to its native targets, including when a JVM-only change is present.
@@ -138,6 +155,9 @@ GitHub runs these jobs independently within the available runner concurrency, an
 Documentation and Dokka run in their own parallel job and upload the checked site.
 Only the native showcase comparison and its CPU reference rendering stay with the Minecraft job producing that evidence; the documentation job does not repeat either check or start a game.
 An explicitly empty Minecraft selection admits only the documentation asset owner when full documentation is requested.
+
+**JVM coverage, publication inventory and build logic**
+
 The common JVM job runs tests, Kover verification and both reports in one Gradle invocation.
 It configures projects on demand, including every runtime declared by the coverage inventory.
 A parallel job runs the root and component benchmark checks with all adapters configured.
@@ -150,6 +170,9 @@ The standalone CI jobs run up to two test classes at a time, each in its own wor
 The result gate requires the JVM and publication inventory jobs for every common plan.
 It selects the included build independently for build logic, Gradle project scripts, external TestKit inputs and shared pacing tests.
 A full plan always requires all three jobs.
+
+**Paired measurements on Windows**
+
 The complete compiled fixture keeps every paired sample on one Windows host.
 When the qualification uses the same frozen checkout for both sides and the fixture, one invocation prepares their identical inputs.
 Only this preparation can reuse Gradle compilation outputs.
@@ -162,12 +185,17 @@ Ordinary paired measurement manifests keep their original JVM profiles.
 Two other Windows jobs verify rejection of missing controls, altered inputs and controller failures.
 The shorter controller-failure job also checks resource refusal and terminal cleanup.
 `CI result` requires all three jobs.
-Linux runs the API, core and Web runtime tests on both Kotlin/JS and Kotlin/Wasm and the performance testkit tests on Kotlin/JS.
-Windows retains the platform-specific browser integration checks.
+
+**Browser checks and screenshots**
+
 The browser matrix uses the Web project model from [build verification](build.md), avoiding unrelated versioned runtime configuration.
-Linux runs both targets and the browser integration checks in one Gradle invocation, with separate JavaScript and Wasm npm workspaces.
-The documentation job owns demo screenshots when selected.
+Linux tests the API, core and Web runtime on both Kotlin/JS and Kotlin/Wasm and the performance testkit on Kotlin/JS.
+One Gradle invocation runs those tests and the browser integration checks using separate JavaScript and Wasm npm workspaces.
+Windows runs the platform-specific browser integration checks.
+The documentation job captures demo screenshots when selected.
 Otherwise a Web change runs a separate screenshot job that configures the complete JavaScript workspace and demo tasks on demand.
+
+### Dependency caches and preparation
 
 Gradle dependency caches may be saved and restored inside PRs, subject to GitHub's branch/ref isolation.
 When a plan includes publication checks and multiple clients, the planner checks for an available dependency snapshot without downloading it.
@@ -178,27 +206,36 @@ The client matrix, publication checks and workflow checks start together after t
 This keeps the standalone release tool compilation from fetching the Kotlin DSL and Hangar plugins while the producer is still resolving them.
 Clients can use an older compatible inventory while the publication checks prepare a missing exact snapshot.
 The result gate requires publication checks for every common plan and separately verifies whether dependency setup ran as planned.
-The publication inventory and release planner resolve shared Kotlin compiler, Detekt, ktlint, Kover and test libraries through the internal rules project because a dry run does not execute those tools.
-Both cache producers resolve the aggregate site's Dokka HTML configuration, including the versioning and all-modules plugins.
-They resolve the Javadoc tools separately because those workers need a different Kotlin runtime.
-They also resolve the Playwright libraries needed by every complete IDE model.
-They resolve the test compile and runtime dependencies for the server APIs, internal Detekt rules and each game test, plus the common Minecraft test compilation.
-Loom remapping also needs the original game libraries, so both producers resolve them separately from the game tests that can select newer versions.
-Both producers resolve Loom's Kotlin standard library and JVM metadata at the product's catalog version even when restored mods let them skip remapping.
-For each integration project applying the remapping plugin, they also resolve the Intermediary archive for its declared Minecraft dependency.
-A fresh client or a retry after an interrupted setup can then rebuild the extracted mappings using the same snapshot.
+
+**What goes into the dependency snapshot**
+
+The publication inventory and release planner resolve dependencies that a dry run alone would miss.
+
+| Consumer | Dependencies |
+| --- | --- |
+| Internal rules project | Shared Kotlin compiler, Detekt, ktlint, Kover and test libraries |
+| Dokka | Aggregate HTML configuration, including the versioning and all-modules plugins. Javadoc tools resolve separately because their workers use a different Kotlin runtime. |
+| Complete IDE models | Playwright libraries |
+| Tests | Compile and runtime dependencies for server APIs, internal Detekt rules and each game test, plus the common Minecraft test compilation |
+| Loom remapping | Original game libraries resolved separately from tests that can select newer versions. The Kotlin standard library and JVM metadata use the product's catalog version even if restored mods let Loom skip remapping. |
+| Integration projects with remapping | Intermediary archive for the declared Minecraft dependency, so a fresh or interrupted setup can rebuild extracted mappings from the snapshot |
+
 TestKit can reuse the common coroutine metadata and versioned font runtimes from the same snapshot in its isolated builds.
 The component benchmark runtime supplies the JMH tools, including the compile-only dependency of the performance testkit, and the Kotlin test adapters.
 The Web runtime's test classpaths supply the Kotlin/JS and Kotlin/Wasm libraries for browser checks.
 The documentation build also uses the JavaScript workspace.
-Only the cache warm-up is lenient.
-Every compilation, check and test still resolves its complete classpath strictly.
+Only cache warm-up tolerates missing dependencies.
+Every compilation, check and test must resolve its full classpath.
+
+**Cache keys and fallback**
+
 Ordinary Minecraft jobs can reuse this cache even when their Gradle user home came from an analysis job that did not need the lint tools.
 The cache key follows the runner platform, catalog, wrapper and build configuration.
 The producer needs an exact dependency snapshot or seeds a new one.
 Source discovery, JVM checks and fixtures, Minecraft, documentation and analysis can fall back to an older read-only snapshot on the same platform.
 Standalone build-logic checks, native analysis and the publication tool compilation reuse the snapshot for the same Kotlin DSL plugins as the root build.
 The producer resolves the Hangar plugin in isolation as well, since other plugins in the root build select newer transitive libraries than the standalone release tools use.
+
 Release verification and preparation first look for an exact inventory snapshot visible to the workflow ref.
 If absent, they can read a separate snapshot of the same build's planned dependencies.
 Only the unsigned planner seeds that fallback after a successful dry run, so cold shards share the resolved plugins without competing for Maven Central.
@@ -208,6 +245,7 @@ It excludes Loom and the separately saved modules.
 Verification shards and preparation always use the Gradle cache in read-only mode.
 The full planner, publication inventory, full fallback and preparation job also restore remapped Loom inputs when the complete model key matches.
 Signing still requires the gate and a fresh, empty Maven repository.
+
 The inventory, coverage and documentation jobs refresh build intermediates through Gradle's setup action, excluding the separately stored dependency and Loom directories.
 Release analysis can read the same plan snapshot on subsequent runs.
 Product analysis excludes Gradle's dependency directory when it restores a shared snapshot or expects the PR inventory or partitioned release planner to save one.
@@ -218,6 +256,9 @@ Missing dependencies still resolve through the normal writable Gradle cache.
 Gradle may reuse cacheable Dokka module output while the staging checks still validate the staged layout, links and revision from this checkout.
 On GitHub Actions, the short-lived Dokka workers in subprojects use first-tier compilation.
 The full site generator, Gradle daemon and product code retain their usual JVM settings.
+
+**Native and browser dependencies on Linux**
+
 The client and release jobs install EGL and any selected software Vulkan packages in one pass.
 Individual client jobs and Minecraft release shards overlap this installation with Java setup and cache restoration.
 They require its original exit status before querying the device or starting Gradle verification.
@@ -241,14 +282,20 @@ A missing local package path, a tie or two incomplete results leave the runner d
 After a native download timeout, only the alternate graphics package source is tested.
 All samples are discarded and APT still resolves, downloads and verifies the packages.
 The other mirrors remain available for fallback.
+
+**Retries after a transfer failure**
+
 PR Gradle checks, including Qodana's standalone wrapper preparation and complete model generation, may retry a throttled Maven Central read or an interrupted Loom transfer once after 60 seconds.
 A retry after task execution requires only throttled dependency reads, including Kotlin classpath snapshot transforms, or a single interrupted Loom progress operation in the matching client asset task.
 The asset case requires the Mojang object URL and a hash matching its directory.
 A compiler or test failure alongside a transient read blocks the retry.
 Outside PRs, ordinary Gradle checks, model setup, Pages generation and release verification permit that retry only before product tasks start.
 The original logs are retained, and compilation, verification and checksum failures remain terminal.
+
+**Gradle state and Loom archives**
+
 One product analysis job saves reusable Gradle state for the next analysis.
-The Linux browser runner saves its own Web build state and avoids restoring an unrelated analysis cache lacking Kotlin/JS dependencies.
+The Linux browser runner saves its own Web build state and skips the analysis cache, which lacks browser dependencies.
 Workflow fixtures, demo screenshots and individual Minecraft jobs keep the Gradle user home read-only in CI.
 Complete Loom builds share a separate cache for the client, server and merged JARs.
 It follows the OS, catalog, wrapper and runtime target builds.
@@ -260,12 +307,14 @@ The distribution archive groups server versions together and pairs each client w
 The mapped archive groups the intermediary, named and processed JARs by game version.
 Restoration stages regular JARs with validated names and checks the full compressed stream before installing them.
 Version-specific checks avoid downloading archives for unrelated targets.
+
 Client jobs share only the content-addressed files under `assets/objects`.
 The asset indexes on either side of Minecraft 1.21.2 have little overlap, so the newest client on each side seeds a separate cache after a successful check.
 A selected client restores one shared set and full release verification can read both.
 Only after a complete shared cache hit, a successful job saves the additional objects downloaded for its version or the full check.
 Subsequent jobs verify the object hashes before applying this smaller cache and never overwrite existing files.
 Loom still retrieves the selected client's index, verifies every object's hash and downloads absent or invalid files.
+
 Loom project caches use the OS, selected projects and build-model hash.
 Complete and documentation jobs restore the shared mappings and mapped Minecraft JARs with the project inputs so that Loom can reuse both stages of the remap.
 Only these jobs share the expanded archive, and any permitted fallback must use the same version catalog.
@@ -278,10 +327,14 @@ Source discovery, the published API inventory and documentation reuse Qodana's c
 Documentation builds include every versioned runtime.
 They save a separate cache only on a cold documentation run without product analysis, and full Qodana preparation can use that cache as a fallback.
 Gradle prepares missing integration inputs before analysis, and the complete cache is saved only after model and report verification succeeds.
-These caches contain dependencies and build intermediates, not test worlds, screenshots, parity receipts, or reports.
-Dedicated Fabric servers unpack bundled runtime inputs into task-owned temporary directories; their invocation artifacts retain fresh receipts, logs, settings, and worlds.
-Aggregate Kover HTML and XML reports are regenerated after their JVM tests and are never stored in or loaded from the build cache.
-Acceptance evidence is generated for the selected revision.
+
+**Evidence for the selected revision**
+
+Cache only dependencies and build intermediates.
+Recreate test worlds, screenshots, parity receipts and reports for each revision.
+Dedicated Fabric servers unpack bundled runtime inputs into task-specific temporary directories and save fresh receipts, logs, settings and worlds for the invocation.
+Aggregate Kover HTML and XML reports run after the JVM tests with build-cache reads and writes disabled.
+
 Each ordinary PR or full-CI Minecraft matrix job also runs `integration/fabric/run_acceptance.py` against a fresh loopback Fabric server using the production runtime and test Mod archives.
 This additional client runs only the dedicated exchange after the full development and production clients have passed.
 When Loom has already fetched the original bundled server and its Mojang metadata, the controller checks the version, size and SHA-1 and stages an independent copy for Fabric Installer.
@@ -292,6 +345,8 @@ The client confirms server-owned input, visible revisions and two independent co
 The server confirms both closures and clean shutdown.
 Targets with a Canvas shutdown receipt use the terminal scope for this extra client and keep both full-suite receipts intact.
 Fresh logs and receipts are uploaded separately from build caches.
+
+### Select loaded clients manually
 
 For loaded client verification alone, dispatch `jvm.yml` with `minecraft_versions` as comma-separated exact paired targets, `minecraft_backend` as `opengl` or `vulkan`, and `subject_ref` as the full lowercase public commit SHA in this repository.
 The planner binds the selected target directories to the immutable subject.
@@ -326,13 +381,20 @@ A missing or ambiguous merge base, a removed source with no surviving owner or a
 A mixed PR that changes global configuration and Kotlin code still inspects the selected paths.
 Findings in unchanged consumers can surface during manual and release verification, which always inspect the full product.
 The product scan lifts the recommended profile's default test-source exclusion so imported test roots receive the same configured inspections.
-The workflow explicitly selects `qodana-jvm-community` in native mode so analysis can use the installed toolchains and restored Gradle user home.
+
+**Product and build-logic imports**
+
+The workflow selects `qodana-jvm-community` in native mode so analysis can use the installed toolchains and restored Gradle user home.
 The included `build-logic` build also receives a standalone native Gradle import, covering its production and test sources, resources, and linked game-independent pacing tests with their actual dependencies.
 This scan lifts the recommended profile's default test-source exclusion while preserving test source roles and dependencies.
 Its wrapper is generated with the selected source's checked-in root wrapper, so the analysis uses the build's Gradle distribution without another version pin.
 The analysis controller supplies the inspection profile even when a selected historical revision predates that configuration; Java toolchains and imported sources still come from the selected product checkout.
 The `native-build-logic-analysis` artifact retains the imported model, inspection logs, and SARIF from this independent zero-problem scan.
-One `--no-daemon` Gradle invocation compiles the inventory's JVM source sets, `gametestClasses` and every discovered JMH owner's `jmhClasses`, assembles the five plain common jars required by Loom's nested-library model, and generates the IDEA model and declaration inventory.
+
+**Compiler inputs and SDKs**
+
+One `--no-daemon` Gradle invocation compiles the inventory's JVM source sets, `gametestClasses` and `jmhClasses` for every discovered JMH project.
+It assembles the five plain common JARs Loom needs for nested libraries and generates the IDEA model and declaration inventory.
 The inventory already depends on JVM outputs, so this invocation omits the unqualified `classes` task that also schedules JavaScript compilation.
 Its JVM exits before analysis.
 The declaration export validates each JVM owner's configured toolchain against all of its Kotlin and Java compilation tasks, and the analysis module binds to that compiler SDK independently of the bytecode target or analysis JVM.
@@ -348,6 +410,9 @@ Each common source-set fragment uses the owning JVM main compilation's platform,
 Qodana covers the JVM view.
 Detekt, the Kotlin/JS and Kotlin/Wasm compilers and browser tests check the browser sources.
 Detekt reads each project's declared Kotlin source sets, including shared roots and compiled documentation examples.
+
+**Shared roots and source views**
+
 Each versioned native integration links exactly one canonical component `TestSource` from the component benchmark corpus.
 The verifier admits only that exact shared root for native consumers and retains the benchmark module's ordinary ownership; missing, duplicated, misclassified or broader roots fail verification.
 Each module retains its actual compiler's selected inputs, dependencies and Kotlin identity.
@@ -364,6 +429,8 @@ The verifier also requires resolved Kotlin source owners and recorded Kotlin ins
 Kotlin facets retain the owning JVM compilation's module name, explicit API mode, bytecode target and friend paths; common fragments identify their source set and declared refinement edges.
 `UnusedSymbol` and `RedundantVisibilityModifier` remain enabled without path exclusions; Mixin annotations identify framework entry points.
 
+**Checking the imported model**
+
 Bootstrap disables configuration on demand and sets `strata.completeIdeaModel` plus `fabric.loom.ci`.
 The latter preserves mapped binaries without optional source remapping.
 The explicit `qodanaKotlinModel` task suppresses optional dependency source and Javadoc downloads for this disposable model.
@@ -377,7 +444,9 @@ Each module retains its own compile/runtime dependencies, Kotlin compiler identi
 A dependency on another project's production module cannot expose that project's test stubs.
 Shared physical roots retain distinct compiler-selected views for every compilation that consumes them, including roots compiled as both production and auxiliary input.
 Isolated Gradle compilations and `checkStrataSkillExampleClasspath` also enforce API-only skill dependencies.
-`qodanaDeclarationInventory` discovers owners from the configured Gradle plugin/source-set model and records actual module identities, Java requirements, source/resource declarations, file membership and hashes, and resolved project/library dependency identities independently of IML and Qodana JSON.
+
+`qodanaDeclarationInventory` uses Gradle's configured plugins and source sets to identify each owner independently of IML and Qodana JSON.
+It records module identities, Java requirements, source and resource declarations, files and hashes, and resolved project and library dependencies.
 After compilation finishes, the inventory shares directory membership and fingerprints only within its current task action; each execution reads them afresh.
 Each JVM project resolves its compiler and runtime configurations in its own export task, and the root inventory consumes those revision-bound outputs without resolving another project's configurations.
 The same inventory depends on working auxiliary compiler outputs, records their actual bytes, and rejects missing or changed outputs before accepting their generated/imported model roots.
@@ -392,7 +461,9 @@ Missing owners or roots, paired omission from both models, wrong kinds or owners
 Native consumers retain their exact canonical component `TestSource` links.
 Other shared roots, including authored showcase inputs, are accepted only when the foreign owner independently declares the same exact root and kind in the configured project inventory.
 
-Before analysis, disk reclamation runs only when free space is below 40 GiB; free space is logged again afterward.
+**Index reuse**
+
+Before analysis, the job reclaims disk space only if less than 40 GiB is free and logs free space again after cleanup.
 The product job saves indexes and complete Loom inputs after the independent model and inspection activity checks, including runs that fail solely on ordinary findings.
 PR and full scans generate the model before restoring indexes.
 On a hosted runner with no local module cache, the model builder copies the restored dependency snapshot into the job's Gradle home.
@@ -409,6 +480,9 @@ Historical products without the selector use their own bootstrap and skip index 
 Workflow scheduling, artifact uploads and Python regression tests do not invalidate compatible indexes.
 Private build-logic test sources and fixtures retain their standalone verification without invalidating product indexes.
 Keeping matrix Gradle caches read-only limits storage pressure so these indexes and the complete Loom project cache can coexist.
+
+**Inspecting a failed scan**
+
 Every run recreates the project model and analysis reports and verifies every expected module.
 The `qodana-model-evidence` artifact retains the fresh declaration inventory, generated IML/project metadata and bootstrap task log in their repository-relative paths.
 The file `build/qodana/inspection-paths.json` records the analyzed revision, the base and merge base for a PR, changed files, selected compiler inputs, model digest and any reason for a full scan.
@@ -416,7 +490,8 @@ For a scoped scan, `build/qodana/changes.json` contains the actual input to the 
 The `qodana-report` artifact retains the imported model, inspection logs and SARIF.
 Report and model uploads run after failed analysis so available evidence remains inspectable.
 Gradle task outcomes distinguish executed work from `NO-SOURCE`, `SKIPPED`, `UP-TO-DATE`, and `FROM-CACHE`; build-cache reuse does not establish current source membership or analysis.
-Cold and reused-index acceptance must retain equivalent revision-bound owner/root/dependency inventories and fresh reports; zero findings, compilation, or Detekt cannot establish analysis of an omitted JMH corpus.
+Cold and reused-index runs must produce equivalent owner, root and dependency inventories for the revision and fresh reports.
+If a JMH source set is missing, even a clean compile, a passing Detekt run and zero Qodana findings cannot show that Qodana analyzed it.
 Disable an inspection only with an actionable rationale in the checked-in configuration.
 
 ## Controller regression checks
@@ -437,8 +512,9 @@ Checks do not enforce workflow prose or source statement order.
 
 ## Distribution and documentation
 
-[Release publication](release.md) owns first-time full validation, immutable preparation, per-destination retries, and moderation monitoring.
-Documentation inputs trigger Pages separately after merge; the checked site is generated once and old rendered versions come from `gh-pages`.
+The [release workflow](release.md) runs full verification before preparing the signed archive, retries individual destinations and monitors moderation.
+Documentation changes trigger Pages separately after merge.
+The job generates the checked site once and restores previously rendered versions from `gh-pages`.
 Staged-site validation and its public URL inventory run on every invocation without snapshotting the entire repository.
 Runtime inputs to Pages include production source sets and Gradle definitions; private tests and ABI baselines do not trigger site generation.
 See [Pages publication](release.md#pages-artifacts-and-deployment) and [documentation ownership](documentation.md#documentation-ownership).
