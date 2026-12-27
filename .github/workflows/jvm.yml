@@ -357,7 +357,7 @@ jobs:
       with:
         working_directory: .github
         cache: false
-    - name: Check GitHub Actions workflows
+    - name: Check the shell and Python scripts used by local actions
       run: bash .github/check-workflows.sh
     - name: Set up Java
       uses: ./.github/actions/setup-strata-java

@@ -496,17 +496,15 @@ Disable an inspection only with an actionable rationale in the checked-in config
 
 ## Controller regression checks
 
-`Workflow checks` runs actionlint, shell syntax checks and Java toolchain fixtures.
+`Workflow checks` runs ShellCheck and Pyflakes on scripts in `.github/actions/`, checks shell syntax in Gradle and release scripts, and exercises the Java toolchain fixtures.
 The two Python suites, project model and toolchain fixtures, publication tool compilation and release fixtures run concurrently in one checkout.
 The Fabric sources and signed preparation fixtures each use their own temporary Gradle build.
 The job waits for every command and reports each failure.
 The scoped JVM fixture runs in a separate checkout from JVM coverage because it creates temporary benchmark sources.
 Declare external production files consumed by TestKit fixtures as inputs of `build-logic:test` so source changes invalidate cached fixture results.
-The linter step uses the official mise action to install the CLI tools declared in `.github/mise.toml` from `.github/mise.lock`, including the locked Pyflakes package graph.
-Run `mise -C .github install --locked` and `mise -C .github exec -- bash check-workflows.sh` locally; tool updates regenerate the lockfile rather than changing bootstrap code or embedded checksums.
-Commit both the lockfile and `.github/.mise/locks/` package graphs; regenerate them with `mise -C .github lock --platform linux-x64,windows-x64` when changing tools.
+To check the action scripts locally, run `mise -C .github install --locked` and `mise -C .github exec -- bash check-workflows.sh`.
+After changing a tool in `.github/mise.toml`, run `mise -C .github lock --platform linux-x64,windows-x64` and commit `.github/mise.lock` and any changed package graphs in `.github/.mise/locks/`.
 Gradle dependencies and plugins remain in the version catalog.
-Explicit executable paths and valid/invalid workflow, shell, and Python fixtures keep both script integrations enabled without Docker Hub credentials.
 Behavior tests cover changed-path ownership, missing or altered prepared artifacts, successful preparation followed by a failed destination, immutable-release recovery, service conflicts, and receipt restoration.
 Checks do not enforce workflow prose or source statement order.
 
