@@ -7,8 +7,7 @@ A modifier chain also determines the rectangle each behavior sees.
 `Modifier` alone is the empty chain.
 Every extension returns a new chain, so pass that result to the component.
 The first modifier is outermost and the last one sits next to the component.
-
-[Size a target](#size-and-padding) · [Control focus](#keyboard-focus-and-text-input) · [Show a tooltip](#tooltips) · [Scale a design](#fit-a-design-surface)
+For example, [moving `padding` before or after `onActivate`](#size-and-padding) changes the clickable area.
 
 ## Activation
 
@@ -54,7 +53,7 @@ The action receives the delivering [`UiSession`](screens-and-state.md#switch-pre
 | --- | --- |
 | A disabled button still runs its action | Supply the same flag to `Button` and `onActivate`. A separate press handler can still consume input. |
 | A button looks highlighted but does nothing | Hover and focus can both highlight an enabled Minecraft button. Verify that the returned modifier chain reaches the button. |
-| A click works but Enter does nothing | Use `onActivate` for the shared action. A simple `onPress` handles only the primary pointer button. |
+| A click works but Enter does nothing | Check [which control has focus](#keyboard-focus-and-text-input) and use `onActivate` for the shared action. A simple `onPress` handles only the primary pointer button. |
 | A tap inside a list seems delayed | A [draggable viewport](scrolling.md#keep-controls-usable-inside-a-scroller) can defer activation until release to distinguish a tap from scrolling. |
 
 `onActivate(false)` returns the original chain without retaining the action or adding a focus target.
@@ -167,6 +166,7 @@ When composing a control from graphics, give it an accessible name and role thro
 This emits a separate entry before its descendants.
 The [responsive panel](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyResponsivePanel.kt) combines a colored `Spacer`, `onActivate` and `SemanticsRole.Button` so the dismissal action has a name.
 For standard buttons, keep the visible label meaningful even when the allocated width clips it.
+Use a [tooltip](#tooltips) for extra context that players can skip.
 
 ## Keyboard focus and text input
 
@@ -251,6 +251,7 @@ Replacement, removal, unplacement, input reset, detachment, close or failure can
 Clear caller-owned gesture state there and avoid accessing closed session resources.
 Replacing callbacks at the same retained position preserves capture.
 See the [canvas example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyCanvas.kt) and [capture tests](../../runtime/core/src/test/kotlin/dev/s7a/strata/runtime/PointerInputModifierTest.kt).
+For a scaled canvas, check [which coordinate system receives input](#fit-a-design-surface).
 
 For a [remote UI](../reference/remote-protocol.md#editing-and-local-behavior), use overloads that declare the immediate result or button filter up front.
 The client must decide propagation before a server callback can run.

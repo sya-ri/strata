@@ -2,19 +2,17 @@
 
 # Add components. Let the layout make room.
 
-Build a player list step by step: add content, set width and weight, then contain overflow with ScrollArea and a linked Scrollbar.
-Each frame pairs compiled source with a fresh headless render from original Minecraft assets.
-The GIF compares source revisions, not hot reload.
+Start with a row for each player, line up the buttons and add a scrollbar when the list outgrows the panel.
+The animation cycles through precompiled examples, pairing each code snippet with a headless render using Minecraft assets.
 
-[Play the 19.25-second GIF](demo.gif) · [Render receipt](render.properties)
+Watch the [19.25-second GIF](demo.gif) or follow the steps below.
+Select a frame to see the screen without the code.
 
 ## 1. Start with a row
 
-Each row takes the width of its contents.
+Each row takes the width of its contents. ([BasicPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/BasicPlayersExample.kt))
 
-![Each row takes the width of its contents.](1-basic.png)
-
-[Complete screen pixels](1-basic-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/BasicPlayersExample.kt)
+[![Each row takes the width of its contents.](1-basic.png)](1-basic-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -78,11 +76,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 2. Add secondary text
 
-One Text adds a role to every player.
+One Text adds a role to every player. ([RolesPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/RolesPlayersExample.kt))
 
-![One Text adds a role to every player.](2-roles.png)
-
-[Complete screen pixels](2-roles-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/RolesPlayersExample.kt)
+[![One Text adds a role to every player.](2-roles.png)](2-roles-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -147,11 +143,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 3. Add a button
 
-One Button extends every row without calculating its position.
+One Button extends every row without calculating its position. ([ActionsPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ActionsPlayersExample.kt))
 
-![One Button extends every row without calculating its position.](3-actions.png)
-
-[Complete screen pixels](3-actions-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ActionsPlayersExample.kt)
+[![One Button extends every row without calculating its position.](3-actions.png)](3-actions-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -217,11 +211,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 4. Fix the list width
 
-Set the outer Column width once; every row fills it.
+Set the outer Column width once; every row fills it. ([FixedPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/FixedPlayersExample.kt))
 
-![Set the outer Column width once; every row fills it.](4-fixed.png)
-
-[Complete screen pixels](4-fixed-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/FixedPlayersExample.kt)
+[![Set the outer Column width once; every row fills it.](4-fixed.png)](4-fixed-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -288,11 +280,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 5. Give text the remaining space
 
-Weight expands the text column and lines up the buttons.
+Weight expands the text column and lines up the buttons. ([WeightedPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/WeightedPlayersExample.kt))
 
-![Weight expands the text column and lines up the buttons.](5-weighted.png)
-
-[Complete screen pixels](5-weighted-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/WeightedPlayersExample.kt)
+[![Weight expands the text column and lines up the buttons.](5-weighted.png)](5-weighted-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -362,11 +352,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 6. Add a scroll area
 
-Wrap the existing Column in ScrollArea to contain the list.
+Wrap the existing Column in ScrollArea to contain the list. ([AreaPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/AreaPlayersExample.kt))
 
-![Wrap the existing Column in ScrollArea to contain the list.](6-area.png)
-
-[Complete screen pixels](6-area-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/AreaPlayersExample.kt)
+[![Wrap the existing Column in ScrollArea to contain the list.](6-area.png)](6-area-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -442,11 +430,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 7. Scroll without a bar
 
-Wheel input reaches the final players; no scrollbar has been added yet.
+Wheel input reaches the final players; no scrollbar has been added yet. ([AreaPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/AreaPlayersExample.kt))
 
-![Wheel input reaches the final players; no scrollbar has been added yet.](7-areabottom.png)
-
-[Complete screen pixels](7-areabottom-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/AreaPlayersExample.kt)
+[![Wheel input reaches the final players; no scrollbar has been added yet.](7-areabottom.png)](7-areabottom-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -522,11 +508,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 8. Add a linked scrollbar
 
-Pass the same ScrollState to Scrollbar; its thumb reflects the list position.
+Pass the same ScrollState to Scrollbar; its thumb reflects the list position. ([ScrollPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt))
 
-![Pass the same ScrollState to Scrollbar; its thumb reflects the list position.](8-bar.png)
-
-[Complete screen pixels](8-bar-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt)
+[![Pass the same ScrollState to Scrollbar; its thumb reflects the list position.](8-bar.png)](8-bar-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -608,11 +592,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 9. Scroll up together
 
-The list and linked scrollbar move together under wheel input.
+The list and linked scrollbar move together under wheel input. ([ScrollPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt))
 
-![The list and linked scrollbar move together under wheel input.](9-bartop.png)
-
-[Complete screen pixels](9-bartop-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt)
+[![The list and linked scrollbar move together under wheel input.](9-bartop.png)](9-bartop-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -694,11 +676,9 @@ private fun UiScope.playerRow(player: ReadmePlayer) {
 
 ## 10. Scroll down together
 
-The linked thumb follows the list back to its last player.
+The linked thumb follows the list back to its last player. ([ScrollPlayersExample.kt](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt))
 
-![The linked thumb follows the list back to its last player.](10-barbottom.png)
-
-[Complete screen pixels](10-barbottom-screen.png) · [Compiled source](../../integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt)
+[![The linked thumb follows the list back to its last player.](10-barbottom.png)](10-barbottom-screen.png)
 
 <details><summary>Complete source for this stage</summary>
 
@@ -786,3 +766,4 @@ Supply the original Minecraft Social Interactions panel as an `ImageSource` alon
 The `Invite` button demonstrates layout only; add an `onActivate` modifier to connect application behavior.
 
 See [generation instructions](../development/documentation.md#readme-code-and-screen-demo) for fresh generation and verification.
+The [render receipt](render.properties) records the inputs and file hashes for this demo.

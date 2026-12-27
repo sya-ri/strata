@@ -2,24 +2,23 @@
 
 A waypoint name can grow as the player types.
 The **Edit** button beside it should stay reachable.
-Use a bounded row, give the button a preferred width and let the name take the rest.
+Use a bounded row, give the button a preferred width and let the name [take the remaining space](#weight-allocation).
 For two actions with equal priority, [wrap the buttons](#flowrow-wrapping) when the row becomes too narrow.
-
-[Build the card](#keep-a-button-visible-beside-a-long-name) · [Divide space](#weight-allocation) · [Align controls](#arrangement-and-alignment) · [Resize the panel](#center-a-responsive-panel)
 
 ## Choose a container
 
 | What needs to stay together? | Start with | Example |
 | --- | --- | --- |
-| A label and a nearby action on one line | [`Row`](../reference/components.md#row) | A waypoint name and **Edit** |
+| A label and a nearby action on one line | [`Row`](../reference/components.md#row) | [A waypoint name and **Edit**](#keep-a-button-visible-beside-a-long-name) |
 | A vertical sequence | [`Column`](../reference/components.md#column) | [Prompt, editor and actions](screens-and-state.md#declare-and-open-a-screen) |
 | Controls that may continue on the next line | [`FlowRow`](../reference/components.md#flow-row) | Filters or two confirmation buttons |
 | Cells that share column widths and row heights | [`Grid`](../reference/components.md#grid) | [Inventory slots](../examples/screens.md#screen-inventory) |
-| Children aligned within the same rectangle | [`Stack`](../reference/components.md#stack) | A centered card or a badge over an image |
+| Children aligned within the same rectangle | [`Stack`](../reference/components.md#stack) | [A centered panel that resizes with the viewport](#center-a-responsive-panel) |
 | A deliberate empty or painted region | [`Spacer`](../reference/components.md#spacer) | A one-pixel divider with a background |
 
 Use the parent's `spacing` for repeated gaps between siblings.
 Use [padding](modifiers.md#size-and-padding) on the parent for space around the group.
+If the whole group sits at the wrong edge, check its [arrangement and alignment](#arrangement-and-alignment).
 
 ## Keep a button visible beside a long name
 

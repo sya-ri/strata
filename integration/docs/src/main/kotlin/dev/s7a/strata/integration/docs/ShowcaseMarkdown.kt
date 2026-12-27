@@ -55,7 +55,8 @@ See [documentation maintenance](../development/documentation.md) for regeneratio
         markdown(
             """<!-- Generated file. Do not edit. -->
 
-[Screen examples](docs/examples/screens.md) · [Browse the components](docs/reference/components.md) · [Screen design](docs/guides/screen-design.md)
+The [screen design guide](docs/guides/screen-design.md) starts with the player's next action.
+[Browse the components](docs/reference/components.md) to compare individual controls, then see how they fit together in [complete screens](docs/examples/screens.md).
 """,
         )
 

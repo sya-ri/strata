@@ -30,6 +30,7 @@ internal class ReadmeDemoArtifactsTest {
         val gif = first.files.getValue("demo.gif")
         assertTrue(gif.size <= 5 * 1024 * 1024)
         verifyGif(gif)
+        val walkthrough = first.files.getValue("README.md").toString(Charsets.UTF_8)
         ReadmeDemoStage.entries.forEach { stage ->
             val stem = "${stage.ordinal + 1}-${stage.name.lowercase()}"
             val screen =
@@ -48,14 +49,11 @@ internal class ReadmeDemoArtifactsTest {
                 "The full-color still must contain the original complete screen pixels.",
             )
             val source = ReadmeDemoSource.read(root, stage)
-            assertVisibleSource(source, first.files.getValue("README.md").toString(Charsets.UTF_8))
+            assertVisibleSource(source, walkthrough)
+            assertTrue(walkthrough.contains("[![${stage.caption}]($stem.png)]($stem-screen.png)"))
+            assertTrue(walkthrough.contains("(../../${ReadmeDemoSource.DIRECTORY}/${stage.sourceName}.kt)"))
         }
-        assertTrue(
-            first.files
-                .getValue("README.md")
-                .toString(Charsets.UTF_8)
-                .contains("19.25-second GIF"),
-        )
+        assertTrue(walkthrough.contains("19.25-second GIF"))
         assertTrue(
             first.files
                 .getValue("render.properties")

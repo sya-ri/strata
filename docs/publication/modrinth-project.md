@@ -8,7 +8,7 @@ A separately installed runtime connects those definitions to the client version 
 
 [![Strata: compose player rows, size the list, and link a scrollbar](https://raw.githubusercontent.com/sya-ri/strata/master/docs/readme-demo/demo.gif)](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md)
 
-[Example](https://github.com/sya-ri/strata/blob/master/integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt) · [Still frames](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md)
+[Still frames](https://github.com/sya-ri/strata/blob/master/docs/readme-demo/README.md) show how to build the player list in [ScrollPlayersExample.kt](https://github.com/sya-ri/strata/blob/master/integration/docs/src/readmeExamples/kotlin/dev/s7a/strata/integration/docs/example/ScrollPlayersExample.kt).
 
 ## What you can build
 

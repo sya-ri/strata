@@ -1,14 +1,11 @@
 # Build a screen that keeps its input
 
 Create a waypoint editor with a focused text field, a **Save** button that requires a name and a **Cancel** button that discards the draft.
-The example uses the public Kotlin API.
-To try a simpler interaction in your browser, start with the [counter exercise](../tutorials/first-interface.md).
-
-[Open the form](#open-on-the-local-client) · [Choose state](#own-component-state) · [Show background progress](#observe-changing-regions) · [Switch to a HUD](#switch-presentation-and-close) · [Use Minecraft assets](#connect-minecraft-resources)
+[Run the form on a Fabric client](#open-on-the-local-client) or start with the simpler [counter exercise](../tutorials/first-interface.md) in your browser.
 
 ## Declare and open a screen
 
-Create the draft once per editing session.
+Create the draft once per editing session, or [keep it with the caller](#own-component-state) if the player should be able to resume it later.
 Read its value inside `UiDefinition` so Strata can update the controls when the player edits it.
 Put the three parts of the form inside one root `Column`.
 
@@ -78,7 +75,6 @@ Set `pausesGame = true` to request pausing during screen presentation.
 ### Open on the local client
 
 After [installing the Fabric runtime](installation.md#fabric-client-and-server), try `waypointEditor { name -> println(name) }.open()` on the Minecraft client thread.
-Replace the print call with your own save operation.
 The runtime supplies the active resources and returns a `UiSession` for the open interface.
 
 1. Leave the field blank or enter spaces.
@@ -89,6 +85,9 @@ The runtime supplies the active resources and returns a `UiSession` for the open
    The callback receives `Camp` and the screen closes.
 4. Call the factory again, enter a different name and choose **Cancel**.
    The callback never runs.
+
+Replace the print call with your own save operation.
+For a slow save, [keep the screen open to show progress](#observe-changing-regions).
 
 Each definition can open once.
 Use `open()` when the presenter and thread are known, or inspect the result of `tryOpen()` when opening is optional.
@@ -246,6 +245,7 @@ The adapter logs the error after cleanup and can continue drawing unrelated HUDs
 ## Categorize screens and place HUDs
 
 Set `presentation = UiPresentation.Hud` on the definition for an overlay that follows the player's screen.
+To keep an existing editor's draft while returning to gameplay, [switch its presentation](#switch-presentation-and-close).
 Set `visibility = UiVisibilityPolicy(screens = mapOf(UiScreenKind.Chat to UiVisibility.KeepVisible))` to keep it visible while chat is open.
 
 For a particular screen, assign a category such as `UiCategory(ResourceId("example", "map"))` and use that category in the HUD's `categories` rules.
