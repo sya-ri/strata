@@ -1,13 +1,16 @@
 # Open screens and HUDs from Paper and Folia
 
-This guide covers the development sources; use the [matching release documentation](https://github.com/sya-ri/strata/releases) for published artifacts.
+Use the Paper plugin when the backend owns the UI.
+Paper runs handlers on its primary thread and Folia uses the player's region.
+For screens owned by a proxy, use the [Velocity guide](velocity.md).
+For published artifacts, follow the [matching release documentation](https://github.com/sya-ri/strata/releases).
 
 ## Installation
 
 Download `strata-runtime-paper-<strata-version>-plugin.jar` from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server's `plugins` directory.
 If your installer previously resolved the `plugin` classifier from Maven Central, switch it to the matching release asset for versions after 0.4.2.
 Players need the exact Minecraft version's Strata Fabric runtime, Fabric API, and Fabric Language Kotlin; vanilla clients cannot render these screens.
-Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#loaded-client-verification).
+Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#paper-and-folia-connection-verification).
 The [compatibility reference](../reference/compatibility.md) lists available client artifacts and Paper distributions.
 
 Compile a consumer against `dev.s7a.strata:strata-paper-api:<strata-version>` and the Paper API with `compileOnly` dependencies.
@@ -15,6 +18,20 @@ Declare `depend: [Strata]` in `plugin.yml` and do not shade Strata into the cons
 See the [example build](../../examples/paper/build.gradle.kts) and [plugin descriptor](../../examples/paper/src/main/resources/plugin.yml).
 
 Import `dev.s7a.strata.paper.Strata` as the platform entry point.
+
+## Try the example plugin
+
+From a [development checkout](../development/build.md#environment), build the runtime and the example together.
+
+```shell
+./gradlew :runtime:paper:pluginJar :examples:paper:jar
+```
+
+Install the resulting Strata plugin and example plugin in the server's `plugins` directory.
+Start the server, connect with the matching Fabric client and run `/strata-demo` as a player.
+The [counter example](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt) combines a text field, counter, and button handler.
+Enter a name and press the counter button.
+The count should increase and the greeting should include the name you entered.
 
 ## Open a screen
 
@@ -24,6 +41,9 @@ Keep that state outside the definition's DSL callback so reevaluation preserves 
 The factory runs synchronously on the caller's region inside the player's UI execution owner.
 The extension `definition.open(ownerPlugin, player)` remains available when captured state already belongs to that owner; import `dev.s7a.strata.paper.open`.
 The returned `UiSession` exposes `presentation`, `status`, `switch(...)`, input controls, and `close()`.
+
+### Handle an unavailable player
+
 For an optional opening, `Strata.openOrNull(ownerPlugin, player) { ... }` returns null if the runtime, owner, player connection or definition is unavailable.
 It skips the factory outside the primary thread or owning region and before negotiation.
 It runs the factory on the player owner, and a factory exception still propagates.
@@ -32,11 +52,10 @@ Inspect the returned session status for failures after transfer.
 Use `Strata.tryRegister(ownerPlugin, type)` for an optional extension.
 It returns false when the owner cannot register or the schema is already reserved.
 
+### Open an overlay
+
 Choose `presentation = UiPresentation.Hud` on the definition to open an overlay.
 Remote presentation is initially null and changes after the client applies it; unsupported declarations produce a terminal reason.
-
-The [counter example](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt) combines a text field, counter, and button handler.
-Build `:runtime:paper:pluginJar :examples:paper:jar`, install both artifacts, and run `/strata-demo` with the matching client.
 
 ## Input and state
 
@@ -82,5 +101,5 @@ Folia normally delivers them from that player's region; terminal delivery during
 The [platform event contract](../reference/platform-events.md) defines notification order and ownership.
 Use the [shared UI guide](screens-and-state.md) for categories, visibility, interaction, and game input policies.
 
-`ScreenDefinition`, `Screens.open(...)`, and `PaperScreens.open(...)` remain deprecated compatibility entries.
+`ScreenDefinition`, `Screens.open(...)`, and `PaperScreens.open(...)` remain [deprecated compatibility entries](../../DEPRECATION.md#paper-ui-entry-points).
 New consumers need only `paper-api`; do not bundle the API or depend on implementation classes to handle lifecycle events.

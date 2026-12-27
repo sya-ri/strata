@@ -4,7 +4,8 @@ Use `Canvas` to display external drawing output inside a positive, explicitly si
 CPU image frames, leased native textures, and custom offscreen renderers share the same component placement and clipping behavior.
 The application owns its producer and any decoding, camera, video, audio, or rendering model.
 
-The [component overview](../reference/components.md) contains a portable CPU example.
+Choose [CPU frames](#cpu-sources) for portable or headless output, [native drawing](#native-textures-and-renderers) for a GPU-backed producer, or [tiles](tiled-images.md) for independent regions of a large image.
+The [Canvas example](../reference/components.md#canvas) shows the portable path.
 The [API-only source example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyCanvas.kt) connects a revisioned image source and an independent pointer handler.
 Use the [API reference](https://gh.s7a.dev/strata/) for factory and provider signatures.
 
@@ -66,7 +67,7 @@ This call never resolves a live GPU token, reads pixels back implicitly, or subs
 ## Input and boundaries
 
 Canvas supplies no pointer, keyboard, or focus behavior itself.
-Compose ordinary [input modifiers](modifiers.md) when the displayed output should be interactive.
+Compose ordinary [input modifiers](modifiers.md#pointer-input-and-capture) when the displayed output should be interactive.
 Captured gestures use the same generic pointer contract as other components and do not change image-source observation.
 
 The native input contract accepts ordinary two-dimensional RGBA8 straight-alpha color with nearest sampling.

@@ -2,7 +2,9 @@
 
 The platform API modules publish lifecycle notifications without exposing the transport implementation.
 Paper event classes live in `dev.s7a.strata.paper.event`; Velocity classes live in `dev.s7a.strata.velocity.event`.
-Both platform APIs provide the following notifications.
+For listener registration, see [Paper and Folia](../guides/paper.md#platform-events-and-migration), [Velocity](../guides/velocity.md#platform-events-and-migration) or [Fabric servers](#fabric-servers).
+
+## Paper and Velocity events
 
 | Event | Committed transition | Additional data |
 | --- | --- | --- |

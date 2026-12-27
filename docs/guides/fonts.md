@@ -4,6 +4,9 @@ Use a detached font snapshot when an offline tool needs to render text from Mine
 Ordinary application screens select a font identifier through [Text or an editor](text.md#selecting-a-font); the installed Fabric runtime supplies their font environment.
 This guide explains how an offline caller supplies that environment without launching Minecraft or creating a graphics context.
 
+For an offline tool, [choose the backend](#choose-modules-and-a-profile), [collect the target's resources](#supply-resources-and-native-dependencies) and load them in priority order.
+If text is missing, [inspect load diagnostics](#handle-missing-or-rejected-resources) before raising any limits.
+
 ## Loading an offline resource stack
 
 The compiled example below combines already-downloaded indexed assets, a client JAR, and a higher-priority custom pack.

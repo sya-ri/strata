@@ -8,6 +8,9 @@ Only the effective pipeline ancestry changes.
 This contract is for authors of custom modifier nodes and layouts.
 For built-in modifier use, start with the [modifier guide](../guides/modifiers.md); exact declarations are in the [API reference](https://gh.s7a.dev/strata/).
 
+For a complete sizing and clipping example, see the [responsive panel](../guides/layout.md#center-a-responsive-panel).
+Use [parent data](#parent-data) when a layout needs a child-specific value such as weight or alignment.
+
 ## Event ownership
 
 UI callbacks use the owning `UiSession` as their receiver while preserving their event parameters and result.

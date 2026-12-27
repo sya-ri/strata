@@ -1,14 +1,15 @@
 # Remote UI protocol
 
 `runtime:remote` owns the JVM wire model and sessions without depending on Paper, Velocity, or mapped Minecraft classes.
-The hosting Paper or Velocity plugin owns declarations, models, handlers, and authoritative state; the client owns retained layout, rendering, focus, hover, pointer capture, scroll gestures, and IME composition.
+The [Fabric server](../guides/fabric-server.md), [Paper or Folia plugin](../guides/paper.md) or [Velocity proxy](../guides/velocity.md) owns declarations, models, handlers and authoritative state.
+The client owns retained layout, rendering, focus, hover, pointer capture, scroll gestures and IME composition.
 The [declaration projection SPI](declaration-projection.md) is the optional platform-neutral boundary between those responsibilities.
 
 ## Connection and messages
 
 The Fabric adapter advertises `strata:ui` through native `minecraft:register`, then sends bounded discovery.
 Each available host responds with a `Hello` in a fresh host-generated transport incarnation; the client replies through that same incarnation.
-Paper and Velocity have separate typed endpoint identities and independent capability handshakes.
+The backend and proxy have separate endpoint identities and independent capability handshakes.
 A proxy reissues backend discovery and renews its own transport incarnation after a server switch, so discarded transition packets cannot leave sequence gaps in either successor connection.
 Stale-incarnation frames cannot enter a successor's protocol connection.
 Proxy routing admits only authenticated client proxy actions and current-backend server frames.
@@ -18,6 +19,8 @@ Both sides require the same protocol version, intersect exact namespace/schema-v
 Registration freezes before a connection captures its capability snapshot.
 No message supplies a class name, executable body, function, or server model.
 
+### Snapshots and updates
+
 `Snapshot` opens a complete session or resynchronizes its current revision, including typed presentation, category, visibility, input settings, HUD order, and the latest control sequence.
 A connection routes one foreground Screen and multiple HUDs by stable session ID; switching does not allocate a new ID.
 `Update` carries a base revision, replacement/removal records, and the next revision.
@@ -25,6 +28,8 @@ Every component and active modifier has a unique retained identity; repeated chi
 Prebuilt snapshots must also fit the negotiated tree bounds before encoding or invoking client decoders.
 The client decodes registered properties and prepares state before replacing its declaration source.
 A mismatched base revision requests `Resynchronize` without applying any patch prefix or replaying actions.
+
+### Actions and acknowledgements
 
 `Action` identifies the session, endpoint, exact event schema, and increasing operation sequence.
 Each host binds reception to the actual sending player; callers cannot choose another player through a payload.
@@ -37,6 +42,9 @@ Invalid receipts and unsent operation numbers terminate the affected client sess
 The client sends `Applied` only after validating and atomically installing a snapshot or update.
 The server records its largest confirmed revision, ignores older duplicates, and rejects confirmations for future revisions or another session.
 This confirms declaration installation rather than framebuffer presentation or human observation.
+
+### Presentation and input requests
+
 `Control` carries a server-sequenced presentation/input request, and `ControlApplied` confirms native application or a typed rejection.
 Only the newest outstanding sequence may change the server handle's applied values; stale replies, snapshots, and replies after close cannot roll them back.
 `ControlRequest` carries authenticated client intent for that same session, with its own monotonic sequence.
@@ -78,6 +86,8 @@ Stateful modifier registrations prepare shared native state outside declaration 
 
 ## Resources and bounds
 
+### Ordering and timeouts
+
 Each routed fragment has an independent strictly increasing envelope sequence.
 The receiver restores order across asynchronous proxy events using a queue bounded by bytes, entries, and gap timeout, and drains a bounded number per owner tick.
 Ingress, consecutive-sequence delivery, outgoing transport, and Velocity commands stop their drain at the first empty result or missing next sequence.
@@ -91,6 +101,9 @@ It retires the pending discovery or backend change and prevents optional screen 
 Shutdown completes any outstanding connection notifications after host cleanup.
 Negotiation, missing sequences and partial assemblies expire with `TimedOut` at the deadline, including when a late fragment arrives before the next tick.
 Duplicate sequences are ignored; conflicting queued duplicates fail validation.
+
+### Packet ownership
+
 Public `RemotePacket.decode` detaches its inner fragment, and `RemotePacketStream.offer(Frame, nowMillis)` snapshots arbitrary public frame storage before queue admission.
 The common server and shared Fabric owner decoders use the opt-in `RemotePacketAdmission` handle for a fresh private fragment instead.
 Only decoding native bytes creates that handle; no public Frame or externally aliased payload can become a transferable handle.
@@ -99,6 +112,9 @@ After both owner checks pass, the stream consumes the handle before validation a
 Routing that does not select a handle closes it on the decoding owner; consumed or closed handles retain neither the packet nor the owner identity.
 Immutable kind/address metadata remains readable, while reuse and consumption or release from another owner fail explicitly.
 Queue byte/entry admission, duplicate and incarnation rules, gap deadlines, ordered delivery and terminal cleanup remain shared with the public copying overload.
+
+### Connection and session limits
+
 The native packet bound includes the fixed envelope; negotiated fragment limits reserve its bytes.
 The binary value codec uses explicit tags, big-endian numeric fields, strict UTF-8, and bounded byte/collection lengths.
 Limits include frame/message bytes, aggregate values, structural depth, declaration count, queued bytes, fragment assembly time, and reconstruction time.
@@ -117,6 +133,8 @@ If a fragment group has already started, an ordered zero-length cancellation fra
 Ordinary sends, including business operations, close the connection on queue exhaustion.
 Only declaration admission can reject an update before committing its frames and still send a session close.
 
+### Images and inventory
+
 Images transfer either resource identifiers or detached pixel bytes.
 CPU Canvas projects the committed source revision and image.
 Native Canvas references an installed renderer schema.
@@ -126,6 +144,8 @@ Tiled images retain only the standard bounded working set on the server, transfe
 Each client tile source replaces its complete current set; source replacement and terminal cleanup release pixels and subscribers.
 Native Slot transactions additionally require the same captured client menu identity.
 Container lifecycle changes retire affected Slot HUDs and ordinary remote Screens; unrelated HUDs retain their state.
+
+### Closing client state
 
 Client presentation-state close is an irreversible admission cutoff.
 Creation and value-update callbacks cannot recursively prepare an entry; retirement callbacks have no admission window, and polling cannot start preparation.
@@ -142,6 +162,8 @@ Use `RemoteRegistry.canRegister(type)` on the registry owner before installing a
 It checks exact duplicates across roles, modifiers and components without freezing registration.
 Reading `types` or validating a remote tree freezes it.
 `RemoteRegistry.element`, `modifier`, and `statefulModifier` register trusted decoders and client factories; custom semantics roles register an explicit role projection type.
+### State and endpoint identity
+
 Client preparation owns derived values in `RemoteClientStates`, keyed by remote identity plus a trusted `RemoteStateKey`.
 On the server each source identity in the next projection counts once, including identities retained from the prior projection.
 Projecting one identity with conflicting schemas is rejected as `UnsupportedType` before invoking the incompatible reader.
@@ -156,6 +178,8 @@ An excessive declaration reports `ResourceLimit` and receives no applied acknowl
 The client session also retains decoded factory captures for the current tree only.
 Their keys are retained component/modifier identity, exact schema, and immutable wire properties; changed properties or retired identities replace them, and terminal close clears the tree.
 This derived presentation cache preserves Canvas source identity across unrelated updates without caching authoritative server models or input values.
+
+### Admission and shutdown
 
 Registrations are optional for local-only components and modifiers.
 A remote screen requiring an absent projection or unsupported schema fails explicitly before it can become a supported screen.

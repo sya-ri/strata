@@ -3,6 +3,9 @@
 The `api` module exposes a small, platform-neutral contract for state owned outside Strata.
 It does not depend on coroutines or a runtime implementation.
 
+For a value owned by the UI thread, use [local state](../guides/screens-and-state.md#own-component-state).
+For a value published by another owner, the source and subscriber follow the contract below.
+
 ## Revisioned snapshots
 
 `StateRevision` is a non-negative `Long` value with total numeric ordering, including zero and `Long.MAX_VALUE`.

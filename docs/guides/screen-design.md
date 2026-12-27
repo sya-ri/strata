@@ -28,7 +28,7 @@ Preserve those choices when refactoring.
 | [Confirmation](../examples/screens.md#confirmation-screen) | Short prompt, standard buttons and room for focus | One layer owns the menu background. Check the host before adding it. |
 | [Social screen](../examples/screens.md#social-interactions) | A list viewport with persistent search and navigation | Let the profile draw standard list separators. Inspect the result before adding a border. |
 | [Industrial controller](../examples/screens.md#industrial-controller) | Artwork tied to the device, controls and live readouts | The application owns its texture, state and labels. |
-| [HUD](screens-and-state.md) | Local information needed during play | The world and its controls remain with the game unless the overlay explicitly takes input. |
+| [HUD](screens-and-state.md#categorize-screens-and-place-huds) | Local information needed during play | The world and its controls remain with the game unless the overlay explicitly takes input. |
 
 A full-viewport layout can center a small window without painting outside it.
 `containerBackground(rows)` includes the slot layout of a generic chest.

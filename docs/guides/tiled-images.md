@@ -4,7 +4,8 @@ Use `TiledImage` when a map, scan, or schematic is supplied as independently rev
 The component observes the visible tile range, selects a usable resolution, and positions optional overlays in content coordinates.
 The application supplies loading, decoding, retries, and domain data.
 
-Start with the compiled TiledImage example in the [component overview](../reference/components.md).
+Start with the [compiled TiledImage example](../reference/components.md#tiled-image).
+For a producer that emits one complete frame at a time, use [Canvas](canvas.md).
 Provide a `TiledImageSource`, retain a caller-owned `PanZoomState`, and compose `panZoom` for pointer navigation.
 The [API reference](https://gh.s7a.dev/strata/) defines the source and geometry types.
 

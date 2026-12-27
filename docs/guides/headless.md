@@ -20,6 +20,8 @@ See the [API reference](https://gh.s7a.dev/strata/) for signatures.
 ## Supply a viewport and resources
 
 Pass a positive logical viewport and a positive integer output scale.
+For example, a 160 by 90 viewport at scale 2 produces a 320 by 180 image.
+An element at logical position (10, 5) still has that position in the semantics output.
 Physical image dimensions are the checked product of each logical dimension and that scale.
 The renderer validates dimensions before element creation or lifecycle callbacks, and arithmetic overflow fails before allocation.
 For a live preview, use `renderHeadlessOrNull` or `rasterizeHeadlessOrNull` with a physical `maxPixels` budget.

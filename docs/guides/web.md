@@ -1,10 +1,17 @@
 # Share a UI with the browser
 
+Try the [interactive counter](../tutorials/first-interface.md) to see a shared definition running in the browser.
+The [demo application](../../examples/web/src/jsMain/kotlin/dev/s7a/strata/examples/web/Main.kt) shows how to mount a definition after the document loads.
+
+## Choose dependencies
+
 Keep the application definition and its caller-owned state in a Kotlin Multiplatform common source set.
 Compile it against `dev.s7a.strata:strata-api-multiplatform`.
 Add `dev.s7a.strata:strata-runtime-web` to the browser source set and keep both dependencies on the same Strata release.
 Minecraft opening, browser resource preparation, network clients and authentication belong in their respective hosts.
 The browser does not need a replacement definition.
+
+## Choose portable controls
 
 The browser host supports native Text, TextField, TextArea, buttons, portable Canvas commands, images, image backgrounds, nine-slice backgrounds, PlayerHead, ScrollArea, Scrollbar, VirtualList, SelectionList and the common layout and input modifiers.
 TiledImage, PanZoomState, `panZoom` and `atContentPosition` use the shared retained implementations.
@@ -34,6 +41,8 @@ Update caller-owned state or publish source revisions; the next animation frame 
 Call `host.render(newViewport)` from the browser resize integration when logical dimensions change.
 Keep the same host, keys, editor state, scroll state and navigation state throughout updates and resizing.
 
+### Preserve focus and editing
+
 The native editing element remains attached across matching keyed reevaluations.
 Selection, native composition and focus therefore belong to that element rather than a recreated input overlay.
 Composition updates notify common preedit modifiers; confirmed edits update canonical text state and notify committed-character modifiers.
@@ -42,6 +51,8 @@ Disabling an editor discards its unfinished composition and prevents delayed inp
 Native deletion, replacement, clipboard and selection behavior stay with the browser.
 Application key modifiers may consume shortcuts before native editing.
 Tab and Shift+Tab use shared focus traversal, including its visibility and virtualization rules.
+
+### Keep actions accessible
 
 Composition with `Modifier.semantics` preserves standard roles, accessible names and disabled, selected or checked state in DOM, including controls drawn from ordinary layout, image and text primitives.
 Outer semantic modifiers override matching fields supplied by the native component.
@@ -148,6 +159,8 @@ Strata does not grant redistribution rights for Minecraft's assets, another reso
 Host only assets whose license and owner permit the intended public distribution.
 Check the [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines) and each resource pack or font license before publishing an asset bundle.
 The interaction acceptance fixture uses original Strata test pixels and glyphs; it does not bundle game assets.
+
+### Verify the mounted UI
 
 The compiled shared fixture is `integration:web`'s InteractionScenario.
 `:integration:web:verifyWeb` drives Chromium, Firefox and WebKit against the built application.

@@ -4,6 +4,9 @@ Declaration projection describes a retained screen as detached typed properties 
 It is an optional extension of the [Element SPI](element-spi.md) and [Modifier SPI](modifier-spi.md); local primitives and modifiers need no registration or projection implementation.
 The public SPI does not inspect concrete component classes.
 
+For the connection rules, see [extension registration and ownership](remote-protocol.md#extensions-and-ownership).
+The [platform events](platform-events.md) distinguish a negotiated connection from an applied UI.
+
 ## Descriptions and retained resources
 
 An `Element` or `ModifierElement` can provide a `DeclarationProjection<P>` with an exact `ProjectionType`, immutable local properties, and an encoder.

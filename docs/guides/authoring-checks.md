@@ -2,11 +2,14 @@
 
 The optional `strata-detekt-rules` plugin checks application code that uses Strata.
 It is published alongside Strata starting with 0.2.2 and uses the `strata` rule set.
+Use the [rule index](#rules-at-a-glance) to jump from a diagnostic to a pair of failing and corrected examples.
 The library's unpublished source-style profile uses `strata-internal`.
 
 ## Installation
 
-Apply Detekt to the application's JVM build, enable Maven Central, and add the plugin by its Maven coordinate:
+Apply Detekt to the application's JVM build and enable Maven Central.
+Replace `<strata-version>` with the same Strata release as your application API.
+The [generated setup example](../../skills/strata/references/setup.md#detekt-authoring-checks) shows the coordinate for this checkout.
 
 ```kotlin
 repositories {
@@ -14,7 +17,7 @@ repositories {
 }
 
 dependencies {
-    detektPlugins("dev.s7a.strata:strata-detekt-rules:0.3.1")
+    detektPlugins("dev.s7a.strata:strata-detekt-rules:<strata-version>")
 }
 ```
 
@@ -74,18 +77,18 @@ Consult [Detekt's Gradle integration](https://detekt.dev/docs/gettingstarted/gra
 
 | Rule | Problem detected |
 | --- | --- |
-| `StateCreatedDuringComposition` | Retained state or a source projection is recreated during declaration evaluation. |
-| `UnusedComponentModifier` | A component accepts the caller's modifier and never reads it. |
-| `DiscardedModifier` | An immutable modifier operation returns a chain that is discarded. |
-| `MultipleModifierApplications` | The caller's modifier is forwarded to several component boundaries on compatible paths. |
-| `ParentDataOnWrongParent` | Parent data is attached below a layout that does not consume it. |
-| `StateMutationDuringComposition` | A declaration changes retained state while evaluating the UI. |
-| `SubscriptionDuringComposition` | A declaration acquires a manual subscription during reevaluation. |
-| `HostAccessDuringComposition` | A declaration opens a UI or invokes a concrete runtime during evaluation. |
-| `InvalidRootCount` | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
-| `DuplicateSiblingKey` | Two direct children of a standard layout have the same constant element key. |
-| `IncompatibleComponentAction` | A typed handler cannot receive the choice or row key emitted by its component. |
-| `InvalidComponentArgument` | A resolved constant violates an argument or constructor precondition. |
+| [`StateCreatedDuringComposition`](#statecreatedduringcomposition) | Retained state or a source projection is recreated during declaration evaluation. |
+| [`UnusedComponentModifier`](#unusedcomponentmodifier) | A component accepts the caller's modifier and never reads it. |
+| [`DiscardedModifier`](#discardedmodifier) | An immutable modifier operation returns a chain that is discarded. |
+| [`MultipleModifierApplications`](#multiplemodifierapplications) | The caller's modifier is forwarded to several component boundaries on compatible paths. |
+| [`ParentDataOnWrongParent`](#parentdataonwrongparent) | Parent data is attached below a layout that does not consume it. |
+| [`StateMutationDuringComposition`](#statemutationduringcomposition) | A declaration changes retained state while evaluating the UI. |
+| [`SubscriptionDuringComposition`](#subscriptionduringcomposition) | A declaration acquires a manual subscription during reevaluation. |
+| [`HostAccessDuringComposition`](#hostaccessduringcomposition) | A declaration opens a UI or invokes a concrete runtime during evaluation. |
+| [`InvalidRootCount`](#invalidrootcount) | A provable flat definition has no root or multiple roots; an observed region has multiple roots. |
+| [`DuplicateSiblingKey`](#duplicatesiblingkey) | Two direct children of a standard layout have the same constant element key. |
+| [`IncompatibleComponentAction`](#incompatiblecomponentaction) | A typed handler cannot receive the choice or row key emitted by its component. |
+| [`InvalidComponentArgument`](#invalidcomponentargument) | A resolved constant violates an argument or constructor precondition. |
 
 The examples below omit imports for readability.
 Their valid and invalid forms are compiled against the public API and checked with the plugin during publication verification.

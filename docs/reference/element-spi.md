@@ -4,6 +4,9 @@ The public `api` module is enough to implement a Strata primitive description an
 The retained engine lives in `runtime:core`.
 A primitive contributes an immutable element description and a retained node, and does not register a component class or enter a central dispatcher.
 
+Use the [minimal external primitive](#minimal-external-primitive) to see the interfaces together.
+For individual contracts, jump to [lifetime](#ownership-and-lifetime), [measurement](#measure-and-layout), [paint and input](#paint-input-and-semantics) or [reconciliation](#keys-and-reconciliation).
+
 ## Two extension levels
 
 Prefer a composition component when existing primitives already provide the required measurement, painting, input, and semantics.

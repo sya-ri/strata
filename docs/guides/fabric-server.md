@@ -1,6 +1,8 @@
 # Open screens and HUDs from a Fabric server
 
-This guide covers development sources; use the matching release documentation for installed artifacts.
+Use the Fabric server API when the server owns a player's state and actions.
+For a local interface, [open a screen on the client](screens-and-state.md#open-on-the-local-client).
+For installed artifacts, use the [matching release documentation](https://github.com/sya-ri/strata/releases).
 
 ## Installation
 
@@ -16,6 +18,9 @@ Keep both ends on the same Strata release.
 Import `dev.s7a.strata.runtime.minecraft.fabric.Strata` as the platform entry point.
 
 ## Definitions and ownership
+
+Before opening a UI, check `Strata.capabilities(player)` on the server thread.
+If it returns null, wait for [readiness](#readiness-extensions-and-lifecycle) or offer a fallback that works without Strata.
 
 Call `Strata.open(ownerMod, player) { UiDefinition(...) { ... } }` on the native server thread after `ServerLifecycleEvents.SERVER_STARTED`.
 `ownerMod` is the consuming Mod's `ModContainer`, and `player` is the actual connected `ServerPlayer`.
@@ -35,10 +40,14 @@ Notifications execute on the server owner and cannot cancel committed transition
 Opening and presentation-change notifications follow client acknowledgement; opening an API handle alone does not prove native application.
 Close the returned subscription on the server thread when it is no longer needed.
 
+### Register client extensions
+
 Register projection schemas with `Strata.register(server, ownerMod, projectionType)` before players negotiate, normally from `SERVER_STARTED`.
 Install matching client factories in `FabricRemoteScreens.registry` during client initialization.
 Existing connections must reconnect to negotiate added schemas.
 The [declaration projection contract](../reference/declaration-projection.md) describes custom elements, modifiers, and action bindings.
+
+### Release a connection or owner
 
 `Strata.release(server, ownerMod)` closes owned UIs, withdraws schemas, and removes that owner's subscriptions.
 Server shutdown automatically releases every owner and all player transports.

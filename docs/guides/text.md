@@ -2,7 +2,15 @@
 
 Use `Text` for display, `TextField` for one editable line, and `TextArea` for an editable multiline value.
 Labels and editors share font selection, while caller-owned state holds committed editor values.
-The [component overview](../reference/components.md) contains their images and compiled examples, and the [API reference](https://gh.s7a.dev/strata/) lists all overloads.
+Compare the [rendered controls](../reference/components.md#text-and-editing) or look up an overload in [Dokka](https://gh.s7a.dev/strata/).
+
+| Task | Start here |
+| --- | --- |
+| Fit a label into limited space | [Multiline display](#multiline-display) and [rendering density](#rendering-density) |
+| Edit a short value | [Single-line editing](#single-line-editing) |
+| Edit a document with scrolling | [Multiline editing](#multiline-editing) |
+| Keep unfinished input separate from committed text | [IME composition](#ime-composition) |
+| Match a resource pack | [Font selection](#selecting-a-font), [foreground and shadow](#foreground-and-shadow) and [input appearance](#input-appearance) |
 
 Text can contain Japanese, Korean, and supplementary Unicode characters such as emoji when the selected resource pack supplies the glyphs.
 The active profile supplies both metrics and pixels, so the same font choice controls layout and drawing.
