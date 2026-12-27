@@ -5,7 +5,7 @@
 
 Build Minecraft screens and HUDs in Kotlin.
 Describe what the player should see and what each action does.
-When your data changes, Strata updates the open interface.
+Strata updates the screen when the [state it observes](docs/explanation/how-screens-update.md#what-makes-a-declaration-run-again) changes.
 
 [Try a counter in your browser](https://gh.s7a.dev/strata/demos/counter/) · [Install Strata](#installation) · [Read the guides](docs/README.md) · [API reference](https://gh.s7a.dev/strata/)
 
