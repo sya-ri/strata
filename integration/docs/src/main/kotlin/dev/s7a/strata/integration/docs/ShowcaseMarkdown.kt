@@ -71,6 +71,7 @@ The [native parity receipt](../evidence/minecraft-26.3-parity.properties) record
         spec: ComponentScenario,
         source: String,
     ): String {
+        val entry = ComponentDocumentationCatalog[spec.component]
         val physical = spec.viewportMetadata.physicalSize
         val renderSentence =
             "${physical.width} by ${physical.height} PNG, ${spec.viewport.width} by ${spec.viewport.height} logical viewport at GUI scale ${spec.scale}. [Image verification](#image-verification)."
@@ -81,7 +82,7 @@ The [native parity receipt](../evidence/minecraft-26.3-parity.properties) record
 
 ![${spec.component.apiMethodName} example](../components/${spec.component.slug}.png)
 
-${ComponentDocumentationCatalog.summary(spec.component)}
+${entry.summary}
 
 [API reference](${ShowcaseComponentGuide.apiUrl(spec.component)})
 
@@ -91,11 +92,11 @@ $source
 
 ### Modifiers
 
-${ComponentDocumentationCatalog.modifierGuidance(spec.component)}
+${entry.modifierGuidance}
 
 ### Parent scope
 
-${ComponentDocumentationCatalog.parentScopeGuidance(spec.component)}
+${entry.parentScopeGuidance}
 
 <details><summary>Component tree</summary>
 

@@ -512,21 +512,23 @@ Report missing profile assets and unsupported capabilities instead of substituti
     private fun component(
         component: DocumentedComponent,
         overloads: List<String>,
-    ): String =
-        """<a id="${component.slug}"></a>
+    ): String {
+        val entry = ComponentDocumentationCatalog[component]
+        return """<a id="${component.slug}"></a>
 
 ## ${component.apiMethodName}
 
-${ComponentDocumentationCatalog.summary(component)}
+${entry.summary}
 
 - Compiled overloads: ${overloads.size}
-- Modifiers: ${ComponentDocumentationCatalog.modifierGuidance(component)}
-- Parent scope: ${ComponentDocumentationCatalog.parentScopeGuidance(component)}
+- Modifiers: ${entry.modifierGuidance}
+- Parent scope: ${entry.parentScopeGuidance}
 - [Showcase image and compiled example]($COMPONENT_GUIDE_URL#${component.slug})
 
 ```kotlin
 ${overloads.joinToString("\n")}
 ```"""
+    }
 
     private fun signatureGroup(
         name: String,
