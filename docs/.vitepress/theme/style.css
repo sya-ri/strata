@@ -19,6 +19,16 @@
     border-radius: 7px;
 }
 
+@media (min-width: 768px) and (max-width: 1079px) {
+    .VPNavBar .DocSearch-Button-Keys {
+        display: none;
+    }
+
+    .VPNavBar .VPNavBarMenuLink {
+        padding-inline: 7px;
+    }
+}
+
 .vp-doc a {
     text-underline-offset: .18em;
 }
@@ -32,37 +42,17 @@
     margin: auto;
 }
 
-.intro {
-    display: grid;
-    grid-template-columns: 1fr 42%;
-    align-content: center;
-    column-gap: 36px;
-    padding-top: 12px;
-}
-
 .vp-doc .intro h1 {
     font-size: clamp(38px, 5vw, 54px);
     line-height: 1.1;
     letter-spacing: -.045em;
-    align-self: end;
 }
 
 .vp-doc .intro p {
     font-size: 18px;
     color: var(--vp-c-text-2);
     line-height: 1.6;
-}
-
-.vp-doc .intro p:last-child {
-    grid-area: 1 / 2 / 4 / 3;
-    align-self: center;
-    margin: 0;
-}
-
-.intro img {
-    width: 100%;
-    border-radius: 10px;
-    background: #272638;
+    text-wrap: balance;
 }
 
 .vp-doc .intro ul {
@@ -70,8 +60,7 @@
     flex-wrap: wrap;
     list-style: none;
     gap: 12px;
-    align-self: start;
-    margin: 8px 0 0;
+    margin: 24px 0 0;
     padding: 0;
 }
 
@@ -104,17 +93,7 @@
 }
 
 @media (max-width: 767px) {
-    .intro {
-        display: block;
-        padding-top: 0;
-    }
-
     .vp-doc .intro p {
         font-size: 16px;
-    }
-
-    .vp-doc .intro p:last-child {
-        margin: 24px auto 0;
-        max-width: 360px;
     }
 }
