@@ -10,7 +10,7 @@ The `open` overloads for world displays live in the Fabric runtime.
 Reusable UI declarations can still compile against `strata-api` alone.
 
 1. Choose a build that includes `WorldDisplay`. The 0.4.2 and 0.4.3 tags predate this extension. To try it from source, [publish a local candidate](../development/build.md#packaging-and-publication-checks) and use the matching API and versioned Fabric runtime from that repository.
-2. In the client module, add the runtime to `compileOnly` on unobfuscated targets or `modCompileOnly` on remapped targets. For a release that includes the extension, use the same `maven.modrinth:strata-ui` coordinate as the [runtime dependency](../../README.md#fabric-client-and-server).
+2. In the client module, add the runtime to `compileOnly` on unobfuscated targets or `modCompileOnly` on remapped targets. For a release that includes the extension, use the same `maven.modrinth:strata-ui` coordinate as the [runtime dependency](installation.md#fabric-client-and-server).
 3. Install the matching runtime on the client and enter a world.
 
 On the Minecraft client thread, import the Fabric `open` extension and pass the initial position or entity when opening a `UiDefinition`.

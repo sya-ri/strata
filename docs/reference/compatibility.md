@@ -33,7 +33,7 @@ The table is generated from the build's target matrix and describes supported ar
 | 26.4 | `strata-runtime-minecraft-fabric-26.4` | 25 | ✅ |
 
 Application UI source compiles against `strata-api`; version-specific dependencies belong to the installed runtime.
-Use the aligned Strata release version shown in the [installation example](../../README.md#installation).
+Use the same Strata release for the API and runtime as shown in the [Fabric setup](../guides/installation.md#fabric-client-and-server).
 For changes between Strata releases, read the [changelog](../../CHANGELOG.md).
 
 See [adapter development](../development/minecraft-versions.md) for native boundaries and [verification](../development/build.md) for the executable checks.

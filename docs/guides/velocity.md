@@ -1,46 +1,51 @@
 # Open screens and HUDs from Velocity
 
-Use the Velocity plugin when a proxy owns the UI.
-Strata queues the opening on a dedicated UI thread and returns a future.
-A backend needs its own Strata installation only if it also opens interfaces.
-For published artifacts, follow the [matching release documentation](https://github.com/sya-ri/strata/releases).
+Use a Velocity plugin when the proxy owns the screen and its actions.
+The proxy must have a backend connection for the player, even when the backend has no Strata plugin.
 
 ## Installation
 
-Download `strata-runtime-velocity-<strata-version>-plugin.jar` from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in Velocity's `plugins` directory.
-If your installer previously resolved the `plugin` classifier from Maven Central, switch it to the matching release asset for versions after 0.4.2.
-Players need their Minecraft version's Strata Fabric runtime, Fabric API, and Fabric Language Kotlin.
-Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#velocity-connection-verification).
-Backends that also own screens install either the [Paper runtime](paper.md) or the [Fabric server runtime](fabric-server.md), depending on their platform.
-
-Compile a consumer against `dev.s7a.strata:strata-velocity-api:<strata-version>` and Velocity API using `compileOnly` dependencies.
-Declare a required dependency on plugin ID `strata` and do not bundle another Strata runtime.
-See the [example build](../../examples/velocity/build.gradle.kts) and [plugin descriptor](../../examples/velocity/src/main/resources/velocity-plugin.json).
-
-Import `dev.s7a.strata.velocity.Strata` as the platform entry point.
+Follow the [Velocity installation steps](installation.md#paper-folia-and-velocity) for the proxy JAR, client setup and compile dependencies.
+Declare plugin ID `strata` as required, as in the [example descriptor](../../examples/velocity/src/main/resources/velocity-plugin.json).
+A backend that opens its own screens also needs the [Paper](paper.md) or [Fabric server](fabric-server.md) integration.
 
 ## Try the example plugin
 
-From a [development checkout](../development/build.md#environment), build the runtime and the example together.
+Build the runtime and sample from the same [checkout](../development/build.md#environment).
 
 ```shell
 ./gradlew :runtime:velocity:pluginJar :examples:velocity:jar
 ```
 
-Install the resulting Strata plugin and example plugin in the proxy's `plugins` directory.
-Start the proxy and a backend server configured in Velocity.
-The backend needs no Strata plugin for this example.
-Connect through the proxy with the matching Fabric client, join the backend and run `/strata-proxy-demo` as a player.
-Enter a name and press the counter button.
-The count should increase and the greeting should include the name you entered.
+1. Install both plugin JARs in the proxy's `plugins` directory.
+2. Start the proxy and a configured backend. Connect through the proxy with a matching Fabric client and join the backend.
+3. Run `/strata-proxy-demo` as a player. Look for **This screen is owned by the proxy.**
+4. Replace **Player** with **Alex** and press **Count: 0**. The greeting becomes **Hello, Alex.** and the button shows **Count: 1**.
 
 ## Definitions and state ownership
 
-Strata owns a dedicated UI thread for definitions, state access, and handlers.
-Pass a factory to `Strata.open(ownerPlugin, player) { ... }`, creating the `UiDefinition` and owner-thread state inside it.
-The [counter example](../../examples/velocity/src/main/kotlin/dev/s7a/strata/examples/velocity/VelocityDemoScreens.kt) shows the DSL and button handlers.
-The returned future supplies a `UiSession`; queue reads of its live properties and calls to `switch(...)` or `close()` with `Strata.execute(ownerPlugin) { ... }`.
-Inside a UI event callback, `this` is that session and operations already run on the owner thread.
+The [command handler](../../examples/velocity/src/main/kotlin/dev/s7a/strata/examples/velocity/VelocityDemoPlugin.kt) passes a factory to the proxy.
+This is the opening call inside the command's `execute` method.
+
+```kotlin
+Strata.open(this@VelocityDemoPlugin, player, VelocityDemoScreens::counter).whenComplete { _, failure ->
+    if (failure != null) {
+        logger.warn("The example screen could not open", failure)
+    }
+}
+```
+
+Use `dev.s7a.strata.velocity.Strata`.
+`Strata.open` queues [the counter factory](../../examples/velocity/src/main/kotlin/dev/s7a/strata/examples/velocity/VelocityDemoScreens.kt) on the proxy's dedicated UI thread.
+That factory creates a new count, name field and greeting for the player.
+It returns a `UiDefinition` whose button handler runs on the same thread.
+
+The future supplies a `UiSession`.
+An exceptional completion reports a problem with the opening call.
+The example also listens for a [closure event](#platform-events-and-migration) with no applied presentation to catch a screen the client could not display.
+
+Inside a UI event handler, `this` is the owning session.
+From an external callback, use `Strata.execute(ownerPlugin) { ... }` for live property reads, `switch(...)` and `close()`.
 
 ### Handle an unavailable player
 

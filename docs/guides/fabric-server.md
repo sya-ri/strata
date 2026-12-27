@@ -1,36 +1,46 @@
 # Open screens and HUDs from a Fabric server
 
-Use the Fabric server API when the server owns a player's state and actions.
-For a local interface, [open a screen on the client](screens-and-state.md#open-on-the-local-client).
-For installed artifacts, use the [matching release documentation](https://github.com/sya-ri/strata/releases).
+Keep the definition, values and actions in the server Mod when a click should change server-owned state.
+The client lays out the interface, draws it and handles immediate feedback.
+Use a [local screen](screens-and-state.md#open-on-the-local-client) for client preferences.
 
 ## Installation
 
-Install the Strata runtime matching the exact Minecraft version, Fabric API, and Fabric Language Kotlin on both the Fabric server and every client using the UI.
-The same versioned Strata Mod supports dedicated servers, integrated singleplayer/LAN servers, and clients.
-Vanilla clients may join, but cannot display Strata interfaces.
-
-A server Mod using `Strata.open` needs both `strata-api` from Maven Central and the exact Fabric runtime from Modrinth Maven on its compile classpath.
-Follow the [repository and dependency example](../../README.md#fabric-client-and-server) and add the same `maven.modrinth:strata-ui` coordinate to `compileOnly` for unobfuscated targets or `modCompileOnly` for remapped targets.
-Declare Strata as a required Mod dependency and keep both Strata artifacts out of your Mod JAR.
-Keep both ends on the same Strata release.
-
-Import `dev.s7a.strata.runtime.minecraft.fabric.Strata` as the platform entry point.
+Follow the [Fabric setup](installation.md#fabric-client-and-server) on both sides.
+Include the versioned runtime on the server Mod's compile classpath to import `dev.s7a.strata.runtime.minecraft.fabric.Strata`.
+The same Mod supports dedicated and integrated servers.
+Vanilla players may join but cannot display a Strata interface.
 
 ## Definitions and ownership
 
-Before opening a UI, check `Strata.capabilities(player)` on the server thread.
-If it returns null, wait for [readiness](#readiness-extensions-and-lifecycle) or offer a fallback that works without Strata.
+Start after `ServerLifecycleEvents.SERVER_STARTED`.
+On the server thread, check `Strata.capabilities(player)` for the connected `ServerPlayer`.
+If the result is null, wait for [readiness](#readiness-extensions-and-lifecycle) or offer a fallback command.
 
-Call `Strata.open(ownerMod, player) { UiDefinition(...) { ... } }` on the native server thread after `ServerLifecycleEvents.SERVER_STARTED`.
-`ownerMod` is the consuming Mod's `ModContainer`, and `player` is the actual connected `ServerPlayer`.
-Create mutable state inside the factory, outside the definition's reevaluated content.
-The [compiled counter example](../../integration/shared/minecraft-fabric/transport/verification/src/gametest/kotlin/dev/s7a/strata/integration/minecraft/fabric/FabricServerUiExample.kt) demonstrates server-owned state and button callbacks.
+The [compiled counter](../../integration/shared/minecraft-fabric/transport/verification/src/gametest/kotlin/dev/s7a/strata/integration/minecraft/fabric/FabricServerUiExample.kt) opens one session per call.
+Pass your Mod's `ModContainer` as `owner`.
 
-The returned `UiSession` supports Screen/HUD presentation, visibility, game input controls, and closure through the common UI API.
-Definitions and handlers execute on the server; the installed client performs layout, rendering, and immediate input.
-`Strata.execute(server) { ... }` synchronously validates ownership for later state or session access.
-Async callers must first schedule onto the native server thread; the method does not schedule or block waiting for another thread.
+```kotlin
+Strata.open(owner, player) {
+    val count = mutableStateOf(0)
+    UiDefinition("Server counter") {
+        Column(spacing = 4) {
+            Text("Count: ${count.value}")
+            Button("Increment", 100, modifier = Modifier.onActivate { count.value++ })
+        }
+    }
+}
+```
+
+The player sees **Count: 0**.
+Each press of **Increment** updates the value on the server.
+The counter survives content updates because the factory creates its state outside the definition's content.
+Opening a second counter calls the factory again and starts at zero.
+
+Keep the returned `UiSession` to switch between Screen and HUD, adjust visibility and input, or close the interface.
+For later state or session access, enter `Strata.execute(server) { ... }` on the server thread.
+This checks ownership synchronously.
+An asynchronous caller must schedule work onto the native server thread first.
 
 ## Readiness, extensions, and lifecycle
 

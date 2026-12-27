@@ -411,6 +411,7 @@ fun JavaExec.configureStrataSkillLauncher(
     inputs.files(runtimeVersionBuildInputs)
     inputs.property("releaseVersion", rootProject.version.toString())
     inputs.file(rootProject.layout.projectDirectory.file("README.md"))
+    inputs.file(rootProject.layout.projectDirectory.file("docs/guides/installation.md"))
     inputs.files(apiMainClasses)
     outputs.dir(staging)
     outputs.upToDateWhen { false }

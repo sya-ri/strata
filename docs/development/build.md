@@ -142,7 +142,7 @@ Run `./gradlew verifyPublishedAuthoringChecks` to resolve the plugin through `de
 This check is also part of the release's `verifyPublishedConsumer` gate.
 For local consumer verification, pass `-PstrataLocalVersion=<candidate-version>` to the required modules' `publishToMavenLocal` tasks to publish an explicit candidate without changing the default release version.
 The isolated repository includes the versioned `dev.s7a.strata:strata-runtime-minecraft-fabric-<minecraft-version>` artifacts for pre-release checks.
-Use this coordinate only with the local candidate repository and switch back to [Modrinth Maven](../../README.md#fabric-client-and-server) for released runtimes.
+Use this coordinate only with the local candidate repository and switch back to [Modrinth Maven](../guides/installation.md#fabric-client-and-server) for released runtimes.
 The [release procedure](release.md) defines external publication and credentials.
 
 Each versioned Fabric artifact packages the `api`, `runtime:core`, `runtime:remote`, `runtime:headless`, `runtime:minecraft`, and `runtime:minecraft-fonts-lwjgl` jars under `META-INF/jars` exactly once.

@@ -1088,7 +1088,7 @@ val compatibilityMarkdown = providers.provider {
         }
         appendLine()
         appendLine("Application UI source compiles against `strata-api`; version-specific dependencies belong to the installed runtime.")
-        appendLine("Use the aligned Strata release version shown in the [installation example](../../README.md#installation).")
+        appendLine("Use the same Strata release for the API and runtime as shown in the [Fabric setup](../guides/installation.md#fabric-client-and-server).")
         appendLine("For changes between Strata releases, read the [changelog](../../CHANGELOG.md).")
         appendLine()
         appendLine("See [adapter development](../development/minecraft-versions.md) for native boundaries and [verification](../development/build.md) for the executable checks.")

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -30,23 +31,7 @@ internal class StrataSkillPipelineTest {
         val second = StrataSkillPipeline.prepare(launch)
 
         assertEquals(first, second)
-        assertEquals(
-            setOf(
-                "README.md",
-                "docs/publication/modrinth-project.md",
-                "docs/publication/curseforge-project.md",
-                "docs/publication/hangar-project.md",
-                "skills/strata/references/setup.md",
-                "skills/strata/references/components.md",
-                "skills/strata/references/modifiers-and-layout.md",
-                "skills/strata/references/patterns.md",
-                "skills/strata/references/custom-components.md",
-                "skills/strata/references/inventory-style.md",
-                "skills/strata/references/artwork.md",
-                "skills/strata/references/remote-extensions.md",
-            ),
-            first.keys,
-        )
+        assertGeneratedPaths(first.keys)
         val readme = first.getValue("README.md")
         val modrinthProject = first.getValue("docs/publication/modrinth-project.md")
         assertDistributionDemos(first)
@@ -60,6 +45,7 @@ internal class StrataSkillPipelineTest {
         val fencedExample = "```kotlin\n$openExample\n```"
         assertTrue(openExample.contains("onActivate"))
         assertGeneratedDocumentContracts(readme, modrinthProject, setup, fencedExample, releaseVersion)
+        assertInstallationVersion(first.getValue("docs/guides/installation.md"), releaseVersion)
         val components = first.getValue("skills/strata/references/components.md")
         val modifiers = first.getValue("skills/strata/references/modifiers-and-layout.md")
         val patterns = first.getValue("skills/strata/references/patterns.md")
@@ -72,6 +58,50 @@ internal class StrataSkillPipelineTest {
         assertPatternReferences(patterns)
         assertTrue(customComponents.contains("https://github.com/sya-ri/strata/blob/master/docs/reference/element-spi.md"))
         assertDocumentationLinks(first)
+    }
+
+    private fun assertGeneratedPaths(paths: Set<String>) {
+        assertEquals(
+            setOf(
+                "README.md",
+                "docs/guides/installation.md",
+                "docs/publication/modrinth-project.md",
+                "docs/publication/curseforge-project.md",
+                "docs/publication/hangar-project.md",
+                "skills/strata/references/setup.md",
+                "skills/strata/references/components.md",
+                "skills/strata/references/modifiers-and-layout.md",
+                "skills/strata/references/patterns.md",
+                "skills/strata/references/custom-components.md",
+                "skills/strata/references/inventory-style.md",
+                "skills/strata/references/artwork.md",
+                "skills/strata/references/remote-extensions.md",
+            ),
+            paths,
+        )
+    }
+
+    @Test
+    fun changingReleaseOnlyRefreshesDependencyBlocks(
+        @TempDir directory: Path,
+    ) {
+        val guide = directory.resolve("docs/guides/installation.md")
+        Files.createDirectories(guide.parent)
+        val template = Files.readString(repositoryRoot().resolve("docs/guides/installation.md"))
+        Files.writeString(guide, "User introduction.\n$template\nUser notes.\n")
+        val first = StrataReadmeMarkdown.installation(directory, "8.7.6")
+        Files.writeString(guide, first)
+        val second = StrataReadmeMarkdown.installation(directory, "9.8.7")
+
+        assertInstallationVersion(second, "9.8.7")
+        assertTrue(second.startsWith("User introduction.\n"))
+        assertTrue(second.endsWith("\nUser notes.\n"))
+        assertEquals(first.replace("8.7.6", "9.8.7"), second)
+
+        Files.writeString(guide, second + "<!-- strata-plugins:start -->\n")
+        assertThrows(IllegalArgumentException::class.java) {
+            StrataReadmeMarkdown.installation(directory, "9.8.7")
+        }
     }
 
     private fun assertPatternReferences(patterns: String) {
@@ -187,7 +217,9 @@ internal class StrataSkillPipelineTest {
         releaseVersion: String,
     ) {
         listOf(readme, modrinthProject, setup).forEach { document -> assertTrue(document.contains(fencedExample)) }
-        assertReadmeInstallationVersion(readme, releaseVersion)
+        assertTrue(readme.contains("docs/guides/installation.md"))
+        assertTrue(readme.contains(releaseVersion).not())
+        assertTrue(readme.contains("maven.modrinth:strata-ui:").not())
         listOf(modrinthProject, setup).forEach { document -> assertExactReleaseVersion(document, releaseVersion) }
         val panels = setup.substringAfter("## Fabric world panels", "").substringBefore("\n## ")
         listOf(
@@ -208,20 +240,16 @@ internal class StrataSkillPipelineTest {
         assertTrue(setup.contains("\"strata\": \">=$releaseVersion\""))
     }
 
-    private fun assertReadmeInstallationVersion(
-        readme: String,
+    private fun assertInstallationVersion(
+        guide: String,
         releaseVersion: String,
     ) {
-        val begin = "<!-- strata-installation:start -->"
-        val end = "<!-- strata-installation:end -->"
-        val beginIndex = readme.indexOf(begin)
-        val endIndex = readme.indexOf(end)
-        assertTrue(beginIndex < endIndex)
-        val installation = readme.substring(beginIndex + begin.length, endIndex)
-        assertExactReleaseVersion(installation, releaseVersion)
-        assertTrue(installation.contains("\"strata\": \">=$releaseVersion\""))
-        val outsideInstallation = readme.substring(0, beginIndex) + readme.substring(endIndex + end.length)
-        assertTrue(outsideInstallation.contains(releaseVersion).not())
+        assertExactReleaseVersion(guide, releaseVersion)
+        assertTrue(guide.contains("\"strata\": \">=$releaseVersion\""))
+        listOf("paper", "velocity").forEach { host ->
+            assertTrue(guide.contains("strata-runtime-$host-$releaseVersion-plugin.jar"))
+            assertTrue(guide.contains("dev.s7a.strata:strata-$host-api:$releaseVersion"))
+        }
     }
 
     private fun assertUnicodeFontSetup(

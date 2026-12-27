@@ -5,53 +5,37 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Generates versioned installation instructions and the compiled README opening example.
+ * Keeps the compiled example in the README and release-specific dependencies in the installation guide.
  */
 internal object StrataReadmeMarkdown {
     /**
-     * Replaces the installation and compiled opening example while preserving authored README content.
+     * Embeds the same opening example used by the public skill and distribution pages.
      */
     internal fun render(
         projectRoot: Path,
         openExample: String,
+    ): String =
+        replaceGeneratedRegion(
+            Files.readString(projectRoot.resolve(StrataGeneratedDocument.Readme.relativePath), StandardCharsets.UTF_8),
+            "api-open-example",
+            "```kotlin\n$openExample\n```",
+        )
+
+    /**
+     * Updates only the version-dependent parts of the guide, preserving the surrounding instructions.
+     */
+    internal fun installation(
+        projectRoot: Path,
         releaseVersion: String,
     ): String {
-        val readmePath = projectRoot.resolve("README.md")
-        val readme = Files.readString(readmePath, StandardCharsets.UTF_8)
-        val withInstallation =
-            replaceGeneratedRegion(
-                readme,
-                "<!-- strata-installation:start -->",
-                "<!-- strata-installation:end -->",
-                "${fabricInstallation(releaseVersion)}\n\n${serverInstallation(releaseVersion)}",
-                "installation",
-            )
-        val openingExample =
-            """```kotlin
-$openExample
-```"""
-        return replaceGeneratedRegion(
-            withInstallation,
-            "<!-- strata-api-open-example:start -->",
-            "<!-- strata-api-open-example:end -->",
-            openingExample,
-            "Strata API opening-example",
-        )
+        val guide = Files.readString(projectRoot.resolve(StrataGeneratedDocument.Installation.relativePath), StandardCharsets.UTF_8)
+        val fabric = replaceGeneratedRegion(guide, "installation", FabricDependencyMarkdown.render(releaseVersion))
+        val manifest = replaceGeneratedRegion(fabric, "manifest", fabricManifest(releaseVersion))
+        return replaceGeneratedRegion(manifest, "plugins", pluginDependencies(releaseVersion))
     }
 
-    private fun fabricInstallation(releaseVersion: String): String =
-        """### Fabric client and server
-
-Install one Strata runtime matching your game version from [Modrinth](https://modrinth.com/mod/strata-ui), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/strata-ui) or [GitHub Releases](https://github.com/sya-ri/strata/releases).
-Players need Fabric API and Fabric Language Kotlin alongside Strata for client-defined and server-driven UIs.
-Client Mod UI source compiles against `strata-api` alone.
-
-${FabricDependencyMarkdown.render(releaseVersion)}
-
-For Fabric servers, install the same runtime and dependencies on the server and follow the [server guide](docs/guides/fabric-server.md).
-Declare it as a required dependency in the consuming Mod so `UiDefinition.open()` always has a presenter in production:
-
-```json
+    private fun fabricManifest(releaseVersion: String): String =
+        """```json
 {
   "depends": {
     "strata": ">=$releaseVersion"
@@ -59,19 +43,13 @@ Declare it as a required dependency in the consuming Mod so `UiDefinition.open()
 }
 ```"""
 
-    private fun serverInstallation(releaseVersion: String): String =
-        """### Paper, Folia, and Velocity
-
-Download the plugin JAR for your platform from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server or proxy's `plugins` directory.
-Keep the client and server/proxy on the same Strata release.
-The matching Fabric client Mod is required for every player using the UI.
-
-| Platform | Installed Strata plugin | Consumer dependency (`compileOnly`) |
+    private fun pluginDependencies(releaseVersion: String): String =
+        """| Platform | Plugin JAR | Compile dependency |
 | --- | --- | --- |
-| [Paper / Folia](docs/guides/paper.md) | `strata-runtime-paper-$releaseVersion-plugin.jar` | `dev.s7a.strata:strata-paper-api:$releaseVersion` |
-| [Velocity](docs/guides/velocity.md) | `strata-runtime-velocity-$releaseVersion-plugin.jar` | `dev.s7a.strata:strata-velocity-api:$releaseVersion` |
+| [Paper / Folia](paper.md) | `strata-runtime-paper-$releaseVersion-plugin.jar` | `dev.s7a.strata:strata-paper-api:$releaseVersion` |
+| [Velocity](velocity.md) | `strata-runtime-velocity-$releaseVersion-plugin.jar` | `dev.s7a.strata:strata-velocity-api:$releaseVersion` |
 
-Add these repositories to either plugin's `build.gradle.kts`:
+Add these repositories to your plugin's `build.gradle.kts`.
 
 ```kotlin
 repositories {
@@ -80,7 +58,9 @@ repositories {
 }
 ```
 
-Paper / Folia dependencies:
+Choose one dependency block and substitute the API version for your target server or proxy.
+
+**Paper or Folia**
 
 ```kotlin
 dependencies {
@@ -89,38 +69,28 @@ dependencies {
 }
 ```
 
-Velocity dependencies:
+**Velocity**
 
 ```kotlin
 dependencies {
     compileOnly("dev.s7a.strata:strata-velocity-api:$releaseVersion")
     compileOnly("com.velocitypowered:velocity-api:<velocity-api-version>")
 }
-```
-
-Replace the platform API version placeholders with versions compatible with your target server or proxy.
-See the compiled [Paper example build](examples/paper/build.gradle.kts) and [Velocity example build](examples/velocity/build.gradle.kts) for complete consumer projects.
-Do not bundle Strata into your plugin.
-Paper consumers declare `depend: [Strata]` in `plugin.yml`; Folia consumers also declare `folia-supported: true`.
-Velocity consumers declare a required dependency on plugin ID `strata`.
-A Velocity-owned UI needs the client Mod and proxy plugin; install Strata on a Paper backend only when that backend also owns UIs.
-
-The [Paper / Folia guide](docs/guides/paper.md) and [Velocity guide](docs/guides/velocity.md) include compiled examples and the state, threading, and lifecycle contracts."""
+```"""
 
     private fun replaceGeneratedRegion(
         document: String,
-        begin: String,
-        end: String,
+        name: String,
         content: String,
-        label: String,
     ): String {
+        val begin = "<!-- strata-$name:start -->"
+        val end = "<!-- strata-$name:end -->"
         require(document.split(begin).size == 2 && document.split(end).size == 2) {
-            "README must contain exactly one $label marker pair."
+            "Expected exactly one strata-$name marker pair."
         }
         val beginIndex = document.indexOf(begin)
         val endIndex = document.indexOf(end)
-        require(beginIndex < endIndex) { "README $label markers are out of order." }
-        val region = "$begin\n$content\n$end"
-        return document.substring(0, beginIndex) + region + document.substring(endIndex + end.length)
+        require(beginIndex < endIndex) { "The strata-$name markers are out of order." }
+        return document.substring(0, beginIndex + begin.length) + "\n$content\n" + document.substring(endIndex)
     }
 }

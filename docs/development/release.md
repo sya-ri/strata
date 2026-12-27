@@ -68,7 +68,7 @@ The ordinary Paper and Velocity runtime JARs still expose compatibility entry po
 Preparation stops on an unclassified module, a missing or duplicate target, or a POM dependency, Gradle dependency or target redirect to an omitted Strata module.
 The prepared `maven-coordinates.txt`, `maven-files.txt` and Central ZIP describe only that selection.
 
-The [Fabric installation example](../../README.md#fabric-client-and-server) uses Modrinth Maven for each versioned runtime.
+The [Fabric installation example](../guides/installation.md#fabric-client-and-server) uses Modrinth Maven for each versioned runtime.
 Preparation matches every Fabric target to its signed local JAR and saves that JAR once in `modrinth/artifacts/` with its original detached signature.
 GitHub, Modrinth and CurseForge use the same JAR.
 Fabric sources and metadata remain available to local build checks and stay out of the Central upload.

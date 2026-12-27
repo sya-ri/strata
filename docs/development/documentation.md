@@ -17,7 +17,7 @@ When splitting a page, keep useful entry points at existing headings, update the
 
 | Changed output | Source or procedure |
 | --- | --- |
-| Installation, opening example, generated skill references or distribution descriptions | [Compiled examples and public skill](#compiled-examples-and-public-skill) |
+| [Dependency examples](../guides/installation.md), opening example, generated skill references or distribution descriptions | [Compiled examples and public skill](#compiled-examples-and-public-skill) |
 | Animated player list and stills | [README demo](#readme-code-and-screen-demo) |
 | Component catalog, complete screens or gallery images | [Headless showcase](#headless-showcase-generation), [resource inputs](#resource-inputs-and-receipts) and [native evidence](#independent-native-acceptance) |
 | Supported targets or shared source sets | [Compatibility](#compatibility-reference) or [shared runtime matrix](#shared-runtime-source-matrix) |
@@ -29,7 +29,8 @@ Choose detail by the reader's task:
 
 | Surface | Reader needs | Include |
 | --- | --- | --- |
-| README and index | Decide whether Strata fits; find the next step | Verified capabilities, installation, a minimal compiled example, module choices, links. |
+| Root README | Decide whether Strata fits | What the library does, what players need, how to try it and a compiled example. Keep version-specific steps in the installation guide. |
+| Documentation index | Find a task or contract | Links by purpose, with separate routes for UI authors and maintainers. |
 | Tutorial | Learn through a complete exercise | Starting conditions, actions, visible results and the next task. |
 | Explanation | Understand how or why behavior works | One concrete example, the reasons behind the design and links to the exact contract. |
 | Guide | Complete an application task | Ordinary use, examples, constraints that affect that choice. |
@@ -38,7 +39,7 @@ Choose detail by the reader's task:
 | AGENTS.md and skill entrypoint | Make AI implementation decisions | Project-specific rules and routing to details needed for the current task. |
 | Release notes | Upgrade from an earlier version | User-visible changes, compatibility, migration. |
 
-Link the README's Changelog section to `CHANGELOG.md`, which summarizes each version and links to its detailed notes under `docs/releases`.
+Link the README to `CHANGELOG.md`, which summarizes each version and links to its detailed notes under `docs/releases`.
 Those detailed notes also serve as the standalone publication bodies consumed verbatim by release services.
 Maintain the root [deprecation list](../../DEPRECATION.md) whenever a public API is deprecated, replaced, removed, or assigned a removal version.
 Record the first released deprecation version, scheduled removal version, replacement, and migration example from source and release history.
@@ -129,13 +130,15 @@ See [loaded-client verification](build.md#loaded-client-verification) and [font 
 ./gradlew :integration:docs:checkStrataSkill :integration:docs:checkDocumentationLinks
 ```
 
-Generation owns the eight skill references registered in `StrataGeneratedDocument`, including the inventory frame and artwork recipes, the README installation and opening-example regions, and the Modrinth, CurseForge and Hangar project bodies.
+Generation owns the eight skill references registered in `StrataGeneratedDocument`, including the inventory frame and artwork recipes, the [installation guide](../guides/installation.md) dependency and manifest blocks, the README opening example, and the Modrinth, CurseForge and Hangar project bodies.
 The skill entrypoint owns everyday screen and component selection, content-slot composition, modifier placement, state ownership and review decisions.
 The standalone screen design and retained-component references are maintained separately.
 The checker pairs source declarations with compiled API inventories, validates state/binding fingerprints, and checks byte-exact freshness and repository-local links.
 Skill and README examples compile against `:api` alone.
 README rendering consumes that compilation's output through a Kotlin compilation association instead of compiling its sources again.
-Preserve the public skill's package structure and README marker pairs; edit their templates or source examples.
+Keep release coordinates in the installation guide so publishing a new version leaves the README introduction alone.
+Preserve each marker pair in the guide and README.
+Edit the templates or source examples for the content between the markers, then regenerate and check the result.
 
 ## README code-and-screen demo
 

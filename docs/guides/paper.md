@@ -1,46 +1,58 @@
 # Open screens and HUDs from Paper and Folia
 
-Use the Paper plugin when the backend owns the UI.
-Paper runs handlers on its primary thread and Folia uses the player's region.
-For screens owned by a proxy, use the [Velocity guide](velocity.md).
-For published artifacts, follow the [matching release documentation](https://github.com/sya-ri/strata/releases).
+Use this route when a backend plugin owns the action.
+A player can edit a name on the client while your plugin reads that name and updates a counter on the server.
+For commands owned by a proxy, use the [Velocity guide](velocity.md).
 
 ## Installation
 
-Download `strata-runtime-paper-<strata-version>-plugin.jar` from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata) and place it in the server's `plugins` directory.
-If your installer previously resolved the `plugin` classifier from Maven Central, switch it to the matching release asset for versions after 0.4.2.
-Players need the exact Minecraft version's Strata Fabric runtime, Fabric API, and Fabric Language Kotlin; vanilla clients cannot render these screens.
-Use the same Strata release on both ends, or build both from the same revision using the [build guide](../development/build.md#paper-and-folia-connection-verification).
-The [compatibility reference](../reference/compatibility.md) lists available client artifacts and Paper distributions.
-
-Compile a consumer against `dev.s7a.strata:strata-paper-api:<strata-version>` and the Paper API with `compileOnly` dependencies.
-Declare `depend: [Strata]` in `plugin.yml` and do not shade Strata into the consumer.
-See the [example build](../../examples/paper/build.gradle.kts) and [plugin descriptor](../../examples/paper/src/main/resources/plugin.yml).
-
-Import `dev.s7a.strata.paper.Strata` as the platform entry point.
+Follow the [plugin installation guide](installation.md#paper-folia-and-velocity) for the server JAR, client setup and compile dependencies.
+Check that `plugin.yml` lists `Strata` as a required dependency.
+On Folia the consumer also needs `folia-supported: true`.
+The [example descriptor](../../examples/paper/src/main/resources/plugin.yml) registers two commands with these settings.
 
 ## Try the example plugin
 
-From a [development checkout](../development/build.md#environment), build the runtime and the example together.
+Build the runtime and sample from the same [checkout](../development/build.md#environment).
 
 ```shell
 ./gradlew :runtime:paper:pluginJar :examples:paper:jar
 ```
 
-Install the resulting Strata plugin and example plugin in the server's `plugins` directory.
-Start the server, connect with the matching Fabric client and run `/strata-demo` as a player.
-The [counter example](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt) combines a text field, counter, and button handler.
-Enter a name and press the counter button.
-The count should increase and the greeting should include the name you entered.
+1. Put both the Strata plugin JAR and the example JAR in the server's `plugins` directory.
+2. Start the server, connect with a matching Fabric client and run `/strata-demo` as a player.
+3. Replace **Player** with **Alex** and press **Count: 0**. The label should read **Hello, Alex.** and the button should read **Count: 1**.
+4. Run the command again. The next screen starts with a fresh name and count.
+
+If you get a message asking you to reconnect, the command handler could not find a negotiated connection for that player.
+Check the [client setup](installation.md#prepare-the-client) and reconnect before retrying.
 
 ## Open a screen
 
-Call `Strata.capabilities(player)` on Paper's primary thread or the player's owning Folia region; null means negotiation is incomplete or unavailable.
-Create independent mutable state inside `Strata.open(ownerPlugin, player) { ... }`, then return a fresh `UiDefinition`.
-Keep that state outside the definition's DSL callback so reevaluation preserves it.
-The factory runs synchronously on the caller's region inside the player's UI execution owner.
-The extension `definition.open(ownerPlugin, player)` remains available when captured state already belongs to that owner; import `dev.s7a.strata.paper.open`.
-The returned `UiSession` exposes `presentation`, `status`, `switch(...)`, input controls, and `close()`.
+The [command handler](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoPlugin.kt) calls the following code after identifying the sender as a `Player`.
+Here `this` is the plugin and `definition` is a function that creates a new `UiDefinition`.
+
+```kotlin
+if (Strata.capabilities(player) == null) {
+    player.sendMessage("Install the matching Strata Fabric runtime and reconnect before opening this screen.")
+    return true
+}
+val session = Strata.open(this, player, definition = definition)
+val status = Strata.execute(player) { session.status }
+if (status is UiSessionStatus.Closed) player.sendMessage("The screen could not open: ${status.reason}.")
+```
+
+Use `dev.s7a.strata.paper.Strata` on Paper's primary thread or the player's owning Folia region.
+`capabilities` returns null while negotiation is incomplete or unavailable.
+The factory runs synchronously inside that player's UI execution owner.
+
+In the [counter factory](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt), the click count, name field and greeting are created once per opening, before the `UiDefinition` content runs.
+This gives each player independent state that survives reevaluation.
+If you already have a definition with correctly owned state, import `dev.s7a.strata.paper.open` and call `definition.open(ownerPlugin, player)`.
+
+A returned `UiSession` lets the owner check `status` and `presentation`, switch presentation, change input controls and close the interface.
+The immediate status check catches an early closure.
+Wait for [platform events](#platform-events-and-migration) to learn when the client has applied the UI.
 
 ### Handle an unavailable player
 
