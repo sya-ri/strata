@@ -11,7 +11,7 @@ For prose changes, run the same reader checks as [PR CI](ci.md#changes-and-job-s
 ./gradlew :integration:docs:checkDocumentationLinks :integration:docs:checkStrataSkill --configure-on-demand
 ```
 
-These checks resolve local destinations and fragments, compile examples and compare generated text.
+These checks resolve local destinations and fragments, compile the public skill examples and compare generated text.
 Open external links separately.
 When splitting a page, keep useful entry points at existing headings, update the [index](../README.md) and follow the new route from the README.
 

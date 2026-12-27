@@ -46,7 +46,8 @@ The [milestone screen](docs/examples/screens.md#screen-progress) uses smaller ic
 Choose where the UI runs and check the [Minecraft and Java compatibility table](docs/reference/compatibility.md).
 This README tracks development.
 For an installed version, open the matching [release tag](https://github.com/sya-ri/strata/releases) before copying dependencies.
-World displays require a build that includes the Fabric world API.
+For [world displays](docs/guides/world-displays.md), compile against a Fabric runtime that includes `WorldDisplay` as well as the API.
+The 0.4.2 and 0.4.3 tags predate this extension.
 
 | Where you write the UI | Start here |
 | --- | --- |

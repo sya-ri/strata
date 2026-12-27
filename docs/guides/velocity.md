@@ -28,7 +28,9 @@ From a [development checkout](../development/build.md#environment), build the ru
 ```
 
 Install the resulting Strata plugin and example plugin in the proxy's `plugins` directory.
-Start the proxy, connect with the matching Fabric client and run `/strata-proxy-demo` as a player.
+Start the proxy and a backend server configured in Velocity.
+The backend needs no Strata plugin for this example.
+Connect through the proxy with the matching Fabric client, join the backend and run `/strata-proxy-demo` as a player.
 Enter a name and press the counter button.
 The count should increase and the greeting should include the name you entered.
 

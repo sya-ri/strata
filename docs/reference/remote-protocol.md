@@ -162,6 +162,7 @@ Use `RemoteRegistry.canRegister(type)` on the registry owner before installing a
 It checks exact duplicates across roles, modifiers and components without freezing registration.
 Reading `types` or validating a remote tree freezes it.
 `RemoteRegistry.element`, `modifier`, and `statefulModifier` register trusted decoders and client factories; custom semantics roles register an explicit role projection type.
+
 ### State and endpoint identity
 
 Client preparation owns derived values in `RemoteClientStates`, keyed by remote identity plus a trusted `RemoteStateKey`.

@@ -166,12 +166,13 @@ A transient session detach preserves the retained tree and derived geometry; ter
 The existing completed-measure precondition rejects stale geometry rather than falling back to an older successful measurement.
 
 Layout builds current offsets and performs one checked size read and placement for each current child.
-Child measurement, placement, live parent-data lookup, checked extent/placement failure, overflow visibility and command/semantics order retain their original contracts.
+Child measurement, placement, live parent-data lookup, [saturation of large extents and offsets](../reference/layout.md#coordinate-limits), overflow visibility and command/semantics order retain their original contracts.
 Require common/JVM geometry and exact-read controls, current-array churn and failure controls, core terminal cleanup and headless full-pixel/input/semantics parity before accepting the tradeoff.
 The supplemental `GridTrackBenchmark` selects seven empty/single, one-column, partial-row and large-square shapes through the ordinary generated-fixture selector.
 Its four separate boundaries are a primed clean frame, one retained leaf size mutation plus frame, actual constraint change plus frame, and default-alignment publication plus declaration rebuild and frame; preparation, oracle checks and terminal cleanup are untimed.
 Source-derived C + R retained Int values and two avoided layout track-array constructions are primitive-payload and operation estimates, not observed heap savings.
 Compare the same frozen fixture/collector with three independent Standard baseline and candidate runs, report actual AverageTime and normalized allocation for every case, and disclose controls and regressions without a fixed time threshold.
+
 ### Small local semantics collection
 
 `SemanticsPipeline` checks the current node capability before constructing a callback collector, while refreshed nonparticipants still validate the execution owner and publish an empty local payload.
