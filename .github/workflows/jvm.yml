@@ -439,7 +439,7 @@ jobs:
       run: |
         tasks=(:integration:web:check -Pstrata.webOnly=true -Pstrata.web.installSystemDependencies="$INSTALL_SYSTEM_DEPENDENCIES")
         if [[ "$RUNNER_OS" == Linux ]]; then
-          tasks+=(:performance-testkit:jsTest :api:jsTest :runtime:core:jsTest :runtime:web:check :examples:web:check)
+          tasks+=(:performance-testkit:jsTest :api:jsTest :api:wasmJsTest :runtime:core:jsTest :runtime:core:wasmJsTest :runtime:web:check :examples:web:check)
           if [[ "$COMMON_CHECKS" == true ]]; then tasks+=(-x :runtime:web:checkKotlinAbi); fi
         fi
         bash gradle/ci-gradle.sh "${tasks[@]}"
@@ -574,7 +574,7 @@ jobs:
       name: Restore shared verification dependencies
       if: needs.plan.outputs.subject_ref == ''
       uses: ./.github/actions/restore-verification-dependencies
-    # The inventory job verifies every published ABI and the Web runner owns all JS tests.
+    # The inventory job verifies every published ABI and the Web runner owns JS and Wasm tests.
     - name: Check JVM modules and generate coverage once
       shell: bash
       run: |
@@ -584,6 +584,7 @@ jobs:
           :integration:api:check :integration:paper:check :integration:velocity:check :quality:detekt-rules:check :detekt-rules:check
           :runtime:core:check :runtime:remote:check :runtime:paper:check :runtime:velocity:check
           :runtime:headless:check :runtime:minecraft:check :runtime:minecraft-fonts-lwjgl:check :koverHtmlReport :koverXmlReport -Pkover
+          -x :api:wasmJsBrowserTest -x :runtime:core:wasmJsBrowserTest
           -x :api:jsBrowserTest -x :api:jsNodeTest -x :runtime:core:jsBrowserTest -x :runtime:core:jsNodeTest
           -x :performance-testkit:jsBrowserTest -x :performance-testkit:jsNodeTest --configure-on-demand -x checkKotlinAbi
         )

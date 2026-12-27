@@ -5,7 +5,7 @@
   "name": "Strata Minecraft ${minecraftVersion} integration verification",
   "environment": "*",
   "accessWidener": "strata-font-parity.accesswidener",
-  "mixins": ${gameTestMixins},
+  "mixins": ["strata.font.tests.mixins.json","strata.canvas.tests.mixins.json","strata.canvas.terminal.tests.mixins.json"],
   "entrypoints": {
     "fabric-client-gametest": ["dev.s7a.strata.integration.minecraft.fabric.StrataMinecraftClientVerification"],
     "main": ["dev.s7a.strata.integration.minecraft.fabric.FabricServerUiAcceptance"],

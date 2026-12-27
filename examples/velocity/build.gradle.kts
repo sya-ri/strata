@@ -8,7 +8,9 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+val pluginVersion = project.version.toString()
+
 tasks.processResources {
-    inputs.property("version", project.version)
-    filesMatching("velocity-plugin.json") { expand("version" to project.version) }
+    inputs.property("version", pluginVersion)
+    filesMatching("velocity-plugin.json") { expand("version" to pluginVersion) }
 }

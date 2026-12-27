@@ -59,6 +59,8 @@ def make_plan(tasks, versions):
         for project in SHARED_WEB_PROJECTS:
             if f"{project}:check" in web:
                 common += ["-x", f"{project}:jsBrowserTest", "-x", f"{project}:jsNodeTest"]
+                if f"{project}:wasmJsBrowserTest" in paths:
+                    common += ["-x", f"{project}:wasmJsBrowserTest"]
         web_arguments = [*sorted(web), "-Pstrata.webOnly=true"]
         if inventory and any(check.removesuffix("check") + "checkKotlinAbi" in paths for check in web):
             web_arguments += ["-x", "checkKotlinAbi"]

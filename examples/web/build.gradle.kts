@@ -1,10 +1,15 @@
-import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
+import org.jetbrains.kotlin.gradle.dsl.JsSourceMapEmbedMode
 
 // The demo and runtime share a short project name but must not share Gradle component coordinates.
 group = "dev.s7a.strata.examples"
 
 kotlin {
     js {
+        compilerOptions {
+            target.set("es2015")
+            sourceMapEmbedSources.set(JsSourceMapEmbedMode.SOURCE_MAP_SOURCE_CONTENT_ALWAYS)
+            sourceMapPrefix.set("webpack://strata/")
+        }
         outputModuleName = "strata-web-demos"
         binaries.executable()
         browser {
@@ -20,9 +25,4 @@ kotlin {
         }
         jsTest.dependencies { implementation(libs.kotlin.test) }
     }
-}
-
-tasks.named<KotlinJsIrLink>("compileProductionExecutableKotlinJs") {
-    // KT-68281 makes DCE supertype metadata order unstable, breaking independent Pages artifact comparison.
-    compilerOptions.freeCompilerArgs.add("-Xir-dce=false")
 }

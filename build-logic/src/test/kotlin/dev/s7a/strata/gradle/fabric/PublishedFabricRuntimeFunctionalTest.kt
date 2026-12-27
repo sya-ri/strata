@@ -47,6 +47,7 @@ internal class PublishedFabricRuntimeFunctionalTest {
                 "verifyPublishedRuntimeCoordinate",
                 "-Pstrata.releaseRepository=${directory.resolve("repository").toUri()}",
                 "--refresh-dependencies",
+                "--warning-mode=fail",
                 "--max-workers=1",
                 "-Dorg.gradle.jvmargs=-Xmx256m -XX:MaxMetaspaceSize=256m",
             )
