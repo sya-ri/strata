@@ -19,6 +19,16 @@
     border-radius: 7px;
 }
 
+@media (min-width: 768px) and (max-width: 1079px) {
+    .VPNavBar .DocSearch-Button-Keys {
+        display: none;
+    }
+
+    .VPNavBar .VPNavBarMenuLink {
+        padding-inline: 7px;
+    }
+}
+
 .vp-doc a {
     text-underline-offset: .18em;
 }
