@@ -2,10 +2,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitepress"
 
-const root = new URL("../../../../", import.meta.url)
+const root = new URL("../../", import.meta.url)
 const repository = "https://github.com/sya-ri/strata"
 const sources = `${repository}/blob/master/`
-const docs = fileURLToPath(new URL("docs/", root))
 const icon = "data:image/svg+xml," + encodeURIComponent(readFileSync(new URL("icon.svg", root), "utf8"))
 const notes = readdirSync(new URL("docs/releases/", root))
     .filter(file => /^v\d+\.\d+\.\d+\.md$/.test(file))
@@ -103,17 +102,7 @@ export default defineConfig({
     title: "Strata",
     description: "Write Kotlin interfaces for Minecraft clients, servers and browsers.",
     lang: "en-US",
-    srcDir: docs,
     srcExclude: ["publication/**"],
-    // The Markdown source lives outside the npm project.
-    vite: {
-        resolve: {
-            alias: {
-                "vue/server-renderer": fileURLToPath(import.meta.resolve("vue/server-renderer")),
-                vue: fileURLToPath(import.meta.resolve("vue/dist/vue.runtime.esm-bundler.js")),
-            },
-        },
-    },
     outDir: fileURLToPath(new URL("build/website/", root)),
     rewrites: { "README.md": "index.md", "readme-demo/README.md": "readme-demo/index.md" },
     head: [["link", { rel: "icon", href: icon, type: "image/svg+xml" }]],

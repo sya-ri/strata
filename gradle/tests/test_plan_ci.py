@@ -357,7 +357,9 @@ class PlanCiTest(unittest.TestCase):
         for path in (".github/workflows/pages.yml", ".github/actions/build-documentation/action.yml"):
             with self.subTest(path=path):
                 self.assertEqual(planner.plan([]) | {"workflow": True, "docs_full": True}, planner.plan([path]))
-        self.assertEqual(planner.plan([]) | {"docs_full": True}, planner.plan(["integration/docs/site/check.py"]))
+        for path in ("integration/docs/site/check.py", "docs/.vitepress/config.mjs", "package.json", "pnpm-lock.yaml"):
+            with self.subTest(path=path):
+                self.assertEqual(planner.plan([]) | {"docs_full": True}, planner.plan([path]))
 
     def test_api_integration_tests_keep_reader_links_without_launching_clients(self):
         path = "integration/api/src/test/kotlin/external/ExternalElement.kt"

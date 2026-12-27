@@ -105,6 +105,8 @@ def plan(paths, model=None, full=False):
         elif path.startswith(("runtime/web/", "integration/web/", "examples/web/", "tools/web/", "kotlin-js-store/")):
             result["web"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))
+        elif path in ("package.json", "pnpm-lock.yaml") or path.startswith("docs/.vitepress/"):
+            result["docs_full"] = True
         elif path.startswith(("integration/docs/", "docs/images/", "docs/publication/dokka-")) or (path.startswith("docs/") and path.endswith((".png", ".gif", ".svg"))):
             result["docs_full"] = True
             result["qodana"] |= path.endswith((".kt", ".kts"))

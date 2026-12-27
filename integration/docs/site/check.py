@@ -91,7 +91,7 @@ if __name__ == "__main__":
     parser.add_argument("--assemble", action="store_true", help="Move the staged API and demos into the site")
     args = parser.parse_args()
     versions = tomllib.loads((ROOT / "gradle/libs.versions.toml").read_text())["versions"]
-    package = json.loads(Path(__file__).with_name("package.json").read_text())
+    package = json.loads((ROOT / "package.json").read_text())
     if package["devDependencies"]["vitepress"] != versions["npm-vitepress"]:
         raise ValueError("The VitePress dependency must match gradle/libs.versions.toml")
     website = ROOT / "build/website"

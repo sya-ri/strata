@@ -11,6 +11,7 @@ workflows:
         - 'actions/upload-artifact@v7'
         - 'gradle/actions@v6'
         - 'jdx/mise-action@v5'
+        - 'pnpm/action-setup@v6'
     '.github/workflows/pages.yml':
         - 'actions/cache@v6'
         - 'actions/checkout@v7'
@@ -19,6 +20,7 @@ workflows:
         - 'actions/setup-node@v7'
         - 'actions/upload-pages-artifact@v5'
         - 'gradle/actions@v6'
+        - 'pnpm/action-setup@v6'
     '.github/workflows/publication-status.yml':
         - 'actions/checkout@v7'
     '.github/workflows/publish-release.yml':
@@ -123,3 +125,8 @@ dependencies:
         commit: 'sha1-190c8a80ad0bd07a33eab63aa7f0c2f36ce6c623'
         owner_id: 878437
         repo_id: 318547564
+    'pnpm/action-setup@v6':
+        ref: 'v6'
+        commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
+        owner_id: 21320719
+        repo_id: 262289747

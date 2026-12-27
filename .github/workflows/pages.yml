@@ -13,6 +13,8 @@ name: Documentation
     - examples/**
     - integration/docs/**
     - docs/**
+    - package.json
+    - pnpm-lock.yaml
     - skills/**
     - README.md
     - CHANGELOG.md

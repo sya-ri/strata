@@ -107,7 +107,7 @@ Planning prepares Java and Gradle only when native-only changes need the configu
 | API/core/testkit common Kotlin tests | JVM checks and coverage, workflow fixtures, Web verification, and product Qodana |
 | API/core browser Kotlin sources and testkit JS sources | JVM checks and coverage, workflow fixtures, and Web verification |
 | Root Markdown documents, prose and links | Reader links, Skill consistency and a VitePress build |
-| Documentation generation, examples, images or Dokka | Compiled examples, generated outputs and the combined Pages site |
+| VitePress configuration, site dependencies, documentation generators, examples, images or Dokka | Compiled examples, generated outputs and the combined Pages site |
 | One Minecraft runtime or shared source | Every version using that source |
 | API, common runtime, or build-wide settings | Common checks and all affected runtimes |
 | Web or Karma configuration | Linux unit/demo checks and Windows browser parity |

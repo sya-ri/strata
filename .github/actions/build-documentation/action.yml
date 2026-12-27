@@ -10,24 +10,24 @@ runs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24'
-        cache: npm
-        cache-dependency-path: integration/docs/site/package-lock.json
+        package-manager-cache: false
+    - uses: pnpm/action-setup@v6
+      with:
+        cache: true
     - name: Install VitePress
       shell: bash
-      working-directory: integration/docs/site
-      run: npm ci --ignore-scripts --no-audit --no-fund
+      run: pnpm install --frozen-lockfile --ignore-scripts
     - name: Test site assembly
       shell: bash
       working-directory: integration/docs/site
       run: python3 -B -m unittest test_check
     - name: Build and check the site
       shell: bash
-      working-directory: integration/docs/site
       env:
         INCLUDE_API: ${{ inputs.include-api }}
       run: |
         if [[ "$INCLUDE_API" == true ]]; then
-          npm run build:pages
+          pnpm docs:pages
         else
-          npm run build
+          pnpm docs:build
         fi

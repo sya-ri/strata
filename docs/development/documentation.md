@@ -14,7 +14,7 @@ For prose changes, [build the site](#preview-the-guides) and run the reader chec
 These checks resolve local destinations and fragments, compile the public skill examples and compare generated text.
 Open external links separately.
 Keep related steps on one page.
-When adding a guide, update the [index](../README.md) and the [sidebar](../../integration/docs/site/.vitepress/config.mjs), then follow the new route from the README.
+When adding a guide, update the [index](../README.md) and the [sidebar](../.vitepress/config.mjs), then follow the new route from the README.
 
 | Changed output | Source or procedure |
 | --- | --- |
@@ -27,18 +27,18 @@ When adding a guide, update the [index](../README.md) and the [sidebar](../../in
 ## Preview the guides
 
 The [documentation site](https://strata.s7a.dev/) reads Markdown and screenshots from `docs/`.
-To edit it with live reload, use Node.js and npm from the [documentation workflow](../../.github/actions/build-documentation/action.yml).
+Use the Node.js version in the [site build](../../.github/actions/build-documentation/action.yml) and the pnpm version in [package.json](../../package.json).
+From the repository root, start VitePress with live reload.
 
 ```shell
-cd integration/docs/site
-npm ci --ignore-scripts
-npm run dev
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm docs:dev
 ```
 
 Open the local URL printed by VitePress.
-Stop the server and run `npm run build` in the same directory to render the guides into `build/website` at the repository root.
+Stop the server and run `pnpm docs:build` to render the guides into `build/website`.
 The Python checker verifies the navigation, internal links, section IDs and assets.
-Use `npm run preview` to serve the result.
+Use `pnpm docs:preview` to serve the result.
 
 Write relative Markdown links so a reader can follow them in a checkout.
 The site resolves links to other guides locally and links to source files on GitHub.
@@ -214,7 +214,7 @@ Tagged demos use relative links to their own API.
 
 `./gradlew :integration:docs:checkDokkaPagesStaging` generates the API and demos and checks their HTML links, anchors, assets and source URLs.
 `generateDokkaPagesInventory` records sorted public paths and source receipts.
-After that check, run `npm --prefix integration/docs/site run build:pages` from the repository root to reproduce the full CI artifact.
+After that check, run `pnpm docs:pages` from the repository root to reproduce the full CI artifact.
 It moves the checked Dokka output to `build/website/api/`, moves the current demos to `build/website/demos/` and checks links between the three sections.
 Rerun the Gradle staging task before assembling a second time.
 See the [release contract](release.md#pages-artifacts-and-deployment) for saved version directories, source receipts, deployment permissions and retention.

@@ -55,13 +55,12 @@ internal class PagesStagingCheckerTest {
     }
 
     @Test
-    fun skipsInstalledNpmPackagesButChecksTheSitesOwnSources() {
-        val (project, site) = createBaseTrees("npm")
-        val path = "integration/docs/site"
+    fun skipsInstalledPackagesButChecksTheSitesOwnSources() {
+        val (project, site) = createBaseTrees("pnpm")
         val link = "${SITE}demos/missing/"
-        writeStagedFile(project, "$path/node_modules/library/README.md", link)
+        writeStagedFile(project, "node_modules/.pnpm/library/node_modules/library/README.md", link)
         PagesStagingChecker.check(project, site, writeInventory(project, site))
-        writeStagedFile(project, "$path/README.md", link)
+        writeStagedFile(project, "docs/README.md", link)
         val failure = assertThrows(IllegalArgumentException::class.java) { PagesStagingChecker.check(project, site, writeInventory(project, site)) }
         assertTrue(failure.message.orEmpty().contains("/demos/missing/"))
     }
