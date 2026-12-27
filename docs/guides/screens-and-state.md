@@ -1,208 +1,316 @@
-# Screens and state
+# Build a screen that keeps its input
 
-Declare a component tree with `UiDefinition`, keep its state in the application, and open it within the installed runtime's execution owner.
-Start with the [compiled client example](../../README.md#api-only-open-example).
-For the relationship between declarations and the running UI, see [how screens update](../explanation/how-screens-update.md).
+Create a waypoint editor with a focused text field, a **Save** button that requires a name and a **Cancel** button that discards the draft.
+The example uses the public Kotlin API.
+To try a simpler interaction in your browser, start with the [counter exercise](../tutorials/first-interface.md).
 
-- [Open or close a screen](#declare-and-open-a-screen) and [switch to a HUD](#switch-presentation-and-close).
-- [Place a world panel](world-displays.md), [set HUD visibility](#categorize-screens-and-place-huds) or [allow game input](#control-game-input).
-- [Keep state](#own-component-state), [observe external updates](#observe-changing-regions) and [handle actions](#add-actions-and-focus).
-- [Use images, skins and inventory slots](#connect-minecraft-resources).
+[Open the form](#open-on-the-local-client) · [Choose state](#own-component-state) · [Show background progress](#observe-changing-regions) · [Switch to a HUD](#switch-presentation-and-close) · [Use Minecraft assets](#connect-minecraft-resources)
 
 ## Declare and open a screen
 
-A definition retains its optional narration title, presentation, category, input policy, HUD visibility rules, pause policy, and content callback until opened.
-Omitting `title` uses Strata's translatable generic narration name; it never adds a visible title element.
-`presentation` defaults to `UiPresentation.Screen`, and `pausesGame` defaults to `false` and applies only to Screen presentation.
-The callback emits exactly one root, usually a layout container.
-If a changing declaration emits an invalid number of roots, repeats a sibling key or rejects a [built-in argument](authoring-checks.md#invalidcomponentargument), the screen keeps its last admitted tree and actions.
-Before the first valid declaration, the screen is empty.
-These checks happen before updating retained nodes.
-The runtime supplies the active resource profile; application code needs no Minecraft context or separate root builder.
+Create the draft once per editing session.
+Read its value inside `UiDefinition` so Strata can update the controls when the player edits it.
+Put the three parts of the form inside one root `Column`.
+
+```kotlin
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.Row
+import dev.s7a.strata.component.Text
+import dev.s7a.strata.component.TextField
+import dev.s7a.strata.component.TextFieldState
+import dev.s7a.strata.geometry.IntSize
+import dev.s7a.strata.layout.Arrangement
+import dev.s7a.strata.layout.HorizontalAlignment
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.fillMaxSize
+import dev.s7a.strata.modifier.initialFocus
+import dev.s7a.strata.modifier.menuBackground
+import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.ui.UiDefinition
+
+/** Creates a new draft and reports the trimmed name only on confirmation. */
+internal fun waypointEditor(onSave: (String) -> Unit): UiDefinition {
+    val draft = TextFieldState(maxLength = 24)
+    return UiDefinition("Name a waypoint") {
+        val canSave = draft.value.isNotBlank()
+        Column(
+            modifier = Modifier.fillMaxSize().menuBackground(),
+            horizontalAlignment = HorizontalAlignment.Center,
+            verticalArrangement = Arrangement.Center,
+            spacing = 6,
+        ) {
+            Text("Waypoint name")
+            TextField(draft, IntSize(164, 20), modifier = Modifier.initialFocus())
+            Row(spacing = 4) {
+                Button("Cancel", width = 80, modifier = Modifier.onActivate { close() })
+                Button(
+                    "Save",
+                    width = 80,
+                    enabled = canSave,
+                    modifier = Modifier.onActivate(canSave) {
+                        val name = draft.value.trim()
+                        if (name.isNotEmpty()) {
+                            onSave(name)
+                            close()
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+```
+
+The two reads of `draft.value` serve different purposes.
+The first supplies the enabled flag when Strata evaluates the screen.
+The second gets the latest committed name at the moment of activation.
+[Consecutive input events can arrive between frames](../explanation/how-screens-update.md#two-inputs-can-arrive-between-frames), so a previously enabled button still checks that the name is usable.
+
+The 164-pixel field matches the two 80-pixel buttons and their four-pixel gap.
+For narrower layouts, [let the buttons wrap](layout.md#flowrow-wrapping).
+The constructor title supplies the narration name.
+The visible prompt comes from `Text`.
+Omit the title to use Strata's translated default.
+The default presentation is a screen.
+Set `pausesGame = true` to request pausing during screen presentation.
 
 ### Open on the local client
 
-Create a new definition for each opening.
-The local `open()` is synchronous and does not switch threads.
-If the runtime is missing or rejects the calling thread, the caller may retry or close the definition.
-Use `tryOpen()` for a typed local admission result.
-`UiOpenResult.RuntimeUnavailable` and `WrongOwner` permit a retry on the presenter's installation owner.
-`DefinitionUnavailable` means another attempt or a close has consumed this definition.
-`Opened.session` carries the same lifecycle and controls as the result of `open()`.
-Once ownership transfers, the runtime handles cleanup, including opening failures.
-Exceptions from platform and application callbacks during opening still propagate.
-Closing an untransferred definition releases its captures; after opening, call the returned `UiSession.close()` to end the UI.
-Do not retain the callback's `UiScope` beyond that invocation.
+After [installing the Fabric runtime](installation.md#fabric-client-and-server), try `waypointEditor { name -> println(name) }.open()` on the Minecraft client thread.
+Replace the print call with your own save operation.
+The runtime supplies the active resources and returns a `UiSession` for the open interface.
+
+1. Leave the field blank or enter spaces.
+   **Save** stays disabled.
+2. Type `Camp`.
+   **Save** becomes available and the text field keeps the draft.
+3. Choose **Save**.
+   The callback receives `Camp` and the screen closes.
+4. Call the factory again, enter a different name and choose **Cancel**.
+   The callback never runs.
+
+Each definition can open once.
+Use `open()` when the presenter and thread are known, or inspect the result of `tryOpen()` when opening is optional.
+Both run synchronously on the calling thread.
+
+| Result of `tryOpen()` | What to do |
+| --- | --- |
+| `UiOpenResult.Opened` | Keep `result.session` if another action needs to control the UI. |
+| `RuntimeUnavailable` | Install or wait for the client presenter, then retry the same definition. |
+| `WrongOwner` | Retry on the presenter's execution owner. Create any owner-bound state there too. |
+| `DefinitionUnavailable` | The definition has closed or transferred. Call the factory again. |
+
+If you abandon an unused definition, call `definition.close()` to release its captures.
+Once the presenter takes ownership, it handles cleanup even if opening fails.
+Application and presenter exceptions can still propagate from `tryOpen()`.
+After opening, use `session.close()`.
 
 ### Open on another host
 
-Use the opening method for [Fabric servers](fabric-server.md#definitions-and-ownership), [Paper and Folia](paper.md#open-a-screen) or [Velocity](velocity.md#definitions-and-state-ownership) to select a player and create state on the correct owner.
-In a browser, [mount the definition](web.md#mount-and-update) in a DOM element.
+Use the same factory in the opening callback for your host.
+This creates an independent draft on the execution owner responsible for that player's UI.
 
-## Place a UI in the world
+| Host | Where to create the definition |
+| --- | --- |
+| [Fabric server](fabric-server.md#definitions-and-ownership) | Inside `Strata.open(ownerMod, player) { ... }` on the server thread. |
+| [Paper or Folia](paper.md#open-a-screen) | Inside `Strata.open(ownerPlugin, player) { ... }` on the primary thread or the player's region. |
+| [Velocity](velocity.md#definitions-and-state-ownership) | Inside the factory queued by `Strata.open(ownerPlugin, player) { ... }` on the proxy UI thread. |
+| [Browser](web.md#mount-and-update) | Pass a fresh definition to `mountWeb`. Use `WebUiHost.uiSession` to control the mounted screen. |
 
-On a Fabric client, [anchor a panel to a block position or an entity](world-displays.md).
-Keep the `WorldDisplay` handle to move or close the panel.
-It has a separate lifetime from a screen or HUD.
-
-### Interact with a world panel
-
-Panels start in display-only mode.
-[Set the crosshair range](world-displays.md#interact-with-a-world-panel) to enable input.
-
-## Switch presentation and close
-
-`session.switch(UiPresentation.Hud)` and `session.switch(UiPresentation.Screen)` preserve the session identity, retained content, text, and scroll values.
-Switching releases focus, pointer capture, and forwarded game keys.
-Switching the current Screen to HUD returns to the game; it does not close an unrelated native screen.
-Promoting a HUD captures the usual Screen return target.
-
-Every `onXxx` callback receives its owning `UiSession` as `this`:
-
-```kotlin
-UiDefinition(presentation = UiPresentation.Hud) {
-    Column {
-        Button("Open as screen", modifier = Modifier.onActivate {
-            switch(UiPresentation.Screen)
-        })
-        Button("Close", modifier = Modifier.onActivate { close() })
-    }
-}.open()
-```
-
-The receiver belongs to the node delivering the event, including when one modifier is reused across UIs.
-The [compiled HUD example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyHud.kt) combines these callbacks with category rules and retained application state.
-Controls requested in an event apply after event handling returns.
-`UiRejection.Capacity` means the controller cannot accept another transition in this event or allocate a sequence number.
-It leaves any previously accepted request in place.
-Repeated close is safe; close supersedes pending switches and a closed handle cannot reopen.
-`presentation` is the last applied native presentation, initially `null`, and retains its last value after close.
-For remote UIs it changes only after client application acknowledgement; that acknowledgement does not prove pixels were displayed.
-`status` reports opening, ready, a pending switch, or a typed terminal reason.
-After Fabric acknowledges a local presentation, a failing host callback can terminate that session with `UiCloseReason.Failed`.
-The adapter logs the original exception after cleanup and keeps unrelated HUDs active.
-An immediate unsupported request returns `UiOperationResult.Rejected`; asynchronous rejection is available through `UiSessionStatus.Ready.rejection`.
-
-## Categorize screens and place HUDs
-
-`UiCategory(ResourceId("example", "map"))` defines an optional category without registration.
-A HUD's `UiVisibilityPolicy` chooses `KeepVisible`, `Hide`, or `Close` for another native screen.
-Category overrides take precedence over `UiScreenKind` overrides, followed by the default rule.
-Screen kinds are `Strata`, `Inventory`, `Chat`, `Pause`, and `Other`; the default action is `Hide`.
-No ordinary screen means the HUD is visible, and its own switch or internal interaction screen is excluded.
-Rules apply on opening, switching, and subsequent native screen transitions.
-
-`Hide` retains content and remote updates while stopping rendering and input; closing the other screen restores visibility without restarting HUD interaction.
-`Close` terminates ownership and never restores that session automatically.
-HUDs render above vanilla HUD elements and below ordinary screens, ordered by ascending `hudOrder` then opening order, and follow F1 visibility.
-A HUD containing native Slots is bound to the container generation those Slots first use; replacing that container closes that HUD while independent HUDs remain open.
-
-## Control game input
-
-Passive HUDs leave ordinary gameplay alone.
-`setInteractionMode(UiInteractionMode.Cursor)` selects one HUD for interaction; selecting another ends the previous interaction.
-Escape or `setInteractionMode(UiInteractionMode.None)` ends HUD interaction.
-Starting HUD interaction while an ordinary screen is open is rejected.
-There is no built-in activation keybinding.
-`UiInteractionMode.Look` captures the mouse for camera control, subject to the input policy.
-
-`UiInputPolicy.BlockAll` is the initial policy; `Movement` enables movement, jumping, sneaking, and sprinting, while `All` enables every supported game action.
-Individual settings also control look, attack, use, hotbar selection, drop, swap hands, and pick.
-`session.setInputPolicy(...)` changes them while open.
-The adapter uses actual native key assignments and ordinary gameplay handling.
-When a Fabric screen or interactive HUD acquires input from gameplay, permitted movement bindings already held remain down without replaying presses.
-Consumed UI input is not forwarded a second time; text editing suspends all forwarding.
-Focus loss, permission changes, input-owner changes, switching, and closing release held inputs.
-
-The Web runtime accepts Screen presentation and explicitly rejects HUD and game input controls.
-Its mounted host exposes the same handle through `WebUiHost.uiSession`.
-
-## Compatibility entry points
-
-Use `UiDefinition.open()` for a local client and the corresponding [host API](#open-on-another-host) for a remote player.
-See the migration examples for [client](../../DEPRECATION.md#client-ui-entry-points), [Paper](../../DEPRECATION.md#paper-ui-entry-points) and [Velocity](../../DEPRECATION.md#velocity-ui-entry-points) callers.
-Rebuild consuming Mods and plugins after migrating callback types: a stored `() -> Unit` or bound method reference may need a receiver lambda such as `onActivate { handler() }`.
-Use the callback's `this` for session operations and qualify an outer receiver explicitly when needed.
-Keep event arguments and return values unchanged; synchronous remote input results still require a client implementation.
+Keep player-specific values on that owner.
+For example, the [Paper counter](../../examples/paper/src/main/kotlin/dev/s7a/strata/examples/paper/PaperDemoScreens.kt) reads the text field when the player presses the button and updates two labels on the server.
+The Fabric client handles typing and drawing.
 
 ## Own component state
 
-Create editing and navigation states inside the host's execution owner and keep them outside callbacks that may be reevaluated.
-Change application state in event handlers, not during declaration, measurement, layout, or painting.
-Captured Kotlin variables are not automatically reactive.
+Choose the lifetime of each value before writing the layout.
 
-Use `mutableStateOf(initialValue)` from `dev.s7a.strata.state` for an application-owned value and `State<T>` for a read-only view.
-Create it outside content inside the host's execution owner.
-Reads of `.value` during evaluation track dependencies, so ordinary Kotlin `if`, `when`, loops, and called composition functions update when the value changes.
-Equal assignments do not invalidate content; changed assignments coalesce until the next evaluation.
-Only values read in the active branch remain dependencies, and reads exclusively inside event handlers do not subscribe content.
-Use stable keys for reordered children and retain state outside branches when it must survive their removal.
-The [compiled shared scenario](../../integration/web/src/commonMain/kotlin/dev/s7a/strata/integration/web/ReactiveScenario.kt) demonstrates conditional content and keyed reordering on Minecraft, Headless, and Web.
+- To reset on each opening, construct the state in the factory, as with `draft`.
+- To restore an unfinished draft on reopening, keep the `TextFieldState` with the caller on the same owner and pass it into each new definition.
+- To keep a value after a row or branch disappears, store it outside that branch.
+  For reorderable items, give each direct child a stable `ElementKey` based on the item ID.
 
-Dedicated control values such as `TextFieldState.value` also participate when read in content.
-Passing the state object to its editor alone does not make the parent reevaluate on every edit.
-For external publishers, use `StateSource` and the queued observation paths below; it is a different contract from owner-confined `State`.
+A declaration can run repeatedly.
+Creating the draft inside it can replace the editor's state on the next update.
+Keep declaration, measurement, placement and painting free of state writes.
+Use an event handler to change state and let Strata evaluate the affected content again.
+The callback's `UiScope` is valid only during that invocation.
 
-| State | Use |
-| --- | --- |
-| `MutableState<T>` | Track application-owned values read during declaration evaluation. |
-| `TextFieldState`, `TextAreaState` | Keep committed text and editing ownership. |
-| `ScrollState` | Link a `ScrollArea` to an independently placed `Scrollbar`. |
-| `TextAreaState.scrollState` | Add an external scrollbar to an editor. |
-| `PanZoomState` | Share a center and zoom across [tiled-image viewports](tiled-images.md) and observing controls. |
+| Value you need | Keep outside the declaration | How to use it |
+| --- | --- | --- |
+| A flag, count or immutable model | `mutableStateOf(initialValue)` from `dev.s7a.strata.state` | Read `.value` in the declaration. Pass `State<T>` to code that only reads it. |
+| An editable field or document | `TextFieldState` or `TextAreaState` | Pass the object to the [editor](text.md). Read `.value` in content when another control depends on committed text. |
+| A selected item | `SelectionListState<K>` | Use its stable key for selection and [handle changes](modifiers.md#typed-component-actions) to update other controls. |
+| A linked scrollbar | `ScrollState`, or the editor's `TextAreaState.scrollState` | Give the [viewport and bar](scrolling.md#link-a-scrollbar) the same state. |
+| A map's center and zoom | `PanZoomState` | Share it with [tiled images](tiled-images.md) and navigation controls. |
 
-To link a scrollbar, adjust wheel and drag behavior or display a long list, follow [scrolling and virtual lists](scrolling.md).
+The waypoint editor reads `draft.value` during declaration because the button needs to react to every committed edit.
+When only the save action needs the name, reading the value inside that action avoids subscribing the whole form.
+Changing an ordinary captured Kotlin variable alone cannot schedule a UI update.
+For the effect of conditional reads, equal assignments and row keys, see [how screens update](../explanation/how-screens-update.md).
 
-The [compiled application screen](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyScreenDefinition.kt) creates state before returning its definition.
-See each state's [API contract](https://gh.s7a.dev/strata/) for attachment and update rules.
+### If the form stays blank or shows old controls
+
+Keep one root even when a condition hides every field.
+Use a stable outer `Column` with the condition inside it.
+Check for repeated sibling keys and [invalid component arguments](authoring-checks.md#invalidcomponentargument), such as a zero button width.
+For these rejected declarations, the screen keeps the previous valid tree and its actions, or stays empty until the first valid declaration.
+Exceptions thrown by your own code follow the host's failure path.
 
 ## Observe changing regions
 
-Choose the smallest update boundary:
+Use a [`StateSource`](../reference/state-sources.md) when another owner publishes data.
+For example, a background task can publish whether a save is in progress.
+Choose the narrowest place that needs the value.
 
-1. Pass a fixed value directly.
-2. Pass a `StateSource` directly when the component supports it, such as `Text(source)`.
-3. Retain `source.map { ... }` outside reevaluation for a displayed transformation.
-4. Use `Observe` for external-source-driven child changes or unsupported layout/style arguments; owner-thread `State.value` reads already track ordinary Kotlin declarations.
+1. For an existing source-backed parameter, pass the source directly, as in `Text(status)`.
+2. For a derived value, create a reusable projection such as `val enabled = saving.map { it.not() }` before returning the definition.
+3. For a change to the set of children, put the conditional content in `Observe`.
 
-Do not read a snapshot into a literal and expect observation, recreate mapped sources inside content, or wrap a whole screen in `Observe` for independent labels.
-The [compiled reactive example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/ReactiveScreenExample.kt) demonstrates these choices.
-Direct inputs preserve the component's modifiers and compatible editing/focus/scroll state.
+```kotlin
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.component.Column
+import dev.s7a.strata.component.Observe
+import dev.s7a.strata.component.Text
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.state.StateSource
+import dev.s7a.strata.state.map
+import dev.s7a.strata.ui.UiDefinition
 
-`Observe(source) { value -> ... }` is one layout child whose callback emits zero or one root.
-Use an inner Row or Column for multiple children; apply parent weight and alignment to Observe itself.
-A callback with zero or multiple roots produces an empty region with zero natural size, subject to its constraints.
-Keep editable state outside its callback and never retain the callback scope or mutate sources there.
-Typed overloads accept up to 22 sources in declaration order.
-Local state reads inside an Observe callback belong to that region, allowing it to refresh without reevaluating a clean root.
+/** Shows the publisher's progress while it handles a save request. */
+internal fun saveProgress(saving: StateSource<Boolean>, requestSave: () -> Unit): UiDefinition {
+    val enabled = saving.map { it.not() }
+    return UiDefinition("Save waypoint") {
+        Column(spacing = 4) {
+            Button("Save", enabled = enabled, modifier = Modifier.onActivate(enabled) { requestSave() })
+            Observe(saving) { active ->
+                if (active) Text("Saving...")
+            }
+        }
+    }
+}
+```
 
-The tree shares subscriptions by source identity and commits pending values at frame boundaries.
-Publications coalesce, equal values skip source-driven evaluation, and changed parents refresh child callbacks so captures stay current.
-Compatible keys retain descendants; removed regions release observation.
-Independent sources do not form a transaction: publish one immutable model when fields must change atomically.
-See [external sources](../reference/state-sources.md) for subscription rules and [UI sessions](../development/ui-sessions.md#retained-observed-regions) for runtime ordering and cleanup.
+Here the publisher controls the busy flag.
+The handler should start the operation promptly and guard against duplicate requests while the next update is pending.
+The screen stays open to show progress.
+The [compiled messaging example](../../integration/docs/src/skillExamples/kotlin/dev/s7a/strata/integration/docs/skill/ReactiveScreenExample.kt) also binds the label and a list directly to sources.
+
+An `Observe` occupies one child position even when its content is empty.
+Put `weight` or `align` on the region itself.
+Emit one root, wrapping siblings in a layout, or emit nothing to hide the content.
+Zero or multiple roots produce an empty region whose natural size is zero, subject to its parent's constraints.
+A parent can still reserve space for it through spacing or an exact allocation.
+
+Keep the source and its projections stable.
+Reading a single snapshot into a literal loses future updates.
+An `Observe` callback can read local state and observe up to 22 sources in argument order.
+Group fields that must agree in one immutable snapshot because independent sources can advance separately.
 
 ## Add actions and focus
 
-Use `onActivate(enabled)` for an action shared by primary pointer presses and focused Enter or Space presses.
-Pass the same enabled value to the control and action modifier.
-Use `onPress` for pointer-specific behavior; see [modifiers](modifiers.md) for focus and captured gestures.
+The waypoint form gives initial focus to the input field.
+`Button(enabled = canSave)` controls the appearance and semantics of **Save**.
+`Modifier.onActivate(canSave)` controls pointer and keyboard activation.
+Supply the same flag to both.
+See [activation](modifiers.md#activation) for keyboard behavior and [focus traversal](modifiers.md#keyboard-focus-and-text-input) for Tab order.
+
+Inside `onActivate`, `this` is the session delivering the event.
+That is why `close()` works even before the caller has stored the return value of `open()`.
+Wrap an existing parameterless function in `onActivate { handler() }` and qualify any outer receiver you need.
+
+## Switch presentation and close
+
+For an editor that can stay on screen while the player walks, give a button `Modifier.onActivate { switch(UiPresentation.Hud) }`.
+The session keeps its tree, text and scrolling state.
+Switching releases keyboard focus, pointer capture and forwarded gameplay keys.
+Switching the current screen to a HUD returns to gameplay and leaves unrelated native screens alone.
+
+A HUD starts passive.
+Provide a game binding that calls `session.switch(UiPresentation.Screen)` to resume editing, or [enable the cursor](#control-game-input) before expecting a HUD button to work.
+The [compiled HUD](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyHud.kt) demonstrates both presentations with one counter.
+
+Control requests inside a handler take effect after event delivery.
+An immediate `UiOperationResult.Rejected` includes the reason.
+For example, `UiRejection.Capacity` leaves any earlier accepted request in place.
+After acceptance, inspect `session.status` for opening, a pending switch, `Ready.rejection` or a terminal `Closed.reason`.
+Repeated close is safe and takes precedence over pending switches.
+
+`session.presentation` is initially null and keeps the last applied presentation after close.
+For remote sessions, wait for [client acknowledgement](../reference/platform-events.md#application-and-terminal-boundaries) before treating a screen as installed.
+A failing host callback on an already presented local Fabric UI can end that session with `UiCloseReason.Failed`.
+The adapter logs the error after cleanup and can continue drawing unrelated HUDs.
+
+## Categorize screens and place HUDs
+
+Set `presentation = UiPresentation.Hud` on the definition for an overlay that follows the player's screen.
+Set `visibility = UiVisibilityPolicy(screens = mapOf(UiScreenKind.Chat to UiVisibility.KeepVisible))` to keep it visible while chat is open.
+
+For a particular screen, assign a category such as `UiCategory(ResourceId("example", "map"))` and use that category in the HUD's `categories` rules.
+A category match wins over the screen kind (`Strata`, `Inventory`, `Chat`, `Pause` or `Other`), followed by the default rule.
+With no ordinary screen, the HUD remains visible.
+
+| Policy | Effect while another screen is open |
+| --- | --- |
+| `KeepVisible` | Continue drawing behind the screen. |
+| `Hide` (default) | Retain state and remote updates, stop drawing and end interaction. Closing the screen restores visibility. |
+| `Close` | End the session. Create a new definition to show the HUD again. |
+
+Minecraft draws these HUDs above the vanilla HUD and below ordinary screens, in ascending `hudOrder` and then opening order.
+They follow F1 visibility.
+An overlay with a bound [inventory slot](#connect-minecraft-resources) also depends on that container's lifetime.
+
+## Control game input
+
+A passive HUD leaves gameplay alone.
+To use a pointer, call `session.setInteractionMode(UiInteractionMode.Cursor)` when no ordinary screen is open.
+Strata supplies no default activation key.
+Escape or `UiInteractionMode.None` ends interaction, as does selecting another HUD.
+Use `UiInteractionMode.Look` for camera control when the input policy permits looking.
+
+While the UI owns input, the default `UiInputPolicy.BlockAll` blocks gameplay.
+Call `session.setInputPolicy(UiInputPolicy.Movement)` for movement, jumping, sneaking and sprinting.
+Use individual permissions for look, attack, use, hotbar, drop, swap hands and pick, or `UiInputPolicy.All` for all supported actions.
+Consumed UI input stays with the UI, and text editing suspends all forwarding.
+
+Fabric can adopt permitted movement bindings held when entering from gameplay without replaying presses.
+Losing focus, editing text, changing permissions or input owner, switching and closing release held inputs.
+The browser host supports screen presentation only and rejects HUD and game-input requests.
+
+## Place a UI in the world
+
+Use a [world display](world-displays.md) for a sign at a fixed point or a label that moves with an entity.
+The Fabric client returns a separate `WorldDisplay` handle that controls its position, style and lifetime.
+
+### Interact with a world panel
+
+World displays start in display-only mode.
+[Set a positive interaction range](world-displays.md#interact-with-a-world-panel) when opening the panel to enable crosshair input.
 
 ## Connect Minecraft resources
 
-Use `ResourceId` for resource-pack content without retaining mapped Minecraft objects.
-For names received from a configuration file or another service, `ResourceId.createOrNull(namespace, path)` lets you choose a fallback when the identifier is invalid.
-A valid identifier does not guarantee that the resource exists.
-`Image` can display a complete asset or a source rectangle at an independent destination size.
-The first admitted resource-image resolution is fixed for the host lifetime; create a new host to pick up replacement pixels reliably.
+The [compiled inventory example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyScreenDefinition.kt) combines a resource image, a player head and synchronized slots.
 
-`PlayerHead` uses a detached skin snapshot, including the optional hat layer.
-Live `Slot` bindings use `Slots.playerInventory`, `Slots.container`, or raw-index `Slots.activeMenu` and delegate transactions to the active server menu.
-An unavailable player, missing index or ambiguous menu location leaves the slot empty and inactive.
-Fabric retries during refresh, and the slot becomes interactive when a unique target is available.
-A changed menu generation retires the affected session before it can transact with the new container.
-Hovering a populated bound Slot in the active Minecraft screen displays the complete vanilla item tooltip, including native item-provided content, advanced-tooltip settings and screen-edge positioning.
-The native carried-item policy still applies, and `highlightable` controls the Slot highlight independently of its item tooltip.
-Unbound Slots have no native item tooltip; use `Modifier.tooltip` for caller-defined text or component content.
-Portable hosts can render ordinary Slot child content, but cannot draw native items.
-See the [Slot example](../reference/components.md#slot) and [synchronized inventory](../examples/screens.md#screen-inventory) for compositions.
+- Use `ImageSource.Resource(ResourceId("example", "textures/gui/status.png"))` for a pack image.
+  A source rectangle and destination size can differ.
+  For names from a configuration file, `ResourceId.createOrNull` checks syntax.
+  Check separately that the asset exists.
+  Create a new host to pick up replacement pixels after an image has resolved.
+- Use `PlayerHead` for a detached skin snapshot with an optional hat layer.
+- Use `Slot(bind = Slots.playerInventory(index))` for the player's inventory, `Slots.container(index)` for a logical container slot or `Slots.activeMenu(index)` for a raw menu index.
+
+Bound slots delegate transactions to the active server menu.
+An unavailable player, missing index or ambiguous match leaves a slot empty and inactive until Fabric can resolve it on refresh.
+A different menu generation closes the affected UI before it can transact with the replacement.
+The active Minecraft screen supplies the native item tooltip for a populated bound slot, subject to the carried-item policy.
+`highlightable` controls the highlight independently.
+For unbound slots, provide your own [tooltip](modifiers.md#tooltips).
+Portable hosts can render ordinary slot children without native items.
+See the [synchronized inventory](../examples/screens.md#screen-inventory) for a complete arrangement.
+
+## Compatibility entry points
+
+For older code, follow the migration examples for [client](../../DEPRECATION.md#client-ui-entry-points), [Paper](../../DEPRECATION.md#paper-ui-entry-points) or [Velocity](../../DEPRECATION.md#velocity-ui-entry-points) entry points.
+Recompile after changing handler types.

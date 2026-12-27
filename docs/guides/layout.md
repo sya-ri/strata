@@ -1,119 +1,238 @@
-# Layout
+# Lay out a screen that fits
 
-Choose a container by the relationship between its children, then use modifiers to control its space.
-The [component overview](../reference/components.md) has compiled examples and images.
-The [layout reference](../reference/layout.md) defines exact measurement and placement rules; [Dokka](https://gh.s7a.dev/strata/) lists declarations.
+A waypoint name can grow as the player types.
+The **Edit** button beside it should stay reachable.
+Use a bounded row, give the button a preferred width and let the name take the rest.
+For two actions with equal priority, [wrap the buttons](#flowrow-wrapping) when the row becomes too narrow.
+
+[Build the card](#keep-a-button-visible-beside-a-long-name) · [Divide space](#weight-allocation) · [Align controls](#arrangement-and-alignment) · [Resize the panel](#center-a-responsive-panel)
 
 ## Choose a container
 
-| Container | Relationship |
-| --- | --- |
-| [`Row`](../reference/components.md#row) | Horizontal siblings on one line. |
-| [`FlowRow`](../reference/components.md#flow-row) | Horizontal siblings that wrap at the available width. |
-| [`Column`](../reference/components.md#column) | Vertical siblings. |
-| [`Grid`](../reference/components.md#grid) | Row-major cells in fixed columns with shared track sizes. |
-| [`Stack`](../reference/components.md#stack) | Intentional overlap or alignment in one rectangle. |
-| [`Spacer`](../reference/components.md#spacer) | Empty space, a separator, connector, or fill. |
+| What needs to stay together? | Start with | Example |
+| --- | --- | --- |
+| A label and a nearby action on one line | [`Row`](../reference/components.md#row) | A waypoint name and **Edit** |
+| A vertical sequence | [`Column`](../reference/components.md#column) | [Prompt, editor and actions](screens-and-state.md#declare-and-open-a-screen) |
+| Controls that may continue on the next line | [`FlowRow`](../reference/components.md#flow-row) | Filters or two confirmation buttons |
+| Cells that share column widths and row heights | [`Grid`](../reference/components.md#grid) | [Inventory slots](../examples/screens.md#screen-inventory) |
+| Children aligned within the same rectangle | [`Stack`](../reference/components.md#stack) | A centered card or a badge over an image |
+| A deliberate empty or painted region | [`Spacer`](../reference/components.md#spacer) | A one-pixel divider with a background |
 
-Use spacing for repeated gaps and padding for a group inset.
-Position a single child through its modifier or parent alignment; it rarely needs an extra Row or Column.
-Large padding is a poor substitute for arrangement.
+Use the parent's `spacing` for repeated gaps between siblings.
+Use [padding](modifiers.md#size-and-padding) on the parent for space around the group.
+
+## Keep a button visible beside a long name
+
+This complete definition draws a centered card up to 220 logical pixels wide.
+The caller supplies the name and decides what editing it should do.
+
+```kotlin
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.component.Row
+import dev.s7a.strata.component.Stack
+import dev.s7a.strata.component.Text
+import dev.s7a.strata.layout.Alignment
+import dev.s7a.strata.layout.VerticalAlignment
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.background
+import dev.s7a.strata.modifier.fillMaxSize
+import dev.s7a.strata.modifier.fillMaxWidth
+import dev.s7a.strata.modifier.menuBackground
+import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.padding
+import dev.s7a.strata.modifier.widthIn
+import dev.s7a.strata.render.ArgbColor
+import dev.s7a.strata.ui.UiDefinition
+
+/** Keeps Edit at the trailing edge while the name uses the remaining width. */
+internal fun waypointCard(name: String, onEdit: () -> Unit): UiDefinition =
+    UiDefinition("Waypoint") {
+        Stack(Modifier.fillMaxSize().menuBackground(), contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 220)
+                    .fillMaxWidth()
+                    .background(ArgbColor(0xFF303030.toInt()))
+                    .padding(8),
+                spacing = 8,
+                verticalAlignment = VerticalAlignment.Center,
+            ) {
+                Text(name, modifier = Modifier.weight(1f))
+                Button("Edit", width = 60, modifier = Modifier.onActivate { onEdit() })
+            }
+        }
+    }
+```
+
+Try a name longer than the card.
+The default single-line label clips its display and keeps the full semantic text.
+For names that must remain readable, allow [multiline text](text.md#multiline-display) and budget for the extra height.
 
 ## Container modifiers
 
-A container's `modifier` affects the whole group.
-For example, padding on a Row insets the row once; padding on each child changes every child's box.
-Container parameters describe layout relationships such as spacing and arrangement.
-Direct-child `weight` and `align` are available only in the parent scope that consumes them.
+Read the card's chain from the outside in.
 
-## Constraints and natural size
+1. `widthIn(max = 220)` caps the width available to the next modifier.
+2. `fillMaxWidth()` takes that bounded width.
+   Reversing these two operations can force the full viewport width before the cap gets a chance to apply.
+3. `background(...)` paints the card, including its insets.
+4. `padding(8)` removes eight logical pixels at each edge before the row measures its children.
 
-Buttons, tabs, checkboxes, cycle buttons and sliders request a positive width and a height of 20 logical pixels.
-They follow the allocated width, clip short surfaces, and use the allocated bounds for input.
-On tracks wider than the source sprite, the center stretches between the original borders.
-Labels keep their full semantic text when only the leading glyphs fit.
-A slider with at most eight pixels of width uses a one-pixel handle.
-At one pixel there is no pointer travel, but keyboard navigation is still available.
-
-Rows and columns sum child extents and gaps along their main axis, taking the largest child extent across it.
-Stacks take the largest width and height; grids share the largest measured width per column and height per row.
-Empty containers report a constrained zero size.
-Use `fillMaxWidth`, `fillMaxHeight`, or `fillMaxSize` when natural size is insufficient.
-
-Containers respect incoming constraints but do not clip overflowing paint or input.
-Use a scrolling or clipping viewport when overflow must be hidden.
-See [coordinate limits](../reference/layout.md#coordinate-limits) for very large content and custom layouts.
-
-## FlowRow wrapping
-
-FlowRow measures children in declaration order against the full parent maximum width.
-A child starts a new row when it and the horizontal gap would exceed the available width; an exact fit stays on the row.
-An unbounded width produces one row.
-
-Use [FlowRow](../reference/components.md#flow-row) for controls that can move to the next line.
-Use `horizontalSpacing` between children and `verticalSpacing` between rows.
-`horizontalArrangement` distributes each row within the final width, while `verticalAlignment` aligns children within their row.
-`FlowRowScope.align` overrides that alignment for one child.
-Use `fillMaxWidth()` to arrange against the available width instead of the widest row's natural width.
-
-Reflow preserves logical child identity and focus.
-FlowRow does not shrink fixed-size children, clip excess rows, or support weight or row limits.
+The `Stack` fills the viewport and lets the card request less space than the screen.
+Putting the width cap on a root that already receives an exact screen width would leave the root at that width.
 
 ## Weight allocation
 
-In the [player list walkthrough](../readme-demo/README.md#5-give-text-the-remaining-space), the button keeps its width while the text takes the remaining space.
-In a bounded Row or Column, `weight` divides the space remaining after fixed children and gaps.
-With an unbounded main axis, children use intrinsic size instead of proportional allocation.
-Weights must be positive and finite.
-`fill = true` gives the child an exact slot; `fill = false` lets it use less without redistributing the unused space.
-Integer rounding leaves the final weighted child the remainder.
-Very small relative weights can receive zero pixels; weights do not guarantee a minimum size.
+The row first measures the unweighted button and reserves the gap.
+The weighted label receives what remains after those costs and the card's insets.
 
-For a list below a fixed header, give the list `Modifier.weight(1f)` directly inside a height-bounded Column.
-See [scrolling and virtual lists](scrolling.md#size-a-virtual-list) for viewport sizing, remote windows and row keys.
+| Viewport width | Card width | Inside the padding | Button and gap | Label |
+| ---: | ---: | ---: | ---: | ---: |
+| 320 | 220 | 204 | 68 | 136 |
+| 164 | 164 | 148 | 68 | 80 |
+| 84 | 84 | 68 | 68 | 0 |
+
+At 84 pixels the button still fits and the label has disappeared.
+Choose a vertical layout before reaching that point if the label is essential.
+See the [player list walkthrough](../readme-demo/README.md#5-give-text-the-remaining-space) for the same technique with a head, two text lines and an invitation button.
+
+`weight` comes from the enclosing `RowScope` or `ColumnScope`.
+Place it on the direct child that should receive the allocation.
+To add a subtitle, replace the single `Text` with a `Column` carrying `Modifier.weight(1f)` and put both lines of text inside it.
+The outer row then allocates width to the whole column.
+A weight on a text child inside the column would divide height instead.
+
+Use positive finite weights.
+Two equal weights in 101 remaining pixels receive 50 and 51 pixels.
+The last weighted child gets the rounding remainder.
+See the [weighted layout tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/WeightedLayoutIntegrationTest.kt) for cases with unequal weights, no spare pixels and unbounded constraints.
+With `fill = false`, a child can use less than its share and its siblings keep their original allocations.
+An unbounded main axis has no remaining extent to divide, so weighted children use their natural sizes.
+
+For a fixed header above a long list, place the list directly in a height-bounded column with `Modifier.weight(1f)`.
+See [virtual list sizing](scrolling.md#size-a-virtual-list) for scroll state and remote viewports.
+
+## FlowRow wrapping
+
+In the [waypoint editor](screens-and-state.md#declare-and-open-a-screen), replace the button row with `waypointActions(draft, onSave)` and remove the unused `canSave` variable.
+Pass the original field state so the action can read the latest text.
+The following helper keeps both buttons centered even when they wrap.
+
+```kotlin
+import dev.s7a.strata.component.Button
+import dev.s7a.strata.component.FlowRow
+import dev.s7a.strata.component.TextFieldState
+import dev.s7a.strata.component.UiScope
+import dev.s7a.strata.layout.Arrangement
+import dev.s7a.strata.modifier.Modifier
+import dev.s7a.strata.modifier.onActivate
+import dev.s7a.strata.modifier.width
+
+/** Arranges the two actions on separate lines when their combined width will not fit. */
+internal fun UiScope.waypointActions(draft: TextFieldState, onSave: (String) -> Unit) {
+    val canSave = draft.value.isNotBlank()
+    FlowRow(
+        modifier = Modifier.width(164),
+        horizontalSpacing = 4,
+        verticalSpacing = 4,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Button("Cancel", width = 80, modifier = Modifier.onActivate { close() })
+        Button(
+            "Save",
+            width = 80,
+            enabled = canSave,
+            modifier = Modifier.onActivate(canSave) {
+                val name = draft.value.trim()
+                if (name.isNotEmpty()) {
+                    onSave(name)
+                    close()
+                }
+            },
+        )
+    }
+}
+```
+
+At 164 logical pixels, the two buttons and gap fit exactly.
+At 163, **Save** moves to the next line and the group needs 44 pixels of height for two 20-pixel buttons and the four-pixel gap.
+Try both sizes when checking a layout.
+The [wrapping tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/FlowRowLayoutIntegrationTest.kt) also cover padding, zero-width children and changes to keyed items.
+
+Each child is measured against the full available width.
+Wrapping changes placement and keeps the same logical parent, so a focused child can move to another line without losing its identity.
+With unbounded width, everything stays on one line.
+`FlowRow` supports horizontal arrangement and vertical alignment within each line.
+It has no weight or row limit.
+Use a [scrolling viewport](scrolling.md) if additional lines can exceed the available height.
 
 ## Arrangement and alignment
 
-Arrangement distributes unused main-axis space after measurement; alignment positions children across that axis.
-Rows and FlowRow use vertical alignment, columns use horizontal alignment, and stacks/grids use two-axis alignment.
-The innermost matching child `align` overrides the container default.
-Overflow starts at the leading edge.
+Use arrangement to distribute space along a line and alignment to position the children across it.
 
-Spacing and weight changes require measurement; arrangement and container alignment changes require placement.
-Equal values remain clean.
-Custom layouts must follow the detailed [Element SPI](../reference/element-spi.md) and [parent-data contract](../reference/modifier-spi.md#parent-data).
+| Goal | Setting |
+| --- | --- |
+| Center a column of controls vertically | `verticalArrangement = Arrangement.Center` on a column that has spare height |
+| Position one button in the horizontal center of a column | `Modifier.align(HorizontalAlignment.Center)` on the button |
+| Line up text and taller controls in a row | `verticalAlignment = VerticalAlignment.Center` on the row |
+| Center an entire card | `contentAlignment = Alignment.Center` on a viewport-sized stack |
+| Align one item within its grid cell | Use the grid scope's `Modifier.align(Alignment.Center)` on the item |
+
+Child alignment takes precedence over the parent's default.
+When several providers supply the same parent data, the innermost one wins.
+If centering seems to have no effect, check for spare space.
+A row only as wide as its contents has none to distribute.
+Use `fillMaxWidth()` for a full-width row, or `fillMaxHeight()` for a full-height column.
+
+## Constraints and natural size
+
+A parent supplies minimum and maximum dimensions.
+Each component chooses a size inside that range.
+The parent then places the child within its own measured bounds.
+
+- Rows add widths and gaps and take the tallest child's height.
+  Columns do the same along the vertical axis.
+- Stacks take the largest child width and height independently.
+  Grids share the largest width in each column and the largest height in each row.
+- Empty layouts start at zero and still respect the parent's minimums.
+  A `Spacer` needs sizing, a weight or a parent minimum to reserve space.
+- Buttons, tabs, checkboxes, cycle buttons and sliders request a positive width and a height of 20 logical pixels.
+  Their actual bounds determine input.
+  At a width of eight or less the slider handle occupies one pixel.
+  At one pixel wide, the slider still accepts keyboard navigation even though the pointer has no room to travel.
+
+A constrained container can still have overflowing children.
+When the children require more space than the parent provides, arrangement starts at the leading edge.
+Rows, columns, grids, stacks and wrapping rows allow paint and input beyond their own bounds.
+Use a clipping viewport or a scroller to restrict both.
+The [layout reference](../reference/layout.md) covers exact measurements, rounding and [coordinate limits](../reference/layout.md#coordinate-limits).
 
 ## Center a responsive panel
 
-Use a viewport-filling `Stack(contentAlignment = Alignment.Center)` for placement and an application-owned sizing modifier for a breakpoint policy.
-The [compiled API-only example](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyResponsivePanel.kt) contains a complete screen factory and the `ResponsivePanel` composition to copy into a local client application.
-It uses the public [Modifier SPI](../reference/modifier-spi.md#extension-guide); no component registration or runtime implementation import is required.
-The factory draws a solid panel that closes on activation; replace its Spacer with your content through the composition's content slot.
+For a panel that switches from full size to half size, use the [compiled responsive panel](../../integration/api/src/main/kotlin/dev/s7a/strata/integration/consumer/ApiOnlyResponsivePanel.kt).
+It defines a reusable `UiScope.ResponsivePanel` and a screen factory using the public [Modifier SPI](../reference/modifier-spi.md#extension-guide).
 
-The example's `minimumViewport` defaults to `IntSize(480, 270)` in logical GUI units.
-When both available dimensions reach those inclusive thresholds, the panel occupies 50% of the width and 50% of the height, centered on both axes.
-If either dimension is below its threshold, both panel dimensions use 100% of the available space.
-For example, a 640 by 360 viewport gives a 320 by 180 panel, while a 479 by 270 viewport gives a 479 by 270 panel.
-At exactly 480 by 270, the panel returns to half size; odd extents and centering round down.
-Here, “50%” means half of each axis, which is one quarter of the area.
-Choose your application's threshold through the factory or composition argument.
+1. Copy the composition and its sizing modifier into the local client project.
+2. Call `ResponsivePanel` at the root so its available space is the viewport.
+   In a nested container the threshold applies to that smaller allocation.
+3. Replace the example's colored `Spacer` with the form.
+   Keep the outer stack for centering and the inner panel for clipping.
+4. Resize across both dimensions of `minimumViewport`.
+   Its default is 480 by 270.
 
-The outer Stack fills the viewport and loosens its child's minimum constraints, allowing that child to be smaller than the screen.
-The sizing modifier chooses exact child constraints during measurement, so changed viewport constraints select the policy again without reconstructing the screen or retaining a window-size snapshot in application state.
-Keep this composition at the screen root; inside another container, the breakpoint uses that container's available size.
-The example requires bounded dimensions and accepts zero-size viewports.
-Its `ClipChildrenNode` clips descendant paint and pointer input to the same measured panel bounds.
-Text and controls accept the allocated size and clip labels that do not fit.
-Choose a [text overflow policy](text.md#multiline-display) for bounded text, or give overflowing content an appropriate scrolling viewport; a vertical `ScrollArea` with a linked `Scrollbar` permits vertical overflow while retaining a bounded width.
+| Available logical size | Panel | Reason |
+| --- | --- | --- |
+| 479 × 270 | 479 × 270 | Width is below the threshold. |
+| 480 × 269 | 480 × 269 | Height is below the threshold. |
+| 480 × 270 | 240 × 135 | Both dimensions meet the threshold. |
+| 641 × 361 | 320 × 180 | Half of each dimension rounds down. |
 
-Minecraft's Fabric screen adapter passes the current scaled Screen width and height to the host, which supplies fixed root constraints in those logical units.
-Window pixels and framebuffer pixels are separate dimensions: do not multiply or divide the layout constraints by GUI scale again.
-Changing GUI scale can cross a logical breakpoint even when the physical window is unchanged.
-`scaleToFit` addresses a different task: [fitting a fixed design surface](modifiers.md#fit-a-design-surface) scales its subtree uniformly, while this panel policy changes the space available for ordinary child layout.
+The modifier chooses exact dimensions during measurement, so resizing can change the branch without recreating the screen.
+It needs bounded axes, accepts a zero-sized viewport and clips painting and pointer input at the same edge.
+The [panel tests](../../integration/api/src/test/kotlin/dev/s7a/strata/integration/external/ResponsivePanelIntegrationTest.kt) cover these transitions and failure cases.
 
-This example targets a local client screen.
-Server-owned Paper or Velocity screens additionally need a [declaration projection and matching client extension](../reference/declaration-projection.md) for an application-owned modifier.
-
-## Continue reading
-
-[Modifiers](modifiers.md) explains sizing, padding, and scaling order.
+Fabric already reports the viewport in scaled GUI units.
+A GUI scale change can cross the threshold even at the same physical window size.
+Use the logical dimensions directly.
+For artwork with a fixed internal coordinate system, [fit the design surface](modifiers.md#fit-a-design-surface).
+For a server-owned UI, an application-defined modifier also needs [projection and a client implementation](../reference/declaration-projection.md).

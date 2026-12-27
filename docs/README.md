@@ -1,52 +1,53 @@
 # Strata documentation
 
-[Try a counter in your browser](tutorials/first-interface.md) or [install Strata](../README.md#installation) to build a Minecraft screen.
-These pages track development.
-For published artifacts, use the corresponding [release tag](https://github.com/sya-ri/strata/releases).
-
-[Learn by doing](#learn-by-doing) · [Build an interface](#build-an-interface) · [Understand the design](#understand-the-design) · [Look up a contract](#look-up-a-contract) · [Upgrade](#changelog) · [Develop Strata](#develop-strata)
+[Try a screen](tutorials/first-interface.md) in your browser or [install Strata](guides/installation.md) in a Minecraft project.
+These pages follow development. When using a published build, check its [release notes](../CHANGELOG.md) and open the matching tag.
 
 ## Learn by doing
 
-- [Follow a button press](tutorials/first-interface.md) from a running demo to its Kotlin source. No Minecraft installation required.
-- [Open a confirmation screen](../README.md#open-a-screen) in a Fabric client Mod.
-- [Build up a player list](readme-demo/README.md) one change at a time, from the first row to a linked scrollbar.
+1. [Trace a click through a counter](tutorials/first-interface.md). Predict which buttons will work at the limit and verify the result.
+2. [Build a waypoint editor](guides/screens-and-state.md). Give a field initial focus, keep the draft while the screen updates and save the last character typed.
+3. [Assemble a player list](readme-demo/README.md). Add a row, give each control room and connect a scrollbar.
 
 ## Build an interface
 
 ### Choose a host
 
-Every Minecraft player using the UI needs the matching Fabric client Mod.
-Choose the integration that owns the definition and handles its actions.
+Where should a click change the application state?
+The host owns those actions.
+For Minecraft, [set up the player's client](guides/installation.md#prepare-the-client) even when a plugin owns the interface.
 
-| Host | Task |
+| I want to… | Start here |
 | --- | --- |
-| [Fabric client](guides/screens-and-state.md) | Open a screen, switch to a HUD or [place a panel in the world](guides/world-displays.md). |
-| [Fabric server](guides/fabric-server.md) | Open for a connected player on a dedicated or integrated server. |
-| [Paper and Folia](guides/paper.md) | Create player-owned state and run handlers on the correct thread or region. |
-| [Velocity](guides/velocity.md) | Queue proxy-owned updates and handle backend changes. |
-| [Browser](guides/web.md) | Mount shared definitions, prepare resources and preserve editing state. |
-| [Headless JVM](guides/headless.md) | Test drawing and semantics without launching Minecraft. |
+| Show local settings in a Fabric Mod | [Open on the client](guides/screens-and-state.md#open-on-the-local-client) |
+| Show information during play | [Place a HUD](guides/screens-and-state.md#categorize-screens-and-place-huds) or [attach a panel to an entity](guides/world-displays.md) |
+| Run a counter on the Minecraft server thread | [Fabric server](guides/fabric-server.md#definitions-and-ownership) |
+| React to a plugin command on a backend | [Paper and Folia](guides/paper.md#try-the-example-plugin) |
+| Own a screen on a proxy | [Velocity](guides/velocity.md#try-the-example-plugin) |
+| Share the definition with a browser | [Web integration](guides/web.md) and [live demos](https://gh.s7a.dev/strata/demos/) |
+| Test a frame or its controls on the JVM | [Headless rendering and testing](guides/headless.md) |
 
 ### Compose and test a screen
 
-| Task | Guides and examples |
+Start with a [screen design](guides/screen-design.md), then compare the [component catalog](reference/components.md) with [complete examples](examples/screens.md).
+
+| Task | Guides |
 | --- | --- |
-| Plan the screen and choose controls | [Screen design](guides/screen-design.md), [component catalog](reference/components.md), [complete screens](examples/screens.md) |
-| Size a panel and arrange its children | [Layout](guides/layout.md), [modifiers](guides/modifiers.md), [responsive panel](guides/layout.md#center-a-responsive-panel) |
-| Keep state and handle input | [State holders](guides/screens-and-state.md#own-component-state), [changing regions](guides/screens-and-state.md#observe-changing-regions), [activation](guides/modifiers.md#activation) |
-| Scroll a panel or a list | [Link a scrollbar](guides/scrolling.md), [size a virtual list](guides/scrolling.md#size-a-virtual-list) |
+| Fit controls in a small viewport | [Keep a button beside a long name](guides/layout.md#keep-a-button-visible-beside-a-long-name), [wrap controls](guides/layout.md#flowrow-wrapping), [center a panel](guides/layout.md#center-a-responsive-panel) |
+| Respond to the player | [Activation](guides/modifiers.md#activation), [selection](guides/modifiers.md#typed-component-actions), [focus](guides/modifiers.md#keyboard-focus-and-text-input), [pointer capture](guides/modifiers.md#pointer-input-and-capture) |
+| Update part of a form | [Own the state](guides/screens-and-state.md#own-component-state) and [observe a region](guides/screens-and-state.md#observe-changing-regions) |
+| Let the player browse many rows | [Connect a scrollbar](guides/scrolling.md) or [size a virtual list](guides/scrolling.md#size-a-virtual-list) |
 | Display and edit text | [Text and editing](guides/text.md), [offline fonts](guides/fonts.md) |
 | Draw a live image or navigate a map | [Canvas](guides/canvas.md), [tiled images](guides/tiled-images.md) |
-| Catch mistakes during development | [Install Detekt checks](guides/authoring-checks.md#installation), [find a rule](guides/authoring-checks.md#rules-at-a-glance) |
+| Use items from an open container | [Connect resources and slots](guides/screens-and-state.md#connect-minecraft-resources), [inventory example](examples/screens.md#screen-inventory) |
+| Check application code | [Install Detekt checks](guides/authoring-checks.md#installation), [look up a diagnostic](guides/authoring-checks.md#rules-at-a-glance) |
 
-Try the [interactive demos](https://gh.s7a.dev/strata/demos/) for progress controls and keyed reordering.
-For AI-assisted authoring, the [Strata skill](../skills/strata/SKILL.md) links to checked signatures and composition patterns.
+For help in an AI editor, [install the Strata skill](guides/installation.md#install-the-authoring-skill) or [read its guidance](../skills/strata/SKILL.md).
 
 ## Understand the design
 
-- [How screens update](explanation/how-screens-update.md) explains why state survives reevaluation, how keys work and where server-owned actions run.
-- [Architecture](development/architecture.md) explains how the API, retained engine and platform adapters fit together.
+- [How screens update](explanation/how-screens-update.md) explains how state survives changes, why a click can see newer text than a label and how row keys preserve identity.
+- [Architecture](development/architecture.md) describes the boundaries between UI definitions, the retained engine and each platform.
 
 ## Look up a contract
 

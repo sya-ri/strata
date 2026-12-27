@@ -5,7 +5,7 @@ Applications compose reusable components and own their state; retained runtimes 
 
 This site contains the generated API declarations and KDoc.
 Try the [interactive web demos](https://gh.s7a.dev/strata/demos/) to explore a counter, progress controls, and a keyed list.
-Start with the [project README](https://github.com/sya-ri/strata/blob/master/README.md) for installation and a complete example, or the [documentation index](https://github.com/sya-ri/strata/blob/master/docs/README.md) for reader guides.
+Start with the [installation guide](https://github.com/sya-ri/strata/blob/master/docs/guides/installation.md) for dependencies, the [waypoint editor](https://github.com/sya-ri/strata/blob/master/docs/guides/screens-and-state.md) for a complete example or the [documentation index](https://github.com/sya-ri/strata/blob/master/docs/README.md) for other tasks.
 
 - [Component overview](https://github.com/sya-ri/strata/blob/master/docs/reference/components.md)
 - [Complete screen examples](https://github.com/sya-ri/strata/blob/master/docs/examples/screens.md)
