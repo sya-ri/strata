@@ -9,6 +9,8 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import java.util.Collections
 import java.util.IdentityHashMap
 
+// Native allocation and cleanup callbacks may fail independently and must preserve the first failure.
+
 /**
  * Owns immutable sampled-image textures and their fences for one physical Minecraft device.
  *
@@ -22,7 +24,6 @@ import java.util.IdentityHashMap
  * @param createTexture ownership-transferring native texture factory; a null borrowed view is reserved for deterministic lifetime fixtures.
  */
 @OptIn(InternalStrataRuntimeApi::class)
-// Native allocation and cleanup callbacks may fail independently and must preserve the first failure.
 @Suppress("TooManyFunctions", "LargeClass", "LongParameterList", "TooGenericExceptionCaught")
 internal class FabricMinecraftSampledImageDevice(
     private val driver: NativeCanvasDriver,

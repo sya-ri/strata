@@ -24,8 +24,8 @@ internal class HeadlessSingleTexelBlitTest {
             DrawCommand.PopClip,
         )
 
-    @Test
     // The finite matrix covers both command representations, alpha values, density, and clipped extents.
+    @Test
     @Suppress("NestedBlockDepth")
     fun constantImageSourcesMatchFillsAcrossClipsAndAlpha() {
         val viewport = IntSize(8, 6)

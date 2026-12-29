@@ -3,6 +3,8 @@ package dev.s7a.strata.runtime.minecraft.canvas
 import dev.s7a.strata.geometry.IntSize
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
+// The explicit resource protocol has independent phase operations; arbitrary native failures require best-effort cleanup.
+
 /**
  * Device-owned lifetime registry for complete portable GUI resource generations.
  *
@@ -14,7 +16,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * Every call belongs to the constructing render thread, and ordinary operations never wait for completion.
  */
 @InternalStrataRuntimeApi
-// The explicit resource protocol has independent phase operations; arbitrary native failures require best-effort cleanup.
 @Suppress("TooManyFunctions", "TooGenericExceptionCaught")
 public class NativeGuiResources internal constructor(
     private val driver: NativeCanvasDriver,

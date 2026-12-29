@@ -14,6 +14,8 @@ import dev.s7a.strata.runtime.minecraft.canvas.NativeCanvasToken
 import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
+// Native presentation failures must remain primary while independent unqueued cleanup is attempted.
+
 /**
  * Screen-owned detached capture receipt and final native-canvas preparation boundary.
  *
@@ -22,7 +24,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * Extra host frames for hover convergence finish before this boundary runs.
  */
 @OptIn(InternalStrataRuntimeApi::class)
-// Native presentation failures must remain primary while independent unqueued cleanup is attempted.
 @Suppress("TooGenericExceptionCaught")
 internal class FabricMinecraftCanvasPresentation {
     private var receipt: NativeCanvasPresentation? = null
