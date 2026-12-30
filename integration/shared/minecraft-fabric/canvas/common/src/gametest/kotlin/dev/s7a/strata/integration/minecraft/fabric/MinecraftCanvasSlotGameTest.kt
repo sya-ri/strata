@@ -27,6 +27,8 @@ import java.awt.image.BufferedImage
 import java.nio.file.Files
 import javax.imageio.ImageIO
 
+// Why: native assertions must preserve arbitrary primary failures while independent cleanup is still attempted.
+
 /**
  * Verifies Canvas, populated native Slot, portable overlay, and clipping order in the same loaded presentation.
  *
@@ -35,7 +37,6 @@ import javax.imageio.ImageIO
  * Populated and empty native Slot references distinguish item texels from the Slot sprite; literal native-source colors independently verify Canvas coverage.
  */
 @OptIn(InternalStrataRuntimeApi::class)
-// Why: native assertions must preserve arbitrary primary failures while independent cleanup is still attempted.
 @Suppress("TooGenericExceptionCaught")
 internal object MinecraftCanvasSlotGameTest {
     /**

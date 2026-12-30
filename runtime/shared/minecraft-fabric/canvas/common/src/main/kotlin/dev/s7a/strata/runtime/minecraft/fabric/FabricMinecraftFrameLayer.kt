@@ -84,6 +84,8 @@ internal inline fun submitFabricMinecraftFrameLayers(
     }
 }
 
+// Keep clip-stack changes and layer flushes in one ordered traversal of the exhaustive command variants.
+
 /**
  * Partitions one committed frame into tight portable runs, independently cacheable sampled images, and platform barriers.
  *
@@ -99,7 +101,6 @@ internal inline fun submitFabricMinecraftFrameLayers(
  * @return immutable layers in exact display-list order.
  */
 @JvmSynthetic
-// Keep clip-stack changes and layer flushes in one ordered traversal of the exhaustive command variants.
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 internal fun partitionFabricMinecraftFrame(
     commands: List<DrawCommand>,
@@ -324,11 +325,12 @@ private fun includeFabricVisibleBounds(
     )
 }
 
+// Every portable command variant has an explicit coordinate conversion; splitting the visitor obscures clip balance.
+
 /**
  * Localizes integer-only portable runs while preserving their ordered clips and image mapping.
  */
 @JvmSynthetic
-// Every portable command variant has an explicit coordinate conversion; splitting the visitor obscures clip balance.
 @Suppress("CyclomaticComplexMethod")
 internal fun localizeFabricPortable(
     commands: List<DrawCommand>,

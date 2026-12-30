@@ -12,6 +12,8 @@ import dev.s7a.strata.runtime.render.DrawCommand
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 import java.util.concurrent.atomic.AtomicLong
 
+// Native callbacks may throw any Throwable; preserve the primary instance while attempting independent cleanup.
+
 /**
  * Render-thread owner of bounded native canvas targets, source leases, and renderer lifetimes.
  *
@@ -25,7 +27,6 @@ import java.util.concurrent.atomic.AtomicLong
  * @param driver borrowed version-specific device operations, confined to this object's construction thread.
  */
 @InternalStrataRuntimeApi
-// Native callbacks may throw any Throwable; preserve the primary instance while attempting independent cleanup.
 @Suppress("TooManyFunctions", "LargeClass", "TooGenericExceptionCaught")
 public class NativeCanvasDevice(
     private val driver: NativeCanvasDriver,

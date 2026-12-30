@@ -8,6 +8,8 @@ import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResourceSet
 import dev.s7a.strata.runtime.minecraft.canvas.NativeGuiResources
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
+// Native allocation and borrowed GUI callbacks may throw any Throwable; independent release must preserve the first failure.
+
 /**
  * Caches the current portable image generation and borrows its complete texture list during ordered presentation.
  *
@@ -22,7 +24,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * Native allocation, rasterization, submission, and cleanup failures preserve their original primary exception.
  */
 @OptIn(InternalStrataRuntimeApi::class)
-// Native allocation and borrowed GUI callbacks may throw any Throwable; independent release must preserve the first failure.
 @Suppress("TooGenericExceptionCaught")
 internal class FabricMinecraftPortableFrames {
     private var ownerId: NativeGuiResourceOwnerId? = null

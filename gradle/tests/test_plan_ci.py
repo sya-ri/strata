@@ -513,7 +513,7 @@ class PlanCiTest(unittest.TestCase):
     def test_workflow_tool_configuration_keeps_all_linter_checks_without_loading_clients(self):
         expected = planner.plan([])
         expected["workflow"] = True
-        paths = [".github/check-workflows.sh", ".github/mise.toml", ".github/mise.lock", ".github/.mise/locks/pypi-pyflakes/4.0.3/uv.lock"]
+        paths = [".github/check-workflows.sh", ".github/mise.toml", ".github/mise.lock", ".github/.mise/locks/pypi-pyflakes/4.1.0/uv.lock"]
         for path in paths:
             with self.subTest(path=path):
                 self.assertEqual(expected, planner.plan([path]))

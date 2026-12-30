@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test
  * Verifies opaque row overwrites against independent physical pixel-center coverage.
  */
 internal class HeadlessOpaqueFillTest {
-    @Test
     // The finite matrix keeps density, alpha destination, empty extents, and both clip representations together.
+    @Test
     @Suppress("NestedBlockDepth", "CyclomaticComplexMethod")
     fun opaqueFillsPreserveOrderedPixelsAcrossDensityAndNestedClips() {
         val viewport = IntSize(8, 6)

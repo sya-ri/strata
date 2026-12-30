@@ -74,15 +74,21 @@ public sealed class UiScope {
     @OptIn(InternalStrataRuntimeApi::class)
     internal fun rootElement(): Element =
         when (emittedElements.size) {
-            0 -> throw InvalidUiDeclarationException(
-                "A component callback requires exactly one root element, but no elements were emitted.",
-            )
+            0 -> {
+                throw InvalidUiDeclarationException(
+                    "A component callback requires exactly one root element, but no elements were emitted.",
+                )
+            }
 
-            1 -> emittedElements[0]
+            1 -> {
+                emittedElements[0]
+            }
 
-            else -> throw InvalidUiDeclarationException(
-                "A component callback requires exactly one root element, but multiple elements were emitted.",
-            )
+            else -> {
+                throw InvalidUiDeclarationException(
+                    "A component callback requires exactly one root element, but multiple elements were emitted.",
+                )
+            }
         }
 
     /**

@@ -6,6 +6,8 @@ import dev.s7a.strata.render.DrawImage
 import dev.s7a.strata.runtime.minecraft.font.MinecraftFontSnapshot
 import dev.s7a.strata.spi.InternalStrataRuntimeApi
 
+// Why: one callback must declare every required asset slot atomically before a complete immutable profile can exist.
+
 /**
  * Callback-lifetime builder for one complete Minecraft UI profile.
  *
@@ -14,7 +16,6 @@ import dev.s7a.strata.spi.InternalStrataRuntimeApi
  * Every method rejects duplicate slots.
  */
 @InternalStrataRuntimeApi
-// Why: one callback must declare every required asset slot atomically before a complete immutable profile can exist.
 @Suppress("TooManyFunctions")
 public sealed interface MinecraftUiProfileBuilder {
     /**

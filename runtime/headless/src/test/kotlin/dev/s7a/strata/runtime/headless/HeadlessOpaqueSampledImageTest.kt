@@ -14,8 +14,8 @@ import kotlin.math.floor
  * Verifies opaque sampled colors against independent pixel-center coverage and integer tint arithmetic.
  */
 internal class HeadlessOpaqueSampledImageTest {
-    @Test
     // Keep the finite density, identity/non-identity tint, and cutoff matrix together.
+    @Test
     @Suppress("NestedBlockDepth", "CyclomaticComplexMethod")
     fun opaqueSamplesPreserveFractionalCoverageAndTint() {
         val viewport = IntSize(8, 6)
