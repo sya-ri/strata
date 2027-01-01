@@ -27,7 +27,7 @@ repositories {
 }
 
 dependencies {
-    detektPlugins("dev.s7a.strata:strata-detekt-rules:0.4.2")
+    detektPlugins("dev.s7a.strata:strata-detekt-rules:0.5.0")
 }
 
 detekt {
@@ -63,8 +63,8 @@ repositories {
 }
 
 dependencies {
-    compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    runtimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    compileOnly("dev.s7a.strata:strata-api:0.5.0")
+    runtimeOnly("maven.modrinth:strata-ui:0.5.0+mc<minecraft-version>")
     runtimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     runtimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
 }
@@ -76,13 +76,13 @@ The three `localRuntime` dependencies supply all six shared Strata libraries for
 
 ```kotlin
 dependencies {
-    compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    modRuntimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    compileOnly("dev.s7a.strata:strata-api:0.5.0")
+    modRuntimeOnly("maven.modrinth:strata-ui:0.5.0+mc<minecraft-version>")
     modRuntimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
-    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.4.2")
-    localRuntime("dev.s7a.strata:strata-runtime-headless:0.4.2")
-    localRuntime("dev.s7a.strata:strata-runtime-remote:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.5.0")
+    localRuntime("dev.s7a.strata:strata-runtime-headless:0.5.0")
+    localRuntime("dev.s7a.strata:strata-runtime-remote:0.5.0")
 }
 ```
 
@@ -94,7 +94,7 @@ Add `strata` to the required dependencies in `fabric.mod.json`. This ensures tha
 ```json
 {
   "depends": {
-    "strata": ">=0.4.2"
+    "strata": ">=0.5.0"
   }
 }
 ```
@@ -186,9 +186,9 @@ Import `dev.s7a.strata.runtime.minecraft.fabric.open` there and keep reusable de
 
 ## Paper, Folia, and Velocity installation
 
-Get `strata-runtime-paper-0.4.2-plugin.jar` for Paper or Folia, or `strata-runtime-velocity-0.4.2-plugin.jar` for Velocity, from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata).
+Get `strata-runtime-paper-0.5.0-plugin.jar` for Paper or Folia, or `strata-runtime-velocity-0.5.0-plugin.jar` for Velocity, from [GitHub Releases](https://github.com/sya-ri/strata/releases) or [Hangar](https://hangar.papermc.io/sya-ri/Strata).
 Place it in the host's `plugins` directory and use the matching Strata version on the client.
-Consumer plugins compile against `dev.s7a.strata:strata-paper-api:0.4.2` or `dev.s7a.strata:strata-velocity-api:0.4.2` and the host API with `compileOnly` dependencies.
+Consumer plugins compile against `dev.s7a.strata:strata-paper-api:0.5.0` or `dev.s7a.strata:strata-velocity-api:0.5.0` and the host API with `compileOnly` dependencies.
 Declare `depend: [Strata]` for Paper or a required dependency on plugin ID `strata` for Velocity; do not package another Strata runtime in the consumer.
 Players install their matching Fabric runtime, Fabric API, and Fabric Language Kotlin.
 If the screen only uses standard components or custom compositions of them, those client dependencies are sufficient; no application-specific client Mod is needed.
@@ -228,9 +228,9 @@ Do not create a second browser-only layout, silently remove unsupported controls
 
 Use a multi-project build with one shared screen project, a JVM consumer, and a JS preview consumer.
 The screen project uses Kotlin Multiplatform with JVM and JS targets and keeps its state, callbacks, and definition factories in `commonMain`.
-For published dependencies, use `api("dev.s7a.strata:strata-api-multiplatform:0.4.2")` there; `strata-api` is the preserved JVM-only publication and cannot resolve JS variants.
+For published dependencies, use `api("dev.s7a.strata:strata-api-multiplatform:0.5.0")` there; `strata-api` is the preserved JVM-only publication and cannot resolve JS variants.
 The JVM project depends on that screen project and supplies the Mod, Paper, or Velocity opening boundary and business actions.
-The JS project depends on the same screen project and `dev.s7a.strata:strata-runtime-web:0.4.2`, supplying deterministic preview data, action implementations, and browser mounting.
+The JS project depends on the same screen project and `dev.s7a.strata:strata-runtime-web:0.5.0`, supplying deterministic preview data, action implementations, and browser mounting.
 Both consumers call the same definition factory; platform services stay behind shared callbacks or interfaces.
 Include the application's shared JVM classes in the deployable plugin/Mod artifact or provide them through its explicitly supported runtime dependency mechanism; a compile-time project dependency alone does not package them.
 Keep Strata and its Kotlin runtime supplied by the installed Strata runtime instead of shading a second copy into Paper or Velocity consumers.
@@ -266,29 +266,29 @@ Report missing profile assets and unsupported capabilities instead of substituti
 
 ## Supported Minecraft versions
 
-- `1.20` → `maven.modrinth:strata-ui:0.4.2+mc1.20`
-- `1.20.1` → `maven.modrinth:strata-ui:0.4.2+mc1.20.1`
-- `1.20.2` → `maven.modrinth:strata-ui:0.4.2+mc1.20.2`
-- `1.20.3` → `maven.modrinth:strata-ui:0.4.2+mc1.20.3`
-- `1.20.4` → `maven.modrinth:strata-ui:0.4.2+mc1.20.4`
-- `1.20.5` → `maven.modrinth:strata-ui:0.4.2+mc1.20.5`
-- `1.20.6` → `maven.modrinth:strata-ui:0.4.2+mc1.20.6`
-- `1.21` → `maven.modrinth:strata-ui:0.4.2+mc1.21`
-- `1.21.1` → `maven.modrinth:strata-ui:0.4.2+mc1.21.1`
-- `1.21.2` → `maven.modrinth:strata-ui:0.4.2+mc1.21.2`
-- `1.21.3` → `maven.modrinth:strata-ui:0.4.2+mc1.21.3`
-- `1.21.4` → `maven.modrinth:strata-ui:0.4.2+mc1.21.4`
-- `1.21.5` → `maven.modrinth:strata-ui:0.4.2+mc1.21.5`
-- `1.21.6` → `maven.modrinth:strata-ui:0.4.2+mc1.21.6`
-- `1.21.7` → `maven.modrinth:strata-ui:0.4.2+mc1.21.7`
-- `1.21.8` → `maven.modrinth:strata-ui:0.4.2+mc1.21.8`
-- `1.21.9` → `maven.modrinth:strata-ui:0.4.2+mc1.21.9`
-- `1.21.10` → `maven.modrinth:strata-ui:0.4.2+mc1.21.10`
-- `1.21.11` → `maven.modrinth:strata-ui:0.4.2+mc1.21.11`
-- `26.1` → `maven.modrinth:strata-ui:0.4.2+mc26.1`
-- `26.2` → `maven.modrinth:strata-ui:0.4.2+mc26.2`
-- `26.3` → `maven.modrinth:strata-ui:0.4.2+mc26.3`
-- `26.4` → `maven.modrinth:strata-ui:0.4.2+mc26.4`
+- `1.20` → `maven.modrinth:strata-ui:0.5.0+mc1.20`
+- `1.20.1` → `maven.modrinth:strata-ui:0.5.0+mc1.20.1`
+- `1.20.2` → `maven.modrinth:strata-ui:0.5.0+mc1.20.2`
+- `1.20.3` → `maven.modrinth:strata-ui:0.5.0+mc1.20.3`
+- `1.20.4` → `maven.modrinth:strata-ui:0.5.0+mc1.20.4`
+- `1.20.5` → `maven.modrinth:strata-ui:0.5.0+mc1.20.5`
+- `1.20.6` → `maven.modrinth:strata-ui:0.5.0+mc1.20.6`
+- `1.21` → `maven.modrinth:strata-ui:0.5.0+mc1.21`
+- `1.21.1` → `maven.modrinth:strata-ui:0.5.0+mc1.21.1`
+- `1.21.2` → `maven.modrinth:strata-ui:0.5.0+mc1.21.2`
+- `1.21.3` → `maven.modrinth:strata-ui:0.5.0+mc1.21.3`
+- `1.21.4` → `maven.modrinth:strata-ui:0.5.0+mc1.21.4`
+- `1.21.5` → `maven.modrinth:strata-ui:0.5.0+mc1.21.5`
+- `1.21.6` → `maven.modrinth:strata-ui:0.5.0+mc1.21.6`
+- `1.21.7` → `maven.modrinth:strata-ui:0.5.0+mc1.21.7`
+- `1.21.8` → `maven.modrinth:strata-ui:0.5.0+mc1.21.8`
+- `1.21.9` → `maven.modrinth:strata-ui:0.5.0+mc1.21.9`
+- `1.21.10` → `maven.modrinth:strata-ui:0.5.0+mc1.21.10`
+- `1.21.11` → `maven.modrinth:strata-ui:0.5.0+mc1.21.11`
+- `26.1` → `maven.modrinth:strata-ui:0.5.0+mc26.1`
+- `26.2` → `maven.modrinth:strata-ui:0.5.0+mc26.2`
+- `26.3` → `maven.modrinth:strata-ui:0.5.0+mc26.3`
+- `26.4` → `maven.modrinth:strata-ui:0.5.0+mc26.4`
 
 Minecraft 1.20 is the support floor.
 Select one exact runtime matching the active game version; multiple versioned runtimes contain duplicate Strata classes.

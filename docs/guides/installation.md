@@ -51,8 +51,8 @@ repositories {
 }
 
 dependencies {
-    compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    runtimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    compileOnly("dev.s7a.strata:strata-api:0.5.0")
+    runtimeOnly("maven.modrinth:strata-ui:0.5.0+mc<minecraft-version>")
     runtimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     runtimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
 }
@@ -64,13 +64,13 @@ The three `localRuntime` dependencies supply all six shared Strata libraries for
 
 ```kotlin
 dependencies {
-    compileOnly("dev.s7a.strata:strata-api:0.4.2")
-    modRuntimeOnly("maven.modrinth:strata-ui:0.4.2+mc<minecraft-version>")
+    compileOnly("dev.s7a.strata:strata-api:0.5.0")
+    modRuntimeOnly("maven.modrinth:strata-ui:0.5.0+mc<minecraft-version>")
     modRuntimeOnly("net.fabricmc:fabric-language-kotlin:<compatible-version>")
     modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:<compatible-version>")
-    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.4.2")
-    localRuntime("dev.s7a.strata:strata-runtime-headless:0.4.2")
-    localRuntime("dev.s7a.strata:strata-runtime-remote:0.4.2")
+    localRuntime("dev.s7a.strata:strata-runtime-minecraft-fonts-lwjgl:0.5.0")
+    localRuntime("dev.s7a.strata:strata-runtime-headless:0.5.0")
+    localRuntime("dev.s7a.strata:strata-runtime-remote:0.5.0")
 }
 ```
 
@@ -84,7 +84,7 @@ Add the `strata` entry to the existing `depends` object in `fabric.mod.json`.
 ```json
 {
   "depends": {
-    "strata": ">=0.4.2"
+    "strata": ">=0.5.0"
   }
 }
 ```
@@ -108,8 +108,8 @@ For releases after 0.4.2, switch any installer that fetched the `plugin` classif
 <!-- strata-plugins:start -->
 | Platform | Plugin JAR | Compile dependency |
 | --- | --- | --- |
-| [Paper / Folia](paper.md) | `strata-runtime-paper-0.4.2-plugin.jar` | `dev.s7a.strata:strata-paper-api:0.4.2` |
-| [Velocity](velocity.md) | `strata-runtime-velocity-0.4.2-plugin.jar` | `dev.s7a.strata:strata-velocity-api:0.4.2` |
+| [Paper / Folia](paper.md) | `strata-runtime-paper-0.5.0-plugin.jar` | `dev.s7a.strata:strata-paper-api:0.5.0` |
+| [Velocity](velocity.md) | `strata-runtime-velocity-0.5.0-plugin.jar` | `dev.s7a.strata:strata-velocity-api:0.5.0` |
 
 Add these repositories to your plugin's `build.gradle.kts`.
 
@@ -126,7 +126,7 @@ Choose one dependency block and substitute the API version for your target serve
 
 ```kotlin
 dependencies {
-    compileOnly("dev.s7a.strata:strata-paper-api:0.4.2")
+    compileOnly("dev.s7a.strata:strata-paper-api:0.5.0")
     compileOnly("io.papermc.paper:paper-api:<paper-api-version>")
 }
 ```
@@ -135,7 +135,7 @@ dependencies {
 
 ```kotlin
 dependencies {
-    compileOnly("dev.s7a.strata:strata-velocity-api:0.4.2")
+    compileOnly("dev.s7a.strata:strata-velocity-api:0.5.0")
     compileOnly("com.velocitypowered:velocity-api:<velocity-api-version>")
 }
 ```

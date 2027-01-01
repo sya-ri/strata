@@ -10,6 +10,15 @@
 Keep all Strata artifacts on the same release and check [Minecraft and Java compatibility](docs/reference/compatibility.md) before changing runtimes.
 The [migration examples](DEPRECATION.md) cover deprecated and removed APIs.
 
+## 0.5.0 - 2026-12-30
+
+- Fabric clients can place a UI in the world, move it between positions or attach it to an entity. Set an interaction range to let players use the panel with the crosshair.
+- The Web host now runs on Kotlin/Wasm as well as Kotlin/JS. Either target can mount the initial HTML produced by the other.
+- Web text fields preserve selection direction when their contents change. Web and Fabric reuse more of the work needed to draw images and clip content.
+- Get versioned Fabric runtimes from Modrinth Maven and server plugin JARs from GitHub Releases or Hangar. The Minecraft 26.3 runtime requires a newer Fabric API.
+
+[Detailed changes and upgrade notes](docs/releases/v0.5.0.md)
+
 ## 0.4.2 - 2026-12-19
 
 - Enabled Minecraft buttons use their highlighted sprite when focused.

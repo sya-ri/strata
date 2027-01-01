@@ -6,8 +6,7 @@ In this smaller version, pressing **Increase** changes **Count: 0** to **Count: 
 ## Choose a browser target
 
 Kotlin/JS and [Kotlin/Wasm](https://kotlinlang.org/docs/whatsnew25.html#kotlin-wasm-is-stable) use Strata's experimental DOM host.
-The 0.4.2 and 0.4.3 tags support only Kotlin/JS in the browser.
-For Wasm, choose a release that includes `strata-runtime-web-wasm-js`, as shown in this checkout's [module list](../../release/central-modules.txt).
+For Wasm, use Strata 0.5.0 or later.
 
 In a Kotlin Multiplatform application, configure the browser targets in the `kotlin` block of `build.gradle.kts`.
 Call `binaries.executable()` inside each target you want to run.
@@ -36,9 +35,6 @@ The [demo build](../../examples/web/build.gradle.kts) shows the Kotlin/JS setup.
 
 Gradle selects the matching variants of the web runtime, core and API.
 The shorter `strata-api` coordinate supplies only the JVM target.
-
-To use Wasm from this checkout, [publish a local candidate](../development/build.md#packaging-and-publication-checks) for `:api`, `:runtime:core` and `:runtime:web`.
-Add `mavenLocal()` to the application's repositories and use the candidate version for both Strata dependencies.
 
 ## Mount and update
 
